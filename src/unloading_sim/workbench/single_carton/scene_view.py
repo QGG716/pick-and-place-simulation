@@ -178,6 +178,68 @@ class RobotGeometry:
         return out
 
 
+class PlaybackBar(ttk.Frame):
+    """Controls of the plan playback in a 3D view (user request 2026-11-29): play / pause,
+    time slider, speed, back to the live robot. Display only: it moves the display robot
+    along the plan's sent points and never touches a plan, a device or a valve."""
+
+    def __init__(self, parent, motion, on_change):
+        super().__init__(parent)
+        from .scene_motion import SPEEDS
+        self.motion, self.on_change, self._syncing, self._state = motion, on_change, False, None
+        self.play_button = ttk.Button(self, text='▶ 回放计划', width=11, command=self.toggle)
+        self.play_button.pack(side='left')
+        self.live_button = ttk.Button(self, text='● 回到实时', width=10, command=self.live)
+        self.live_button.pack(side='left', padx=(6, 0))
+        self.speed = tk.StringVar(value='×1')
+        box = ttk.Combobox(self, textvariable=self.speed, values=[f'×{v:g}' for v in SPEEDS], width=5, state='readonly')
+        box.pack(side='left', padx=(6, 0)); box.bind('<<ComboboxSelected>>', lambda _: self.set_speed())
+        self.text = tk.StringVar(value='无计划')
+        ttk.Label(self, textvariable=self.text, width=15, anchor='w').pack(side='right')   # stage names are in the view's overlay
+        self.position = tk.DoubleVar(value=0.)
+        self.slider = ttk.Scale(self, from_=0., to=1., variable=self.position, command=self.seek)
+        self.slider.pack(side='left', fill='x', expand=True, padx=8)
+        self.sync()
+
+    def _act(self, function, *args):
+        try: function(*args)
+        except ValueError as e: self.text.set(str(e)); return
+        self.on_change()
+
+    def toggle(self):
+        m = self.motion
+        self._act(m.pause if m.mode == 'PLAYBACK' and m.playing else m.play)
+
+    def live(self): self._act(self.motion.stop)
+
+    def set_speed(self):
+        try: self.motion.advance(); self.motion.speed = float(self.speed.get().lstrip('×'))
+        except ValueError: pass
+        self.on_change()
+
+    def seek(self, value):
+        if self._syncing or self.motion.timeline is None: return
+        self.motion.playing = False
+        self._act(self.motion.seek, float(value))
+
+    def sync(self):
+        """Widgets follow the motion state (called from the view's refresh)."""
+        m = self.motion; tl = m.timeline; playback = m.mode == 'PLAYBACK'
+        state = (id(tl), playback, m.playing, round(m.t, 1))
+        if state == self._state: return
+        self._state = state
+        usable = 'normal' if tl is not None else 'disabled'
+        self.play_button.configure(state=usable, text='‖ 暂停' if playback and m.playing else ('▶ 继续' if playback and 0 < m.t < (tl.total if tl else 0) else '▶ 回放计划'))
+        self.live_button.configure(state='normal' if playback else 'disabled')
+        self.slider.configure(state=usable, to=max(tl.total, 1e-3) if tl is not None else 1.)
+        self._syncing = True
+        try: self.position.set(m.t if playback else 0.)
+        finally: self._syncing = False
+        if tl is None: self.text.set('无计划')
+        elif playback: self.text.set(f'{m.t:.1f} / {tl.total:.1f} s')
+        else: self.text.set(f'实时 · {tl.motion_s:.0f} s')
+
+
 def _panel(size):
     """Thin large plates (side panels, top cover) are drawn see-through: they enclose the robot."""
     a = np.sort(np.asarray(size, float))
@@ -204,6 +266,8 @@ class SceneView3D(ttk.Frame):
         self.az, self.el, self.zoom, self.pan = np.deg2rad(-60.), np.deg2rad(25.), 1.6, np.zeros(2)
         self.layout = None; self.layout_note = '正在加载 STEP 静态层…'; self.robot = None; self.robot_error = None
         self._drag = None; self._loading = False; self.wire = set(); self._names = {}; self._sig = None
+        from .scene_motion import MotionDisplay
+        self.motion = MotionDisplay(model); self._frame = None; self._anim = None
         bar = ttk.Frame(self); bar.pack(side='top', fill='x')
         self.show_step = tk.BooleanVar(value=True); self.show_pruned = tk.BooleanVar(value=True)
         self.show_task = tk.BooleanVar(value=True); self.show_robot = tk.BooleanVar(value=True)
@@ -217,6 +281,8 @@ class SceneView3D(ttk.Frame):
         if not standalone: ttk.Button(bar, text='放大窗口', command=self.open_window).pack(side='left', padx=6)
         self.hover = tk.StringVar(value='悬停查看零件名 · Ctrl+点击：该零件实体/线框切换')
         ttk.Label(self, textvariable=self.hover, width=1).pack(side='bottom', fill='x')
+        self.playback = PlaybackBar(self, self.motion, self._motion_changed)
+        self.playback.pack(side='top', fill='x', pady=(2, 2))
         self.canvas = tk.Canvas(self, bg='#142333', highlightthickness=0, width=650, height=220)
         self.canvas.pack(side='top', fill='both', expand=True)
         c = self.canvas
@@ -246,11 +312,38 @@ class SceneView3D(ttk.Frame):
     def refresh(self):
         """Periodic tick: re-render only when something drawn changed (joints, task scene, models)."""
         if self._drag is not None: return
-        q, _ = self.joints()
-        sig = (None if q is None else tuple(np.round(np.rad2deg(q), 2)), id(getattr(self.manager, 'scene', None)),
+        frame = self.motion_frame(); q = frame['robot_q']; ghost = frame['ghost_q']; carton = frame['carton']
+        sig = (None if q is None else tuple(np.round(np.rad2deg(q), 2)), None if ghost is None else tuple(np.round(np.rad2deg(ghost), 1)),
+               None if carton is None else (carton[0], tuple(np.round(carton[1][:3, 3], 4))), id(self.motion.timeline), frame['current'],
+               len(frame['trail']), tuple(frame['lines']), id(getattr(self.manager, 'scene', None)),
                id(getattr(self.manager, 'boxes', None)), self.layout is not None, self.robot is not None, self.robot_error)
+        self.playback.sync()
         if sig != self._sig:
-            self._sig = sig; self.render()
+            self._sig = sig; self._frame = frame; self.render()
+        if self._anim is None and ((self.motion.mode == 'PLAYBACK' and self.motion.playing) or self.motion.executing(self.manager)):
+            def tick():
+                self._anim = None
+                try:
+                    if self.winfo_exists(): self.refresh()
+                except tk.TclError: pass
+            try: self._anim = self.after(100, tick)
+            except tk.TclError: pass
+
+    def motion_frame(self):
+        """Plan playback or live following (scene_motion); never raises."""
+        try:
+            return self.motion.frame(self.manager, self.joints())
+        except Exception as e:
+            q, source = self.joints()
+            return dict(robot_q=q, source=source, ghost_q=None, live_source=source, carton=None, hide_box=None, traces=[], current=None, trail=[], marker=None,
+                        lines=[f'运动显示错误 {type(e).__name__}: {e}'], playback=False)
+
+    def _motion_changed(self):
+        self._sig = None; self.refresh()
+
+    def play_plan(self):
+        """Replay the manager's current plan from its start (display only)."""
+        self.motion.sync(self.manager); self.motion.stop(); self.motion.play(); self._motion_changed()
 
     # -- data ---------------------------------------------------------------
     def load(self):
@@ -275,7 +368,7 @@ class SceneView3D(ttk.Frame):
 
     def items(self):
         """Solids: (kind, data, colour, filled, label)."""
-        out = []
+        out = []; frame = self._frame if self._frame is not None else self.motion_frame(); self._frame = frame
         try: dy = float(self.offset.get() or 0) / 1000.
         except ValueError: dy = 0.
         if self.layout:
@@ -308,15 +401,20 @@ class SceneView3D(ttk.Frame):
                     out.append(dict(kind='hull', points=v @ P[:3, :3].T + P[:3, 3], colour=colour, label=None, filled=True,
                                     key=o['id'], name=f"任务场景 {cat} · {o['id']}"))
             for b in getattr(self.manager, 'boxes', []) or []:
-                if 'pose' in b and 'size_m' in b:
+                if 'pose' in b and 'size_m' in b and b.get('id') != frame['hide_box']:
                     out.append(dict(kind='box', pose=b['pose'], size=b['size_m'], colour='#ffd166',
                                     label=f"箱 {b.get('detection_index', '')}", filled=True, key=b.get('id', 'box'),
                                     name=f"实测纸箱包络 {b.get('detection_index', '')} · {b.get('id', '')}"))
+        if frame['carton'] is not None:
+            from .scene_motion import CARTON_COLOURS
+            state, pose, size = frame['carton']
+            out.append(dict(kind='box', pose=pose, size=size, colour=CARTON_COLOURS[state], filled=True, key='motion:carton',
+                            label={'rest': '目标箱', 'carried': '随吸具', 'released': '已释放'}[state], name='计划目标箱（按计划附着变换显示）'))
         if self.show_robot.get() and self.robot is not None:
-            q, _ = self.joints()
-            if q is not None:
+            for q, filled in ((frame['robot_q'], True), (frame['ghost_q'], False)):   # wireframe = measured pose during a playback
+                if q is None: continue
                 try:
-                    for s in self.robot.solids(q): s['filled'] = True; out.append(s)
+                    for s in self.robot.solids(q): s['filled'] = filled; out.append(s)
                 except Exception as e:
                     self.robot_error = f'{type(e).__name__}: {e}'
         return out
@@ -420,11 +518,24 @@ class SceneView3D(ttk.Frame):
             c.create_text(*screen(a[1])[0], text=f'11-26 真机到达的最 −Y 处 y={FIELD_MIN_Y_REACHED_M:.3f} m', fill='#ff4d6d', anchor='sw')
         for xy, text, colour in labels:
             c.create_text(*xy, text=text, fill='#ffffff', font=('DejaVu Sans', 10, 'bold'))
-        q, source = self.joints()
+        # Planned TCP traces, the measured trail and the progress marker (scene_motion).
+        from .scene_motion import STAGE_COLOURS
+        frame = self._frame or {}
+        for trace in frame.get('traces', ()):
+            if len(trace['xyz']) > 1:
+                c.create_line(*screen(trace['xyz']).ravel(), fill=STAGE_COLOURS.get(trace['stage'], '#ffffff'),
+                              width=3 if trace['index'] == frame.get('current') else 2)
+        if len(frame.get('trail') or ()) > 1:
+            c.create_line(*screen(np.asarray(frame['trail'])[::max(1, len(frame['trail']) // 300)]).ravel(), fill='#ffffff', width=1)
+        if frame.get('marker') is not None:
+            x, y = screen(frame['marker'])[0]; c.create_oval(x - 5, y - 5, x + 5, y + 5, fill='#ffffff', outline='')
+        q, source = frame.get('robot_q'), frame.get('source', '无关节数据')
         info = [self.layout_note, f'机器人：{source}' + (f' {np.round(np.rad2deg(q), 1).tolist()}°' if q is not None else '') +
                 (f' · 模型不可用 {self.robot_error}' if self.robot_error else ('' if self.robot else ' · 正在加载模型…'))]
         if self.layout:
             info.append(f"STEP 保留 {len(self.layout['kept'])} 件（实体）· 工作空间外 {len(self.layout['pruned'])} 件（线框）· 蓝虚线=工作空间边界")
+        info += list(frame.get('lines', ()))
+        if frame.get('ghost_q') is not None: info.append(f"线框机器人 = {frame.get('live_source', '实测关节')}（不随回放移动）")
         c.create_text(10, 8, anchor='nw', fill='#e2edf5', text='\n'.join(info))
         c.create_text(w - 10, h - 8, anchor='se', fill='#a3b6c6',
                       text=f'base_link（m）· 左键拖动旋转 · 右键平移 · 滚轮缩放 · 双击复位 · 方位 {np.rad2deg(self.az):.0f}° 俯仰 {np.rad2deg(self.el):.0f}° · 仅显示，不改场景/计划')

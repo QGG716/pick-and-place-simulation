@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-29",
+  "user_request": "仿真环境已经建好，我想实现，一是规划出的路径可以在仿真环境中查看，二是真机运行时，仿真也同步运行",
+  "scope": "DISPLAY_ONLY_NO_SCENE_PLAN_CHECK_DEVICE_OR_VALVE_CHANGE",
+  "modules": ["src/unloading_sim/workbench/single_carton/scene_motion.py", "src/unloading_sim/workbench/single_carton/scene_gpu.py",
+              "src/unloading_sim/workbench/single_carton/scene_view.py", "src/unloading_sim/workbench/single_carton/ui.py", "tools/view_plan_in_sim.py"],
+  "offline_check": {
+    "record": "outputs/single_carton/cc2546c8e6f441b397d0c153f8f8cb15/complete-plan.json (saved 2026-11-26, four segments, release_pose TOOL_DOWN_SAME_POSITION)",
+    "config": "outputs/workbench/single_carton.field_step_layout_v2_20261127.json (STEP layout revision 20261127; the record predates the robot move, so the record's scene and this layout are not the same field state)",
+    "native_prefix": "install/moveit-dev14",
+    "timeline": {"segments": 4, "sent_points": [7801, 920, 2515, 7514], "motion_s": 93.73, "display_pauses_s": 2.0, "total_s": 95.73},
+    "carried_pose_at_grip_vs_target_pose_max_abs": 3.3e-12,
+    "released_pose_vs_plan_release_pose_max_abs": 2.6e-15,
+    "timeline_build_ms": [61.8, 30.9, 28.7],
+    "motion_frame_ms": 0.07,
+    "render_ms_virtual_display_1100x800": {"median": 26.6, "max": 45.4, "frames": 150},
+    "live_following": "driven by a fake cycle object replaying the plan at 12x with a 0.15 s lag as actual_q (no device); carton rest -> carried -> released, trail 144 points",
+    "ui_smoke": "continuous entry --ui-smoke in a virtual display: opened and closed, playback bar disabled with no plan"
+  },
+  "tests": {
+    "new": "tests/test_single_carton_scene_motion.py (8), tests/test_single_carton_ui_review.py::test_preview_also_replays_the_plan_in_the_shown_3d_simulation_view",
+    "directed": "scene, single-carton UI, continuous job/UI and brain tests: 118 passed",
+    "wider_keyword_run": "-k 'ui or scene or continuous or brain or workbench or preview': 471 passed, 5 failed, 8 errors; the failing files (test_eco65_native, test_layout_single_carton, test_m710_initialization_diagnostic, test_validation_binding, test_validation_prefix, three collection errors) do not import the changed modules; test_continuous_job::test_expired_plan_reobserves_and_replans failed once in that loaded run and passed in three separate runs (23 passed each)"
+  },
+  "not_run_or_not_verified": [
+    "No real robot, camera or vacuum was connected: live following was checked only with a fake cycle object",
+    "The operator's running workbench (field tree 20261128-db923a6) was not restarted and does not contain this change",
+    "Tk canvas fallback view (no EGL GPU) was not rendered with a plan in this check; its code path is covered only by the shared motion tests",
+    "m710_clearance_test and check_eco65_single_carton_native.py were not run: no native or planning code changed"
+  ],
+  "physical_acceptance": "NOT_RUN"
+}

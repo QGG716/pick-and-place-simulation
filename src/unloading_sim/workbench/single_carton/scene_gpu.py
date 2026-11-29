@@ -23,10 +23,13 @@ from urllib.parse import unquote, urlparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, highlight_part, legacy_markers, ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS, SceneView3D,
-                         _origin, _panel, display_joints, load_display_layout)
+from .scene_motion import CARTON_COLOURS, MotionDisplay, STAGE_COLOURS
+from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, highlight_part, legacy_markers, PlaybackBar, ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS,
+                         SceneView3D, _origin, _panel, display_joints, load_display_layout)
 
-GROUP_STEP, GROUP_PRUNED, GROUP_TASK, GROUP_ROBOT, GROUP_AUX = 0, 1, 2, 3, 4
+GROUP_STEP, GROUP_PRUNED, GROUP_TASK, GROUP_ROBOT, GROUP_AUX, GROUP_GHOST = 0, 1, 2, 3, 4, 5
+GHOST_RGBA = (.45, .78, 1., .30)   # measured robot during a plan playback
+TRAIL_DRAWN = 400
 TASK_POOL = 1024
 OFFSCREEN = (2560, 1600)
 FONT_FILES = ('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc',
@@ -175,30 +178,37 @@ class DisplayModel:
             add(world, f'task{i}', f'task{i}', '', GROUP_TASK, type=mujoco.mjtGeom.mjGEOM_BOX, size=[.001] * 3,
                 pos=[0, 0, -50], rgba=[0, 0, 0, 0])
         # Robot: one mocap body per link.
-        self.links = {}
+        # A second, see-through copy of the robot and tool (same meshes): the measured pose
+        # while a plan playback moves the solid one. Hidden unless a playback needs it.
+        self.links = {}; self.ghost_links = {}
         parts = robot_parts(urdf) if urdf else []
         for link in ROBOT_LINKS:
             self.links[link] = world.add_body(name='body:' + link, mocap=True, mass=1, inertia=[1e-3] * 3)
+            self.ghost_links[link] = world.add_body(name='ghost:' + link, mocap=True, mass=1, inertia=[1e-3] * 3, pos=[0, 0, -50])
         for n, (link, key, label, v, f, kind) in enumerate(parts):
             if len(v) < 4 or len(f) < 1: continue
             mesh = spec.add_mesh(name=f'mesh{n}', uservert=list(v.ravel()), userface=list(f.ravel()))
             mesh.inertia = mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL
             add(self.links[link], f'part{n}', key, label, GROUP_ROBOT, type=mujoco.mjtGeom.mjGEOM_MESH, meshname=f'mesh{n}',
                 rgba=list(PART_COLOURS[kind]))
+            if kind != 'mast':
+                add(self.ghost_links[link], f'ghost{n}', 'ghost:' + key, '实测位置 ' + label, GROUP_GHOST, type=mujoco.mjtGeom.mjGEOM_MESH,
+                    meshname=f'mesh{n}', rgba=list(GHOST_RGBA))
         self.model = spec.compile(); self.data = mujoco.MjData(self.model)
         m = self.model
         self.geom_ids = {name: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, name) for name in self.names}
         self.base_rgba = m.geom_rgba.copy(); self.base_pos = m.geom_pos.copy()
         self.mocap = {link: m.body_mocapid[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'body:' + link)] for link in ROBOT_LINKS}
+        self.ghost_mocap = {link: m.body_mocapid[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'ghost:' + link)] for link in ROBOT_LINKS}
         self.task_names = {}
         self.has_robot = bool(parts)
 
     def ids(self, key):
         return [self.geom_ids[n] for n in self.keys.get(key, [])]
 
-    def set_robot(self, frames):
+    def set_robot(self, frames, ghost=False):
         d = self.data
-        for link, k in self.mocap.items():
+        for link, k in (self.ghost_mocap if ghost else self.mocap).items():
             T = frames.get(link) if frames else None
             if T is None: d.mocap_pos[k] = [0, 0, -50]; continue
             d.mocap_pos[k] = T[:3, 3]; d.mocap_quat[k] = _quat(T[:3, :3])
@@ -223,7 +233,8 @@ class DisplayModel:
         return self.names.get(name)
 
 
-def task_objects(manager):
+def task_objects(manager, hide=None):
+    """``hide``: id of the measured carton drawn elsewhere (carried or released target)."""
     out = []
     scene = getattr(manager, 'scene', None) or {}
     for o in scene.get('world', []):
@@ -238,10 +249,33 @@ def task_objects(manager):
             lo, hi = v.min(0), v.max(0); B = np.eye(4); B[:3, 3] = (lo + hi) / 2
             out.append((o['id'], f"任务场景 {cat} · {o['id']}（外接盒显示）", B, (hi - lo) / 2, rgba))
     for b in getattr(manager, 'boxes', []) or []:
-        if 'pose' in b and 'size_m' in b:
+        if 'pose' in b and 'size_m' in b and (hide is None or b.get('id') != hide):
             out.append((b.get('id', 'box'), f"实测纸箱包络 {b.get('detection_index', '')} · {b.get('id', '')}",
                         np.asarray(b['pose'], float), np.asarray(b['size_m'], float) / 2, _rgba('#ffd166', .9)))
     return out[:TASK_POOL]
+
+
+def motion_decor(frame, show_path=True):
+    """Decorative geoms of one motion frame: [('box', pose, half, rgba) | ('line', a, b, radius, rgba) |
+    ('sphere', p, radius, rgba)] - the target carton, the planned TCP traces, the measured trail."""
+    out = []
+    if frame.get('carton') is not None:
+        state, pose, size = frame['carton']
+        out.append(('box', np.asarray(pose, float), np.asarray(size, float) / 2, _rgba(CARTON_COLOURS[state], .92)))
+    if not show_path: return out
+    for trace in frame.get('traces', ()):
+        xyz = trace['xyz']; emphasised = trace['index'] == frame.get('current')
+        rgba = _rgba(STAGE_COLOURS.get(trace['stage'], '#ffffff'), 1. if emphasised or frame.get('current') is None else .55)
+        for a, b in zip(xyz[:-1], xyz[1:]):
+            if np.linalg.norm(b - a) > 1e-6: out.append(('line', a, b, .0045 if emphasised else .003, rgba))
+        if len(xyz): out.append(('sphere', xyz[-1], .007, rgba))
+    trail = frame.get('trail') or []
+    if len(trail) > 1:
+        trail = np.asarray(trail, float)[::max(1, int(np.ceil(len(trail) / TRAIL_DRAWN)))]
+        for a, b in zip(trail[:-1], trail[1:]): out.append(('line', a, b, .002, [1., 1., 1., .95]))
+    if frame.get('marker') is not None:
+        out.append(('sphere', np.asarray(frame['marker'], float), .012, [1., 1., 1., 1.] if frame.get('playback') else [1., .92, .25, 1.]))
+    return out
 
 
 class GpuRenderer:
@@ -257,10 +291,30 @@ class GpuRenderer:
         self.option.flags[mujoco.mjtVisFlag.mjVIS_LIGHT] = 0; self.option.geomgroup[GROUP_AUX] = 1
         self.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 1; self.scene.flags[mujoco.mjtRndFlag.mjRND_SKYBOX] = 1
 
-    def render(self, model, data, camera, w, h):
+    def add_decor(self, decor):
+        """Append display-only geoms to the scene of this frame (after mjv_updateScene)."""
+        mj = self.mj; scene = self.scene; eye = np.eye(3).ravel(); zero = np.zeros(3)
+        for item in decor:
+            if scene.ngeom >= scene.maxgeom: break
+            g = scene.geoms[scene.ngeom]; kind = item[0]
+            if kind == 'box':
+                _, pose, half, rgba = item
+                mj.mjv_initGeom(g, mj.mjtGeom.mjGEOM_BOX, np.maximum(half, 1e-4), pose[:3, 3], np.ascontiguousarray(pose[:3, :3]).ravel(),
+                                np.asarray(rgba, np.float32))
+            elif kind == 'line':
+                _, a, b, radius, rgba = item
+                mj.mjv_initGeom(g, mj.mjtGeom.mjGEOM_CAPSULE, zero, zero, eye, np.asarray(rgba, np.float32))
+                mj.mjv_connector(g, mj.mjtGeom.mjGEOM_CAPSULE, radius, np.asarray(a, float), np.asarray(b, float))
+            else:
+                _, p, radius, rgba = item
+                mj.mjv_initGeom(g, mj.mjtGeom.mjGEOM_SPHERE, np.full(3, radius), np.asarray(p, float), eye, np.asarray(rgba, np.float32))
+            scene.ngeom += 1
+
+    def render(self, model, data, camera, w, h, decor=()):
         mj = self.mj; self.gl.make_current()
         w, h = min(w, OFFSCREEN[0]), min(h, OFFSCREEN[1])
         mj.mjv_updateScene(model, data, self.option, None, camera, mj.mjtCatBit.mjCAT_ALL, self.scene)
+        if decor: self.add_decor(decor)
         rect = mj.MjrRect(0, 0, w, h); mj.mjr_render(rect, self.scene, self.ctx)
         rgb = np.empty((h, w, 3), np.uint8); mj.mjr_readPixels(rgb, None, rect, self.ctx)
         return np.flipud(rgb)
@@ -285,6 +339,7 @@ class SceneViewGPU(ttk.Frame):
         self.display = None; self.renderer = None; self._loading = False; self._pending = None; self._drag = None
         self._sig = None; self._task_sig = None; self._hover_at = 0.; self.hovered = None; self.wire = set()
         self.photo = None; self._frame_ms = 0.
+        self.motion = MotionDisplay(model); self._frame = None; self._anim = None
         self.camera = mujoco.MjvCamera(); self.reset_view(draw=False)
         bar = ttk.Frame(self); bar.pack(side='top', fill='x', pady=(0, 4))
         self.vis = {}
@@ -292,11 +347,16 @@ class SceneViewGPU(ttk.Frame):
                                 ('任务场景', GROUP_TASK, True), ('机器人', GROUP_ROBOT, True)):
             var = tk.BooleanVar(value=on); self.vis[group] = var
             ttk.Checkbutton(bar, text=text, variable=var, command=self.draw).pack(side='left', padx=(0, 10))
+        self.show_path = tk.BooleanVar(value=True)
+        ttk.Checkbutton(bar, text='路径', variable=self.show_path, command=self.draw).pack(side='left', padx=(0, 10))
         ttk.Label(bar, text='466 ΔY mm').pack(side='left', padx=(8, 3))
         self.offset = tk.StringVar(value='0'); entry = ttk.Entry(bar, textvariable=self.offset, width=6)
         entry.pack(side='left'); entry.bind('<Return>', lambda _: self.apply_offset())
         if not standalone: ttk.Button(bar, text='放大窗口', command=self.open_window).pack(side='right')
         ttk.Button(bar, text='复位视角', command=self.reset_view).pack(side='right', padx=6)
+        # Plan playback / live synchronisation (user request 2026-11-29); display only.
+        self.playback = PlaybackBar(self, self.motion, self._motion_changed)
+        self.playback.pack(side='top', fill='x', pady=(0, 4))
         self.canvas = tk.Canvas(self, bg='#0b121a', highlightthickness=0, width=640, height=300)
         self.canvas.pack(side='top', fill='both', expand=True)
         self._image_item = self.canvas.create_image(0, 0, anchor='nw')
@@ -364,25 +424,64 @@ class SceneViewGPU(ttk.Frame):
             d.model.geom_pos[g] = d.base_pos[g] + [0, dy, 0]
         if draw: self.draw()
 
+    def motion_frame(self):
+        """The motion frame of this instant (plan playback or live following); never raises."""
+        try:
+            return self.motion.frame(self.manager, self.joints())
+        except Exception as e:
+            q, source = self.joints()
+            return dict(robot_q=q, source=source, ghost_q=None, live_source=source, carton=None, hide_box=None, traces=[], current=None, trail=[], marker=None,
+                        lines=[f'运动显示错误 {type(e).__name__}: {e}'], playback=False)
+
     def refresh(self):
-        """Periodic tick: redraw only when the joints, the task scene or a model changed."""
+        """Periodic tick: redraw only when the joints, the motion frame, the task scene or a model changed."""
         if self._drag is not None: return
-        q, _ = self.joints()
+        frame = self.motion_frame(); q = frame['robot_q']; ghost = frame['ghost_q']; carton = frame['carton']
         task = (id(getattr(self.manager, 'scene', None)), id(getattr(self.manager, 'boxes', None)))
-        sig = (None if q is None else tuple(np.round(np.rad2deg(q), 2)), task, self.display is not None, self.robot_error)
+        sig = (None if q is None else tuple(np.round(np.rad2deg(q), 2)), None if ghost is None else tuple(np.round(np.rad2deg(ghost), 1)),
+               None if carton is None else (carton[0], tuple(np.round(carton[1][:3, 3], 4))), id(self.motion.timeline), frame['current'],
+               len(frame['trail']), tuple(frame['lines']), task, self.display is not None, self.robot_error)
+        self.playback.sync()
         if sig != self._sig:
-            self._sig = sig; self.draw()
+            self._sig = sig; self._frame = frame; self.draw()
+        self._schedule_animation()
+
+    def _motion_changed(self):
+        """A playback control was used: redraw now and keep animating while it plays."""
+        self._sig = None; self.refresh()
+
+    def play_plan(self):
+        """Replay the manager's current plan from its start (display only)."""
+        self.motion.sync(self.manager); self.motion.stop(); self.motion.play(); self._motion_changed()
+
+    def _schedule_animation(self):
+        """Own fast tick while a playback runs (~30 Hz) or the robot executes (10 Hz); the host's slow tick covers the rest."""
+        if self._anim is not None: return
+        playing = self.motion.mode == 'PLAYBACK' and self.motion.playing
+        if not playing and not self.motion.executing(self.manager): return
+
+        def tick():
+            self._anim = None
+            try:
+                if self.winfo_exists(): self.refresh()
+            except tk.TclError: pass
+        try: self._anim = self._root().after(33 if playing else 100, tick)
+        except tk.TclError: pass
 
     def _update_model(self):
-        d = self.display; q, source = self.joints()
-        frames = None
-        if q is not None and self.model is not None:
-            try: frames = self.model.frames(q); frames.setdefault('base_link', np.eye(4))
-            except Exception as e: self.robot_error = f'{type(e).__name__}: {e}'
-        d.set_robot(frames)
-        task = (id(getattr(self.manager, 'scene', None)), id(getattr(self.manager, 'boxes', None)))
+        d = self.display; frame = self._frame if self._frame is not None else self.motion_frame(); self._frame = frame
+        q, source = frame['robot_q'], frame['source']
+
+        def link_frames(joints):
+            if joints is None or self.model is None: return None
+            try:
+                frames = self.model.frames(joints); frames.setdefault('base_link', np.eye(4)); return frames
+            except Exception as e:
+                self.robot_error = f'{type(e).__name__}: {e}'; return None
+        d.set_robot(link_frames(q)); d.set_robot(link_frames(frame['ghost_q']), ghost=True)
+        task = (id(getattr(self.manager, 'scene', None)), id(getattr(self.manager, 'boxes', None)), frame['hide_box'])
         if task != self._task_sig:
-            self._task_sig = task; d.set_task(task_objects(self.manager))
+            self._task_sig = task; d.set_task(task_objects(self.manager, frame['hide_box']))
         for key in self.wire:
             for g in d.ids(key) or [g for g, kv in d.task_names.items() if kv[0] == key]:
                 d.model.geom_rgba[g, 3] = min(d.base_rgba[g, 3], .12)
@@ -406,9 +505,12 @@ class SceneViewGPU(ttk.Frame):
         if self.display is None or self.renderer is None:
             image = Image.new('RGB', (w, h), (11, 18, 26)); q, source = self.joints()
         else:
-            q, source = self._update_model()
+            q, source = self._update_model(); frame = self._frame
             for group, var in self.vis.items(): self.renderer.option.geomgroup[group] = int(var.get())
-            image = Image.fromarray(self.renderer.render(self.display.model, self.display.data, self.camera, w, h))
+            self.renderer.option.geomgroup[GROUP_GHOST] = int(self.vis[GROUP_ROBOT].get() and frame['ghost_q'] is not None)
+            decor = motion_decor(frame, self.show_path.get())
+            if not (self.vis[GROUP_TASK].get() or frame['playback']): decor = [x for x in decor if x[0] != 'box']
+            image = Image.fromarray(self.renderer.render(self.display.model, self.display.data, self.camera, w, h, decor))
             if image.size != (w, h): image = image.resize((w, h))
         self._overlay(image, q, source)
         if self.photo is None or (self.photo.width(), self.photo.height()) != (w, h):
@@ -463,9 +565,14 @@ class SceneViewGPU(ttk.Frame):
         lines.append(f'机器人：{source}{joints}' + (f' · {robot}' if robot else ''))
         if self.layout:
             lines.append(f"STEP {len(self.layout['kept'])} 件进入规划 · 工作空间外 {len(self.layout['pruned'])} 件 · 蓝线 = 工作空间边界")
-        if self.hovered: lines.append('▶ ' + self.hovered)
+        frame = self._frame or {}
+        motion_lines = list(frame.get('lines', ()))
+        if frame.get('ghost_q') is not None: motion_lines.append(f"半透明蓝色机器人 = {frame.get('live_source', '实测关节')}（不随回放移动）")
+        lines += motion_lines
+        if self.hovered: lines.append('◆ ' + self.hovered)
         lines = [x for t in lines for x in str(t).split('\n')]
-        colours = [(255, 214, 140) if t.startswith('▶') else (226, 236, 244) for t in lines]
+        colours = [(255, 214, 140) if t.startswith('◆') else (255, 170, 120) if t.startswith('▶') else (140, 235, 170) if t.startswith('●')
+                   else (226, 236, 244) for t in lines]
         pad = 8; widths = [_sprite(t, 13, c).width for t, c in zip(lines, colours)]
         self._panel(image, (8, 8, 8 + 2 * pad + max(widths), 8 + 2 * pad + 20 * len(lines) - 2))
         for i, (t, c) in enumerate(zip(lines, colours)): _put(image, t, 13, c, (8 + pad, 8 + pad + 20 * i))
@@ -473,6 +580,8 @@ class SceneViewGPU(ttk.Frame):
              12, (160, 180, 198), (w - 10, h - 34), 'rd')
         legend = [('STEP 零件', '#8d99ae')] + ([('466', '#ff9f1c')] if highlight_part(self.layout) else []) + [('机器人', '#eef0f2'), ('吸具', '#9eadbd'), ('相机支架', '#d9b26b'),
                   ('RGB-D 障碍', SCENE_COLOURS['observed']), ('实测纸箱', '#ffd166')]
+        if frame.get('traces'): legend += [('计划 TCP 路径', '#ffbf69'), ('实测 TCP 轨迹', '#ffffff')]
+        if frame.get('carton') is not None: legend += [('随吸具的箱', CARTON_COLOURS['carried']), ('已释放的箱', CARTON_COLOURS['released'])]
         x = 10
         for text, colour in legend:
             dr.rectangle((x, h - 26, x + 12, h - 14), fill=tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5)))
@@ -544,7 +653,12 @@ class SceneViewGPU(ttk.Frame):
         tick()
 
     def _destroyed(self, e):
-        if e.widget is self and self.renderer is not None:
+        if e.widget is not self: return
+        if self._anim is not None:
+            try: self._root().after_cancel(self._anim)
+            except Exception: pass
+            self._anim = None
+        if self.renderer is not None:
             self.renderer.close(); self.renderer = None
 
 

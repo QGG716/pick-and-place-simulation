@@ -304,6 +304,11 @@ class SingleWorkbench(Workbench):
         self.render_preview()
         scales='/'.join(f"{s['package']['prepared']['time_scale']:g}" for s in plan['segments'])
         self.preview_label.set(f'规划预览：4 段运动总时长 {offset:.2f} s；真空等待另计。各段发送时间缩放 ×{scales}（1 = 原生规划速度）')
+        # The same plan replayed in the 3D simulation view when it is shown (user request
+        # 2026-11-29); display only, the execute conditions below are unchanged.
+        if self.scene3d is not None and self.scene_shown:
+            try:self.scene3d.play_plan()
+            except Exception as e:self.backend.log(f'三维仿真回放不可用：{type(e).__name__}: {e}')
         # update_task enables execution only when every execution condition holds.
         self.previewed=True;self.draw_observation()
     def toggle_scene_view(self):

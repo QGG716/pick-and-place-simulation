@@ -1,4 +1,29 @@
-# November 28 operator assistant: Qwen VLM brain with local ASR/TTS (current active override)
+# November 29 plan playback and live synchronisation in the 3D simulation view (current active override)
+
+User request of 2026-11-29: "仿真环境已经建好，我想实现，一是规划出的路径可以在仿真环境中查看，
+二是真机运行时，仿真也同步运行".
+
+- `single_carton/scene_motion.py` drives the existing 3D view (`scene_gpu.py`,
+  Tk fallback `scene_view.py`): PLAYBACK replays the complete plan's exact sent
+  points on the display robot (target carton on the tool from the contact end
+  to the release, planned TCP traces, play/pause/slider/speed bar; the measured
+  pose stays visible as a see-through robot); LIVE shows the measured joints
+  (the running cycle's own feedback, no added device call), the carton on the
+  tool while the cycle holds it, the measured TCP trail and the send progress.
+  A playback ends by itself when a cycle or reset starts executing or the plan
+  changes. `tools/view_plan_in_sim.py` replays a saved record offline.
+- Implementer's display choices pending user review: vacuum and release dwells
+  are fixed 1 s display pauses; the carried carton is drawn by the plan's
+  attachment transform (not a measured carton pose) and stays at its release
+  pose afterwards; no physics is simulated; refresh 10 Hz while executing.
+- Display only: nothing here enters a scene, a plan, a check, an execute
+  blocker, a device or a valve. "查看完整轨迹预览" stays the execute
+  precondition; it also starts the 3D playback when the view is shown.
+
+All thresholds, checks, gates, clearances and motion limits are unchanged.
+Physical acceptance stays NOT_RUN.
+
+# November 28 operator assistant: Qwen VLM brain with local ASR/TTS (in force where not superseded)
 
 User request of 2026-11-28: "给当前工程加个QWEN的VLM作为大脑，一是要看懂周围的环境，
 主要是判断是否可以开始抓放以及箱堆是否存在坍塌风险，二是可以和操作员实时沟通，要有ASR+VLM+TTS",

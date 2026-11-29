@@ -198,6 +198,27 @@ def test_preview_has_rotatable_orthographic_3d_tcp_view_with_boxes_and_axes(ui):
     assert any('已过期' in c.itemcget(i, 'text') for i in c.find_all() if c.type(i) == 'text')
     w.view_button.invoke(); assert w.preview_mode == 'joints'
     m.plan = None; m.phase = 'IDLE'; m.observation = None
+
+
+def test_preview_also_replays_the_plan_in_the_shown_3d_simulation_view(ui):
+    """User request 2026-11-29: the planned path is viewable in the simulation environment."""
+    w, errors = ui; root = w.root; m = w.manager
+    def tcp(q):
+        T = np.eye(4); T[:3, 3] = np.asarray(q)[:3]; return T
+    w.model = SimpleNamespace(tcp=tcp)
+    m.boxes = []; m.plan = preview_plan(); m.phase = 'PLAN_READY'
+    m.observation = replace(observation(), generation=w.backend.observation_generation)
+    played = []; saved = (w.scene3d, w.scene_shown)
+    try:
+        w.scene3d = SimpleNamespace(play_plan=lambda: played.append(1)); w.scene_shown = False
+        root.update(); w.preview(); assert not played and w.previewed          # hidden view: nothing replayed
+        w.scene_shown = True; w.previewed = False; w.preview(); assert played == [1] and w.previewed
+        def broken(): raise RuntimeError('no GPU')
+        w.scene3d = SimpleNamespace(play_plan=broken); w.previewed = False
+        w.preview(); assert w.previewed                                          # a display failure never blocks the preview
+    finally:
+        w.scene3d, w.scene_shown = saved
+        m.plan = None; m.phase = 'IDLE'; m.observation = None
     assert not errors
 
 
