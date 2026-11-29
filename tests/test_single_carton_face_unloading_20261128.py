@@ -242,3 +242,215 @@ def test_loaded_return_retry_retries_the_same_profile_once():
     assert [x['profile'] for x in SinglePlanner.replan_after(off, pilz, error)['rejected']] == ['OUTWARD']
     planning = SegmentRejected('return', 'return:NATIVE_REJECTED:NATIVE_PLANNING_FAILED')
     assert [x['profile'] for x in SinglePlanner.replan_after(stub, pilz, planning)['rejected']] == ['OUTWARD']
+
+
+def test_ik_winding_nearest_reference_literal_l11_c2():
+    """L11_C2 2026-11-28: the wrist-up branch came back with J6 +270.1 deg for a
+    -90.5 deg start, which ranked it behind a wrist flip; the same configuration
+    one turn back is -89.9 deg."""
+    from unloading_sim.workbench.single_carton.planner import nearest_windings
+    c = load(EXAMPLE)
+    assert c['ik_winding']['mode'] == 'NEAREST_TO_REFERENCE' and issues(c) == []
+    assert [e for e in issues(dict(c, ik_winding=dict(mode='NEAREST'))) if 'ik_winding' in e]
+    assert [e for e in issues(dict(c, planning_module='NATIVE')) if 'ik_winding' in e]
+    d = np.radians
+    lower = d([-178., -178., -160., -178., -178., -359.8]); upper = d([178., 135., 145., 178., 178., 359.8])
+    start = d([71.8, 29.2, -111.3, -7.8, 90.0, -90.5])
+    up = list(d([31.2, -15.8, -101.9, 117.7, 58.8, 270.1])); down = list(d([31.2, -15.4, -47.9, -116.7, -58.8, 90.1]))
+    out, changed = nearest_windings([down, up, list(d([31.2, -15.8, -101.9, 117.7, 58.8, -89.9]))], start, lower, upper)
+    assert len(out) == 2 and np.degrees(out[1][5]) == pytest.approx(-89.9) and [x['index'] for x in changed] == [0, 1]
+    assert np.degrees(out[0][5]) == pytest.approx(-269.9)        # 179.4 deg from the start, nearer than +90.1 (180.6 deg)
+    _, policy = bound()
+    ranked = posture.order(policy, out, start)
+    assert posture.metrics(policy, ranked[0], start)['wrist_cluster'] == 'UP'   # no wrist flip once J6 is unwound
+
+
+# Second review of the face-unloading paths, 2026-11-28: "一是按A、B、C三条建议执行，
+# 二是取消落箱姿态固定是腕上构型，三是取消大臂向后倒的档位，改为大臂向后倒不受限制".
+ECO65_LIMITS = (np.radians([-178., -178., -160., -178., -178., -359.8]),
+                np.radians([178., 135., 145., 178., 178., 359.8]))
+L10_C2_START = np.radians([71.8, 29.2, -111.3, -7.8, 90.0, -90.5])           # release pose of the round before (wrist up)
+L10_C2_DOWN = list(np.radians([31.2, -9.7, -82.2, -88.1, -58.8, 90.1]))       # best arm score, wrist flipped
+L10_C2_UP = list(np.radians([31.2, -32.2, -110.7, 142.9, 58.8, -89.9]))       # forearm 50.8 deg from horizontal, no flip
+
+
+def test_no_flip_first_orders_the_same_wrist_configuration_first_literal_l10_c2():
+    c, policy = bound()
+    assert c['posture_preference']['wrist_flip'] == 'NO_FLIP_FIRST' and issues(c) == []
+    with pytest.raises(ValueError):
+        posture.settings(dict(posture_preference=dict(c['posture_preference'], wrist_flip='NEVER')))
+    assert [e for e in issues(dict(c, planning_module='NATIVE')) if 'wrist_flip' in e]
+    free = dict(policy, wrist_flip='ANY')
+    assert posture.order(free, [L10_C2_UP, L10_C2_DOWN], L10_C2_START)[0] == L10_C2_DOWN   # arm score alone flips the wrist
+    assert posture.order(policy, [L10_C2_DOWN, L10_C2_UP], L10_C2_START)[0] == L10_C2_UP
+    assert posture.metrics(policy, L10_C2_DOWN, L10_C2_START)['wrist_flip'] is True
+    assert posture.metrics(policy, L10_C2_UP, L10_C2_START)['wrist_flip'] is False
+    # A wrist-down start keeps the wrist down; a start at J5 = 0 orders nothing.
+    down_start = np.radians([71.8, 29.2, -111.3, -7.8, -90.0, -90.5])
+    assert posture.order(policy, [L10_C2_UP, L10_C2_DOWN], down_start)[0] == L10_C2_DOWN
+    singular = np.radians([71.8, 29.2, -111.3, -7.8, 0.0, -90.5])
+    assert posture.wrist_flipped(L10_C2_UP, singular) is None
+    assert posture.order(policy, [L10_C2_UP, L10_C2_DOWN], singular) == posture.order(free, [L10_C2_UP, L10_C2_DOWN], singular)
+    assert posture.key(policy, L10_C2_UP, L10_C2_START) < posture.key(policy, L10_C2_DOWN, L10_C2_START)
+
+
+def test_return_vias_keep_the_carried_carton_attitude_any_back_tilt():
+    """B ("中间点同步补偿 J4") and the unrestricted back tilt, checked by source-URDF FK."""
+    from unloading_sim.robot import URDFRobot
+    from unloading_sim.workbench.ui import URDF
+    from unloading_sim.workbench.single_carton.planner import approach_vias, APPROACH_VIA_STEP_DEG
+    robot = URDFRobot.from_urdf(URDF, active_joint_names=[f'joint_{i}' for i in range(1, 7)], base_link='base_link',
+                                tip_link='link_6', tool_length=0.)
+    d = np.radians
+    qe = d([18.4, -12.0, -88.0, 10.5, -112.0, 90.0])         # detach end (wrist down, L10_C4-like)
+    goal = d([71.8, 29.2, -111.3, -7.8, -90.0, 88.0])        # release, same wrist configuration
+    vias = approach_vias(goal, qe, *ECO65_LIMITS, keep_attitude_of=qe)
+    assert APPROACH_VIA_STEP_DEG == 5. and [b for b, _ in vias][:4] == [0., 5., 10., 15.]
+    assert max(b for b, _ in vias) > 30.                     # no 30 deg cap; J2 bound 135 deg
+    R = robot.named_link_frames(qe)['link_6'][:3, :3]
+    for back, v in vias:
+        v = np.asarray(v)
+        assert v[0] == qe[0] and np.all(v[4:] == qe[4:])                       # J1 and J5/J6 of the detach end
+        assert v[1] == pytest.approx(goal[1]+d(back))                          # upper arm tilted back
+        assert v[2] == pytest.approx(max(goal[2]-d(back), d(-160.)))           # forearm kept until J3's bound
+        assert np.allclose(robot.named_link_frames(v)['link_6'][:3, :3], R, atol=1e-12)   # carton attitude kept
+    # Without compensation (the approach) the wrist keeps the endpoint J4: the attitude changes.
+    plain = approach_vias(goal, qe, *ECO65_LIMITS)
+    assert plain[0][1][3] == qe[3] and not np.allclose(robot.named_link_frames(np.asarray(plain[0][1]))['link_6'][:3, :3], R)
+
+
+def _chain_stub(site, calls, fail_first_return=True):
+    def plan(context, goal, stage, *a, via=None, **k):
+        calls.append((stage, via, k.get('record'), k.get('ompl_only', False)))
+        if stage == 'return' and fail_first_return and sum(1 for c in calls if c[0] == 'return') == 1:
+            from unloading_sim.workbench.single_carton.planner import SegmentRejected
+            raise SegmentRejected('return', 'return:NATIVE_REJECTED:NATIVE_PLANNING_FAILED')
+        end = list(QE) if stage == 'detach' else list(goal)
+        return dict(prepared=dict(points=[dict(q=list(QE)), dict(q=end)]), planner=dict(pipeline_id='pilz_industrial_motion_planner'))
+    retried = []
+    stub = SimpleNamespace(site=site, cycle_policy=None, release_policy=dict(mode='TOOL_DOWN_SAME_POSITION'), posture_policy=None,
+                           context=lambda *a, **k: {}, allowed_detach_goals=lambda *a: [('OUTWARD', np.eye(4))],
+                           release_pose=lambda q: np.asarray(RELEASE), detach_supports=lambda *a: [],
+                           return_via=lambda *a, **k: calls.append(('MIRROR_UPFRONT',)) or [list(RELEASE)],
+                           return_retry_via=lambda *a, **k: retried.append(a) or [list(np.radians([30., 20., -100., 0., 90., 0.]))])
+    reuse = dict(approach=dict(done=True), known=None, qpre=[0.]*6, contact={}, qc=[0.]*6, actual=np.eye(4), seal={},
+                 attachment=np.eye(4), release={}, original=[], rejected=[], q_release=list(RELEASE))
+    return stub, plan, reuse, retried
+
+
+QE = np.radians([18.4, -12.0, -88.0, 10.5, 75.0, 90.0])
+
+
+def test_loaded_return_tries_the_direct_path_first_then_the_vias():
+    """A ("回程一律先试直连，过不了才用中间点"): an approach planned through a via no
+    longer forces the mirrored return; a direct return rejected in planning is
+    retried through the via points of the same profile."""
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    c = load(EXAMPLE)
+    calls = []
+    stub, plan, reuse, retried = _chain_stub(dict(loaded_return_retry=c['loaded_return_retry']), calls)
+    screened = dict(screen=dict(approach_via=list(np.radians([30., 10., -90., 0., 90., 0.]))))
+    out = SinglePlanner._plan_candidate_chain(stub, RELEASE, [], {}, {}, None, screened, lambda *_: None, None, [None], reuse,
+                                              False, None, None, plan, None, 1.0, np.eye(4), [], None)
+    returns = [x for x in calls if x[0] == 'return']
+    assert ('MIRROR_UPFRONT',) not in calls and returns[0][1] is None            # direct first
+    assert returns[1][1] is not None and returns[1][2] == 'return-retry-via' and len(retried) == 1
+    assert out['returning']['planner']['loaded_return_retry']['planner'] == 'MIRRORED_VIA_POINTS'
+    assert 'NATIVE_PLANNING_FAILED' in out['return_retry_after']
+    # Retry switched off: the 2026-11-26 mirrored return after a via approach stays.
+    calls.clear()
+    stub, plan, reuse, retried = _chain_stub({}, calls, fail_first_return=False)
+    SinglePlanner._plan_candidate_chain(stub, RELEASE, [], {}, {}, None, screened, lambda *_: None, None, [None], reuse,
+                                        False, None, None, plan, None, 1.0, np.eye(4), [], None)
+    assert ('MIRROR_UPFRONT',) in calls and not retried
+
+
+def test_release_follows_the_actual_grasp_wrist_configuration():
+    """C and "取消落箱姿态固定是腕上构型": the release solution nearest the actual
+    grasp; a rejected loaded endpoint keeps the target-level release."""
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    c = load(EXAMPLE)
+    up = list(np.radians([71.8, 29.2, -111.3, -7.8, 90.0, -90.5]))
+    down = list(np.radians([71.8, 29.2, -111.3, 172.2, -90.0, 89.5]))
+    written = []
+
+    def stub(valid=True, record_only=False):
+        ns = make(valid, record_only)
+        ns.release_queue = lambda qc: SinglePlanner.release_queue(ns, qc)
+        ns.validate_release = lambda *a, **k: SinglePlanner.validate_release(ns, *a, **k)
+        return ns
+
+    def make(valid, record_only):
+        return SimpleNamespace(q_release=list(up), cycle_policy=None, release_policy=dict(mode='TOOL_DOWN_SAME_POSITION'),
+                               site=dict(release_branch=c['release_branch']),
+                               release_evidence=dict(q_release=list(up), check=dict(valid=True, which='up'),
+                                                     branch_options=[dict(q=up, check=dict(valid=True, which='up')),
+                                                                     dict(q=down, check=dict(valid=True, which='down'))]),
+                               context=lambda *a, **k: {}, loaded_return_record_only=lambda stage: record_only,
+                               native_call=lambda *a, **k: dict(native_valid=valid, legacy_intersection_valid=valid),
+                               write_evidence=lambda path, data, *a, **k: written.append(data))
+    grasp_down = np.radians([31.2, -9.7, -82.2, -88.1, -58.8, 90.1])
+    grasp_up = np.radians([31.2, -32.2, -110.7, 142.9, 58.8, -89.9])
+    args = ([], {}, {}, np.eye(4), [], Path('.'))
+    s = stub()
+    q, ev, queue = SinglePlanner.release_for_grasp(s, grasp_down, *args)
+    assert np.allclose(q, down) and ev['result'] == 'GRASP_BRANCH_RELEASE' and ev['check']['which'] == 'down'
+    assert [o['check']['which'] for o in queue] == ['up']                       # the flip stays as the fallback
+    q, ev, queue = SinglePlanner.release_for_grasp(s, grasp_up, *args)
+    assert np.allclose(q, up) and ev is None and [o['check']['which'] for o in queue] == ['down']   # already the nearest
+    q, ev, queue = SinglePlanner.release_for_grasp(stub(valid=False), grasp_down, *args)
+    assert np.allclose(q, up) and ev['result'] == 'TARGET_LEVEL_RELEASE_IS_NEAREST' and len(ev['rejected_before']) == 1
+    q, ev, queue = SinglePlanner.release_for_grasp(SimpleNamespace(**dict(vars(stub()), site={})), grasp_down, *args)
+    assert np.allclose(q, up) and ev is None and queue == []                    # POSTURE_ORDER: unchanged
+    # The accepted candidate's release becomes the task's q_release and evidence.
+    s = stub();_, ev, _ = SinglePlanner.release_for_grasp(s, grasp_down, *args)
+    SinglePlanner.apply_candidate_release(s, dict(q_release=list(down), release_grasp_branch=ev))
+    assert np.allclose(s.q_release, down) and s.release_evidence['q_release'] == list(map(float, down))
+    assert s.release_evidence['check']['which'] == 'down' and np.allclose(s.release_evidence['target_level_q_release'], up)
+    # "不行再翻腕": when the loaded return to the same-side release fails, the next option.
+    s = stub();_, _, queue = SinglePlanner.release_for_grasp(s, grasp_down, *args)
+    s.release_check = lambda q, *a: dict(pose='released at', q=list(q))
+    r = dict(qc=list(grasp_down), attachment=np.eye(4), q_release=list(down), release_queue=list(queue))
+    assert SinglePlanner.next_release(s, r, [], {}, {}, [], Path('.'), after='return:SENT_PATH_REJECTED')
+    assert np.allclose(r['q_release'], up) and r['release_queue'] == [] and r['release_grasp_branch']['fallback_after'].startswith('return:')
+    assert np.allclose(r['release']['q'], up) and not SinglePlanner.next_release(s, r, [], {}, {}, [], Path('.'))
+    # replan_after hands the next release to the same profile once the retry is spent.
+    from unloading_sim.workbench.single_carton.planner import SegmentRejected
+    error = SegmentRejected('return', 'return:SENT_PATH_REJECTED:x')
+    planned = dict(rejected=[], profile='OUTWARD', return_retry='OUTWARD', release_queue=list(queue),
+                   returning=dict(planner=dict(pipeline_id='pilz_industrial_motion_planner')))
+    out = SinglePlanner.replan_after(SimpleNamespace(site=dict(loaded_return_retry=c['loaded_return_retry'])), planned, error)
+    assert out['switch_release'].startswith('return:') and 'return_retry' not in out and out['rejected'] == []
+
+def test_detach_failure_moves_on_to_the_next_ik_branch():
+    """L10_C4 2026-11-28: the no-flip branch (J3 -134 deg) had no straight detach
+    LIN; with NO_FLIP_FIRST the flipped branch must still be tried after it."""
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner, SegmentRejected, detach_next_branch
+    c = load(EXAMPLE)
+    assert detach_next_branch(c) and issues(c) == []
+    assert [e for e in issues(dict(c, detach_failure_next_branch=dict(mode='NEXT_IK_BRANCH'))) if 'detach_failure_next_branch' in e]
+    assert [e for e in issues(dict(c, planning_module='NATIVE')) if 'detach_failure_next_branch' in e]
+    planned_with = []
+
+    def plan(self_, q, world, box, candidate, sub, attempt, *a):
+        planned_with.append(list(attempt['screen']['approach_q']))
+        if len(planned_with) == 1:
+            raise SegmentRejected('detach', 'detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"}]')
+        return dict(done=True)
+    checked = []
+    stub = SimpleNamespace(site=dict(detach_failure_next_branch=c['detach_failure_next_branch']),
+                           coordinate_model=SimpleNamespace(tool=SimpleNamespace(matrix=np.eye(4))),
+                           endpoint_precheck=lambda *a: checked.append(a[8]) or dict(conclusion='CLEAR', approach_q=list(a[8][0]),
+                                                                                       contact_q=list(a[8][0])))
+    stub._plan_candidate_segments = lambda *a: plan(stub, *a)
+    screened = dict(screen=dict(approach_q=L10_C2_UP, contact_q=L10_C2_UP, pending_branches=[L10_C2_DOWN]))
+    out = SinglePlanner.plan_candidate_segments(stub, L10_C2_START, [], dict(pose=np.eye(4).tolist()), dict(tcp_pose=np.eye(4).tolist()),
+                                                None, screened)
+    assert planned_with == [L10_C2_UP, L10_C2_DOWN] and checked == [[L10_C2_DOWN]]
+    assert out['ik_branch']['fallback_index'] == 1 and out['ik_branch']['earlier_failures'][0]['stage'] == 'detach'
+    # Switched off: the detach failure ends the candidate as before.
+    planned_with.clear()
+    stub.site = {}
+    with pytest.raises(SegmentRejected):
+        SinglePlanner.plan_candidate_segments(stub, L10_C2_START, [], dict(pose=np.eye(4).tolist()), dict(tcp_pose=np.eye(4).tolist()),
+                                              None, screened)

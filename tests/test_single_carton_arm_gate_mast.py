@@ -15,6 +15,11 @@ BASE = dict(mode='SOFT_LINK_DIRECTIONS', upper_up_weight=4.0, forearm_horizontal
             joint_travel_weight=0.05, basis='TEST')
 
 
+# Official ECO65-B joint bounds (source URDF, deg): J1 +-178, J2 -178..135,
+# J3 -160..145, J4/J5 +-178, J6 +-359.8.
+ECO65_LIMITS = (np.radians([-178., -178., -160., -178., -178., -359.8]),
+                np.radians([178., 135., 145., 178., 178., 359.8]))
+
 def test_gate_setting_is_validated():
     assert posture.settings(dict(posture_preference=dict(BASE, upper_arm_max_from_vertical_deg=45)))
     for bad in (0, -1, 181, float('nan'), '45'):
@@ -187,12 +192,17 @@ def test_front_only_gate_and_via_points():
     kept, removed = posture.front_gate(policy, [back, front], start)
     assert kept == [front] and len(removed) == 1 and removed[0]['arm_facing_deg'] > 90
     assert posture.front_gate(dict(policy, arm_facing='FRONT_FIRST'), [back, front], start) == ([back, front], [])
-    vias = approach_vias(start, front)
-    assert [b for b, _ in vias] == [0., 15., 30.]
-    v0 = np.degrees(vias[0][1]); v30 = np.degrees(vias[2][1])
-    assert np.allclose(v0, [-47.9, 2.5, -89.4, 134.8, 135.7, 3.3], atol=1e-9)
+    vias = approach_vias(start, front, *ECO65_LIMITS)
+    # 2026-11-28 "大臂向后倒不受限制": 5 deg search steps up to the official J2
+    # bound (135 deg; start J2 2.5 deg -> 0 .. 130 deg), no 0/15/30 deg steps.
+    assert [b for b, _ in vias] == [5.*k for k in range(27)]
+    tilt = {b: np.degrees(v) for b, v in vias}
+    assert np.allclose(tilt[0.], [-47.9, 2.5, -89.4, 134.8, 135.7, 3.3], atol=1e-9)
     # Tilt back = J2 +, J3 - (fix 2026-11-26; the sign was inverted before).
-    assert np.allclose(v30, [-47.9, 32.5, -119.4, 134.8, 135.7, 3.3], atol=1e-9)
+    assert np.allclose(tilt[30.], [-47.9, 32.5, -119.4, 134.8, 135.7, 3.3], atol=1e-9)
+    # J3 stops at its official lower bound (-160 deg); beyond, the forearm tilts back too.
+    assert np.allclose(tilt[70.], [-47.9, 72.5, -159.4, 134.8, 135.7, 3.3], atol=1e-9)
+    assert np.allclose(tilt[130.], [-47.9, 132.5, -160., 134.8, 135.7, 3.3], atol=1e-9)
 
 
 def _link_origins(policy, q):
@@ -227,7 +237,9 @@ def test_via_tilt_back_moves_arm_away_from_front():
     start = d([68.7, 8.6, -93.4, 78.3, 95.8, -8.9])
     for end in (d([0.6, 23.7, -138.6, 114.0, 90.5, 0.1]), d([-47.0, 10.7, -134.2, 128.5, 129.8, 3.8])):
         rows = []
-        for back, v in approach_vias(start, end):
+        for back, v in approach_vias(start, end, *ECO65_LIMITS):
+            if back not in (0., 15., 30.):
+                continue
             o = _link_origins(policy, np.asarray(v))
             rows.append((back, lean(np.asarray(v)), np.hypot(*o['link_5'][:2, 3]), np.hypot(*o['link_6'][:2, 3])))
         (_, l0, w0, f0), (_, l15, w15, f15), (_, l30, w30, f30) = rows

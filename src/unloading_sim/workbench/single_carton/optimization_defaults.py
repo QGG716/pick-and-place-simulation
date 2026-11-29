@@ -68,6 +68,12 @@ CANDIDATES = {
                      'basis': BASIS+' ("所有与视觉桅杆的碰撞都只记录，不否决"; depth bound declined: "全部只记录，不设上限")'},
     'passive_cup_neighbour': {'mode': 'PREFER_PASSIVE_CUPS_OFF_NEIGHBOURS', 'basis': BASIS,
                               'toward_tool_m': 0.02, 'into_face_m': 0.005},
+    # Implementer's fix 2026-11-28 (user review of the face-unloading paths: L11_C2 wrist
+    # flip, L11_C3 carried carton spun a full turn): IK solutions use the J6 winding
+    # nearest the reference before ranking.
+    'ik_winding': {'mode': 'NEAREST_TO_REFERENCE',
+                   'basis': 'CODE_DEFAULT_IMPLEMENTER_2026_11_28: whole-turn J6 windings of an IK solution are moved to the '
+                            'one nearest the reference inside the official limits (same pose and configuration)'},
     # Implementer's extension 2026-11-28 of the user decisions "加 OMPL 回退" (2026-11-25)
     # and approach_via_point "加入流程" (2026-11-26) to the loaded return: with straight
     # front detach only there is no other detach profile left after a rejected Pilz return.
@@ -75,6 +81,12 @@ CANDIDATES = {
                             'basis': 'CODE_DEFAULT_IMPLEMENTER_2026_11_28_PENDING_USER_REVIEW: a rejected Pilz loaded return is '
                                      'planned once more, mirrored approach via points first ("加入流程"), else OMPL ("加 OMPL 回退"); '
                                      'same goal, budget and full audit'},
+    # User decision 2026-11-28 ("按A、B、C三条建议执行"): the no-flip branch is tried
+    # first; when its detach chain fails the next branch is planned (L10_C4).
+    'detach_failure_next_branch': {'mode': 'NEXT_IK_BRANCH',
+                                   'basis': 'CODE_DEFAULT_USER_DECISION_2026_11_28: "只要有不翻腕又通过门限的解就先用它"; when every '
+                                            'detach profile of that branch fails (straight detach LIN or its loaded return) the '
+                                            'next endpoint-clear branch is planned, as after approach and contact failures'},
     # Implementer's choice 2026-11-28 pending user review: the tool-down release
     # IK branch nearest the target's grasp branch (no wrist flip on the loaded return).
     'release_branch': {'mode': 'NEAREST_GRASP_BRANCH',
@@ -119,7 +131,10 @@ POSTURE = {'wrist_down_weight': 2.0, 'tolerance_deg': {'upper_up': 20.0, 'forear
            # 2026-11-26 ("取消掉朝后分支"): reach-over branches are not tried.
            'arm_facing': 'FRONT_ONLY',
            # User decision 2026-11-25 ("不好的逆解为什么要尝试"; "偏竖直 >45° 不尝试").
-           'upper_arm_max_from_vertical_deg': 45.0}
+           'upper_arm_max_from_vertical_deg': 45.0,
+           # User decision 2026-11-28 ("按A、B、C三条建议执行": "只要有不翻腕又通过门限的解就
+           # 先用它"), superseding 2026-11-25 item 6 "取消'不翻腕优先'" for the order only.
+           'wrist_flip': 'NO_FLIP_FIRST'}
 
 # Collision criteria for the flexible cups (user decisions 2026-11-24/25).
 NEIGHBOR_LIP_CONTACT = {

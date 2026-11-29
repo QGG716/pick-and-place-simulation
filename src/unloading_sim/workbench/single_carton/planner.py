@@ -40,6 +40,34 @@ from .candidate_strategy import (family_policy,screen_policy,inheritance_policy,
 WINDING_TWIN_TOLERANCE_RAD=1e-3
 
 
+def ik_winding_nearest(site):
+    """ik_winding (2026-11-28): NEAREST_TO_REFERENCE turns every joint whose
+    official range exceeds 2*pi (ECO65: J6, +-6.28 rad) of each IK solution by
+    whole turns to the value nearest the reference configuration inside the
+    limits, before ranking. Same pose and arm configuration; the native IK
+    sometimes returned J6 +270 deg for a -90 deg start, which ranked that
+    branch behind a wrist flip (L11_C2) or spun the carried carton a full turn
+    on the loaded return (L11_C3)."""
+    value=(site or {}).get('ik_winding')
+    return isinstance(value,dict) and value.get('mode')=='NEAREST_TO_REFERENCE'
+
+
+def nearest_windings(solutions,reference,lower,upper,tolerance=WINDING_TWIN_TOLERANCE_RAD):
+    """(solutions with each multi-turn joint at the winding nearest reference,
+    duplicates merged in order; [(index, before, after)] of the changed ones)."""
+    out=[];changed=[];ref=np.asarray(reference,float);lower=np.asarray(lower,float);upper=np.asarray(upper,float)
+    for i,q in enumerate(solutions):
+        a=np.asarray(q,float).copy()
+        for j in range(len(a)):
+            if upper[j]-lower[j]<=2*np.pi+1e-9:continue
+            k=np.round((ref[j]-a[j])/(2*np.pi))
+            options=[a[j]+2*np.pi*m for m in (k-1,k,k+1) if lower[j]-1e-9<=a[j]+2*np.pi*m<=upper[j]+1e-9]
+            if options:a[j]=min(options,key=lambda v:abs(v-ref[j]))
+        if np.max(np.abs(a-np.asarray(q,float)))>1e-12:changed.append(dict(index=i,before=list(map(float,q)),after=a.tolist()))
+        if not any(np.max(np.abs(a-np.asarray(x)))<tolerance for x in out):out.append(a.tolist())
+    return out,changed
+
+
 def winding_twins_after_distinct(solutions,tolerance=WINDING_TWIN_TOLERANCE_RAD):
     """Stable reorder: the first solution of each modulo-2*pi class keeps its
     place; later windings of an already listed configuration follow all
@@ -180,14 +208,18 @@ def release_branch_nearest(site):
 def loaded_return_retry(site):
     """loaded_return_retry (2026-11-28, extends the user decisions "加 OMPL 回退"
     (2026-11-25, approach) and approach_via_point "加入流程" (2026-11-26) to the
-    loaded return): a Pilz loaded return whose sent path the audit rejects is
-    planned once more for the same detach profile, first through the mirrored
-    via points of approach_via_point (arm back toward the J1 axis with J1 and
-    the wrist - the carried carton's attitude - kept, then J1, then the wrist),
-    else by OMPL with the same goal and budget; every check and the full audit
-    are unchanged. With straight front detach only ("正吸的脱离方案只能是走直线")
-    there is no other profile to fall back to (layer 12: the direct return
-    swept the carried carton along the stack face into the layer below)."""
+    loaded return): the direct Pilz loaded return is always planned first
+    (user decision 2026-11-28, "回程一律先试直连，过不了才用中间点": an approach
+    planned through a via no longer forces the mirrored return); when its
+    planning or its sent-path audit fails it is planned once more for the same
+    detach profile, first through the mirrored via points of
+    approach_via_point (arm back toward the J1 axis, any tilt, J4 compensated
+    so the carried carton keeps its attitude, with J1 and the wrist kept, then
+    J1, then the wrist), then lifted / retreated vias, else by OMPL with the
+    same goal and budget; every check and the full audit are unchanged. With
+    straight front detach only ("正吸的脱离方案只能是走直线") there is no other
+    profile to fall back to (layer 12: the direct return swept the carried
+    carton along the stack face into the layer below)."""
     value=(site or {}).get('loaded_return_retry')
     return isinstance(value,dict) and value.get('mode')=='VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED'
 
@@ -219,6 +251,19 @@ def contact_next_branch(site):
     return isinstance(value,dict) and value.get('mode')=='NEXT_IK_BRANCH'
 
 
+def detach_next_branch(site):
+    """detach_failure_next_branch (2026-11-28, with posture wrist_flip
+    NO_FLIP_FIRST, user decision "按A、B、C三条建议执行": "只要有不翻腕又通过门限的解
+    就先用它"): when every detach profile of the chosen IK branch fails - the
+    straight detach LIN or its loaded return, in planning or in the sent-path
+    audit - the next endpoint-clear branch is checked and planned, as after
+    an approach (2026-11-21) or contact (2026-11-25, "加上换分支") failure.
+    Field L10_C4: the no-flip branch (J3 -134 deg) has no straight detach LIN.
+    Every check is unchanged; only the next branch is tried."""
+    value=(site or {}).get('detach_failure_next_branch')
+    return isinstance(value,dict) and value.get('mode')=='NEXT_IK_BRANCH'
+
+
 def front_branch_first(site,posture_policy):
     """front_branch_first (user decision 2026-11-26, "先规划朝前分支"): with the
     approach joint-line screen and arm_facing=FRONT_FIRST, an endpoint-clear
@@ -232,7 +277,11 @@ def front_branch_first(site,posture_policy):
             and screen_policy(site) is not None and posture.facing(posture_policy))
 
 
-APPROACH_VIA_ARM_BACK_DEG=(0.,15.,30.)
+# Upper-arm back tilt of the via points (user decision 2026-11-28, "取消大臂向后倒的
+# 档位，改为大臂向后倒不受限制", superseding the 0 / 15 / 30 deg steps of
+# 2026-11-26): every APPROACH_VIA_STEP_DEG (implementer's search step, not a
+# limit) from 0 up to the official J2 upper bound.
+APPROACH_VIA_STEP_DEG=5.
 
 
 def approach_via_enabled(site):
@@ -240,10 +289,13 @@ def approach_via_enabled(site):
     whose start -> endpoint joint line is blocked is tried as two joint lines
     start -> via -> endpoint, the via being the start with J1 and the wrist
     (J4-J6) already at the endpoint values, then the same with the upper arm
-    tilted back 15 / 30 deg (J2 +, J3 - the same angle: forearm direction
-    kept). The first via whose two lines pass the unchanged screen is planned
-    as two Pilz PTPs joined at rest into one approach segment, which gets the
-    full sent-path audit; nothing else changes.
+    tilted back (J2 +, J3 - the same angle: forearm direction kept). The
+    first via whose two lines pass the unchanged screen is planned as two
+    Pilz PTPs joined at rest into one approach segment, which gets the full
+    sent-path audit; nothing else changes. The tilt is searched in
+    APPROACH_VIA_STEP_DEG steps up to the official J2 bound (2026-11-28, "大臂
+    向后倒不受限制"); once J3 reaches its own bound the forearm tilts back with
+    the upper arm.
 
     Sign (source URDF FK): J2 > 0 leans the upper arm toward link_1 +X, away
     from the joint_2 shoulder offset (the arm front, link_1 -X), so tilting
@@ -255,11 +307,25 @@ def approach_via_enabled(site):
     return isinstance(value,dict) and value.get('mode')=='J1_AND_WRIST_FIRST' and screen_policy(site) is not None
 
 
-def approach_vias(q,qa):
-    q=np.asarray(q,float);qa=np.asarray(qa,float);out=[]
-    for back in APPROACH_VIA_ARM_BACK_DEG:
+def approach_vias(q,qa,lower,upper,keep_attitude_of=None):
+    """(tilt_deg, via) in increasing back tilt: ``q``'s upper arm and forearm
+    with ``qa``'s J1 and wrist, the upper arm tilted back by 0, 5, 10 ... deg
+    up to the official J2 upper bound (J3 decreases by the same angle until
+    its lower bound, then stays there). ``keep_attitude_of`` (the loaded
+    return, user decision 2026-11-28 "中间点同步补偿 J4"): J4 is set so that
+    J2 + J3 + J4 equals that configuration's, i.e. the tool, and the carried
+    carton, keep its attitude (J2, J3, J4 axes are parallel; source URDF FK).
+    Vias outside the official bounds are left out."""
+    q=np.asarray(q,float);qa=np.asarray(qa,float);lower=np.asarray(lower,float);upper=np.asarray(upper,float)
+    base=q.copy();base[0]=qa[0];base[3:]=qa[3:];out=[]
+    room=float(np.rad2deg(upper[1]-base[1]))
+    for k in range(int(np.floor(room/APPROACH_VIA_STEP_DEG+1e-9))+1 if room>=0 else 0):
+        back=k*APPROACH_VIA_STEP_DEG;b=np.deg2rad(back)
         # Tilt back = J2 +, J3 - (see approach_via_enabled for the sign).
-        v=q.copy();v[0]=qa[0];v[3:]=qa[3:];v[1]+=np.deg2rad(back);v[2]-=np.deg2rad(back)
+        v=base.copy();v[1]+=b;v[2]=max(base[2]-b,lower[2])
+        if keep_attitude_of is not None:
+            ref=np.asarray(keep_attitude_of,float);v[3]=ref[3]+(ref[1]+ref[2])-(v[1]+v[2])
+        if np.any(v<lower-1e-9) or np.any(v>upper+1e-9):continue
         out.append((back,v.tolist()))
     return out
 
@@ -344,7 +410,12 @@ class SinglePlanner(EmptyPlanner):
         matches, coarse 2 cm then 1 cm steps, not below the workspace floor; the
         height found is cached per (point, orientation) so a later task needs one
         IK call. A q_start already at the release point with the tool down (the
-        next round of a job) releases at q_start."""
+        next round of a job) releases at q_start, except with release_branch
+        NEAREST_GRASP_BRANCH (user decision 2026-11-28, "取消落箱姿态固定是腕上构型"):
+        the release is then always solved and the solution nearest the
+        target's grasp branch is used, so a wrist-down grasp releases wrist
+        down; every valid solution of that height is kept for
+        release_for_grasp (the actual grasp configuration decides)."""
         from . import release_pose as rp
         policy=self.release_policy;q=np.asarray(q,float)
         T=self.coordinate_model.tcp(q)
@@ -367,19 +438,24 @@ class SinglePlanner(EmptyPlanner):
                                           else 'Q_START_ORIENTATION'),
                       start_tool_axis_from_down_deg=float(np.degrees(np.arccos(np.clip(T[:3,2]@[0,0,-1.],-1,1)))))
         down=evidence['start_tool_axis_from_down_deg']<=rp.ALREADY_DOWN_DEG
-        reference=None
-        if T_contact is not None and release_branch_nearest(self.site) and not (
-                down and (source=='Q_START_TCP_POSITION' or np.linalg.norm(T[:2,3]-position[:2])<=.005)):
-            grasp,_=self.endpoint_ik(np.asarray(T_contact,float),self.ik_seeds(q,[])+self.spread_seeds(),folder,
-                                     'release-grasp-reference-ik',cancelled,list(q))
-            removed={}
+        reference=None;nearest=T_contact is not None and release_branch_nearest(self.site)
+        if nearest:
+            solved,_=self.endpoint_ik(np.asarray(T_contact,float),self.ik_seeds(q,[])+self.spread_seeds(),folder,
+                                      'release-grasp-reference-ik',cancelled,list(q))
+            removed={};grasp=list(solved)
             for name,gate in (('upper_arm',posture.upper_arm_gate),('arm_facing',posture.front_gate),('wrist_cluster',posture.wrist_gate)):
                 if self.posture_policy is not None:grasp,out=gate(self.posture_policy,grasp,q);removed[name]=len(out)
-            if grasp:reference=np.asarray(grasp[0],float)
+            # The gates are approach-branch gates; the contact pose itself may
+            # lean further (L10_C1: every contact branch > 45 deg while its
+            # approach branch passed), so an ungated contact solution is the
+            # reference then. release_for_grasp decides on the actual grasp.
+            result='REFERENCE' if grasp else 'REFERENCE_UNGATED_CONTACT_SOLUTION' if solved else 'NO_GRASP_SOLUTION_POSTURE_ORDER'
+            if grasp or solved:reference=np.asarray((grasp or solved)[0],float)
             evidence['release_branch']=dict(mode='NEAREST_GRASP_BRANCH',basis=self.site['release_branch'].get('basis'),
                                             grasp_reference_q=None if reference is None else reference.tolist(),
-                                            gated_out=removed,result='REFERENCE' if reference is not None else 'NO_GRASP_BRANCH_POSTURE_ORDER')
-        if down and (source=='Q_START_TCP_POSITION' or np.linalg.norm(T[:2,3]-position[:2])<=.005):
+                                            gated_out=removed,result=result)
+        options={}
+        if not nearest and down and (source=='Q_START_TCP_POSITION' or np.linalg.norm(T[:2,3]-position[:2])<=.005):
             q_release=list(map(float,q));evidence.update(result='ALREADY_TOOL_DOWN_AT_RELEASE_POINT_RELEASE_AT_Q_START',
                                                           check=rp.check(T,T))
         else:
@@ -389,18 +465,19 @@ class SinglePlanner(EmptyPlanner):
             def attempt(drop):
                 if cancelled is not None and cancelled():raise ValueError('CANCELLED')
                 goal=rp.oriented_goal(position,R_from,drop)
-                solutions,_=self.endpoint_ik(goal,self.ik_seeds(q,[])+self.spread_seeds(),folder,
-                                             f'release-endpoint-ik-down{int(round(drop*1000)):03d}mm',cancelled,list(q))
+                solutions,_=self.endpoint_ik(goal,self.ik_seeds(q,[])+self.spread_seeds()+([] if reference is None else [reference.tolist()]),folder,
+                                             f'release-endpoint-ik-down{int(round(drop*1000)):03d}mm',cancelled,
+                                             list(q) if reference is None else reference.tolist())
                 valid=[]
                 for sol in solutions:
                     c=rp.check(T0,self.coordinate_model.tcp(np.asarray(sol,float)),drop)
                     if c['valid']:
                         valid.append((sol,c))
-                        if reference is None:break
+                        if not nearest:break
                 if valid:
                     # Posture order (first valid), or the least raw joint travel from the grasp branch.
                     k=0 if reference is None else int(np.argmin([float(np.abs(np.asarray(v[0],float)-reference).sum()) for v in valid]))
-                    sol,c=valid[k]
+                    sol,c=valid[k];options[round(drop,6)]=valid
                     attempts.append(dict(lowered_by_m=drop,solutions=len(solutions),result='IK_SOLUTION',
                                          **({} if reference is None else dict(valid_solutions=len(valid),chosen=k,
                                             travel_from_grasp_rad=[float(np.abs(np.asarray(v[0],float)-reference).sum()) for v in valid]))))
@@ -430,10 +507,94 @@ class SinglePlanner(EmptyPlanner):
                 raise ValueError('RELEASE_POSE_IK_NOT_FOUND: 释放点吸具朝下（-Z）降到工作空间下边界仍无逆解；见 release-pose.json')
             rp.HEIGHT_CACHE[cache]=check['lowered_by_m']
             evidence.update(goal_tcp=goal.tolist(),check=check,lowered_by_m=check['lowered_by_m'])
+            if nearest:
+                chosen=options.get(round(check['lowered_by_m'],6)) or []
+                evidence['branch_options']=[dict(q=list(map(float,v[0])),check=v[1]) for v in chosen]
         evidence['q_release']=q_release
         self.write_evidence(folder/'release-pose.json',evidence,'release-pose.json')
         self.q_release,self.release_evidence,self.release_for=q_release,evidence,key
         return q_release
+    def release_queue(self,qc):
+        """release_branch NEAREST_GRASP_BRANCH: the valid IK solutions of the
+        target's release pose (same TCP pose, hence the same released carton)
+        in increasing raw joint travel from the actual grasp ``qc``."""
+        options=(self.release_evidence or {}).get('branch_options') or []
+        qc=np.asarray(qc,float)
+        return sorted([dict(o,travel_from_grasp_rad=float(np.abs(np.asarray(o['q'],float)-qc).sum())) for o in options],
+                      key=lambda o:o['travel_from_grasp_rad'])
+    def validate_release(self,option,qc,world,box,candidate,attachment,release_supports,folder,cancelled=None,client=None,tag=''):
+        """The full loaded endpoint of one release option, checked exactly like
+        screen_candidate's release endpoint; (accepted, evidence)."""
+        current=np.asarray(self.q_release,float)
+        context=self.context(list(option['q']),world,box,candidate,'return',attachment,release_supports)
+        result=self.native_call(dict(context,op='validate'),folder,'loaded-start-grasp-branch'+tag,120,cancelled,client)
+        valid=bool(result.get('native_valid') and result.get('legacy_intersection_valid'))
+        record_only=self.loaded_return_record_only('return')
+        evidence=dict(rule='RELEASE_IK_SOLUTION_NEAREST_ACTUAL_GRASP',grasp_q=np.asarray(qc,float).tolist(),target_level_q_release=current.tolist(),
+                      candidate_q_release=list(option['q']),travel_from_grasp_rad=dict(target_level=float(np.abs(current-np.asarray(qc,float)).sum()),
+                                                                                         candidate=option['travel_from_grasp_rad']),
+                      check=option['check'],loaded_endpoint_valid=valid,failure=None if valid else result.get('failure'))
+        if not valid and record_only:evidence['loaded_return_collision']='RECORD_ONLY'
+        evidence['result']='GRASP_BRANCH_RELEASE' if valid or record_only else 'GRASP_BRANCH_RELEASE_ENDPOINT_REJECTED'
+        return valid or record_only,evidence
+    def release_for_grasp(self,qc,world,box,candidate,attachment,release_supports,folder,cancelled=None,client=None):
+        """release_branch NEAREST_GRASP_BRANCH, per candidate (user decision
+        2026-11-28, "取消落箱姿态固定是腕上构型"; "腕下抓的箱子，落箱时改用同侧腕部的
+        落箱姿态"): the release option nearest the actual grasp configuration
+        ``qc`` whose full loaded endpoint passes; when it is not the
+        target-level choice its endpoint is validated like screen_candidate's.
+        Returns (q_release, evidence or None, remaining options in travel
+        order) - the remaining ones are tried when the loaded return to the
+        chosen one fails (next_release)."""
+        current=np.asarray(self.q_release,float)
+        if self.cycle_policy is not None or self.release_policy is None or not release_branch_nearest(self.site):return current,None,[]
+        queue=self.release_queue(qc)
+        if len(queue)<2:return current,None,[]
+        rows=[]
+        while queue:
+            option=queue.pop(0)
+            if np.max(abs(np.asarray(option['q'],float)-current))<1e-9:
+                evidence=dict(rule='RELEASE_IK_SOLUTION_NEAREST_ACTUAL_GRASP',result='TARGET_LEVEL_RELEASE_IS_NEAREST',
+                              candidate_q_release=list(option['q']),check=option['check'],rejected_before=rows)
+                if rows:self.write_evidence(folder/'release-grasp-branch.json',evidence,'release-grasp-branch.json')
+                return current,(evidence if rows else None),queue
+            accepted,evidence=self.validate_release(option,qc,world,box,candidate,attachment,release_supports,folder,cancelled,client,
+                                                    f'-{len(rows)}' if rows else '')
+            evidence['rejected_before']=list(rows)
+            if accepted:
+                self.write_evidence(folder/'release-grasp-branch.json',evidence,'release-grasp-branch.json')
+                return np.asarray(option['q'],float),evidence,queue
+            rows.append(evidence)
+        self.write_evidence(folder/'release-grasp-branch.json',dict(result='NO_RELEASE_OPTION_ENDPOINT_PASSED_TARGET_LEVEL_KEPT',rejected=rows),
+                            'release-grasp-branch.json')
+        return current,None,[]
+    def next_release(self,r,world,box,candidate,release_supports,folder,cancelled=None,client=None,after=''):
+        """The next release option of this candidate (travel order) whose loaded
+        endpoint passes, after the loaded return to the current one failed
+        (user decision 2026-11-28: the same-side release first, "不行再翻腕");
+        False when none is left."""
+        while r.get('release_queue'):
+            option=r['release_queue'].pop(0)
+            accepted,evidence=self.validate_release(option,r['qc'],world,box,candidate,r['attachment'],release_supports,folder,cancelled,client,
+                                                    f'-next{len(r.get("release_fallbacks") or [])}')
+            r.setdefault('release_fallbacks',[]).append(dict(after=after[:400],q_release=list(option['q']),accepted=accepted,
+                                                             failure=evidence.get('failure')))
+            if accepted:
+                evidence['fallback_after']=after[:400];evidence['earlier_release_q']=list(r['q_release'])
+                r['q_release']=list(map(float,option['q']));r['release_grasp_branch']=evidence
+                r['release']=self.release_check(np.asarray(option['q'],float),r['attachment'],box,world)
+                self.write_evidence(folder/f'release-grasp-branch-fallback-{len(r["release_fallbacks"])}.json',evidence,'release-grasp-branch.json')
+                return True
+        return False
+    def apply_candidate_release(self,planned):
+        """The accepted candidate's own release (release_for_grasp) becomes the
+        task's q_release and release-pose evidence."""
+        own=planned.get('q_release')
+        if own is None or np.max(abs(np.asarray(own,float)-np.asarray(self.q_release,float)))<1e-12:return
+        evidence=dict(self.release_evidence or {},q_release=list(map(float,own)),target_level_q_release=list(map(float,self.q_release)),
+                      grasp_branch=planned.get('release_grasp_branch'))
+        evidence['check']=(planned.get('release_grasp_branch') or {}).get('check',evidence.get('check'))
+        self.q_release,self.release_evidence=list(map(float,own)),evidence
     def binary_transport(self):
         """Protocol-2 binary frames: planning_module NATIVE, or binary_transport in the PYTHON flow (2026-11-22)."""
         return self.native_planning() or bool(self.site.get('binary_transport'))
@@ -784,6 +945,10 @@ class SinglePlanner(EmptyPlanner):
                     q=list(map(float,reply['q']))
                     if not any(np.max(abs(np.asarray(q)-x))<1e-3 for x in solutions):solutions.append(q)
             reference=np.asarray(seeds[0] if q_reference is None else q_reference,float)
+            if ik_winding_nearest(self.site):
+                lower,upper,_,_=self.limits.arrays()
+                solutions[:],changed=nearest_windings(solutions,reference,lower,upper)
+                record['ik_winding']=dict(mode='NEAREST_TO_REFERENCE',reference=reference.tolist(),rewound=changed)
             solutions[:]=posture.order(self.posture_policy,solutions,reference)
             if self.posture_policy:
                 record['posture_ranking']=[dict(q=x,**posture.metrics(self.posture_policy,x,reference)) for x in solutions]
@@ -1078,7 +1243,7 @@ class SinglePlanner(EmptyPlanner):
                     via=None
                     if not status['clear'] and approach_via_enabled(self.site):
                         tag='approach-via'+label+('' if not notes else f'-b{len(notes)}')
-                        for back,v in approach_vias(q,qa):
+                        for back,v in approach_vias(q,qa,*self.limits.arrays()[:2]):
                             first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}-{back:g}-1',cancelled,client)
                             second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}-{back:g}-2',cancelled,client) if first['clear'] else None
                             clear=bool(first['clear'] and second and second['clear'])
@@ -1762,17 +1927,30 @@ class SinglePlanner(EmptyPlanner):
         return segment
     # (outward along the gripped face normal, up) moves of the carried carton.
     RETURN_RETRY_MOVES_M=((0.,.06),(0.,.12),(.06,0.),(.12,0.),(.06,.06),(.12,.06))
+    def via_legs(self,context,knots,folder,name,cancelled,client,cache):
+        """Joint-line checks of consecutive knots (loaded-return context), the
+        first failing leg ending the list; ``cache`` reuses a leg already
+        checked in this return search (same context, same end states)."""
+        legs=[]
+        for n in range(len(knots)-1):
+            key=(tuple(np.round(knots[n],9)),tuple(np.round(knots[n+1],9)))
+            if key not in cache:cache[key]=self.joint_line_check(context,knots[n],knots[n+1],folder,f'{name}-{n+1}',cancelled,client)
+            legs.append(dict(cache[key]))
+            if not legs[-1]['clear']:break
+        return legs,len(legs)==len(knots)-1 and all(l['clear'] for l in legs)
     def return_retry_via(self,context,qe,goal,folder,cancelled=None,record='detach',client=None):
         """loaded_return_retry via points: the mirrored approach vias
         (return_via), then a vertical lift of the carried carton first (TCP
         +6 / +12 cm, same orientation, the IK solution nearest the detach end),
-        alone or followed by the mirrored via of the lifted configuration;
-        also a further outward retreat along the gripped face normal (+6 / +12
-        cm, optionally lifted 6 cm). Implementer's values 2026-11-28 pending
-        user review (layer 12 has 269 mm free above the stack). None when no
-        option's joint lines pass."""
-        found=self.return_via(context,qe,goal,folder,cancelled,record,client)
+        alone or followed by the mirrored via of the lifted configuration
+        (attitude kept, any back tilt); also a further outward retreat along
+        the gripped face normal (+6 / +12 cm, optionally lifted 6 cm).
+        Implementer's values 2026-11-28 pending user review (layer 12 has
+        269 mm free above the stack). None when no option's joint lines pass."""
+        cache={}
+        found=self.return_via(context,qe,goal,folder,cancelled,record,client,cache)
         if found is not None:return found
+        lower,upper,_,_=self.limits.arrays()
         T=np.asarray(self.coordinate_model.tcp(np.asarray(qe,float)),float);options=[]
         outward=-T[:3,2]   # the TCP z axis points into the gripped face
         for out,lift in self.RETURN_RETRY_MOVES_M:
@@ -1781,40 +1959,36 @@ class SinglePlanner(EmptyPlanner):
             sols,_=self.endpoint_ik(goal_pose,[list(qe)],folder,f'return-lift-{record}-{tag}mm-ik',cancelled,list(qe),client)
             if not sols:continue
             up=min(sols,key=lambda x:float(np.abs(np.asarray(x)-np.asarray(qe)).sum()))
-            options.append((tag,[list(map(float,up))]))
-            options+=[(tag,[list(map(float,up)),m]) for _,m in approach_vias(goal,up)]
+            options.append((tag,None,[list(map(float,up))]))
+            options+=[(tag,back,[list(map(float,up)),m]) for back,m in approach_vias(goal,up,lower,upper,up)]
         rows=[]
         try:
-            for lift,vias in options:
-                knots=[list(map(float,qe))]+vias+[list(map(float,goal))];legs=[]
-                for n in range(len(knots)-1):
-                    legs.append(self.joint_line_check(context,knots[n],knots[n+1],folder,
-                                                      f'return-lift-{record}-{lift}-{len(vias)}-{len(rows)}-{n+1}',cancelled,client))
-                    if not legs[-1]['clear']:break
-                clear=len(legs)==len(knots)-1 and all(l['clear'] for l in legs)
-                rows.append(dict(vias=vias,outward_up_mm=lift,legs=legs,conclusion='PASS' if clear else 'RETURN_LIFT_VIA_REJECTED'))
+            for lift,back,vias in options:
+                knots=[list(map(float,qe))]+vias+[list(map(float,goal))]
+                legs,clear=self.via_legs(context,knots,folder,f'return-lift-{record}-{lift}-{len(vias)}-{len(rows)}',cancelled,client,cache)
+                rows.append(dict(vias=vias,outward_up_mm=lift,arm_back_deg=back,legs=legs,conclusion='PASS' if clear else 'RETURN_LIFT_VIA_REJECTED'))
                 if clear:return vias
             return None
         finally:self.write_evidence(folder/f'return-lift-{record}.json',rows,'return-lift.json',ensure_ascii=False)
-    def return_via(self,context,qe,goal,folder,cancelled=None,record='detach',client=None):
+    def return_via(self,context,qe,goal,folder,cancelled=None,record='detach',client=None,cache=None):
         """approach_via_point, loaded return: the mirror of the approach vias
         (start posture with J1 and the wrist still at the detach end; upper arm
-        tilted back 0 / 15 / 30 deg, i.e. J2 +, J3 -, toward the J1 axis and
-        away from the stack), the first whose two joint lines pass the
-        unchanged loaded-return check; None keeps the direct return."""
-        rows=[]
-        options=[(back,[m]) for back,m in approach_vias(goal,qe)]
+        tilted back toward the J1 axis and away from the stack, any angle up to
+        the official J2 bound, 2026-11-28 "大臂向后倒不受限制"), J4 compensated
+        so the carried carton keeps its detach-end attitude (2026-11-28 "中间点同步
+        补偿 J4"); the first whose joint lines pass the unchanged loaded-return
+        check, two legs before three; None keeps the direct return."""
+        rows=[];cache={} if cache is None else cache;lower,upper,_,_=self.limits.arrays()
+        mirrored=approach_vias(goal,qe,lower,upper,qe)
+        options=[(back,[m]) for back,m in mirrored]
         # Three legs: arm back to the start posture, then J1 alone (the wrist,
         # hence the carried carton's attitude, unchanged), then the wrist at
         # the start heading.
-        options+=[(back,[m,[float(goal[0])]+list(m[1:])]) for back,m in approach_vias(goal,qe)]
+        options+=[(back,[m,[float(goal[0])]+list(m[1:])]) for back,m in mirrored]
         try:
             for back,vias in options:
-                knots=[list(map(float,qe))]+vias+[list(map(float,goal))];legs=[]
-                for n in range(len(knots)-1):
-                    legs.append(self.joint_line_check(context,knots[n],knots[n+1],folder,f'return-via-{record}-{back:g}-{len(vias)}-{n+1}',cancelled,client))
-                    if not legs[-1]['clear']:break
-                clear=len(legs)==len(knots)-1 and all(l['clear'] for l in legs)
+                knots=[list(map(float,qe))]+vias+[list(map(float,goal))]
+                legs,clear=self.via_legs(context,knots,folder,f'return-via-{record}-{back:g}-{len(vias)}',cancelled,client,cache)
                 rows.append(dict(vias=vias,arm_back_deg=back,legs=legs,conclusion='PASS' if clear else 'RETURN_VIA_REJECTED'))
                 if clear:return vias
             return None
@@ -2164,7 +2338,17 @@ class SinglePlanner(EmptyPlanner):
         retry=reuse.get('branch_retry') if isinstance(reuse,dict) else None
         pending=list(retry['pending'] if retry is not None else (screen.get('pending_branches') or []))
         if retry is None and (reuse is not None or not pending):
-            return self._plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients,reuse)
+            try:return self._plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients,reuse)
+            except SegmentRejected as e:
+                # detach_failure_next_branch: the last detach profile of this
+                # branch failed after an audit rejection (replan_after).
+                left=reuse.get('pending_branches') if isinstance(reuse,dict) else None
+                if e.stage!='detach' or not detach_next_branch(self.site) or not left:raise
+                branch=reuse.get('ik_branch') or {}
+                retry=dict(pending=[list(b) for b in left],k=branch.get('fallback_index',0),error=e,
+                           tried=list(branch.get('earlier_failures') or [])+[dict(stage='detach',approach_q=list(branch.get('approach_q') or []),
+                                                                                  reason=str(e)[:200])])
+                pending=list(retry['pending'])
         tried=list(retry['tried']) if retry is not None else [];attempt=screened
         k=int(retry['k']) if retry is not None else 0;error=retry['error'] if retry is not None else None
         if retry is not None and retry.get('ompl_approach_q') is not None:
@@ -2178,13 +2362,15 @@ class SinglePlanner(EmptyPlanner):
                     planned=self._plan_candidate_segments(q,world,box,candidate,sub,attempt,progress,cancelled,clients,None)
                     planned['ik_branch']=dict(fallback_index=k,approach_q=list(attempt['screen']['approach_q']),earlier_failures=tried)
                     if attempt.get('approach_ompl'):planned['ik_branch']['approach_planner']='OMPL_AFTER_PILZ_SENT_PATH_REJECTED'
-                    if self.site.get('defer_pilz_solution_check') or contact_next_branch(self.site):
+                    if self.site.get('defer_pilz_solution_check') or contact_next_branch(self.site) or detach_next_branch(self.site):
                         planned['pending_branches']=[list(b) for b in pending]
                     return planned
                 except SegmentRejected as e:
                     # contact_failure_next_branch (user decision 2026-11-25, "加上换分支"):
                     # a failed contact LIN moves on like a failed approach path.
-                    if e.stage!='approach' and not (e.stage=='contact' and contact_next_branch(self.site)):raise
+                    # detach_failure_next_branch: so does a detach chain whose every profile failed.
+                    if (e.stage!='approach' and not (e.stage=='contact' and contact_next_branch(self.site))
+                            and not (e.stage=='detach' and detach_next_branch(self.site))):raise
                     tried.append(dict(stage=e.stage,approach_q=list(attempt['screen']['approach_q']),reason=str(e)[:200],
                                       **(dict(approach_planner='OMPL_AFTER_PILZ_SENT_PATH_REJECTED') if attempt.get('approach_ompl') else {})));error=e
             # Endpoint-check the next unchecked branch (same checks as the
@@ -2259,12 +2445,21 @@ class SinglePlanner(EmptyPlanner):
             if not seal['valid']:raise ValueError('ACTUAL_NATIVE_CONTACT_FK_SEAL_REJECTED')
             actual_flange=actual@np.linalg.inv(self.coordinate_model.tool.matrix)
             attachment=np.linalg.inv(actual_flange)@rigid(box['pose'])
+            q_rel,rebranch,queue=(self.release_for_grasp(qc,world,box,candidate,attachment,release_supports,sub,cancelled,primary)
+                                  if self.release_policy is not None and self.cycle_policy is None else (self.release_pose(q),None,[]))
             reuse=dict(approach=approach,known=known,qpre=qpre,contact=contact,qc=qc,actual=actual,seal=seal,attachment=attachment,
-                       release=self.release_check(self.release_pose(q),attachment,box,world),original=self.detach_supports(world,box),rejected=[],
-                       capacity_box=box,capacity_candidate=candidate)
+                       release=self.release_check(q_rel,attachment,box,world),original=self.detach_supports(world,box),rejected=[],
+                       capacity_box=box,capacity_candidate=candidate,q_release=list(map(float,q_rel)),release_grasp_branch=rebranch,
+                       release_queue=list(queue))
             if concurrent:
                 empty_future=pool.submit(self.plan_empty_return,q,world,box,candidate,dict(reuse),sub,progress,cancelled,on(clients[1]),scale)
-        r=dict(reuse);r['rejected']=list(r['rejected']);excluded={x['profile'] for x in r['rejected']}
+        r=dict(reuse);r['rejected']=list(r['rejected']);r['release_queue']=list(r.get('release_queue') or [])
+        if r.pop('switch_release',None) is not None:
+            # The loaded return to the current release failed its audit after
+            # the retry (replan_after): the next release option, same profile.
+            if not self.next_release(r,world,box,candidate,release_supports,sub,cancelled,primary,str(reuse.get('switch_release'))):
+                r['rejected'].append(dict(profile=r['profile'],reason=str(reuse.get('switch_release'))[:400]))
+        excluded={x['profile'] for x in r['rejected']}
         for name,goal in self.allowed_detach_goals(r['actual'],box,candidate):
             if name in excluded:continue
             # Each profile is a new native LIN in the same scene with the full
@@ -2280,54 +2475,65 @@ class SinglePlanner(EmptyPlanner):
             # Original cycle: loaded return to q_start. START_RELEASE_SEPARATE:
             # loaded transfer to q_release in the configured J1 direction.
             loaded_stage='return' if self.cycle_policy is None else 'transfer'
-            loaded_goal=list(map(float,self.release_pose(q)))
+            loaded_goal=list(map(float,r.get('q_release') or self.release_pose(q)))
             if self.cycle_policy is not None:
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,loaded_goal)
                 if wrong:
                     r['rejected'].append(dict(profile=name,reason='transfer:'+json.dumps(wrong)));continue
             return_context=self.context(qe,world,box,candidate,loaded_stage,r['attachment'],release_supports)
-            # loaded_return_retry: this profile's Pilz return failed the audit.
-            retry_return=r.get('return_retry')==name;ret={}
-            # approach_via_point: an approach planned through a via returns
-            # loaded through its mirror (arm back to the start posture with J1
-            # and the wrist still at the detach end, then J1 and the wrist),
-            # same upper-arm tilt; original cycle only.
-            return_via=None
-            if via is not None and self.cycle_policy is None and not retry_return:
-                return_via=self.return_via(return_context,qe,loaded_goal,sub,cancelled,record,primary)
-            elif retry_return:
-                # First the mirrored via points, else OMPL (same goal and budget).
-                if self.cycle_policy is None:return_via=self.return_retry_via(return_context,qe,loaded_goal,sub,cancelled,record+'-retry',primary)
-                ret=dict(record=loaded_stage+'-retry-via') if return_via is not None else dict(ompl_only=True,record=loaded_stage+'-retry-ompl')
-            try:
-                if concurrent:
-                    returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
-                    if r['approach'] is None:
-                        if approach_future is not None:r['approach']=approach_future.result()
-                        else:r['approach']=plan(self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
+            while True:
+                # loaded_return_retry: this profile's direct Pilz return failed
+                # (planning, or the audit through replan_after).
+                retry_return=r.get('return_retry')==name;ret={}
+                return_via=None
+                if via is not None and self.cycle_policy is None and not retry_return and not loaded_return_retry(self.site):
+                    # approach_via_point without loaded_return_retry (2026-11-26):
+                    # an approach planned through a via returns loaded through its
+                    # mirror. With loaded_return_retry the direct return is always
+                    # tried first and the mirror is its retry (user decision
+                    # 2026-11-28, "回程一律先试直连，过不了才用中间点").
+                    return_via=self.return_via(return_context,qe,loaded_goal,sub,cancelled,record,primary)
+                elif retry_return:
+                    # First the mirrored via points, else OMPL (same goal and budget).
+                    if self.cycle_policy is None:return_via=self.return_retry_via(return_context,qe,loaded_goal,sub,cancelled,record+'-retry',primary)
+                    ret=dict(record=loaded_stage+'-retry-via') if return_via is not None else dict(ompl_only=True,record=loaded_stage+'-retry-ompl')
+                try:
+                    if concurrent:
+                        returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
+                        if r['approach'] is None:
+                            if approach_future is not None:r['approach']=approach_future.result()
+                            else:r['approach']=plan(self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
+                            if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
+                                raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
+                    elif r['approach'] is None and helper is None:
+                        # One worker: fixed order keeps its OMPL request history reproducible.
+                        r['approach']=plan(self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
                         if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
                             raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
-                elif r['approach'] is None and helper is None:
-                    # One worker: fixed order keeps its OMPL request history reproducible.
-                    r['approach']=plan(self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
-                    if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
-                        raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
-                    returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
-                elif r['approach'] is None:
-                    with ThreadPoolExecutor(max_workers=2) as executor:
-                        first=executor.submit(plan,self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
-                        second=executor.submit(plan,return_context,loaded_goal,loaded_stage,scale,sub,progress,False,cancelled,client=helper,via=return_via,**({'record':None}|ret))
-                        approach_error=first.exception()
-                        if approach_error is not None:raise approach_error
-                        r['approach']=first.result()
-                        if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
-                            raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
-                        returning=second.result()
-                else:returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
-                if self.cycle_policy is not None:self.check_j1_direction(returning,'transfer_j1')
-            except SegmentRejected as e:
-                if e.stage=='approach':raise
-                r['rejected'].append(dict(profile=name,reason=str(e)[:400]));continue
+                        returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
+                    elif r['approach'] is None:
+                        with ThreadPoolExecutor(max_workers=2) as executor:
+                            first=executor.submit(plan,self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
+                            second=executor.submit(plan,return_context,loaded_goal,loaded_stage,scale,sub,progress,False,cancelled,client=helper,via=return_via,**({'record':None}|ret))
+                            approach_error=first.exception()
+                            if approach_error is not None:raise approach_error
+                            r['approach']=first.result()
+                            if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
+                                raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
+                            returning=second.result()
+                    else:returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
+                    if self.cycle_policy is not None:self.check_j1_direction(returning,'transfer_j1')
+                except SegmentRejected as e:
+                    if e.stage=='approach':raise
+                    if e.stage==loaded_stage and not retry_return and loaded_return_retry(self.site):
+                        r['return_retry']=name;r['return_retry_after']=str(e)[:400];continue
+                    if (e.stage==loaded_stage and self.cycle_policy is None
+                            and self.next_release(r,world,box,candidate,release_supports,sub,cancelled,primary,str(e))):
+                        # Next release option: direct return first again.
+                        loaded_goal=list(map(float,r['q_release']));r.pop('return_retry',None);continue
+                    r['rejected'].append(dict(profile=name,reason=str(e)[:400]));returning=None
+                break
+            if returning is None:continue
             if np.max(abs(np.asarray(returning['prepared']['points'][-1]['q'])-np.asarray(loaded_goal)))>1e-7:
                 raise ValueError('RETURN_NOT_LOCKED_Q_START' if self.cycle_policy is None else 'TRANSFER_NOT_AT_Q_RELEASE')
             if self.cycle_policy is not None and r.get('empty') is None:
@@ -2340,7 +2546,7 @@ class SinglePlanner(EmptyPlanner):
                 after=r.get('return_retry_after'),planner='MIRRORED_VIA_POINTS' if return_via is not None else 'OMPL_SAME_GOAL')
             if self.cycle_policy is not None:out.update(withdrawal=r['empty']['withdrawal'],empty_return=r['empty']['empty_return'])
             return out
-        raise ValueError('detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
+        raise SegmentRejected('detach','detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
     def check_j1_direction(self,segment,key):
         """Raw J1 direction of every state of the exact sent path (START_RELEASE_SEPARATE)."""
         states=segment['prepared']['collision_path'];sent=[p['q'] for p in segment['prepared']['points']]
@@ -2456,6 +2662,7 @@ class SinglePlanner(EmptyPlanner):
         if self.cycle_policy is not None:
             planned['empty_return']['evidence'].update(released_carton=planned['empty']['released_carton'],
                 withdraw_distance_m=planned['empty']['withdraw_distance_m'])
+        if self.release_policy is not None and self.cycle_policy is None:self.apply_candidate_release(planned)
         return dict(segments=[dict(stage=s['stage'],prepared=s['prepared'],evidence=s['evidence']) for s in segments],
                     attachment=planned['attachment'],release=planned['release'],seal=planned['seal'])
     def replan_after(self,planned,error):
@@ -2496,6 +2703,11 @@ class SinglePlanner(EmptyPlanner):
             # loaded_return_retry: the same profile once more, its loaded return via points, else OMPL.
             return dict(planned,rejected=list(planned['rejected']),return_retry=planned['profile'],
                         return_retry_after=str(error)[:400])
+        if error.stage=='return' and planned.get('release_queue'):
+            # release_branch NEAREST_GRASP_BRANCH: the next release option of
+            # this candidate, the same profile from its direct return again.
+            out=dict(planned,rejected=list(planned['rejected']),switch_release=str(error)[:400]);out.pop('return_retry',None)
+            return out
         return dict(planned,rejected=planned['rejected']+[dict(profile=planned['profile'],reason=str(error)[:400])])
     def plan_candidate(self,q,world,box,candidate,sub,screened,progress=lambda _:None,cancelled=None,clients=None,workers=None):
         """Four native segments for one candidate, planned then densely checked; no permit."""

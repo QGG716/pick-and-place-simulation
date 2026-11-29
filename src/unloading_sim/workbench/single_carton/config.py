@@ -331,6 +331,8 @@ def issues(c):
             errors.append('posture_preference：tolerance_deg 仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
         if (c.get('posture_preference') or {}).get('wrist_cluster','ANY')!='ANY':
             errors.append('posture_preference：wrist_cluster 仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
+        if (c.get('posture_preference') or {}).get('wrist_flip','ANY')!='ANY':
+            errors.append('posture_preference：wrist_flip 仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
         if 'upper_arm_max_from_vertical_deg' in (c.get('posture_preference') or {}):
             errors.append('posture_preference：upper_arm_max_from_vertical_deg 仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
     # Start/release separated cycle (user decision 2026-11-22): PYTHON flow only.
@@ -390,12 +392,24 @@ def issues(c):
         errors.append('front_branch_first：mode 为 DISABLED 或 PLAN_BLOCKED_FRONT_BRANCH_FIRST，后者需非空 basis')
     if isinstance(fb,dict) and fb.get('mode')=='PLAN_BLOCKED_FRONT_BRANCH_FIRST' and c.get('planning_module')=='NATIVE':
         errors.append('front_branch_first 仅 PYTHON 规划流程支持')
+    iw=c.get('ik_winding')
+    if iw is not None and (not isinstance(iw,dict) or iw.get('mode') not in ('RAW','NEAREST_TO_REFERENCE') or set(iw)-{'mode','basis'}
+                           or (iw.get('mode')=='NEAREST_TO_REFERENCE' and not str(iw.get('basis','')).strip())):
+        errors.append('ik_winding：mode 为 RAW 或 NEAREST_TO_REFERENCE，后者需非空 basis')
+    if isinstance(iw,dict) and iw.get('mode')=='NEAREST_TO_REFERENCE' and c.get('planning_module')=='NATIVE':
+        errors.append('ik_winding 仅 PYTHON 规划流程支持')
     lr=c.get('loaded_return_retry')
     if lr is not None and (not isinstance(lr,dict) or lr.get('mode') not in ('DISABLED','VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED') or set(lr)-{'mode','basis'}
                            or (lr.get('mode')!='DISABLED' and not str(lr.get('basis','')).strip())):
         errors.append('loaded_return_retry：mode 为 DISABLED 或 VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED，后者需非空 basis')
     if isinstance(lr,dict) and lr.get('mode')=='VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED' and c.get('planning_module')=='NATIVE':
         errors.append('loaded_return_retry 仅 PYTHON 规划流程支持')
+    dn=c.get('detach_failure_next_branch')
+    if dn is not None and (not isinstance(dn,dict) or dn.get('mode') not in ('DISABLED','NEXT_IK_BRANCH') or set(dn)-{'mode','basis'}
+                           or (dn.get('mode')=='NEXT_IK_BRANCH' and not str(dn.get('basis','')).strip())):
+        errors.append('detach_failure_next_branch：mode 为 DISABLED 或 NEXT_IK_BRANCH，后者需非空 basis')
+    if isinstance(dn,dict) and dn.get('mode')=='NEXT_IK_BRANCH' and c.get('planning_module')=='NATIVE':
+        errors.append('detach_failure_next_branch 仅 PYTHON 规划流程支持')
     rb=c.get('release_branch')
     if rb is not None and (not isinstance(rb,dict) or rb.get('mode') not in ('POSTURE_ORDER','NEAREST_GRASP_BRANCH') or set(rb)-{'mode','basis'}
                            or (rb.get('mode')=='NEAREST_GRASP_BRANCH' and not str(rb.get('basis','')).strip())):

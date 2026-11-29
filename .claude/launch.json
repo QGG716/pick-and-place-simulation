@@ -182,6 +182,20 @@
         "outputs/viz/face_unloading_full_v2_20261128"
       ],
       "port": 8777
+    },
+    {
+      "name": "face-unloading-full-v5",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8778",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "outputs/viz/face_unloading_full_v5_20261128"
+      ],
+      "port": 8778
     }
   ]
 }

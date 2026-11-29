@@ -12,6 +12,13 @@ WRIST_CLUSTERS=('ANY','UP','DOWN')
 # has no defined facing along a path (the direction flips for any motion).
 WRIST_NEUTRAL_DEG=10.
 FACING_MIN_RADIUS_M=.05
+# wrist_flip (user decision 2026-11-28, "按A、B、C三条建议执行": "只要有不翻腕又通过门限
+# 的解就先用它", superseding the 2026-11-25 item 6 "取消'不翻腕优先'"): the wrist
+# configuration is the sign of sin(J5) (J5 = 0 is the wrist singularity, the
+# flip crosses it). A reference whose |sin J5| is below sin(WRIST_FLIP_NEUTRAL_DEG)
+# (implementer's value) has no defined configuration and orders nothing.
+WRIST_FLIPS=('ANY','NO_FLIP_FIRST')
+WRIST_FLIP_NEUTRAL_DEG=1.
 
 
 def settings(config):
@@ -43,8 +50,12 @@ def settings(config):
     # whose wrist link J4->J5 (link_4 -> link_5 origins) points up / down
     # (|z| >= sin(WRIST_NEUTRAL_DEG); a near-horizontal wrist link, e.g. a
     # tool pointing down, belongs to both). Absent or ANY removes nothing.
+    # Optional (user decision 2026-11-28, "按A、B、C三条建议执行"): wrist_flip =
+    # ANY | NO_FLIP_FIRST orders every IK branch whose wrist configuration
+    # (sign of sin J5) equals the reference's before the flipped ones, inside
+    # each arm-facing class; order inside each class unchanged; never a gate.
     optional={'wrist_down_weight','tolerance_deg','wrist_down_priority','wrist_down_secondary_band','arm_facing',
-              'upper_arm_max_from_vertical_deg','wrist_cluster'}
+              'upper_arm_max_from_vertical_deg','wrist_cluster','wrist_flip'}
     weights=['upper_up_weight','forearm_horizontal_weight','joint_travel_weight']+[k for k in ('wrist_down_weight',) if isinstance(value,dict) and k in value]
     if (not isinstance(value,dict) or not keys<=set(value)<=keys|optional or value['mode']!='SOFT_LINK_DIRECTIONS'
             or not isinstance(value['basis'],str) or not value['basis'].strip()
@@ -69,6 +80,8 @@ def settings(config):
         raise ValueError('POSTURE_PREFERENCE_ARM_FACING_INVALID')
     if value.get('wrist_cluster','ANY') not in WRIST_CLUSTERS:
         raise ValueError('POSTURE_PREFERENCE_WRIST_CLUSTER_INVALID')
+    if value.get('wrist_flip','ANY') not in WRIST_FLIPS:
+        raise ValueError('POSTURE_PREFERENCE_WRIST_FLIP_INVALID')
     if 'upper_arm_max_from_vertical_deg' in value:
         gate=value['upper_arm_max_from_vertical_deg']
         if type(gate) not in (int,float) or not math.isfinite(gate) or not 0<gate<=180:
@@ -170,6 +183,18 @@ def secondary(policy):
     return policy is not None and policy.get('wrist_down_priority')=='SECONDARY'
 
 
+def no_flip_first(policy):
+    return policy is not None and policy.get('wrist_flip')=='NO_FLIP_FIRST'
+
+
+def wrist_flipped(q,reference):
+    """True / False: the wrist configuration (sign of sin J5) of ``q`` differs /
+    equals the reference's; None when the reference has none (near J5 = 0)."""
+    s=math.sin(float(np.asarray(reference,float)[4]))
+    if abs(s)<math.sin(math.radians(WRIST_FLIP_NEUTRAL_DEG)):return None
+    return not math.sin(float(np.asarray(q,float)[4]))*s>0
+
+
 def bind(config,coordinates):
     policy=settings(config)
     if policy is None:return None
@@ -218,6 +243,7 @@ def metrics(policy,q,reference):
         else:wrist_score=policy['wrist_down_weight']*(1-math.cos(excess(wrist_deg,'wrist_down')))
         out.update(wrist_from_down_deg=wrist_deg,arm_score=score,wrist_score=wrist_score)
         score+=wrist_score
+    if no_flip_first(policy):out['wrist_flip']=wrist_flipped(q,reference)
     if facing(policy):
         # Arm front = the horizontal direction from the J1 axis to the joint_2
         # origin (the source URDF shoulder offset, link_1 -X for ECO65); facing
@@ -236,6 +262,7 @@ def key(policy,q,reference):
     if policy is None:return (float(np.linalg.norm(np.asarray(q)-reference)),)
     m=metrics(policy,q,reference)
     back=(0 if m['arm_faces_front'] else 1,) if facing(policy) else ()
+    if no_flip_first(policy):back+=(1 if m['wrist_flip'] else 0,)
     if secondary(policy):
         # Arm first, then the J4->J5 term (single solutions; IK branch lists
         # use order(), which also groups arm scores within the band).
@@ -247,6 +274,8 @@ def key(policy,q,reference):
 def order(policy,solutions,reference):
     """IK branches in preference order.
 
+    arm_facing FRONT_FIRST / FRONT_ONLY classes first, then (wrist_flip
+    NO_FLIP_FIRST) the reference's wrist configuration before the flipped one.
     WEIGHTED (or no wrist term): sorted by key(). SECONDARY: sorted by the arm
     score; consecutive branches whose arm score is within the band of their
     group's first (best) branch form one group, ordered inside by the J4->J5
@@ -258,6 +287,12 @@ def order(policy,solutions,reference):
         inner=dict(policy,arm_facing='ANY')
         classes=[[],[]]
         for x in solutions:classes[0 if metrics(policy,x,reference)['arm_faces_front'] else 1].append(x)
+        return order(inner,classes[0],reference)+order(inner,classes[1],reference)
+    if no_flip_first(policy):
+        # NO_FLIP_FIRST: same wrist configuration as the reference first.
+        inner=dict(policy,wrist_flip='ANY')
+        classes=[[],[]]
+        for x in solutions:classes[1 if wrist_flipped(x,reference) else 0].append(x)
         return order(inner,classes[0],reference)+order(inner,classes[1],reference)
     if not secondary(policy):
         return sorted(solutions,key=lambda x:key(policy,x,reference))
