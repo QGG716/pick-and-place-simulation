@@ -10,8 +10,10 @@ then (1) "观测位和释放位分开 ... 让J1绕逆时针再转一点，也就
 
 - `cycle_structure.mode=OBSERVATION_RELEASE_SEPARATE` (field configuration,
   not a code default): approach from the observation start S, contact, detach,
-  loaded transfer as one direct PTP to R, release, withdraw LIN, empty return
-  to S. R is the release_pose tool-down pose (j1 FROM_RELEASE_POINT); with
+  loaded transfer as one direct PTP to R, release, empty return to S
+  (`withdraw: NONE` with its basis, user decision "去掉退离6cm": five segments;
+  the released carton is modelled dropped straight down onto the highest scene
+  surface below it, a field premise; absent `withdraw` keeps the 6 cm LIN). R is the release_pose tool-down pose (j1 FROM_RELEASE_POINT); with
   `release_pose.position_region` the first grid point (configured point
   first, then by distance) whose loaded endpoint, direct transfer line,
   layout clearance and empty-return line pass is used per candidate; an audit

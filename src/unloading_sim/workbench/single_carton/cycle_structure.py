@@ -41,6 +41,18 @@ for; a direct PTP is monotone in J1 anyway). Offline 2026-12-02
 (docs/evidence/20261202_direct_segments_root_cause): with S = R the direct
 approach and loaded return both swept side panel layout_part_072; separated,
 every one of four field records planned both as single direct PTPs.
+
+``withdraw`` (OBSERVATION_RELEASE_SEPARATE only): LIN_OFF_RELEASED_CARTON
+(default, the six segments above) or NONE with ``withdraw_basis`` (user
+decision 2026-12-02 "去掉退离6cm"): five segments, the empty return starts at
+q_release itself. The release rule needs two fresh pressure heartbeats
+spanning at least 1 s above the release threshold, so the released carton has
+left the cups and dropped onto the receiver before the arm moves: for the
+empty return the released carton (full envelope, rigidly moved) stands at its
+landing pose, straight below the release pose on the highest scene surface
+under its footprint (``landing_pose``; RELEASED_CARTON_DROPPED_STRAIGHT_DOWN, a
+field premise of the user's decision, not sensor evidence). Every other
+object and rule stays.
 """
 import math
 import numpy as np
@@ -48,6 +60,10 @@ import numpy as np
 MODE='START_RELEASE_SEPARATE'
 OBSERVATION_MODE='OBSERVATION_RELEASE_SEPARATE'
 MODES=(MODE,OBSERVATION_MODE)
+WITHDRAW_MODES=('LIN_OFF_RELEASED_CARTON','NONE')
+NO_WITHDRAW_STAGES=('approach','contact','detach','transfer','return_empty')
+STAGE_MOVEMENTS=dict(approach='APPROACH',contact='CONTACT',detach='DETACH',transfer='TRANSFER_LOADED',
+                     withdraw='WITHDRAW_EMPTY',return_empty='RETURN_EMPTY')
 # Where R comes from in OBSERVATION_RELEASE_SEPARATE (recorded in the policy).
 RELEASE_FROM_RELEASE_POSE='RELEASE_POSE_POLICY_REGION_PER_CANDIDATE'
 LEGACY_STAGES=('approach','contact','detach','return')
@@ -86,15 +102,26 @@ def settings(c):
 
 
 def _observation_settings(value):
-    allowed={'mode','transfer_j1','return_j1','basis'}
+    allowed={'mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis'}
     extra=sorted(set(value)-allowed)
     if extra:raise ValueError('CYCLE_STRUCTURE_UNKNOWN_FIELDS:'+','.join(extra))
     for key in ('transfer_j1','return_j1'):
         if value.get(key) is not None and value[key] not in DIRECTIONS:
             raise ValueError(f'CYCLE_STRUCTURE_{key.upper()}: CLOCKWISE, COUNTERCLOCKWISE or absent (no check)')
     if not isinstance(value.get('basis'),str) or not value['basis'].strip():raise ValueError('CYCLE_STRUCTURE_BASIS_REQUIRED')
-    return dict(mode=OBSERVATION_MODE,transfer_j1=value.get('transfer_j1'),return_j1=value.get('return_j1'),basis=value['basis'],
-                release_from=RELEASE_FROM_RELEASE_POSE,j1_reverse_budget_rad=J1_REVERSE_BUDGET_RAD,stages=list(SEPARATE_STAGES))
+    withdraw=value.get('withdraw','LIN_OFF_RELEASED_CARTON')
+    if withdraw not in WITHDRAW_MODES:raise ValueError('CYCLE_STRUCTURE_WITHDRAW: '+'|'.join(WITHDRAW_MODES))
+    if withdraw=='NONE' and not str(value.get('withdraw_basis','')).strip():raise ValueError('CYCLE_STRUCTURE_WITHDRAW_BASIS_REQUIRED')
+    out=dict(mode=OBSERVATION_MODE,transfer_j1=value.get('transfer_j1'),return_j1=value.get('return_j1'),basis=value['basis'],
+             release_from=RELEASE_FROM_RELEASE_POSE,j1_reverse_budget_rad=J1_REVERSE_BUDGET_RAD,
+             stages=list(SEPARATE_STAGES if withdraw!='NONE' else NO_WITHDRAW_STAGES))
+    if 'withdraw' in value:out.update(withdraw=withdraw,withdraw_basis=value.get('withdraw_basis'))
+    return out
+
+
+def withdraws(policy):
+    """True when the separated cycle has the withdraw LIN after the release."""
+    return bool(policy) and policy.get('withdraw','LIN_OFF_RELEASED_CARTON')!='NONE'
 
 
 def release_from_pose(policy):
@@ -105,7 +132,7 @@ def release_from_pose(policy):
 def from_plan(value):
     """Re-validate the policy bound into a plan (its configured fields), or None."""
     if not value:return None
-    keys=(('mode','transfer_j1','return_j1','basis') if value.get('mode')==OBSERVATION_MODE else
+    keys=(('mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis') if value.get('mode')==OBSERVATION_MODE else
           ('mode','release_j1_offset_deg','transfer_j1','return_j1','basis'))
     configured={k:value.get(k) for k in keys}
     if value.get('mode')==OBSERVATION_MODE:configured={k:v for k,v in configured.items() if v is not None}
@@ -115,11 +142,11 @@ def from_plan(value):
 
 
 def stages(policy):
-    return SEPARATE_STAGES if policy else LEGACY_STAGES
+    return tuple(policy['stages']) if policy else LEGACY_STAGES
 
 
 def movements(policy):
-    return SEPARATE_MOVEMENTS if policy else LEGACY_MOVEMENTS
+    return tuple(STAGE_MOVEMENTS[s] for s in policy['stages']) if policy else LEGACY_MOVEMENTS
 
 
 def release_q(policy,q_start,lower=None,upper=None):
@@ -194,6 +221,40 @@ def released_task(box,candidate,world,release_pose):
     if sum(o['id']==box['id'] for o in world)!=1:raise ValueError('RELEASED_TASK_TARGET_NOT_UNIQUE_IN_WORLD')
     out=[o for o in world if o['id']!=box['id']]
     return released,moved,out+[carton],dict(released_carton=carton,vacated_volume=vacated,rigid_motion=G.tolist())
+
+
+def _vertical_line_top(obj,x,y):
+    """Upper z where the vertical line through (x, y) leaves the oriented box ``obj``, or None."""
+    if 'size' not in obj or 'pose' not in obj:return None
+    T=np.asarray(obj['pose'],float);h=np.asarray(obj['size'],float)/2;R=T[:3,:3]
+    a=R.T@(np.array([x,y,0.])-T[:3,3]);d=R.T@np.array([0.,0.,1.]);lo,hi=-np.inf,np.inf
+    for i in range(3):
+        if abs(d[i])<1e-12:
+            if abs(a[i])>h[i]:return None
+            continue
+        t0,t1=sorted(((-h[i]-a[i])/d[i],(h[i]-a[i])/d[i]));lo,hi=max(lo,t0),min(hi,t1)
+    return None if lo>hi else float(hi)
+
+
+def landing_pose(release_pose,size,world,exclude=()):
+    """(pose, evidence): the released carton moved straight down until its
+    lowest corner rests on the highest scene surface below its footprint (its
+    four lowest corners and its centre; every oriented box of ``world`` except
+    ``exclude``, the workspace floor included). Orientation unchanged."""
+    P=np.asarray(release_pose,float);half=np.asarray(size,float)/2
+    signs=np.array([[i,j,k] for i in (-1,1) for j in (-1,1) for k in (-1,1)],float)
+    corners=(P[:3,:3]@(signs*half).T).T+P[:3,3];bottom=float(corners[:,2].min())
+    feet=corners[np.argsort(corners[:,2])[:4]][:,:2].tolist()+[P[:2,3].tolist()]
+    best=None;support=None
+    for o in world:
+        if o.get('id') in exclude:continue
+        for x,y in feet:
+            top=_vertical_line_top(o,x,y)
+            if top is not None and top<=bottom+1e-6 and (best is None or top>best):best,support=top,o.get('id')
+    if best is None:raise ValueError('RELEASED_CARTON_HAS_NO_SURFACE_BELOW')
+    Q=P.copy();Q[2,3]+=best-bottom
+    return Q,dict(rule='RELEASED_CARTON_DROPPED_STRAIGHT_DOWN',drop_m=bottom-best,support_id=support,landing_top_z_m=best,
+                  release_bottom_z_m=bottom)
 
 
 def withdraw_goal(tcp_release,tcp_contact,face_normal_world,distance_m):

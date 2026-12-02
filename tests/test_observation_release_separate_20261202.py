@@ -151,7 +151,9 @@ def transfer(fake, tmp_path, tried=(), clients=None):
     candidate = dict(tcp_pose=np.eye(4).tolist(), precontact_pose=pre.tolist(),
                      face=dict(normal=[1., 0, 0], center_m=[0., 0, 0], u=[0., 1, 0], v=[0., 0, 1]))
     box = dict(id='b', pose=np.eye(4).tolist(), size_m=[.1, .1, .1], corners_m=[[0., 0, 0]] * 8)
-    world = [dict(id='b', pose=np.eye(4).tolist(), size=[.1, .1, .1], category='carton')]
+    floor = np.eye(4); floor[2, 3] = -1.
+    world = [dict(id='b', pose=np.eye(4).tolist(), size=[.1, .1, .1], category='carton'),
+             dict(id='floor', pose=floor.tolist(), size=[4., 4., .02], category='workspace_boundary')]
     r = dict(attachment=np.eye(4), actual=np.eye(4), rejected=[], region_tried=list(tried))
     seg = SinglePlanner.region_transfer(fake, [0.] * 6, [0.] * 6, r, 'OUTWARD', world, box, candidate, tmp_path,
                                         lambda text: None, None, fake.plan, 1., None, [], clients=clients)
@@ -290,3 +292,71 @@ def test_a_failed_detach_audit_ends_the_profile_before_any_point_is_planned(tmp_
     fake.segment_audit_rejection = lambda segment: None
     seg, r = transfer(fake, tmp_path)
     assert seg is not None
+
+
+NO_WITHDRAW = dict(POLICY, withdraw='NONE', withdraw_basis='USER_DECISION_2026_12_02 "去掉退离6cm" test')
+
+
+def test_no_withdraw_is_a_five_segment_cycle_validated_and_round_tripped():
+    s = cs.settings(dict(cycle_structure=NO_WITHDRAW))
+    assert cs.stages(s) == cs.NO_WITHDRAW_STAGES and not cs.withdraws(s) and cs.withdraws(cs.settings(dict(cycle_structure=POLICY)))
+    assert cs.movements(s) == ('APPROACH', 'CONTACT', 'DETACH', 'TRANSFER_LOADED', 'RETURN_EMPTY')
+    assert cs.from_plan(s) == s
+    with pytest.raises(ValueError, match='WITHDRAW_BASIS'):
+        cs.settings(dict(cycle_structure=dict(POLICY, withdraw='NONE')))
+    with pytest.raises(ValueError, match='WITHDRAW'):
+        cs.settings(dict(cycle_structure=dict(POLICY, withdraw='SOMETIMES', withdraw_basis='b')))
+    # START_RELEASE_SEPARATE keeps its six segments.
+    legacy = dict(mode=cs.MODE, release_j1_offset_deg=-180., transfer_j1='CLOCKWISE', return_j1='COUNTERCLOCKWISE', basis='b')
+    assert cs.stages(cs.settings(dict(cycle_structure=legacy))) == cs.SEPARATE_STAGES
+
+
+def no_withdraw_plan():
+    plan = observation_plan(); s = cs.settings(dict(cycle_structure=NO_WITHDRAW))
+    segments = [x for x in plan['segments'] if x['stage'] != 'withdraw']
+    segments[4]['package']['prepared']['points'][0]['q'] = list(plan['q_release'])
+    return dict(plan, segments=segments, cycle_structure=s)
+
+
+def test_cycle_releases_then_returns_empty_without_a_withdraw():
+    clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock); records = []
+    config = dict(grip_below_kpa=-60., hold_below_kpa=-30., release_above_kpa=-10., grip_dwell_s=1., release_dwell_s=1.,
+                  grip_timeout_s=3., release_timeout_s=3., max_age_s=3.)
+    c = Cycle(robot, vacuum, config, lambda **e: records.append(e), lambda *a: None, lambda *a: None, clock)
+    plan = no_withdraw_plan(); c.ready('t', plan)
+    c.start(); robot.finish(); c.tick(); robot.finish(); c.tick()
+    vacuum.kpa = -65; clock.step(); vacuum.stamp = clock(); c.tick(); clock.step(1.1); c.tick(); vacuum.stamp = clock(); c.tick()
+    robot.finish(); c.tick(); assert c.state == 'TRANSFER_LOADED'
+    robot.finish(); vacuum.stamp = None; c.tick(); assert c.state == 'RELEASE'
+    vacuum.kpa = 0; clock.step(); c.tick(); clock.step(1.01); c.tick()
+    assert c.state == 'RETURN_EMPTY' and c.release_confirmed                 # no WITHDRAW_EMPTY in between
+    robot.finish(); c.tick()
+    assert c.state == 'COMPLETE' and len(robot.calls) == 5
+    bad = no_withdraw_plan(); bad['segments'][4]['package']['prepared']['points'][0]['q'] = [.9] * 6
+    with pytest.raises(ValueError, match='DISCONTINUOUS'):
+        make_cycle().ready('t', bad)
+
+
+def test_region_screen_without_withdraw_checks_the_return_from_the_release_pose(tmp_path):
+    fake = FakeRegionPlanner(); fake.cycle_policy = cs.settings(dict(cycle_structure=NO_WITHDRAW))
+    called = []
+    fake.endpoint_ik = lambda *a, **k: called.append(a[3]) or ([], [])         # a withdraw IK would fail the point
+    seg, r = transfer(fake, tmp_path)
+    assert seg is not None and called == [] and r['release_region']['chosen']['order'] == 0
+    assert any('release-region-return-line' in name for name in fake.lines)
+
+
+def test_released_carton_lands_straight_down_on_the_highest_surface_below():
+    P = np.eye(4); P[:3, 3] = [0., 0., 0.5]
+    tilt = np.eye(4); c, s = np.cos(np.radians(20)), np.sin(np.radians(20))
+    tilt[:3, :3] = [[c, 0, s], [0, 1, 0], [-s, 0, c]]; tilt[:3, 3] = [0., 0., 0.]       # inclined plate under the carton
+    world = [dict(id='floor', pose=np.eye(4).tolist(), size=[4., 4., .02]),
+             dict(id='belt', pose=tilt.tolist(), size=[1., 1., .1]),
+             dict(id='beside', pose=(np.eye(4) + np.diag([0, 0, 0, 0])).tolist(), size=[.01, .01, .01]),
+             dict(id='target', pose=P.tolist(), size=[.2, .2, .2])]
+    world[2]['pose'][0][3] = 2.0                                                         # far away: not under the footprint
+    Q, e = cs.landing_pose(P, [.2, .2, .2], world, exclude={'target'})
+    # highest point of the inclined plate under the footprint: the +x... corner rises by x*tan(20) + its half thickness
+    expected_top = max(cs._vertical_line_top(world[1], x, y) for x in (-.1, .1) for y in (-.1, .1))
+    assert e['support_id'] == 'belt' and abs((Q[2, 3] - .1) - expected_top) < 1e-9 and np.allclose(Q[:3, :3], P[:3, :3])
+    assert e['drop_m'] > 0 and np.allclose(Q[:2, 3], P[:2, 3])

@@ -3141,6 +3141,19 @@ class SinglePlanner(EmptyPlanner):
         """
         q_rel=np.asarray(r.get('q_release') or self.q_release,float)
         rbox,rcandidate,release_world,released=cycle_structure.released_task(box,candidate,world,r['release']['pose'])
+        if not cycle_structure.withdraws(self.cycle_policy):
+            # withdraw NONE (user decision 2026-12-02 "去掉退离6cm"): the empty
+            # return starts at q_release; the released carton has dropped.
+            try:landing,drop=cycle_structure.landing_pose(r['release']['pose'],box['size_m'],world,exclude={box['id']})
+            except ValueError as e:raise SegmentRejected('return_empty','return_empty:'+str(e),dict(status='NO_LANDING_SURFACE')) from e
+            rbox,rcandidate,dropped,released=cycle_structure.released_task(box,candidate,world,landing)
+            released=dict(released,released_carton_in_return_world=drop,withdraw_basis=self.cycle_policy.get('withdraw_basis'))
+            wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',q_rel,q)
+            if wrong:raise SegmentRejected('return_empty','return_empty:J1_DIRECTION_REJECTED:'+json.dumps(wrong),dict(status='J1_DIRECTION_REJECTED',failure=wrong))
+            empty_return=plan(self.context(q_rel,dropped,rbox,rcandidate,'return_empty'),list(q),'return_empty',scale,sub,progress,False,cancelled)
+            self.check_j1_direction(empty_return,'return_j1')
+            if np.max(abs(np.asarray(empty_return['prepared']['points'][-1]['q'])-np.asarray(q)))>1e-7:raise ValueError('RETURN_EMPTY_NOT_AT_Q_START')
+            return dict(withdrawal=None,empty_return=empty_return,released_carton=released,withdraw_distance_m=0.)
         standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
         goal=cycle_structure.withdraw_goal(self.coordinate_model.tcp(q_rel),r['actual'],candidate['face']['normal'],standoff)
         withdrawal=plan(self.context(q_rel,release_world,rbox,rcandidate,'withdraw'),goal,'withdraw',scale,sub,progress,True,cancelled)
@@ -3252,10 +3265,17 @@ class SinglePlanner(EmptyPlanner):
                     row['screen']['layout_clearance']={k:verdict.get(k) for k in ('status','min_lower_bound_m','nearest')}
                     if verdict['status']=='BELOW_MINIMUM':reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM');return row
                 rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,release['pose'])
-                withdraw=cycle_structure.withdraw_goal(self.coordinate_model.tcp(qR),r['actual'],candidate['face']['normal'],standoff)
-                sols,_=self.endpoint_ik(withdraw,[qR.tolist()],sub,'release-region-withdraw-ik-'+tag,cancelled,qR.tolist(),client=client)
-                if not sols:reject(row,'NO_IK_SOLUTION_AT_THE_WITHDRAW_GOAL');return row
-                qw=np.asarray(min(sols,key=lambda x:float(np.abs(np.asarray(x,float)-qR).max())),float)
+                if cycle_structure.withdraws(self.cycle_policy):
+                    withdraw=cycle_structure.withdraw_goal(self.coordinate_model.tcp(qR),r['actual'],candidate['face']['normal'],standoff)
+                    sols,_=self.endpoint_ik(withdraw,[qR.tolist()],sub,'release-region-withdraw-ik-'+tag,cancelled,qR.tolist(),client=client)
+                    if not sols:reject(row,'NO_IK_SOLUTION_AT_THE_WITHDRAW_GOAL');return row
+                    qw=np.asarray(min(sols,key=lambda x:float(np.abs(np.asarray(x,float)-qR).max())),float)
+                else:
+                    # withdraw NONE: the empty return from q_release, released carton at its landing pose.
+                    qw=qR
+                    try:landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    except ValueError as e:reject(row,str(e));return row
+                    rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
                 if wrong:reject(row,'RETURN_J1:'+json.dumps(wrong));return row
                 back=self.joint_line_check(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q,sub,'release-region-return-line-'+tag,cancelled,client)
@@ -3335,7 +3355,8 @@ class SinglePlanner(EmptyPlanner):
                 and dry_run_policy(self.site) is not None)
     def segment_keys(self):
         keys=['approach','contact','extraction','returning']
-        return keys+(['withdrawal','empty_return'] if self.cycle_policy is not None else [])
+        if self.cycle_policy is None:return keys
+        return keys+(['withdrawal','empty_return'] if cycle_structure.withdraws(self.cycle_policy) else ['empty_return'])
     def holding_evaluate(self,planned):
         """The holding-capacity post-check result of a planned candidate (no record, no decision)."""
         from .holding_capacity import evaluate,sent_poses

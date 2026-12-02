@@ -1,0 +1,23 @@
+0289b141 | region: OK 17.9s mot  85.3 appr 24.0 det 18.0 trf 29.8 ret  8.9 carton-1 OUTWARD pt [-0.08, -0.3] #4/5
+16729295 | region: OK  8.3s mot  83.3 appr 23.3 det 16.3 trf 30.3 ret  8.8 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+21610fb9 | region: OK 12.9s mot  87.0 appr 23.7 det 23.9 trf 26.2 ret  8.8 carton-0 OUTWARD_100MM pt [-0.1, -0.3] #0/1
+351f1175 | region: OK  8.0s mot  82.8 appr 23.2 det 15.9 trf 30.3 ret  8.8 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+3709759c | region: OK  7.5s mot  74.5 appr 19.1 det 14.7 trf 27.3 ret  8.6 carton-1 OUTWARD pt [-0.12, -0.3] #1/2
+3ce03836 | region: OK  8.5s mot  80.7 appr 21.8 det 13.8 trf 31.4 ret  9.1 carton-1 OUTWARD pt [-0.12, -0.28] #6/7
+3d6ec7b8 | region: OK 11.3s mot  78.5 appr 21.8 det 15.5 trf 27.8 ret  8.8 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+420ff275 | region: OK 15.6s mot  83.0 appr 23.3 det 15.9 trf 30.5 ret  8.8 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+605c05c3 | region: OK  8.1s mot  83.5 appr 23.4 det 16.0 trf 30.6 ret  8.8 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+8e3bee4a | region: OK  8.5s mot  81.1 appr 21.7 det 14.7 trf 31.0 ret  9.1 carton-1 OUTWARD pt [-0.12, -0.28] #6/7
+a4fd78b6 | region: OK 11.9s mot  82.2 appr 23.9 det 19.0 trf 25.1 ret  9.8 carton-0 OUTWARD pt [-0.04, -0.28] #20/21
+bf0ab8b6 | region: OK 11.8s mot  80.7 appr 23.6 det 18.9 trf 24.6 ret  9.2 carton-0 OUTWARD pt [-0.04, -0.3] #16/17
+c2d4e64c | region: OK  8.0s mot  74.1 appr 19.3 det 14.1 trf 27.3 ret  8.8 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+c3752a7c | region: OK  8.4s mot  75.8 appr 19.2 det 14.5 trf 28.0 ret  9.3 carton-2 OUTWARD pt [-0.1, -0.28] #3/4
+ca7aee32 | region: OK 13.0s mot  87.2 appr 23.9 det 23.9 trf 26.4 ret  8.6 carton-0 OUTWARD_100MM pt [-0.12, -0.3] #1/2
+cbf75e19 | region: OK  8.0s mot  73.0 appr 19.1 det 13.4 trf 27.3 ret  8.6 carton-1 OUTWARD pt [-0.12, -0.3] #1/2
+cd9da9ce | region: OK  7.9s mot  83.0 appr 23.2 det 15.9 trf 30.4 ret  8.8 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+ee697260 | region: OK 11.7s mot  78.3 appr 21.6 det 15.3 trf 27.8 ret  8.8 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+f11ee239 | region: OK  7.9s mot  83.8 appr 23.9 det 15.9 trf 30.7 ret  8.8 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+f2482243 | region: OK 12.9s mot  86.0 appr 23.7 det 23.7 trf 25.5 ret  8.8 carton-0 OUTWARD_100MM pt [-0.1, -0.3] #0/1
+f3af28e1 | region: OK 13.0s mot  75.8 appr 19.2 det 14.4 trf 28.1 ret  9.3 carton-2 OUTWARD pt [-0.1, -0.28] #3/4
+ffbc8032 | region: OK  7.2s mot  75.0 appr 19.1 det 14.5 trf 27.7 ret  8.8 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+region 22/22 PLAN_READY; plan median 8.5s max 17.9s; motion median 81.6s
