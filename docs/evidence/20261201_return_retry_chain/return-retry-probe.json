@@ -1,0 +1,1507 @@
+{
+ "source_record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/a0339bbf05c74581be238f5b3d78e4bc",
+ "replay_folder": "/home/jd/下载/code/eco65 pick and place/outputs/single_carton_development/retry-probe-a0339bbf-20261201b",
+ "calls": [
+  {
+   "record": "detach-retry",
+   "folder": "/home/jd/下载/code/eco65 pick and place/outputs/single_carton_development/retry-probe-a0339bbf-20261201b/9766d899-659e-463e-a5ae-f478ccbeda48-carton-0-0",
+   "qe": [
+    -0.4373693963558013,
+    0.7022314812014913,
+    -2.516409831976237,
+    1.889643213389878,
+    1.957153155498952,
+    -1.5401860308427335
+   ],
+   "goal": [
+    1.2529719473646563,
+    0.5061638246120524,
+    -2.2344816879012654,
+    0.15752172499120265,
+    1.5707926790385232,
+    -1.7571351772851664
+   ],
+   "attachment": {
+    "id": "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+    "size": [
+     0.1218623865985088,
+     0.14599083674075766,
+     0.20944612773034238
+    ],
+    "pose": [
+     [
+      0.9998465868870318,
+      -0.017515784034490996,
+      -1.0681204100953691e-07,
+      -0.04271315210889892
+     ],
+     [
+      -0.017515784034491076,
+      -0.9998465868870371,
+      3.4391347231740145e-10,
+      0.009503793672092713
+     ],
+     [
+      -1.0680167854566323e-07,
+      1.52703587100608e-09,
+      -0.9999999999999948,
+      0.2434757344083781
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "stages": [
+    {
+     "key": "MIRRORED",
+     "name": "镜像中间点",
+     "found": [
+      [
+       -0.4373693963558013,
+       1.1170290628100679,
+       -2.7919989999999997,
+       1.750434799805064,
+       1.957153155498952,
+       -1.5401860308427335
+      ]
+     ],
+     "rows": [
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.5061638246120524,
+         -2.2344816879012654,
+         1.8037827259043453,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 0.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.5582960640022065
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_9_19_11_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.020066624365482233,
+          "surface_distance_m": 0.0014811702413399077,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.28809405300125945
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.5934302872117689,
+         -2.321748150500982,
+         1.803782725904345,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 5.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.49782022899307776
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_9_19_11_s8_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.011619076549210206,
+          "surface_distance_m": 0.0014456453637281355,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.29983946699940134
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.6806967498114854,
+         -2.409014613100698,
+         1.8037827259043449,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 10.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.7852657129988074
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_10_19_13_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.0032055952207489437,
+          "surface_distance_m": 0.0014532331869918829,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.2612195839974447
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.7679632124112019,
+         -2.496281075700415,
+         1.8037827259043453,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 15.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.3050959399988642
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.05215625875105013,
+          "surface_distance_m": 0.001494390395916536,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.6675023110001348
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.8552296750109183,
+         -2.5835475383001314,
+         1.8037827259043453,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 20.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.5960768019940588
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.028971836679692765,
+          "surface_distance_m": 0.0014940106685812397,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.565882260001672
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.9424961376106349,
+         -2.6708140008998478,
+         1.803782725904345,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 25.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.644590796000557
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.06168030125957668,
+          "surface_distance_m": 0.0014986726514783727,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.6227657259951229
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         1.0297626002103513,
+         -2.758080463499564,
+         1.803782725904345,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 30.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.2959713140007807
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.1305137844611529,
+          "surface_distance_m": 0.0014939994725333464,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.25713428299786756
+        }
+       ],
+       "conclusion": "RETURN_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373693963558013,
+         1.1170290628100679,
+         -2.7919989999999997,
+         1.750434799805064,
+         1.957153155498952,
+         -1.5401860308427335
+        ]
+       ],
+       "arm_back_deg": 35.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.34051909200206865
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 1.4508033579986659
+        }
+       ],
+       "conclusion": "PASS"
+      }
+     ],
+     "evidence": "return-via-detach-retry-probe1.json"
+    },
+    {
+     "key": "ABOVE",
+     "name": "释放点正上方",
+     "found": [
+      [
+       -0.4373693963558013,
+       1.1276931714951504,
+       -2.766424465247481,
+       1.714196156367463,
+       1.957153155498952,
+       -1.5401860308427335
+      ],
+      [
+       1.2529721866815065,
+       0.5168279332971351,
+       -2.1555592270494657,
+       0.06793515545432675,
+       1.570792679038478,
+       -1.7571349379683163
+      ]
+     ],
+     "rows": [
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": null,
+       "legs": [
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.03901327255664298,
+          "surface_distance_m": 0.0014954874436166534,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.21985719700023765
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.05,
+       "q_above": [
+        1.2529725456567609,
+        0.5175211474835115,
+        -2.0307971797988267,
+        -0.05752010598267953,
+        1.5707926790384104,
+        -1.757134578993062
+       ],
+       "vias": [
+        [
+         1.2529725456567609,
+         0.5175211474835115,
+         -2.0307971797988267,
+         -0.05752010598267953,
+         1.5707926790384104,
+         -1.757134578993062
+        ]
+       ],
+       "arm_back_deg": null,
+       "legs": [
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.040977347925680835,
+          "surface_distance_m": 0.0014705632549230285,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.26401568399887765
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.1,
+       "q_above": [
+        1.2529731439487968,
+        0.4859927768523632,
+        -1.8047338205384202,
+        -0.2520550946119227,
+        1.5707926790382976,
+        -1.757133980701026
+       ],
+       "vias": [
+        [
+         1.2529731439487968,
+         0.4859927768523632,
+         -1.8047338205384202,
+         -0.2520550946119227,
+         1.5707926790382976,
+         -1.757133980701026
+        ]
+       ],
+       "arm_back_deg": null,
+       "legs": [
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.04474481472850152,
+          "surface_distance_m": 0.00149314342584154,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.34932933000527555
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.5168279332971351,
+         -2.1555592270494657,
+         1.7141961563674628,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 0.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.43290990900277393
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_9_19_11_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.0202252538071066,
+          "surface_distance_m": 0.001463608635821617,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.22538281999732135
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.6040943958968515,
+         -2.242825689649182,
+         1.7141961563674626,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 5.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.40382802300155163
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_9_19_11_s10_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.011998784933171325,
+          "surface_distance_m": 0.0014995076899219344,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.15470383600040805
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.691360858496568,
+         -2.3300921522488984,
+         1.7141961563674626,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 10.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.30317587299941806
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_10_19_13_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.003642721841760163,
+          "surface_distance_m": 0.0014707566733197822,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.15600473299855366
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.7786273210962844,
+         -2.4173586148486153,
+         1.714196156367463,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 15.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.2309268940007314
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.082749929991599,
+          "surface_distance_m": 0.001483375744667073,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.3094151530021918
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.865893783696001,
+         -2.5046250774483316,
+         1.7141961563674628,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 20.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.18866909999633208
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.060234469748012394,
+          "surface_distance_m": 0.0014872893122693676,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.2621367130050203
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         0.9531602462957174,
+         -2.591891540048048,
+         1.7141961563674628,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 25.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.19870810599968536
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.059667575639527334,
+          "surface_distance_m": 0.0014944693060541514,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.24871129600069253
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         1.040426708895434,
+         -2.6791580026477644,
+         1.7141961563674626,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 30.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.21777114699943922
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.1442982456140351,
+          "surface_distance_m": 0.001495432900995556,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.3094344940036535
+        }
+       ],
+       "conclusion": "RETURN_ABOVE_RELEASE_REJECTED"
+      },
+      {
+       "height_m": 0.02,
+       "q_above": [
+        1.2529721866815065,
+        0.5168279332971351,
+        -2.1555592270494657,
+        0.06793515545432675,
+        1.570792679038478,
+        -1.7571349379683163
+       ],
+       "vias": [
+        [
+         -0.4373693963558013,
+         1.1276931714951504,
+         -2.766424465247481,
+         1.714196156367463,
+         1.957153155498952,
+         -1.5401860308427335
+        ],
+        [
+         1.2529721866815065,
+         0.5168279332971351,
+         -2.1555592270494657,
+         0.06793515545432675,
+         1.570792679038478,
+         -1.7571349379683163
+        ]
+       ],
+       "arm_back_deg": 35.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.21667167999839876
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.5891558380026254
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.14136049800436012
+        }
+       ],
+       "conclusion": "PASS"
+      }
+     ],
+     "evidence": "return-above-detach-retry-probe2.json"
+    },
+    {
+     "key": "CENTRE",
+     "name": "通道中线",
+     "found": null,
+     "rows": [
+      {
+       "retreat_m": 0.06,
+       "lane_y_m": null,
+       "conclusion": "NO_BOUNDED_FREE_LANE"
+      },
+      {
+       "retreat_m": 0.12,
+       "lane_y_m": [
+        -0.4968372848043156,
+        0.2097281264672862
+       ],
+       "shift_y_m": -0.1763166793795068,
+       "knots": [
+        [
+         -0.7160541844161226,
+         1.172435832360392,
+         -2.5938344979960872,
+         1.510201024910303,
+         2.2349166911046545,
+         -1.5138437880010045
+        ]
+       ],
+       "conclusion": "NO_IK_KNOT_1"
+      }
+     ],
+     "evidence": "return-centre-detach-retry-probe3.json"
+    },
+    {
+     "key": "LIFT",
+     "name": "抬升 / 外退",
+     "found": [
+      [
+       -0.4373678518379568,
+       0.7376943299254795,
+       -2.2741403945438337,
+       1.6119108798605823,
+       1.9571516153767852,
+       -1.5401861565616066
+      ],
+      [
+       -0.4373678518379568,
+       1.1170290628100679,
+       -2.7919989999999997,
+       1.75043475243216,
+       1.9571516153767852,
+       -1.5401861565616066
+      ]
+     ],
+     "rows": [
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": null,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.3900683850006317
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_10_19_13_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.0755714507852589,
+          "surface_distance_m": 0.0014951327287888454,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.2796267390003777
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         0.5061638246120524,
+         -2.2344816879012654,
+         1.8037826785314413,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 0.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.512395114004903
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.4189746109987027
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_9_19_11_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.020066624365482233,
+          "surface_distance_m": 0.0014808693201167125,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.251564612997754
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         0.5934302872117689,
+         -2.321748150500982,
+         1.803782678531441,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 5.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.516189743000723
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.3867680549956276
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_9_19_11_s8_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.011619076549210206,
+          "surface_distance_m": 0.001445372659145982,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.23225796799670206
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         0.6806967498114854,
+         -2.409014613100698,
+         1.8037826785314408,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 10.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.44375165400560945
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.3005381269977079
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_observed_10_19_13_s0_adj0"
+          ],
+          "edge": 0,
+          "fraction": 0.0032055952207489437,
+          "surface_distance_m": 0.0014529854545779646,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.15747927199845435
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         0.7679632124112019,
+         -2.496281075700415,
+         1.8037826785314413,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 15.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.44866571499733254
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.2213167270019767
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.05215625875105013,
+          "surface_distance_m": 0.0014943843311965666,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.18532979000156047
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         0.8552296750109183,
+         -2.5835475383001314,
+         1.8037826785314413,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 20.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.345867124000506
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.2189742189948447
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.028971836679692765,
+          "surface_distance_m": 0.00149400877129618,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.18590608699742006
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         0.9424961376106349,
+         -2.6708140008998478,
+         1.803782678531441,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 25.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.516189743000723
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.23195146999933058
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.06168030125957668,
+          "surface_distance_m": 0.001498706112216315,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.3013612029972137
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         1.0297626002103513,
+         -2.758080463499564,
+         1.803782678531441,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 30.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.516189743000723
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.19191821499407524
+        },
+        {
+         "clear": false,
+         "conclusion": "APPROACH_JOINT_LINE_REJECTED",
+         "audit_method": "ADAPTIVE",
+         "failure": {
+          "pair": [
+           "9766d899-659e-463e-a5ae-f478ccbeda48-carton-0",
+           "rgbd_resting_support_3_for_9766d899-659e-463e-a5ae-f478ccbeda48-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.1305137844611529,
+          "surface_distance_m": 0.0014940473306354497,
+          "reason": "CLEARANCE_INSUFFICIENT"
+         },
+         "wall_s": 0.2838110919983592
+        }
+       ],
+       "conclusion": "RETURN_LIFT_VIA_REJECTED"
+      },
+      {
+       "vias": [
+        [
+         -0.4373678518379568,
+         0.7376943299254795,
+         -2.2741403945438337,
+         1.6119108798605823,
+         1.9571516153767852,
+         -1.5401861565616066
+        ],
+        [
+         -0.4373678518379568,
+         1.1170290628100679,
+         -2.7919989999999997,
+         1.75043475243216,
+         1.9571516153767852,
+         -1.5401861565616066
+        ]
+       ],
+       "outward_up_mm": "0-60",
+       "arm_back_deg": 35.0,
+       "legs": [
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.516189743000723
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 0.20084708799549844
+        },
+        {
+         "clear": true,
+         "conclusion": "PASS",
+         "audit_method": "ADAPTIVE",
+         "failure": null,
+         "wall_s": 1.5111214880016632
+        }
+       ],
+       "conclusion": "PASS"
+      }
+     ],
+     "evidence": "return-lift-detach-retry-probe4.json"
+    }
+   ],
+   "chain_choice": "MIRRORED"
+  }
+ ],
+ "note": "Every stage screened on its own (diagnostic); the replayed plan used the production chain order. Joint-line screen results, not planned or audited paths; OMPL is not searched here.",
+ "physical_result": "NOT_RUN"
+}

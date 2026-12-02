@@ -1,0 +1,315 @@
+{
+ "scope": "OFFLINE_REPLAY_OF_FIELD_RECORD_NOT_EXECUTABLE",
+ "user_decision": "2026-11-30 \"加上方落箱并重放\"",
+ "record": "d4e03cad299d480ea0fed56bf1c870ad (field 2026-11-30 17:41: REJECTED PLANNING_BUDGET_EXHAUSTED, loaded return of carton-0 failed)",
+ "config": "single_carton.field_step_layout_v2_calib20261130_simSR.json + code default loaded_return_above_release",
+ "replay": {
+  "frozen_scene": true,
+  "planning_s": 11.43,
+  "status": "COMPLETE_FOUR_STAGE_NATIVE_PLAN_OFFLINE_NOT_EXECUTABLE",
+  "target": "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+  "q_release_deg": [
+   71.79,
+   29.0,
+   -128.03,
+   9.03,
+   90.0,
+   -100.74
+  ],
+  "seals": 4,
+  "detach_profile": "OUTWARD",
+  "segment_points": {
+   "approach": 4636,
+   "contact": 857,
+   "detach": 2941,
+   "return": 5882
+  },
+  "motion_s": 71.6,
+  "segment_audit_anchor_distance_lower_bound_m": {
+   "approach": 0.0025281322082948976,
+   "contact": 0.002505850600147852,
+   "detach": 0.002528602963396076,
+   "return": 0.0016557685006571368
+  }
+ },
+ "above_release_options": [
+  {
+   "height_m": 0.02,
+   "arm_back_deg": null,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "rgbd_resting_support_2_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0"
+   ],
+   "vias_deg": [
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.05,
+   "arm_back_deg": null,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "rgbd_resting_support_2_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0"
+   ],
+   "vias_deg": [
+    [
+     71.8,
+     29.7,
+     -116.4,
+     -3.3,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.1,
+   "arm_back_deg": null,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "rgbd_resting_support_2_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0"
+   ],
+   "vias_deg": [
+    [
+     71.8,
+     27.8,
+     -103.4,
+     -14.4,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 0.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-1_adj_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0_0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     29.6,
+     -123.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 5.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-1_adj_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0_0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     34.6,
+     -128.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 10.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-1_adj_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0_0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     39.6,
+     -133.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 15.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-1_adj_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0_0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     44.6,
+     -138.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 20.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "rgbd_resting_support_2_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     49.6,
+     -143.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 25.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "rgbd_resting_support_5_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     54.6,
+     -148.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 30.0,
+   "conclusion": "RETURN_ABOVE_RELEASE_REJECTED",
+   "first_failing_pair": [
+    "02cf0b18-d8bc-4590-a173-5799693eead2-carton-0",
+    "rgbd_resting_support_5_for_02cf0b18-d8bc-4590-a173-5799693eead2-carton-0"
+   ],
+   "vias_deg": [
+    [
+     -25.6,
+     59.6,
+     -153.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  },
+  {
+   "height_m": 0.02,
+   "arm_back_deg": 35.0,
+   "conclusion": "PASS",
+   "first_failing_pair": null,
+   "vias_deg": [
+    [
+     -25.6,
+     64.6,
+     -158.5,
+     98.8,
+     112.9,
+     -88.0
+    ],
+    [
+     71.8,
+     29.6,
+     -123.5,
+     3.9,
+     90.0,
+     -100.7
+    ]
+   ]
+  }
+ ],
+ "field_failure_before": {
+  "direct_return": "release J4 -167.6 J5 -90 (wrist-flipped fallback): carton penetrates its own support, panel part_341, neighbour",
+  "retry_vias": "J3 -160 bound",
+  "ompl": "5 s budget exhausted",
+  "planning": "90 s deadline, carton-1 never searched"
+ },
+ "hardware_execution": "NOT_RUN",
+ "physical_result": "NOT_RUN"
+}

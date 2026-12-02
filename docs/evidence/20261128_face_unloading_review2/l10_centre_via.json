@@ -1,0 +1,212 @@
+{
+ "date": "2026-11-29",
+ "scope": "OFFLINE_SIMULATION_NOT_EXECUTABLE",
+ "hardware_execution": "NOT_RUN",
+ "user_request": "试通道中线中间点",
+ "mechanism": "loaded_return_centre_via FREE_LANE_CENTRE_THEN_TURN (code default, implementer, pending user review)",
+ "command": "M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev14 .venv/bin/python tools/simulate_eco65_face_unloading.py --gap-m 0.08 --remove-top-layers 2 --belt-top-z 0 --start-layer 10 --layer 10 --output outputs/sim-face-20261128/l10-centre",
+ "note": "outputs/sim-face-20261128/l10-centre-wrong-key is an earlier run in which the centre via was skipped (context key read as \"attached\" instead of \"attachment\"); not evidence for the mechanism",
+ "results": [
+  {
+   "id": "sim_L10_C3",
+   "result": "UNLOADED",
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "seconds": 18.65,
+     "success": true,
+     "motion_s": 70.34,
+     "failures": []
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C2",
+   "result": "UNLOADED",
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "seconds": 5.06,
+     "success": true,
+     "motion_s": 96.31,
+     "failures": []
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C4",
+   "result": "NOT_UNLOADED",
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "seconds": 112.86,
+     "success": false,
+     "motion_s": null,
+     "failures": [
+      "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]"
+     ]
+    },
+    {
+     "mode": "TOP",
+     "seconds": 20.97,
+     "success": false,
+     "motion_s": null,
+     "failures": [
+      "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C1",
+   "result": "NOT_UNLOADED",
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "seconds": 178.32,
+     "success": false,
+     "motion_s": null,
+     "failures": [
+      "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]"
+     ]
+    },
+    {
+     "mode": "TOP",
+     "seconds": 20.89,
+     "success": false,
+     "motion_s": null,
+     "failures": [
+      "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C5",
+   "result": "UNLOADED",
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "seconds": 6.47,
+     "success": true,
+     "motion_s": 94.8,
+     "failures": []
+    }
+   ]
+  }
+ ],
+ "L10_C4": {
+  "lane_y_m": [
+   -0.4968372848043156,
+   0.2097281264672862
+  ],
+  "shift_y_m": -0.13955457898732473,
+  "options": 2,
+  "first_rows": [
+   {
+    "retreat_m": 0.06,
+    "centre_knots": null,
+    "arm_back_deg": null,
+    "conclusion": "IK_BRANCH_JUMP_KNOT_1",
+    "knots": [
+     [
+      -0.6658662511982196,
+      1.0046857816885832,
+      -2.0564571213571248,
+      -2.0898350085294193,
+      -2.2366665983010376,
+      1.5729107312783752
+     ]
+    ]
+   },
+   {
+    "retreat_m": 0.12,
+    "centre_knots": null,
+    "arm_back_deg": null,
+    "conclusion": "NO_IK_KNOT_1",
+    "knots": [
+     [
+      -0.6658662511982196,
+      1.0046857816885832,
+      -2.0564571213571248,
+      -2.0898350085294193,
+      -2.2366665983010376,
+      1.5729107312783752
+     ]
+    ]
+   }
+  ],
+  "failure_summary": {
+   "retreat 0.06: IK_BRANCH_JUMP_KNOT_1": 1,
+   "retreat 0.12: NO_IK_KNOT_1": 1
+  },
+  "ik_knots_deg": {
+   "detach_end": [
+    -22.3,
+    41.8,
+    -116.2,
+    -105.7,
+    -112.3,
+    90.1
+   ],
+   "retreat_6cm": [
+    -38.2,
+    57.6,
+    -117.8,
+    -119.7,
+    -128.2,
+    90.1
+   ],
+   "sideways_first_8cm_solution": [
+    6.3,
+    51.5,
+    -117.7,
+    -113.7,
+    -83.7,
+    90.1
+   ],
+   "wrist_centre_link5_horizontal_distance_from_J1_axis_m": {
+    "detach_end": 0.155,
+    "retreat_6cm": 0.095,
+    "sideways_first": 0.118
+   }
+  }
+ },
+ "L10_C1": {
+  "lane_y_m": [
+   -0.4968372848043156,
+   0.2097281264672862
+  ],
+  "shift_y_m": 0.27894542061696925,
+  "options": 130,
+  "first_rows": [
+   {
+    "retreat_m": 0.06,
+    "centre_knots": 5,
+    "arm_back_deg": null,
+    "conclusion": "RETURN_CENTRE_VIA_REJECTED",
+    "knots": null
+   },
+   {
+    "retreat_m": 0.06,
+    "centre_knots": 5,
+    "arm_back_deg": 0.0,
+    "conclusion": "RETURN_CENTRE_VIA_REJECTED",
+    "knots": null
+   }
+  ],
+  "failure_summary": {
+   "retreat 0.06: fails at arm-back via leg: link_2/link_5": 36,
+   "retreat 0.12: fails at arm-back via leg: link_2/link_5": 36,
+   "retreat 0.12: fails at turn after via: sim_L10_C1/site_layout_layout_part_072": 15,
+   "retreat 0.06: fails at turn after via: sim_L10_C1/site_layout_layout_part_072": 14,
+   "retreat 0.06: fails at turn after via: sim_L10_C1/site_layout_layout_part_125": 13,
+   "retreat 0.12: fails at turn after via: sim_L10_C1/site_layout_layout_part_125": 12,
+   "retreat 0.06: fails at turn from lane centre: sim_L10_C1/site_layout_layout_part_125": 1,
+   "retreat 0.06: fails at turn after via: sim_L10_C1/sim_L09_C3": 1,
+   "retreat 0.12: fails at turn from lane centre: sim_L10_C1/site_layout_layout_part_125": 1,
+   "retreat 0.12: fails at turn after via: part_000/site_layout_layout_part_072": 1
+  }
+ },
+ "part_125": "site_layout_layout_part_125 上盖板 (top cover), base AABB z 0.800 .. 0.808 over the whole lane"
+}

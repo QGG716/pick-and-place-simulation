@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-01",
+ "what": "rejected faces contact_candidate_check: rejected_contact.RejectedContactPool (4 spawn children) vs inline serial rejected_contact.check vs the field record, real tool/topology/contact_search of the field config",
+ "config": "~/eco65-field/20261130-f931b41-wip/outputs/workbench/single_carton.field_step_layout_v2_calib20261130_simSR.json",
+ "records": [
+  "a0339bbf05c74581be238f5b3d78e4bc",
+  "fa6a4af844ad4deb892f73799c3fa6be",
+  "c409f612f8df49959c6a9b79a1d14dd0"
+ ],
+ "result": {
+  "pool_processes": 4,
+  "pool_start_s": 1.61,
+  "records": {
+   "a0339bbf": {
+    "faces": 4,
+    "serial_s": 7.2,
+    "pool_s": 2.02,
+    "pool_equals_serial": true,
+    "pool_equals_field_record": true
+   },
+   "fa6a4af8": {
+    "faces": 3,
+    "serial_s": 5.7,
+    "pool_s": 1.83,
+    "pool_equals_serial": true,
+    "pool_equals_field_record": true
+   },
+   "c409f612": {
+    "faces": 4,
+    "serial_s": 6.11,
+    "pool_s": 1.77,
+    "pool_equals_serial": true,
+    "pool_equals_field_record": true
+   }
+  }
+ },
+ "conclusion": "IDENTICAL (pool == serial == field record, all 3 records)",
+ "note": "run with the field workbench closed; timings on an otherwise idle machine"
+}

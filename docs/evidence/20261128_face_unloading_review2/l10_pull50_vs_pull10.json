@@ -1,0 +1,770 @@
+{
+ "date": "2026-11-29",
+ "scope": "OFFLINE_SIMULATION_NOT_EXECUTABLE",
+ "hardware_execution": "NOT_RUN",
+ "user_request": "先试拉出 50 mm (detach_outward_clearance_m 0.01 -> 0.05, simulation option only, no code or config change)",
+ "reading_note": "The sent-path audit reports, per chunk, only the first state below the required clearance; with dense probes that value is always just below 1.5 mm. INTERSECTION_OR_CONTACT in a later chunk is a real penetration.",
+ "side_panels_base_link_aabb_m": {
+  "part_072_left": [
+   [
+    -0.8071,
+    -0.5053,
+    -0.7001
+   ],
+   [
+    0.193,
+    -0.4968,
+    0.8079
+   ]
+  ],
+  "part_341_right": [
+   [
+    -0.8072,
+    0.2097,
+    -0.7
+   ],
+   [
+    0.1929,
+    0.2182,
+    0.8081
+   ]
+  ]
+ },
+ "stack": {
+  "gap_m": 0.08,
+  "stack_front_x_m": -0.5676,
+  "column_gap_m": 0.0095,
+  "box_m": [
+   0.18,
+   0.13,
+   0.11
+  ]
+ },
+ "runs": {
+  "full_v5_pull10": {
+   "output": "outputs/sim-face-20261128/full-v5",
+   "layer10": [
+    {
+     "id": "sim_L10_C3",
+     "result": "UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 8.9,
+       "success": true,
+       "motion_s": 87.56,
+       "failures": []
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      {
+       "pair": [
+        "sim_L10_C3",
+        "sim_L10_C2"
+       ],
+       "first_failing_state_distance_mm": 1.4996,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "sim_L10_C2"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 1.498,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 0.9879,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_066"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_191"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    },
+    {
+     "id": "sim_L10_C2",
+     "result": "UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 6.32,
+       "success": true,
+       "motion_s": 96.31,
+       "failures": []
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      null,
+      {
+       "pair": [
+        "sim_L10_C2",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 1.4979,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C2",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "part_002_lip",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "part_002_lip",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C2",
+        "site_layout_layout_part_191"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    },
+    {
+     "id": "sim_L10_C4",
+     "result": "NOT_UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 113.08,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]"
+       ]
+      },
+      {
+       "mode": "TOP",
+       "seconds": 21.07,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+       ]
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      {
+       "pair": [
+        "sim_L10_C4",
+        "sim_L10_C5"
+       ],
+       "first_failing_state_distance_mm": 1.4995,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "sim_L10_C5"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": 1.4982,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": 0.6548,
+       "intersection": false
+      },
+      null,
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_321"
+       ],
+       "first_failing_state_distance_mm": 1.4976,
+       "intersection": false
+      },
+      null
+     ]
+    },
+    {
+     "id": "sim_L10_C1",
+     "result": "NOT_UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 167.06,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]"
+       ]
+      },
+      {
+       "mode": "TOP",
+       "seconds": 21.07,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+       ]
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      {
+       "pair": [
+        "sim_L10_C1",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 1.4952,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "part_000",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 0.6149,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_3",
+        "sim_L10_C1"
+       ],
+       "first_failing_state_distance_mm": 1.4977,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "link_2",
+        "part_020_lip"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_1",
+        "sim_L10_C1"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_1",
+        "sim_L10_C1"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    },
+    {
+     "id": "sim_L10_C5",
+     "result": "UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 8.05,
+       "success": true,
+       "motion_s": 94.8,
+       "failures": []
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      {
+       "pair": [
+        "sim_L10_C5",
+        "sim_L10_C4"
+       ],
+       "first_failing_state_distance_mm": 1.4984,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "sim_L09_C4"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "sim_L09_C3"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "sim_L08_C3"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "sim_L09_C2"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "site_layout_layout_part_187"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "site_layout_layout_part_187"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C5",
+        "site_layout_layout_part_187"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    }
+   ]
+  },
+  "l10_pull50": {
+   "output": "outputs/sim-face-20261128/l10-pull50",
+   "command": "M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev14 .venv/bin/python tools/simulate_eco65_face_unloading.py --gap-m 0.08 --remove-top-layers 2 --belt-top-z 0 --start-layer 10 --layer 10 --detach-clearance-m 0.05",
+   "note": "layers 11-12 taken as unloaded; first carton starts from the tool default start pose, not from L11_C5 release as in full-v5",
+   "layer10": [
+    {
+     "id": "sim_L10_C3",
+     "result": "UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 118.74,
+       "success": true,
+       "motion_s": 103.32,
+       "failures": []
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_321"
+       ],
+       "first_failing_state_distance_mm": 1.491,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_321"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C3",
+        "site_layout_layout_part_191"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    },
+    {
+     "id": "sim_L10_C2",
+     "result": "UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 7.16,
+       "success": true,
+       "motion_s": 98.19,
+       "failures": []
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      null,
+      {
+       "pair": [
+        "sim_L10_C2",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 1.4969,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C2",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "part_002_lip",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "part_002_lip",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C2",
+        "site_layout_layout_part_191"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    },
+    {
+     "id": "sim_L10_C4",
+     "result": "NOT_UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 94.67,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]"
+       ]
+      },
+      {
+       "mode": "TOP",
+       "seconds": 21.39,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+       ]
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      null,
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": 1.4971,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_341"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      null,
+      {
+       "pair": [
+        "sim_L10_C4",
+        "site_layout_layout_part_321"
+       ],
+       "first_failing_state_distance_mm": 1.4999,
+       "intersection": false
+      },
+      null
+     ]
+    },
+    {
+     "id": "sim_L10_C1",
+     "result": "NOT_UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 164.9,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]"
+       ]
+      },
+      {
+       "mode": "TOP",
+       "seconds": 20.91,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+       ]
+      }
+     ],
+     "direct_return_chunks_first_failure": [
+      {
+       "pair": [
+        "sim_L10_C1",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": 1.4942,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "part_000",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_5",
+        "site_layout_layout_part_072"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_3",
+        "sim_L10_C1"
+       ],
+       "first_failing_state_distance_mm": 1.4933,
+       "intersection": false
+      },
+      {
+       "pair": [
+        "link_2",
+        "part_020_lip"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_1",
+        "sim_L10_C1"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      },
+      {
+       "pair": [
+        "link_1",
+        "sim_L10_C1"
+       ],
+       "first_failing_state_distance_mm": -1000.0,
+       "intersection": true
+      }
+     ]
+    },
+    {
+     "id": "sim_L10_C5",
+     "result": "NOT_UNLOADED",
+     "attempts": [
+      {
+       "mode": "FRONT",
+       "seconds": 1.65,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]"
+       ]
+      },
+      {
+       "mode": "TOP",
+       "seconds": 20.94,
+       "success": false,
+       "motion_s": null,
+       "failures": [
+        "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+       ]
+      }
+     ],
+     "direct_return_chunks_first_failure": []
+    }
+   ]
+  }
+ }
+}

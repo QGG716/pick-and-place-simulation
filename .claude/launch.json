@@ -196,6 +196,20 @@
         "outputs/viz/face_unloading_full_v5_20261128"
       ],
       "port": 8778
+    },
+    {
+      "name": "face-unloading-l10-failures",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8779",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "outputs/viz/face_unloading_l10_failures_20261129"
+      ],
+      "port": 8779
     }
   ]
 }

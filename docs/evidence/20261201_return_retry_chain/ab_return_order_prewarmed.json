@@ -1,0 +1,168 @@
+{
+ "rows": {
+  "16729295": {
+   "new": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 18.491226660999928,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 45.59,
+     "stages": {
+      "via": "44/-",
+      "above": "60/59"
+     },
+     "failures": []
+    }
+   ],
+   "old": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 16.15464583300036,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 45.59,
+     "stages": {
+      "via": "44/-",
+      "above": "60/59"
+     },
+     "failures": []
+    }
+   ]
+  },
+  "351f1175": {
+   "new": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 21.746610507000014,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 43.160000000000004,
+     "stages": {
+      "via": "44/-",
+      "above": "38/37"
+     },
+     "failures": []
+    }
+   ],
+   "old": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 17.579853114999423,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 43.160000000000004,
+     "stages": {
+      "via": "44/-",
+      "above": "38/37"
+     },
+     "failures": []
+    }
+   ]
+  },
+  "8e3bee4a": {
+   "new": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 144.12657109600013,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 45.505,
+     "stages": {
+      "via": "44/-",
+      "above": "70/-"
+     },
+     "failures": []
+    }
+   ],
+   "old": [
+    {
+     "outcome": "NO_PLAN",
+     "t": null,
+     "used": null,
+     "ret_s": null,
+     "stages": {
+      "via": "44/-",
+      "above": "70/-",
+      "centre": "2/-",
+      "lift": "138/-"
+     },
+     "failures": []
+    }
+   ]
+  },
+  "a0339bbf": {
+   "new": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 16.44648654699995,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 36.675000000000004,
+     "stages": {
+      "via": "11/10"
+     },
+     "failures": []
+    }
+   ],
+   "old": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 17.949434602999872,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 36.675000000000004,
+     "stages": {
+      "via": "11/10"
+     },
+     "failures": []
+    }
+   ]
+  },
+  "bf0ab8b6": {
+   "new": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 10.205536393999864,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 36.165,
+     "stages": {
+      "via": "10/9"
+     },
+     "failures": []
+    }
+   ],
+   "old": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 11.460725731999446,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 36.165,
+     "stages": {
+      "via": "10/9"
+     },
+     "failures": []
+    }
+   ]
+  },
+  "f2482243": {
+   "new": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 8.552783814999202,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 36.300000000000004,
+     "stages": {
+      "via": "10/9"
+     },
+     "failures": []
+    }
+   ],
+   "old": [
+    {
+     "outcome": "PLAN_READY",
+     "t": 9.78945607500009,
+     "used": "MIRRORED_VIA_POINTS",
+     "ret_s": 36.300000000000004,
+     "stages": {
+      "via": "10/9"
+     },
+     "failures": []
+    }
+   ]
+  }
+ }
+}
