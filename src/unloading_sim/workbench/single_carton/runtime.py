@@ -217,6 +217,10 @@ class TaskManager:
         if self.standing_observer is None:raise ValueError('STANDING_OBSERVATION_NOT_CONFIGURED')
         if self.active or self.vacuum.holding or (self.cycle and self.cycle.state=='STOP_UNCONFIRMED'):
             raise ValueError('TASK_ACTIVE_OR_HELD_LOAD')
+        # Task P2-8 (2026-12-02): a new observation clears an earlier operator
+        # stop, as observe() does in the button mode; otherwise every later
+        # planning was cancelled at once.
+        self.stop_event.clear()
         with self.lock:
             self.standing=None;self.observation=None;self.boxes=[];self.scene=None;self.phase='OBSERVING'
             self.reason='已请求立即重新观测；等待停稳取景'
