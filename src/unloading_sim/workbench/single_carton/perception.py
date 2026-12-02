@@ -11,12 +11,15 @@ from .. import timing
 from .geometry import recover
 
 
-from .hf_detector_core import carton_nms, MAX_TARGETS  # noqa: F401  (re-exported)
+from .hf_detector_core import carton_nms, MAX_TARGETS, too_many_targets_message  # noqa: F401  (re-exported)
+
+TOO_MANY_TARGETS='TOO_MANY_TARGETS_FOR_SINGLE_CARTON_OBSERVATION'
 
 
-def detection_result(frame,boxes,inference=None):
-    """Bind detector boxes to the frame they were computed on."""
-    if len(boxes)>MAX_TARGETS:raise ValueError('TOO_MANY_TARGETS_FOR_SINGLE_CARTON_OBSERVATION')
+def detection_result(frame,boxes,inference=None,max_targets=MAX_TARGETS):
+    """Bind detector boxes to the frame they were computed on; more than
+    ``max_targets`` (detector.max_targets) is refused, never truncated (task P1-3)."""
+    if len(boxes)>max_targets:raise ValueError(too_many_targets_message(len(boxes),max_targets))
     extra={} if inference is None else dict(inference=inference)
     items=tuple(dict(label=str(b['label']),score=float(b['score']),bbox_xyxy=[float(x) for x in b['bbox_xyxy']],center_m=None,
         frame_id='camera_optical',geometry_kind='DETECTION_ONLY',**extra,
@@ -42,12 +45,13 @@ class HuggingFaceGroundingSAM:
     """Local in-process inference (CPU or a local CUDA device)."""
     loading_status='正在加载本地模型'
     def __init__(self, dino_directory, sam_directory, device='cpu', prompt='carton . box .',
-                 box_threshold=.35, text_threshold=.30, cpu_threads=2, **_):
+                 box_threshold=.35, text_threshold=.30, cpu_threads=2, max_targets=None, **_):
         from .hf_detector_core import GroundingSamCore
-        self.core=GroundingSamCore(dino_directory,sam_directory,device,prompt,box_threshold,text_threshold,cpu_threads)
+        self.max_targets=MAX_TARGETS if max_targets is None else int(max_targets)
+        self.core=GroundingSamCore(dino_directory,sam_directory,device,prompt,box_threshold,text_threshold,cpu_threads,self.max_targets)
         self.description=f'本地 {device}'
     def detect_boxes(self,frame):
-        return detection_result(frame,self.core.detect(frame.rgb))
+        return detection_result(frame,self.core.detect(frame.rgb),max_targets=self.max_targets)
     def segment(self,frame,detection):
         if detection.observation_id!=frame.observation_id:raise ValueError('SAM_FRAME_MISMATCH')
         masks,ious=self.core.segment(frame.rgb,[item['bbox_xyxy'] for item in detection.detections])

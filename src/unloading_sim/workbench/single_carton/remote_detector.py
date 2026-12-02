@@ -89,7 +89,7 @@ class RemoteGroundingSAM:
     loading_status = '正在连接 GPU 服务器、校验模型并加载'
 
     def __init__(self, dino_directory, sam_directory, prompt='carton . box .', box_threshold=.35, text_threshold=.30,
-                 remote=None, command=None, deploy=None, **_):
+                 remote=None, command=None, deploy=None, max_targets=None, **_):
         issues = remote_config_issues(remote) if command is None else []
         if issues: raise RemoteDetectorError('REMOTE_DETECTOR_CONFIG: '+'；'.join(issues))
         self.remote = dict(remote or {}); self.command = command; self.deploy = command is None if deploy is None else deploy
@@ -98,6 +98,10 @@ class RemoteGroundingSAM:
                        for key, path in (('dino', dino_directory), ('sam', sam_directory))}
         if any(m['relative_directory'].startswith('..') for m in self.models.values()): raise RemoteDetectorError('MODEL_DIRECTORY_OUTSIDE_REPOSITORY')
         self.options = dict(device=self.remote.get('device', 'cuda:0'), prompt=prompt, box_threshold=box_threshold, text_threshold=text_threshold)
+        # detector.max_targets (task P1-3): checked here and on the server; absent keeps the old init message.
+        from .hf_detector_core import MAX_TARGETS
+        self.max_targets = MAX_TARGETS if max_targets is None else int(max_targets)
+        if max_targets is not None: self.options['max_targets'] = self.max_targets
         self.code = {name: hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name in CODE_FILES}
         self.lock = threading.Lock(); self.process = None; self.replies = None; self.counter = 0; self.info = None; self.log = None
         self.connect()
@@ -187,7 +191,7 @@ class RemoteGroundingSAM:
         if (reply.get('image_sha256') != digest or reply.get('shape') != list(frame.rgb.shape) or
                 not isinstance(boxes, list) or not all(_finite_box(b) for b in boxes)):
             raise RemoteDetectorError('REMOTE_DETECTION_RESULT_INVALID')
-        return detection_result(frame, boxes, self.inference(reply, elapsed, digest))
+        return detection_result(frame, boxes, self.inference(reply, elapsed, digest), max_targets=self.max_targets)
 
     def segment(self, frame, detection):
         from .perception import segmentation_result

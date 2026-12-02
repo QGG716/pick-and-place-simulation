@@ -3303,3 +3303,11 @@ physical acceptance NOT_RUN.
   - 物理验收 **NOT_RUN**（未在真实真空板上注入报警）。
 - **P1-2 计划过期重试在第 2 轮起也有效**（`continuous/job.py`）：某轮执行前 `PLAN_EXPIRED_REPLAN` 后，回到循环顶部不再调用 `_between_rounds()`（上一轮的释放确认、落箱等待已做过；此时 `m.cycle` 是刚规划未执行的新循环，原来会以 `CYCLE_NOT_COMPLETE` 结束作业），直接重新观测和规划。`max_plan_expiries` 计数和上限不变。与任务单一致。
   - 测试：`tests/test_continuous_job_fixes_20261202.py`（假管理器按真实 TaskManager 在规划时换上新循环：第 2 轮第一次过期、第二次成功 → 完成两箱、一次 `plan_expired_reobserve`、落箱等待只做一次；第 2 轮连续过期超过上限 → `PLAN_EXPIRED_REPEATEDLY`）。原有 `tests/test_continuous_job.py` 通过（其假管理器过期时保留上一轮循环，所以原来测不出这个问题）。
+- **P1-3 一帧检测超过上限不再卡住持续视觉**（`hf_detector_core.py`、`perception.py`、`remote_detector.py`、`remote_detector_server.py`、`live.py`、`config.py`）：
+  - 不截断检测结果（调试删点开着时，没被当成箱子的邻箱会变成普通点云障碍，而目标附近的普通点云会被删掉）。
+  - 上限做成配置项 `detector.max_targets`（整数，配置校验 1–40，默认 20 = 原固定值；不等于 20 时必须写 `detector.max_targets_basis`）。现场 PC 的 `detection_result` 和 GPU 服务器上的推理核心都按它检查；只有配置了才随 init 发给服务器（服务器代码照旧在连接时上传并校验 SHA-256）。
+  - 超限原因写明数量、上限和配置项，例如"本帧检测到 21 个目标，超过上限 20 个 … 调整配置 detector.max_targets（同时写 detector.max_targets_basis）"。
+  - 这一种错误不再写入 `LiveVision.error`：本帧显示"本帧未处理：…"，下一帧照常处理，不需要"重试模型"；等这一帧的观测（准备观测 / 连续作业）照样失败，连续作业以 `OBSERVATION_FAILED` 加上述原因结束。其它异常仍停住持续视觉，直到"重试模型"。
+  - 上界 40 是实现者取的配置校验上限，现场值由用户定。**单目标分割耗时和显存没有实测**：现场界面今天一直在运行并连着同一台 GPU 服务器，在上面跑基准会和现场推理抢资源。已有记录（`outputs/workbench/remote_detector/selftest-new-server-20261128.json`，RTX 4080，2 个目标）分割服务器端约 0.22–0.25 s/帧，主要是 SAM 图像编码（每帧一次，与目标数无关）；每多一个目标只多一次掩码解码和一张 3×480×640 的上采样掩码（CPU 端约 3.7 MB）。建议现场空闲时在 GPU 服务器上用 20/30/40 个框实测后再定值。
+  - 未做：常驻观测模式（`CONTINUOUS_STANDING`，现场配置没有用）下超限时，常驻观测本身照旧失败，连续作业会等到 `OBSERVATION_TIMEOUT` 而不是 `OBSERVATION_FAILED`。
+  - 测试：`tests/test_detector_max_targets_20261202.py`（21 个框默认报带数量的错误；配到 24 时 21 个框完整通过；配置上下界与依据；超限后下一帧自动恢复、不需 `retry()`；冻结帧观测以原因失败；其它异常仍停住；三种检测器都接受 `max_targets`；连续作业以 `OBSERVATION_FAILED` 加原因结束）。已有 `test_single_carton_live`、`test_single_carton_remote_detector`、`test_single_carton_standing_observation`、`test_single_carton_observation`、`test_single_carton_network` 通过。`test_single_carton_optimization_defaults` 有 2 项在基线 `2dceba8` 上就失败（远程主机信息只在被忽略的本地文件里、`target_cup` 字符串），与本项无关。

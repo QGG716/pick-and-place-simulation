@@ -90,8 +90,10 @@ def serve(stdin, stdout, model_root, core_factory=None, log=sys.stderr):
                     verified[key] = str(directory)
                 options = header['options']
                 factory = core_factory or corelib.GroundingSamCore
+                # max_targets (task P1-3) only when the field PC configured it.
+                limit = {} if options.get('max_targets') is None else dict(max_targets=int(options['max_targets']))
                 core = factory(verified['dino'], verified['sam'], options['device'], options['prompt'],
-                               options['box_threshold'], options['text_threshold'], options.get('cpu_threads', 2))
+                               options['box_threshold'], options['text_threshold'], options.get('cpu_threads', 2), **limit)
                 info = dict(core_sha256=file_sha256(here/'hf_detector_core.py'), server_sha256=file_sha256(Path(__file__)),
                             python=sys.version.split()[0])
                 try:

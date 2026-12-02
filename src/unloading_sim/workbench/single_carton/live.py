@@ -8,7 +8,7 @@ import numpy as np
 from ..controlled.ui import ControlledBackend
 from ..devices import StreamProfile
 from .. import timing
-from .perception import make_detector
+from .perception import make_detector,TOO_MANY_TARGETS
 
 
 def connection_error(error):
@@ -111,6 +111,7 @@ class LiveVision:
         # observation_mode=CONTINUOUS_STANDING: waiters attached to a frame's
         # (live or queued) job by observation id, and the last finished result.
         self.attached={};self.last_result=None
+        self.skipped_too_many=0  # frames refused for TOO_MANY_TARGETS (task P1-3)
     def start(self):
         with self.condition:
             if self.thread:return
@@ -237,7 +238,14 @@ class LiveVision:
             except Exception as exc:
                 with self.condition:
                     if generation==self.generation:
-                        self.error=f'{type(exc).__name__}: {exc}';self.status='模型加载 / 推理失败'
+                        if TOO_MANY_TARGETS in str(exc):
+                            # Task P1-3: this frame only; the next frame is processed as usual
+                            # (no retry() needed). A waiting observation still fails with it.
+                            reason=str(exc)[str(exc).index(TOO_MANY_TARGETS):]
+                            self.status='本帧未处理：'+reason;self.stage_status['detection']='本帧未处理：'+reason
+                            self.stage_status['segmentation']='等待下一帧';self.skipped_too_many+=1
+                        else:
+                            self.error=f'{type(exc).__name__}: {exc}';self.status='模型加载 / 推理失败'
                     if waiter:waiter.update(done=True,error=str(exc))
                     attached=self.attached.get(frame.observation_id)
                     if attached is not None:attached.update(done=True,error=str(exc))

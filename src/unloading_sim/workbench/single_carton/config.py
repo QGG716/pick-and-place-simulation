@@ -107,6 +107,32 @@ def plan_validity(c):
     return dict(seconds=float(value),basis=basis,clock='HOST_MONOTONIC_FROZEN_EXPOSURE_RECEIPT')
 
 
+# detector.max_targets (task P1-3, 2026-12-02): schema bounds; the field value
+# is the user's decision with detector.max_targets_basis. 20 is the previous
+# fixed limit. The upper bound keeps one SAM batch bounded until the scaling
+# is measured on the GPU server (not measured: the field UI shared it).
+MAX_TARGETS_LIMIT=40
+
+
+def max_targets_issues(detector):
+    detector=detector or {}
+    if 'max_targets' not in detector:return []
+    value=detector['max_targets']
+    if type(value)!=int or not 1<=value<=MAX_TARGETS_LIMIT:
+        return [f'detector.max_targets：每帧检测目标上限，整数 1 至 {MAX_TARGETS_LIMIT}（默认 20）']
+    basis=detector.get('max_targets_basis')
+    if value!=20 and (not isinstance(basis,str) or not basis.strip()):
+        return ['detector.max_targets_basis：写明 detector.max_targets 的取值依据（用户决定）']
+    return []
+
+
+def max_targets(c):
+    """The configured per-frame detection limit (default 20)."""
+    from .hf_detector_core import MAX_TARGETS
+    value=((c or {}).get('detector') or {}).get('max_targets')
+    return MAX_TARGETS if value is None else value
+
+
 def observation_mode(c):
     """observation_mode (user decision 2026-11-25, default unchanged).
 
@@ -537,6 +563,7 @@ def issues(c):
     if policy=='CONFIGURED_SINGLE_TYPE' and (not isinstance(tol,(int,float)) or not math.isfinite(tol) or not 0<=tol<=.03):
         errors.append('geometry.dimension_tolerance_m：尺寸先验误差界，0 至 0.03 m')
     detector=c.get('detector',{});backend=detector.get('backend','local')
+    errors += max_targets_issues(detector)
     if backend=='remote_ssh':
         from .remote_detector import remote_config_issues
         errors += remote_config_issues(detector.get('remote'))

@@ -10,7 +10,14 @@ import json
 from pathlib import Path
 import numpy as np
 
-MAX_TARGETS = 20
+MAX_TARGETS = 20   # default of detector.max_targets (task P1-3, 2026-12-02)
+
+
+def too_many_targets_message(count, limit):
+    """The refusal for more detections than the limit; never truncated (task P1-3)."""
+    return (f'TOO_MANY_TARGETS_FOR_SINGLE_CARTON_OBSERVATION: 本帧检测到 {count} 个目标，超过上限 {limit} 个。'
+            '检测结果不截断（调试删点开着时，没被当成箱子的邻箱会变成普通点云障碍，而目标附近的普通点云会被删掉）。'
+            '请减少画面内的箱子，或调整配置 detector.max_targets（同时写 detector.max_targets_basis）。')
 
 
 STACK_CHILD_INSIDE = .90     # each child box at least 90 % inside the parent box
@@ -77,10 +84,12 @@ def directory_hashes(path):
 
 class GroundingSamCore:
     def __init__(self, dino_directory, sam_directory, device='cpu', prompt='carton . box .',
-                 box_threshold=.35, text_threshold=.30, cpu_threads=2):
+                 box_threshold=.35, text_threshold=.30, cpu_threads=2, max_targets=MAX_TARGETS):
         import torch
         from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection, SamModel, SamProcessor
         self.torch = torch; self.device = device; self.prompt = prompt
+        if type(max_targets) != int or max_targets < 1: raise ValueError('INVALID_MAX_TARGETS')
+        self.max_targets = max_targets
         if type(cpu_threads) != int or not 1 <= cpu_threads <= 8: raise ValueError('INVALID_INFERENCE_CPU_THREAD_BUDGET')
         torch.set_num_threads(cpu_threads)
         self.box_threshold = box_threshold; self.text_threshold = text_threshold
@@ -104,7 +113,7 @@ class GroundingSamCore:
                 box_threshold=self.box_threshold, text_threshold=self.text_threshold, target_sizes=[rgb.shape[:2]])[0]
             boxes = r['boxes'].cpu().numpy(); scores = r['scores'].cpu().numpy()
             suppressed = []; keep = carton_nms(boxes, scores, record=suppressed)
-            if len(keep) > MAX_TARGETS: raise ValueError('TOO_MANY_TARGETS_FOR_SINGLE_CARTON_OBSERVATION')
+            if len(keep) > self.max_targets: raise ValueError(too_many_targets_message(len(keep), self.max_targets))
             for item in suppressed: item['label'] = str(r['labels'][item['index']])
             return [dict(label=str(r['labels'][i]), score=float(scores[i]), bbox_xyxy=boxes[i].tolist(),
                          suppressed_stack_boxes=suppressed) for i in keep]
