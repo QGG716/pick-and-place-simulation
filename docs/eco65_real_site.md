@@ -3339,3 +3339,22 @@ physical acceptance NOT_RUN.
   - 测试：`tests/test_grip_failure_empty_audit_20261202.py`（审计 REJECTED 或没有结论 → 抓取失败后不发后续运动、`FAILED` 带原因、吸具不持箱；PASS → 照旧空走且记录为空载；补充审计在脱垛段用 `withdraw` 规则、其后用 `return_empty`、都不带附着物、场景就是目标场景；某段被拒 → 结论 REJECTED 而不是计划失败）。`tests/test_grip_failure_record_and_continue_20261201.py` 的计划替身补上 `grip_failure_empty_audit: PASS`（原有断言不变）。已有 `test_single_carton_cycle`、`test_cycle`、`test_single_carton_start_release_cycle`、`test_single_carton_scene_motion`、`test_digital_twin`、`test_continuous_job`、`test_single_carton_planner` 通过。
 - **P2-12 实时调度降级在界面和任务记录里可见**（`controlled/service.py` `scheduling_status`、`single_carton/ui.py`、`single_carton/runtime.py`）：执行进程里请求 `SCHED_FIFO` 却得到 `SCHED_OTHER` 的线程（发送线程、命令线程、记录线程等；配置 `DISABLED` 不算降级）汇总为降级项，带原错误。界面顶部红色横幅显示"实时调度降级：发送线程（PermissionError …）未获得 SCHED_FIFO，以普通优先级运行，发送可能超时 … 不拦截执行"（数据来自已有的反馈 `capabilities`）；每个任务在开始运动前写一条 `realtime_scheduling`（降级与否、各项、`blocks_execution: false`；反馈读取失败也只记错误）。执行不被拦截，阈值不变。
   - 测试：`tests/test_realtime_degraded_notice_20261202.py`（假 `sched_setscheduler` 抛 `PermissionError` → 状态里有降级及原因、界面文字出现提示；拿到或配置关闭 → 不提示；任务记录写入，读取失败不阻塞）。已有 `test_single_carton_ui`、`test_single_carton_stable_ui`、`test_continuous_ui_status`、`test_single_carton_review_fixes`、`test_single_carton_incident_fixes`、`test_controlled_execution` 通过（后者一项需要原生 worker 二进制 `install/moveit/...`，工作区没有，未跑）。
+- **全部做完后的定向测试**：`tests/` 下单箱、连续作业、site、真空、大脑和 11-2x/12-0x 日期测试共 103 个文件，逐个文件运行（有原生 MoveIt 进程启动就立刻终止该文件；只有 `test_single_carton_planning_2s` 被跳过）：**1316 通过、10 失败、8 跳过**。10 项失败（`test_single_carton_face_unloading_20261128` 7、`test_single_carton_optimization_defaults` 2、`test_loaded_return_via_first_20261201` 1）在基线 `2dceba8` 上同样失败（代码默认值已变、远程主机信息只在被忽略的本地文件里）。期间发现 P2-12 的任务记录调用让 `test_single_carton_pre_execute`、`test_single_carton_safety_start` 的替身失败，已改为不依赖 `self` 属性的模块函数并入 P2-12 提交。
+- **未跑**：`test_single_carton_planning_2s`、`m710_clearance_test optimized/reference`、`tools/check_eco65_single_carton_native.py`、任何保存记录的原生重放——现场界面一直开着（AGENTS 11-16 第 7 节要求的原生检查留待现场空闲时补跑）。C++ 没有改。
+
+| 任务 | 提交 | 新增测试 | 跑过的已有测试（结果） | 与任务单不一致之处 | 需要用户决定 |
+|---|---|---|---|---|---|
+| P0-1 | 85604c0 | `test_vacuum_alarm_latch_20261202`（8） | 真空复位/重连/实测、UI、连续 UI、循环（通过） | 行号一致。另修了大脑面板 🎤/🔊 导致的 Tk 堆破坏（新按钮触发启动段错误） | 释放压力**超时**（读数可用仍是真空）时是否也提供"人工确认无箱"——现在不提供 |
+| P1-2 | 662d83d | `test_continuous_job_fixes_20261202`（2） | `test_continuous_job`（通过） | 原假管理器过期时保留上一轮循环，所以原测试测不出 | — |
+| P1-3 | 0a3a722 | `test_detector_max_targets_20261202`（9） | live、remote、standing、observation、network（通过） | 常驻观测模式下超限仍以 `OBSERVATION_TIMEOUT` 结束（现场不用该模式） | `detector.max_targets` 现场值和上界（实现者校验上界 40）；分割耗时/显存未实测 |
+| P1-4 | 9dcff76 | `test_plan_summary_text_20261202`（5） | UI（通过） | — | — |
+| P1-5 | 02ddc15 | 同 P1-2 文件（3） | 连续作业、循环、分离循环、抓取失败（通过） | 两边现场同为 `time.monotonic`，仍按已过时长换算 | — |
+| P2-6 | 51e9a1c | `test_planner_fallback_bounds_20261202`（4） | 11 个规划器测试文件（通过；基线同样 8 项失败） | 行号偏 0–3 行；另加了"被审计拒绝的步骤不再规划" | 外层上限公式（宽松，实际仍由截止时间先到） |
+| P2-7 | b11cb7c | `test_observation_via_tolerance_20261202`（3） | 分离循环（通过） | — | — |
+| P2-8 | af80086 | `test_standing_stop_flag_20261202`（3） | 常驻观测（通过） | 清除放在 `request_standing_refresh`，作业刷新也覆盖 | — |
+| P2-9 | 3ff2001 | `test_release_region_ik_fallback_20261202`（3） | 释放相关 5 个文件（通过） | 行号 3703→3790 附近（当前代码） | — |
+| P2-10 | 52c2f5a | `test_landing_footprint_20261202`（4） | 分离循环（通过） | 网格 ≤2 cm 之外另加顶点/棱交点，窄于网格的支撑也能找到 | 落点变高可能让个别回程不再通过，需现场记录重放确认 |
+| P2-11 | c3bea37 | `test_grip_failure_empty_audit_20261202`（5） | 抓取失败（替身补 PASS 结论）、循环、规划器（通过） | 未改 C++/接触规则：脱垛段用已有 `withdraw` 阶段规则 | 需现场空闲时原生重放确认 `withdraw` 规则用于长脱垛和非 OUTWARD 档时的审计结果；规划多 3–4 段审计的耗时 |
+| P2-12 | 691c236 | `test_realtime_degraded_notice_20261202`（3） | UI、pre_execute、safety_start、controlled（通过；controlled 一项缺原生二进制未跑） | — | — |
+
+任务单"不要自行实现"的五项（复位终点、J1 绝对基准、调试删点后果可见化、脱垛拉出距离、提速）都没有做。物理验收全部 **NOT_RUN**。
