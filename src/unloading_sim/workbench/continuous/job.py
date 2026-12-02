@@ -378,6 +378,10 @@ class ContinuousJob:
         try:
             self._write_job()
             expiries = 0
+            # Task P1-2 (2026-12-02): a plan-expiry retry observes and plans again
+            # directly; the previous round's release check and clearing wait were
+            # already done (m.cycle is now the unexecuted new cycle).
+            retry = False
             while True:
                 self._check_stop()
                 # A round whose grip was not confirmed (grip_failure_policy,
@@ -394,8 +398,9 @@ class ContinuousJob:
                     streak += 1
                 if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
                     raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
-                if self.rounds:
+                if self.rounds and not retry:
                     self._between_rounds()
+                retry = False
                 round_record = dict(round=len(self.rounds) + 1)
                 with self.lock:
                     self.rounds.append(round_record)
@@ -408,6 +413,7 @@ class ContinuousJob:
                     self._event(kind='plan_expired_reobserve', count=expiries, task_id=round_record.get('task_id'))
                     if expiries > self.settings['max_plan_expiries']:
                         raise JobEnded('PLAN_EXPIRED_REPEATEDLY', f'{expiries} 次')
+                    retry = True
                     continue
                 expiries = 0
         except JobEnded as e:
