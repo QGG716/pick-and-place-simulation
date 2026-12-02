@@ -22,7 +22,7 @@ D435i 实时彩色帧 ──JPEG──► SSH ──► GPU 服务器 vlm_server
 ```
 
 - 代码 `src/unloading_sim/workbench/brain/`：`vlm_server.py` / `vlm_protocol.py`（服务器端，每次连接上传并核对 SHA-256）、`vlm_client.py`、`assessment.py`（提示词与严格解析）、`assistant.py`（调度与记录）、`voice.py`（本地语音）、`panel.py`（界面）、`settings.py`。
-- 界面（用户 2026-11-28 调整）：连续作业页右栏“智能助手”面板：**XD-Bot** 按钮（立即评估）、自动评估（默认每 15 s）、评估结论（绿/黄/红）；“观测与检测”页右侧一列“XD-Bot 对话”：对话记录与输入框（字号比默认大两号）、🎤 语音对话（麦克风）、🔊 语音播报（用本机扬声器朗读回复，默认关）。
+- 界面（用户 2026-11-28、2026-11-30 调整）：助手的全部内容都在“观测与检测”页右侧一列，“连续抓放任务”页不再有助手面板。上面是“智能助手”面板：**XD-Bot** 按钮（立即评估）、自动评估（默认每 15 s）、状态、评估结论（绿/黄/红）；下面是“XD-Bot 对话”：对话记录与输入框（字号比默认大两号）、🎤 语音对话（麦克风）、🔊 语音播报（用本机扬声器朗读回复，默认关）。“连续抓放任务”页右栏改为三维仿真环境在上、“连续作业”面板在右下。
 - 配置 `configs/brain/eco65_brain.json`；连接参数在被忽略的 `outputs/workbench/remote_vlm.local.json`（样例 `configs/brain/remote_vlm.example.json`），只用密钥，不存任何密码。`--brain-config` 可换配置文件。
 
 ## 现场评估

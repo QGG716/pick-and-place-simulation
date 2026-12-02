@@ -55,6 +55,82 @@ def sender_realtime(setting=None):
     return record
 
 
+# Helper threads of the execution process (user request 2026-12-01 "SEND_DEADLINE_MISSED
+# ... 必须要根治"; field ee697260 / ab7f5e7b: the SCHED_FIFO sender did not run for
+# 8.4 ms and 7.8 ms after a punctual send while the normal-priority UDP
+# receiver of the same process ran - the sender waited for the interpreter
+# lock held by a normal-priority thread that the scheduler had preempted for
+# other processes, a priority inversion the 0.5 ms switch interval cannot
+# end). Every Python thread of this process that can hold that lock runs
+# SCHED_FIFO below the sender, so no normal process can preempt the holder;
+# and the process runs on CPUs reserved for it (the UI process and its other
+# children leave them). No system change, no threshold change.
+HELPER_REALTIME_PRIORITY=10
+EXECUTION_CPU_COUNT=2
+MIN_CPUS_FOR_RESERVATION=8
+
+
+def thread_realtime(role,setting=None):
+    """SCHED_FIFO (HELPER_REALTIME_PRIORITY) for the calling helper thread; the record says what was obtained."""
+    import os
+    setting=setting or {}
+    if setting.get('mode')=='DISABLED':return dict(role=role,requested='NONE',obtained='SCHED_OTHER',reason='DISABLED_BY_CONFIGURATION')
+    priority=int(setting.get('priority',HELPER_REALTIME_PRIORITY))
+    if not 1<=priority<SENDER_REALTIME_PRIORITY:raise ValueError('HELPER_REALTIME_PRIORITY_MUST_BE_BELOW_THE_SENDER')
+    record=dict(role=role,requested='SCHED_FIFO',priority=priority)
+    try:
+        os.sched_setscheduler(0,os.SCHED_FIFO,os.sched_param(priority));record['obtained']='SCHED_FIFO'
+    except (PermissionError,OSError,AttributeError,ValueError) as error:
+        record.update(obtained='SCHED_OTHER',error=f'{type(error).__name__}: {error}')
+    return record
+
+
+def reserved_cpus(setting=None):
+    """The CPUs reserved for the execution process (the last EXECUTION_CPU_COUNT), or None."""
+    import os
+    # Off unless a configuration asks for it (mode RESERVED): the 2026-12-01
+    # benchmark (tools/sender_stall_bench.py) stalled the pinned sender once
+    # for 863 ms - confined to two CPUs the real-time scheduler cannot move a
+    # waiting FIFO thread off a CPU busy in non-preemptible kernel work
+    # (PREEMPT_VOLUNTARY; pm_runtime_work hogged CPUs >10 ms hundreds of times).
+    setting=setting or {}
+    if setting.get('mode','DISABLED')!='RESERVED':return None
+    count=int(setting.get('count',EXECUTION_CPU_COUNT))
+    total=os.cpu_count() or 0
+    if total<MIN_CPUS_FOR_RESERVATION or not 1<=count<=total//4:return None
+    return set(range(total-count,total))
+
+
+def _set_process_affinity(cpus):
+    """Affinity of every existing thread of this process (threads created later inherit it)."""
+    import os
+    applied=0
+    for tid in [int(t) for t in os.listdir('/proc/self/task')]:
+        try:os.sched_setaffinity(tid,cpus);applied+=1
+        except OSError:pass
+    return applied
+
+
+def pin_execution_process(setting=None):
+    """The execution process onto its reserved CPUs (called first in worker())."""
+    import os
+    cpus=reserved_cpus(setting)
+    if cpus is None:return dict(mode='NOT_RESERVED',cpus=sorted(os.sched_getaffinity(0)),cpu_count=os.cpu_count())
+    try:threads=_set_process_affinity(cpus);return dict(mode='RESERVED',cpus=sorted(os.sched_getaffinity(0)),threads=threads,cpu_count=os.cpu_count())
+    except OSError as error:return dict(mode='FAILED',error=str(error),cpus=sorted(os.sched_getaffinity(0)))
+
+
+def leave_execution_cpus(setting=None):
+    """The UI process (called first in the entries' main) leaves the reserved
+    CPUs to the execution process; its later threads and children inherit."""
+    import os
+    cpus=reserved_cpus(setting)
+    if cpus is None:return dict(mode='NOT_RESERVED',cpus=sorted(os.sched_getaffinity(0)))
+    rest=set(range(os.cpu_count()))-cpus
+    try:threads=_set_process_affinity(rest);return dict(mode='UI_LEAVES_RESERVED',reserved=sorted(cpus),cpus=sorted(os.sched_getaffinity(0)),threads=threads)
+    except OSError as error:return dict(mode='FAILED',error=str(error))
+
+
 SENDER_SWITCH_INTERVAL_S=.0005
 
 
@@ -113,12 +189,18 @@ class GcGuard:
 
 
 def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
+    pinned=pin_execution_process(config.get('execution_cpus'))
     switch=sender_switch_interval(config.get('sender_switch_interval_s'))
     gc_guard=GcGuard()
     transport=RealmanTransport(mapping,config);transport.external_stop=stop_event;events=SimpleQueue();record_file=None
     transport.capabilities['sender_switch_interval']=switch
+    transport.capabilities['execution_cpus']=pinned
+    scheduling=transport.capabilities.setdefault('thread_scheduling',{})
+    transport.thread_realtime=lambda role:scheduling.__setitem__(role,thread_realtime(role,config.get('helper_realtime')))
+    transport.thread_realtime('command_loop')
     def write_records():
         nonlocal record_file
+        transport.thread_realtime('record_writer')
         while True:
             msg=events.get()
             if msg is None:return

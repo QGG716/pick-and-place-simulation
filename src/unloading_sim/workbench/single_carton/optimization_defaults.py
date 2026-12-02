@@ -47,6 +47,17 @@ PLANNING = {
     'scene_build': 'SPLIT_PARALLEL',
     'native_ompl_budget_s': 5.0,
     'native_ompl_budget_basis': BASIS+' (user decision 2026-11-21 "降到 5 s")',
+    # 2026-11-30 latency fixes (user "其余按你的意见来改"; same functions, same
+    # decisions, same records): field a0339bbf/fa6a4af8/c409f612 perception
+    # 10.8-14 s and planning 13.6-19.6 s against 3-4 s / 5-6 s on 2026-11-26.
+    # The rejected detections' diagnostic contact candidates (0.9-2.5 s per
+    # large face) run in resident child processes beside the scene build;
+    # loaded-return via options are screened concurrently and the first in
+    # the unchanged order is taken. (Starting the record-only mast / target-cup
+    # audits early was measured as no gain on a0339bbf - the workers are CPU
+    # bound - and is not kept.)
+    'rejected_contact_check_processes': 4,
+    'ordered_parallel_via_screen': True,
 }
 
 # Candidate search (user decisions 2026-11-25).
@@ -74,13 +85,39 @@ CANDIDATES = {
     'ik_winding': {'mode': 'NEAREST_TO_REFERENCE',
                    'basis': 'CODE_DEFAULT_IMPLEMENTER_2026_11_28: whole-turn J6 windings of an IK solution are moved to the '
                             'one nearest the reference inside the official limits (same pose and configuration)'},
-    # Implementer's extension 2026-11-28 of the user decisions "加 OMPL 回退" (2026-11-25)
-    # and approach_via_point "加入流程" (2026-11-26) to the loaded return: with straight
-    # front detach only there is no other detach profile left after a rejected Pilz return.
-    'loaded_return_retry': {'mode': 'VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED',
-                            'basis': 'CODE_DEFAULT_IMPLEMENTER_2026_11_28_PENDING_USER_REVIEW: a rejected Pilz loaded return is '
-                                     'planned once more, mirrored approach via points first ("加入流程"), else OMPL ("加 OMPL 回退"); '
-                                     'same goal, budget and full audit'},
+    # loaded_return_retry (implementer's extension 2026-11-28 of "加 OMPL 回退" and
+    # approach_via_point "加入流程"), order changed by the user decision 2026-12-01
+    # "按建议改" on the field records of 11-30 / 12-01 (27 loaded returns): the
+    # direct Pilz return failed 25 of 25 times (1.49-1.50 mm to the carton below
+    # against 1.5 mm), the mirrored vias solved all 13 returns of 12-01, and the
+    # above-release, lane-centre and lift options never solved one (d4e03cad: 132
+    # lift options, 41 s, none passed). Mirrored vias (then the point above the
+    # release) first, then the direct Pilz return, then OMPL with the same goal;
+    # lane-centre and lift off.
+    'loaded_return_retry': {'mode': 'VIA_THEN_DIRECT_THEN_OMPL',
+                            'basis': 'CODE_DEFAULT_USER_DECISION_2026_12_01: "按建议改" - loaded return: mirrored approach via '
+                                     'points first (screened joint lines, Pilz chain, full sent-path audit), then the direct Pilz '
+                                     'return, then OMPL with the same goal and budget; field 11-30/12-01: direct 0/25, mirrored 13/13'},
+    'loaded_return_centre_via': {'mode': 'DISABLED',
+                                 'basis': 'CODE_DEFAULT_USER_DECISION_2026_12_01: "按建议改" - the lane-centre option (2026-11-29) never '
+                                          'found a lane in a field record'},
+    # Kept ON (2026-12-01 evening): with release_pose.j1=SAME_AS_START (another
+    # 2026-12-01 decision, "释放时 J1 与起点相同") the offline replays of 16729295,
+    # 351f1175 and 8e3bee4a found no mirrored via; each was solved only by the
+    # above-release option (10 cm above, arm back 60 deg). It runs right after
+    # the mirrored vias, before the direct return.
+    'loaded_return_above_release': {'mode': 'ABOVE_RELEASE_THEN_DOWN',
+                                    'basis': 'CODE_DEFAULT_USER_DECISION_2026_11_30: "加上方落箱并重放"; order 2026-12-01 "按建议改": '
+                                             'after the mirrored vias and before the direct return; kept because with the release at '
+                                             'the start J1 (2026-12-01) three of six offline field replays were solved only by it'},
+    # User decision 2026-11-30 ("只记录不拒绝"): at the measured contact pose the
+    # permitted-lip penetration is recorded only; seal checks and pressure decide.
+    'actual_contact_lip_penetration': {'mode': 'RECORD_ONLY',
+                                       'basis': 'CODE_DEFAULT_USER_DECISION_2026_11_30: "只记录不拒绝" - field c409f612 stopped at '
+                                                'the measured contact pose because an edge lip was 0.48 mm past the face plane '
+                                                '(0.4 mm guard) after a 0.3 mm / 0.1 deg static arrival offset; the measured '
+                                                'lip penetration is recorded, the sealing-cup coverage/gap/normal and the '
+                                                'pressure gate still decide; planning keeps the 0.4 mm guard'},
     # User decision 2026-11-28 ("按A、B、C三条建议执行"): the no-flip branch is tried
     # first; when its detach chain fails the next branch is planned (L10_C4).
     'detach_failure_next_branch': {'mode': 'NEXT_IK_BRANCH',
@@ -112,9 +149,13 @@ SINGLE_CONTACT = {
     'basis': BASIS_1128+': "把吸具竖起来吸一箱（即吸具的长边平行于z轴）" (the array is wider than one carton front and the '
                         'common valve has no zones: "要么一次吸两箱"); one contact, no lift or search variants (2026-11-25 '
                         '"吸盘就只要一种选项", "不用再搜32个点了")',
-    'vertical_placement': 'LOWER_TWO_ROWS_ON_FACE',
-    'vertical_placement_basis': BASIS+' ("用下两排吸盘来吸，最上面一排吸盘空着"); standing array: the two lowest of its four rows '
-                                      'on the face, the upper rows above the carton top',
+    # User decision 2026-12-01 supersedes the 2026-11-25 lower-two-rows default
+    # (still selectable as LOWER_TWO_ROWS_ON_FACE in a configuration).
+    'vertical_placement': 'MOST_CUPS_ON_FACE',
+    'vertical_placement_basis': 'CODE_DEFAULT_USER_DECISION_2026_12_01: "把摆放规则从\'只用下两排\'改成\'让尽量多的吸盘完整'
+                                '落在箱面上\'" (carton 177 x 134 x 113 mm on its 177 x 134 face): the window of cup rows centred on '
+                                'the face that seals the most cups, the higher array among equals (was 2026-11-25 "用下两排吸盘来吸，'
+                                '最上面一排吸盘空着")',
     'in_face_shift': 'LATERAL_TOWARD_ROBOT_MAX',
     'in_face_shift_basis': BASIS_1128+': "在吸某一箱时 ... 会尝试很多个吸取点，我觉得这样很耗时"; "吸取点太靠右，可以适当往左挪一点" '
                                       '(one sideways placement: most anticipated seals, then the TCP nearest the J1 axis, checked '

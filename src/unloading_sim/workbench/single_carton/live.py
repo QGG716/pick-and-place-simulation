@@ -265,7 +265,12 @@ class SingleBackend(ControlledBackend):
         self.vision=vision;vision.invalidate(self.observation_generation);vision.start()
         self.pump=threading.Thread(target=self._pump,daemon=True,name='live-device-handoff');self.pump.start()
     def command(self,device,action,*args):
-        if self.manager and (self.manager.active or self.manager.vacuum.holding or
+        # Reconnecting a LOST vacuum link is allowed while a load may be held
+        # (user report 2026-12-01): it writes no valve and is the only way to
+        # see the gripper pressure and release again. Everything else stays refused.
+        relink=(device=='vacuum' and action=='connect' and self.manager is not None
+                and not getattr(self.manager.vacuum,'connected',True))
+        if self.manager and not relink and (self.manager.active or self.manager.vacuum.holding or
                 (self.manager.cycle and self.manager.cycle.state=='STOP_UNCONFIRMED')):
             raise ValueError('任务正在运行、可能持箱或停止未确认；不得切换设备')
         if action=='connect':

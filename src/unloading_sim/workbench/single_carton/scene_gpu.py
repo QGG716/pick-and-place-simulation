@@ -255,6 +255,27 @@ def task_objects(manager, hide=None):
     return out[:TASK_POOL]
 
 
+SUCTION_OK = '#3ddc84'; SUCTION_NOT = '#ff9f1c'; SUCTION_FACE = '#5ad1ff'
+
+
+def suction_decor(suction):
+    """The planned cup layout on the measured target face (user request 2026-12-01):
+    the face outline, each lip ring at the planned contact and the judged contour
+    (opening) as a disc - green when it counts as sealing, orange when not."""
+    out = []
+    if not suction: return out
+    f = suction['face']; c, u, v, h = f['center'], f['u'], f['v'], f['half']
+    lift = f['normal'] * .0015                     # just in front of the face so it is not hidden by the carton
+    corners = [c + su * h[0] * u + sv * h[1] * v + lift for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for a, b in zip(corners, corners[1:] + corners[:1]): out.append(('line', a, b, .0016, _rgba(SUCTION_FACE, 1.)))
+    for cup in suction['cups']:
+        colour = SUCTION_OK if cup['sealing'] else SUCTION_NOT
+        ring = cup['lip_world'] + lift
+        for a, b in zip(ring, np.roll(ring, -1, axis=0)): out.append(('line', a, b, .0009, _rgba(colour, .95)))
+        out.append(('sphere', cup['centre_world'] + lift, max(cup['judged_radius_m'], .002), _rgba(colour, 1.)))
+    return out
+
+
 def motion_decor(frame, show_path=True):
     """Decorative geoms of one motion frame: [('box', pose, half, rgba) | ('line', a, b, radius, rgba) |
     ('sphere', p, radius, rgba)] - the target carton, the planned TCP traces, the measured trail."""
@@ -262,6 +283,7 @@ def motion_decor(frame, show_path=True):
     if frame.get('carton') is not None:
         state, pose, size = frame['carton']
         out.append(('box', np.asarray(pose, float), np.asarray(size, float) / 2, _rgba(CARTON_COLOURS[state], .92)))
+    out += suction_decor(frame.get('suction'))
     if not show_path: return out
     for trace in frame.get('traces', ()):
         xyz = trace['xyz']; emphasised = trace['index'] == frame.get('current')
@@ -578,6 +600,7 @@ class SceneViewGPU(ttk.Frame):
         for i, (t, c) in enumerate(zip(lines, colours)): _put(image, t, 13, c, (8 + pad, 8 + pad + 20 * i))
         _put(image, '左键旋转 · 右键/Shift+左键平移 · 滚轮缩放 · 双击复位 · Ctrl+点击 零件半透明 · 仅显示，不改场景/计划',
              12, (160, 180, 198), (w - 10, h - 34), 'rd')
+        self._suction_inset(image, frame.get('suction'))
         legend = [('STEP 零件', '#8d99ae')] + ([('466', '#ff9f1c')] if highlight_part(self.layout) else []) + [('机器人', '#eef0f2'), ('吸具', '#9eadbd'), ('相机支架', '#d9b26b'),
                   ('RGB-D 障碍', SCENE_COLOURS['observed']), ('实测纸箱', '#ffd166')]
         if frame.get('traces'): legend += [('计划 TCP 路径', '#ffbf69'), ('实测 TCP 轨迹', '#ffffff')]
@@ -586,6 +609,50 @@ class SceneViewGPU(ttk.Frame):
         for text, colour in legend:
             dr.rectangle((x, h - 26, x + 12, h - 14), fill=tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5)))
             x += 26 + _put(image, text, 12, (210, 222, 232), (x + 16, h - 20), 'lm')
+
+    def _suction_inset(self, image, suction):
+        """Top-right panel: the target face seen from the robot side with every cup
+        (lip circle, judged contour, sealing green / not orange), counts, edge
+        margins, the cups' live distance to the face plane and the gripper pressure."""
+        if not suction: return
+        f = suction['face']; up = np.array([0., 0., 1.]) - f['normal'] * f['normal'][2]
+        if np.linalg.norm(up) < 1e-6: return
+        up /= np.linalg.norm(up); right = np.cross(-f['normal'], up); right /= np.linalg.norm(right)
+        def axes(p):                                 # face-plane coordinates seen from the robot (x right, y up)
+            d = np.asarray(p, float) - f['center']; return float(d @ right), float(d @ up)
+        hu, hv = f['half']; fx = abs(hu * (f['u'] @ right)) + abs(hv * (f['v'] @ right)); fy = abs(hu * (f['u'] @ up)) + abs(hv * (f['v'] @ up))
+        cups = suction['cups']
+        span_x = max([fx] + [abs(axes(p)[0]) for c in cups for p in c['lip_world']]) + .006
+        span_y = max([fy] + [abs(axes(p)[1]) for c in cups for p in c['lip_world']]) + .006
+        W, H = image.size; pw = 250; scale = (pw - 24) / (2 * max(span_x, span_y * .8)); ph_draw = int(2 * span_y * scale) + 12
+        sealing = [c for c in cups if c['sealing']]; over = [c for c in cups if c['lip_overhang_m'] > 1e-4]
+        rule = ('判据：中间通气孔 Ø{:.0f} mm 在箱面内（留边 3 mm），唇边可超出'.format(2000 * sealing[0]['judged_radius_m']) if suction['rule'] == 'CENTRE_OPENING' and sealing
+                else '判据：通气孔在箱面内，唇边可超出' if suction['rule'] == 'CENTRE_OPENING' else '判据：唇口圈 Ø41 mm 完整在箱面内（留边 3 mm）')
+        texts = [('吸附情况 · 规划接触位（从机械臂一侧看）', (226, 236, 244)), (rule, (170, 190, 205)),
+                 (f'算作吸附 {len(sealing)}/{len(cups)} 个' + (f' · 唇边超出箱面 {len(over)} 个（最多 {1000 * max(c["lip_overhang_m"] for c in over):.1f} mm）' if over else ''),
+                  (140, 235, 170) if sealing else (255, 150, 120))]
+        if sealing: texts.append((f'判据圈离箱边最少 {1000 * min(c["judged_edge_margin_m"] for c in sealing):.1f} mm · 测得箱面 {2000 * hu:.0f}×{2000 * hv:.0f} mm', (170, 190, 205)))
+        live = suction.get('live')
+        if live and live.get('gaps_m'):
+            g = np.asarray(live['gaps_m']) * 1000
+            if np.min(np.abs(g)) < 60:
+                texts.append((f'实时（{live["source"]}）：吸盘到测得箱面 {np.min(g):+.1f} ~ {np.max(g):+.1f} mm（负 = 压入）', (255, 214, 140)))
+        if suction.get('pressure_kpa') is not None:
+            texts.append((f'吸具压力 {suction["pressure_kpa"]:.1f} kPa' + ('（只看压力不能证明已吸住箱子）' if suction['pressure_kpa'] < -30 else ''), (255, 214, 140)))
+        th = 18 * len(texts) + 6; panel_w = max(pw, 16 + max(_sprite(t, 12, colour).width for t, colour in texts))
+        x0, y0 = W - panel_w - 10, 10
+        self._panel(image, (x0, y0, W - 10, y0 + th + ph_draw + 8), .75)
+        for i, (t, colour) in enumerate(texts): _put(image, t, 12, colour, (x0 + 8, y0 + 6 + 18 * i))
+        dr = ImageDraw.Draw(image); cx, cy = x0 + panel_w / 2, y0 + th + ph_draw / 2 + 2
+        P = lambda p: (cx + axes(p)[0] * scale, cy - axes(p)[1] * scale)
+        corners = [f['center'] + su * hu * f['u'] + sv * hv * f['v'] for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        dr.polygon([P(p) for p in corners], fill=(92, 72, 48), outline=(90, 209, 255))
+        for cup in cups:
+            colour = (61, 220, 132) if cup['sealing'] else (255, 159, 28)
+            dr.line([P(p) for p in cup['lip_world']] + [P(cup['lip_world'][0])], fill=colour, width=1)
+            x, y = P(cup['centre_world']); r = max(2., cup['judged_radius_m'] * scale)
+            dr.ellipse((x - r, y - r, x + r, y + r), fill=colour)
+        _put(image, '↑上', 11, (170, 190, 205), (x0 + 8, y0 + th + 4))
 
     # -- interaction -----------------------------------------------------------
     def reset_view(self, draw=True):
@@ -613,8 +680,16 @@ class SceneViewGPU(ttk.Frame):
         if self.display is None or self.renderer is None: return None
         w, h = max(self.canvas.winfo_width(), 1), max(self.canvas.winfo_height(), 1)
         sel = np.zeros(3); geom = np.array([[-1]], np.int32); flex = np.array([[-1]], np.int32); skin = np.array([[-1]], np.int32)
-        self.mj.mjv_select(self.display.model, self.display.data, self.renderer.option, w / h, e.x / w, 1 - e.y / h,
-                           self.renderer.scene, sel, geom, flex, skin)
+        # Field 2026-12-01: a hover before the first render (scene camera
+        # frustum still zero) raised mujoco.FatalError "frustum_near too small".
+        # Picking is a display nicety: no pick until a frame exists, never raise.
+        if not getattr(self.renderer.scene.camera[0], 'frustum_near', 0.) > 0.:
+            return None
+        try:
+            self.mj.mjv_select(self.display.model, self.display.data, self.renderer.option, w / h, e.x / w, 1 - e.y / h,
+                               self.renderer.scene, sel, geom, flex, skin)
+        except Exception:
+            return None
         return self.display.name_of(int(geom[0, 0])) if geom[0, 0] >= 0 else None
 
     def _hover(self, e):

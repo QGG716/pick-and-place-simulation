@@ -80,25 +80,8 @@ class VacuumBenchTest:
         except Exception as e:return dict(error=str(e))
     # -- the pressure gate (same rule as Cycle) ------------------------------
     def _gate(self,phase,sent_s):
-        c=self.config;gripping=phase=='grip';stable=None;last=None;first=None;extreme=None
-        while True:
-            if self.owner.inhibited:return 'STOPPED_BY_OPERATOR',dict(first_qualifying_s=first,extreme_kpa=extreme)
-            now=self.clock()
-            if now-sent_s>c[phase+'_timeout_s']:return phase.upper()+'_PRESSURE_TIMEOUT',dict(first_qualifying_s=first,extreme_kpa=extreme)
-            p=self.owner.pressure()  # raises on stale / alarm / disconnect
-            if p['received_s']>sent_s and p['received_s']!=last:
-                last=p['received_s'];kpa=p['kpa']
-                extreme=kpa if extreme is None else (min(extreme,kpa) if gripping else max(extreme,kpa))
-                met=kpa<=c['grip_below_kpa'] if gripping else kpa>=c['release_above_kpa']
-                if not met:stable=None
-                else:
-                    if stable is None:stable=p['received_s']
-                    if first is None:first=p['received_s']
-                    if p['received_s']-stable>=c[phase+'_dwell_s']:
-                        return phase.upper()+'_CONFIRMED',dict(first_qualifying_s=first,confirmed_s=p['received_s'],
-                            first_after_valve_s=first-sent_s,confirmed_after_valve_s=p['received_s']-sent_s,
-                            pressure_kpa=kpa,extreme_kpa=extreme)
-            time.sleep(self.poll_s)
+        from .vacuum import pressure_gate
+        return pressure_gate(self.owner,self.config,phase,sent_s,self.clock,self.poll_s)
     # -- operator actions (blocking; the UI runs them in a worker thread) ----
     def grip(self):
         blockers=self.blockers()

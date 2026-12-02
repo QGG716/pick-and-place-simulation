@@ -1,3 +1,16 @@
+# December 1 single entry, measured-contact seal record-only, release height (current active override)
+
+User decision 2026-12-01 "按建议改": the continuous window is the one entry: "▶ 开始作业"
+with a box count 1-20 (1 = one single-carton cycle) starts motion (the manual
+"▶ 执行单箱" button was restored next to it on the user's later request "单箱执行的按钮
+还是要恢复", same execute conditions), and "查看完整轨迹预览" is optional there (supersedes the
+November 29 "stays the execute precondition" for that window only; the separate
+single-carton entry keeps it). Field configuration only: `actual_contact_seal`
+RECORD_ONLY (the measured contact FK seal check is recorded, the pressure gate and
+`grip_failure_policy` RECORD_RELEASE_AND_CONTINUE_EMPTY follow), release_pose
+start_height_m 0.20 m. The gripper pressure gate cannot prove a held carton when
+every passive check valve closes (field bf0ab8b6). Physical acceptance stays NOT_RUN.
+
 # November 29 plan playback and live synchronisation in the 3D simulation view (current active override)
 
 User request of 2026-11-29: "仿真环境已经建好，我想实现，一是规划出的路径可以在仿真环境中查看，
@@ -30,8 +43,9 @@ User request of 2026-11-28: "给当前工程加个QWEN的VLM作为大脑，一�
 with the decisions: VLM on the remote GPU server; its verdict "只做提示"; ASR/TTS
 "现场 PC 本地 CPU"; voice "问答 + 语音停止".
 
-- `unloading_sim.workbench.brain` (panel in the continuous entry's right
-  column, `configs/brain/eco65_brain.json`, docs `docs/eco65_brain.md`):
+- `unloading_sim.workbench.brain` (panels in the continuous entry's "观测与检测"
+  tab only, user request 2026-11-30; `configs/brain/eco65_brain.json`, docs
+  `docs/eco65_brain.md`):
   Qwen3.5-9B (user choice 2026-11-28 "用Qwen3.5-9B", thinking off) on the GPU server through SSH (code and every model
   file SHA-256 verified, no listening port, host details only in the ignored
   `outputs/workbench/remote_vlm.local.json`, no password stored) assesses the

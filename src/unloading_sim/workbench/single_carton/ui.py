@@ -18,7 +18,7 @@ from .result_window import ResultWindow
 from ..controlled.service import ExecutionService
 from ..controlled.trajectory import Authority
 from ..devices import D435iObserver,StreamProfile
-from ..coordinates import Extrinsics,CoordinateModel,Installation
+from ..coordinates import Extrinsics,CoordinateModel,Installation,apply_field_correction
 from ..ui import URDF,URDF_SHA
 from .config import load,issues,observation_mode
 from .planner import SinglePlanner
@@ -41,7 +41,7 @@ def project_camera(points,intrinsics):
     return uv.reshape(-1,2)
 
 LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED='接触面已保留，带载范围未定',TARGET_READY='观测已冻结，选择目标后规划',PLANNING='规划与完整路径检查',
-    PLAN_READY='计划就绪',APPROACH='接近',CONTACT='接触',ESTABLISH_VACUUM='建立真空',ATTACHMENT_CONFIRMED='吸附已确认',
+    PLAN_READY='计划就绪',APPROACH='接近',CONTACT='接触',ESTABLISH_VACUUM='建立真空',GRIP_FAILED_RELEASE='吸附未成功：已记录，释放后空载走完流程',ATTACHMENT_CONFIRMED='吸附已确认',
     DETACH='脱离原位置',RETURN_LOADED='带载返回本次 q_start',RELEASE='释放并等待压力确认',COMPLETE='完成',
     TRANSFER_LOADED='带载顺时针转运到释放点',WITHDRAW_EMPTY='空载退离已释放箱',RETURN_EMPTY='空载逆时针返回起点',
     STOPPING='正在停止，等待实测确认',FAILED='失败',CANCELLED='已取消',STOP_UNCONFIRMED='停止未确认')
@@ -176,6 +176,10 @@ class SingleWorkbench(Workbench):
         # audited empty path back to q_start; planned first, run only after confirmation.
         self.reset_button=ttk.Button(livebar,text='↺ 复位回起点',command=lambda:self.safe(self.reset_cycle))
         self.reset_button.pack(side='right',padx=(8,0));self.reset_button.configure(state='disabled')
+        # Vacuum reset (user request 2026-11-30 "真空系统吸附出问题时，要添加复位按钮"): after a
+        # stopped task left "load may be held", release + the unchanged release gate, on confirmation.
+        self.vacuum_reset_button=ttk.Button(livebar,text='⟲ 真空复位（释放）',command=lambda:self.safe(self.vacuum_reset))
+        self.vacuum_reset_button.pack(side='right',padx=(8,0));self.vacuum_reset_button.configure(state='disabled')
         # Move to the configured observation start (user decision 2026-11-25):
         # planned and audited first, run only after the operator confirms.
         self.move_button=ttk.Button(livebar,text='→ 移到观测起点',command=lambda:self.safe(self.move_to_start))
@@ -244,7 +248,7 @@ class SingleWorkbench(Workbench):
         if getattr(self,'job_pending',False):raise ValueError('操作尚未完成')
         self.job_pending=True;self.job_started=time.monotonic();self.job_serial+=1;serial=self.job_serial
         self.job_label={'observe_done':'准备观测 / 锁定起始点','plan_done':'完整路径规划',
-                        'execute_done':'执行前复核','payload':'读取控制器负载','reset_ready':'复位规划','reset_done':'复位 / 移动执行','move_ready':'移到观测起点规划'}.get(kind,kind)
+                        'execute_done':'执行前复核','payload':'读取控制器负载','reset_ready':'复位规划','reset_done':'复位 / 移动执行','move_ready':'移到观测起点规划','vacuum_reset_done':'真空复位（释放）'}.get(kind,kind)
         self.observe_button.configure(state='disabled');self.plan_button.configure(state='disabled')
         self.tabs.select(self.task_tab)
         message='已受理：'+self.job_label+' · 正在后台处理'
@@ -447,10 +451,20 @@ class SingleWorkbench(Workbench):
         self.alarm_banner.configure(text=text,wraplength=max(200,self.root.winfo_width()-60))
         if not self.alarm_banner.winfo_manager():self.alarm_banner.pack(fill='x',after=self.livebar,padx=12,pady=(4,0))
     def execute_cycle(self):
-        if not self.previewed:raise ValueError('请先查看本次完整轨迹预览')
+        if not self.previewed and not getattr(self,'preview_optional',False):raise ValueError('请先查看本次完整轨迹预览')
         blockers=getattr(self,'execute_blockers',['执行条件尚未刷新'])
         if blockers:raise ValueError('尚未满足执行条件：'+'、'.join(blockers))
         self.job('execute_done',self.manager.execute)
+    def vacuum_reset(self):
+        from tkinter import messagebox
+        m=self.manager;blockers=m.vacuum_reset_blockers()
+        if blockers:raise ValueError('不能真空复位：'+'、'.join(blockers))
+        text=('任务已停止，吸具被视为“可能持箱”。真空复位将发送释放指令，并按释放门限确认压力回升'
+              f"（≥ {m.config['vacuum']['release_above_kpa']:g} kPa，保持 {m.config['vacuum']['release_dwell_s']:g} s）。\n"
+              '机械臂不会运动。若吸盘上确有箱子，释放后箱子会脱开：请先到现场确认箱子不会掉落伤人或损坏。\n确认现在释放？')
+        if not messagebox.askokcancel('确认真空复位',text,parent=self.root):
+            self.details.set('已取消真空复位，未发送阀门指令。');return
+        self.job('vacuum_reset_done',m.vacuum_reset)
     def reset_cycle(self):
         m=self.manager
         if not (m.cycle and m.cycle.state in {'FAILED','CANCELLED'}):raise ValueError('仅在停止已确认（失败/已取消）后可复位')
@@ -630,6 +644,14 @@ class SingleWorkbench(Workbench):
                 else:self.manager.reset=None;self.details.set('已取消移动，未发送任何运动。')
             elif kind=='reset_done' and value.get('state')=='AT_OBSERVATION_START':
                 self.details.set(f"已到观测起点，最大关节偏差 {value['max_error_deg']:.3f}°。请重新“准备观测”。")
+            elif kind=='vacuum_reset_done':
+                if value['outcome']=='RELEASE_CONFIRMED':
+                    text=(f"真空复位完成：阀门后 {value['confirmed_after_valve_s']:.2f} s 确认释放（{value['pressure_kpa']:.1f} kPa），已解除持箱锁定。"
+                          '可退出、做真空实测，或点“↺ 复位回起点”。')
+                else:
+                    text=(f"真空复位未确认：{value['outcome']}"+(f"（最高 {value['extreme_kpa']:.1f} kPa）" if value.get('extreme_kpa') is not None else '')+
+                          '。仍视为可能持箱；可检查真空板后再次点“真空复位”。')
+                self.details.set(text);self.notice.set(text)
             elif kind=='reset_done':self.details.set(f"已复位到起点，最大关节偏差 {value['max_error_deg']:.3f}°。请重新准备观测。")
             elif kind=='feedback':self.last_status=value;self.feedback_pending=False
             elif kind=='vacuum_test':
@@ -643,6 +665,7 @@ class SingleWorkbench(Workbench):
             self.previewed=False;self.execute_button.configure(state='disabled')
         self.reset_button.configure(state='normal' if m.cycle and m.cycle.state in {'FAILED','CANCELLED'} and not m.active
                                     and not m.vacuum.holding and not getattr(self,'job_pending',False) else 'disabled')
+        self.vacuum_reset_button.configure(state='normal' if not m.vacuum_reset_blockers() and not getattr(self,'job_pending',False) else 'disabled')
         self.plan_button.configure(state='normal' if m.phase=='TARGET_READY' and not stale and not m.active and not getattr(self,'job_pending',False) else 'disabled')
         self.observe_button.configure(state='disabled' if self.job_pending or m.active or m.vacuum.holding or
                                       (m.cycle and m.cycle.state=='STOP_UNCONFIRMED') else 'normal')
@@ -675,7 +698,7 @@ class SingleWorkbench(Workbench):
         if self.config_single.get('execution_lock',{}).get('locked'):blockers.append('执行已锁定（2026-11-14 事故后待修复，需在配置中显式解锁并重启）')
         if not payload_ok:blockers.append('控制器负载未核对一致（点“刷新控制器负载（只读）”）')
         if m.phase!='PLAN_READY' or m.observation is None or stale:blockers.append('无有效计划')
-        elif not self.previewed:blockers.append('未查看完整轨迹预览')
+        elif not self.previewed and not getattr(self,'preview_optional',False):blockers.append('未查看完整轨迹预览')
         if self.job_pending or m.active:blockers.append('操作进行中')
         validity=''
         if m.phase=='PLAN_READY' and m.observation is not None:
@@ -781,8 +804,11 @@ def main():
             receiver_qualification_deferred=config.get('release_policy')=='USER_DEFERRED_RECEIVER_QUALIFICATION',
             receiver_configured=bool(config.get('site',{}).get('receiver')),unknown_space_policy=config.get('site',{}).get('unknown_policy'),detector_backend=config['detector'].get('backend','local'),
             detector_remote_configured=bool((config['detector'].get('remote') or {}).get('host')),hardware_execution='NOT_RUN'),ensure_ascii=False,indent=2));return
+    from ..controlled.service import leave_execution_cpus
+    leave_execution_cpus(config['execution'].get('execution_cpus'))   # reserved CPUs for the execution process (2026-12-01)
     installation=Installation.load(config['execution']['installation']);model=CoordinateModel(URDF,URDF_SHA,installation.world_from_base,installation.tool)
     calibration=Extrinsics.load(config['camera_extrinsics']) if config.get('camera_extrinsics') else None
+    calibration=apply_field_correction(calibration,config.get('camera_extrinsics_field_correction'))
     if calibration:installation.check_camera(calibration)
     mapping=load_mapping(config['execution']['mapping']);authority=Authority('eco65_single_carton_segment_v1');planner=SinglePlanner(config,mapping,authority,model)
     service=ExecutionService(mapping,config['execution'],authority,planner.binding);vacuum=VacuumOwner(config['vacuum'])

@@ -47,3 +47,23 @@ def test_startup_reason_is_replaced_once_the_gate_clears(ui):
     workbench._update_task_once()
     assert str(workbench.job_start_button.cget('state')) == 'normal'
     assert '可以开始' in workbench.job_text.get() and '尚不能开始' not in workbench.job_text.get()
+
+
+def test_assistant_only_in_the_observe_tab_and_job_panel_under_the_3d_view(ui):
+    """User request 2026-11-30: every assistant widget in "观测与检测", none in the task tab;
+    the job panel at the bottom of the task tab's right column, the 3D view above it."""
+    workbench, _ = ui
+
+    def inside(widget, ancestor):
+        while widget is not None and widget is not ancestor:
+            widget = widget.master
+        return widget is ancestor
+    panel = workbench.brain_panel
+    for widget in (panel, panel.assess_button, panel.verdict, panel.detail, panel.chat, panel.log, panel.entry):
+        assert inside(widget, workbench.observe) and not inside(widget, workbench.task_tab)
+    assert workbench.brain_chat_side.pack_slaves() == [panel, panel.chat]  # verdict above the conversation
+    column = workbench.job_side
+    assert inside(column, workbench.task_tab) and set(column.pack_slaves()) == {workbench.job_panel, workbench.scene3d}
+    assert workbench.job_panel.pack_info()['side'] == 'bottom' and workbench.job_rounds.master is workbench.job_panel
+    scene = workbench.scene3d.pack_info()
+    assert scene['side'] == 'top' and int(scene['expand']) == 1 and scene['fill'] == 'both'

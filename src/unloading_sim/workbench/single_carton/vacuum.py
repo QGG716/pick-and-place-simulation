@@ -26,6 +26,36 @@ def opener(path):
     port.dtr=False;port.rts=False;port.port=path;port.open();return port
 
 
+def pressure_gate(owner,config,phase,sent_s,clock=monotonic,poll_s=.02,sleep=None):
+    """Gripper pressure gate after a valve sequence sent at ``sent_s`` (the Cycle rule).
+
+    ``phase`` 'grip' waits for <= grip_below_kpa, 'release' for >= release_above_kpa,
+    held for the phase dwell on fresh heartbeats received after the valve, within
+    the phase timeout. Returns (outcome, detail); raises on stale / alarm / disconnect.
+    """
+    import time as _time
+    sleep=sleep or _time.sleep
+    gripping=phase=='grip';stable=None;last=None;first=None;extreme=None
+    while True:
+        if owner.inhibited:return 'STOPPED_BY_OPERATOR',dict(first_qualifying_s=first,extreme_kpa=extreme)
+        now=clock()
+        if now-sent_s>config[phase+'_timeout_s']:return phase.upper()+'_PRESSURE_TIMEOUT',dict(first_qualifying_s=first,extreme_kpa=extreme)
+        p=owner.pressure()
+        if p['received_s']>sent_s and p['received_s']!=last:
+            last=p['received_s'];kpa=p['kpa']
+            extreme=kpa if extreme is None else (min(extreme,kpa) if gripping else max(extreme,kpa))
+            met=kpa<=config['grip_below_kpa'] if gripping else kpa>=config['release_above_kpa']
+            if not met:stable=None
+            else:
+                if stable is None:stable=p['received_s']
+                if first is None:first=p['received_s']
+                if p['received_s']-stable>=config[phase+'_dwell_s']:
+                    return phase.upper()+'_CONFIRMED',dict(first_qualifying_s=first,confirmed_s=p['received_s'],
+                        first_after_valve_s=first-sent_s,confirmed_after_valve_s=p['received_s']-sent_s,
+                        pressure_kpa=kpa,extreme_kpa=extreme)
+        sleep(poll_s)
+
+
 class VacuumOwner:
     def __init__(self,config,open_port=opener,clock=monotonic):
         self.config=config;self.clock=clock;self.observer=VacuumObserver(open_port)
@@ -36,8 +66,17 @@ class VacuumOwner:
     def connect(self,path):
         with self.lock:
             if self.connected:raise RuntimeError('VACUUM_ALREADY_CONNECTED')
-            if self.task_id:raise RuntimeError('VACUUM_TASK_OWNS_CONNECTION')
+            # User report 2026-12-01 (软件无法关闭；真空板连接不上): the USB serial
+            # link dropped right after a release write while a claim/hold was
+            # open, and every recovery (release, reset, close) needed the link.
+            # Reconnecting writes no valve: the claim and holding flag are kept,
+            # writes stay inhibited until an operator release click re-arms them.
+            reclaimed=self.task_id
             self.observer.connect(path);self.connected=True;self.inhibited=True;self.stop_event.clear()
+            if reclaimed is not None:
+                try:self.record(kind='vacuum_reconnected_while_claimed',task_id=reclaimed,holding=self.holding,
+                                valve_commands='NONE',writes='INHIBITED_UNTIL_OPERATOR_RELEASE_CLICK')
+                except Exception:pass
             self.thread=threading.Thread(target=self._read,daemon=True,name='vacuum-feedback-watchdog');self.thread.start()
     def _read(self):
         try:

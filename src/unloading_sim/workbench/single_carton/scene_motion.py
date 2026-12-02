@@ -72,6 +72,47 @@ def plan_carton(plan):
                 attachment=_rigid(attachment), detection_index=target.get('detection_index'))
 
 
+def _plan_candidate(plan):
+    c = (plan or {}).get('candidate')
+    if not isinstance(c, dict):
+        c = (((plan or {}).get('binding') or {}).get('physical_cycle') or {}).get('candidate')
+    return c if isinstance(c, dict) else None
+
+
+def suction_layout(plan):
+    """Where every cup meets the measured target face at the planned contact
+    (user request 2026-12-01 "把吸附情况，在3维查看器里给我看"): the face rectangle,
+    per cup its lip ring and the contour the seal rules judge (the central air
+    opening under seal_contour CENTRE_OPENING, else the CAD lip ring), whether it
+    counts as sealing, its opening's edge margin and how far its lip overhangs
+    the face. Display only: computed from the plan's own candidate."""
+    c = _plan_candidate(plan)
+    if c is None or not all(k in c for k in ('face', 'tcp_pose', 'target_lip_rings_tcp')): return None
+    face = c['face']; T = _rigid(c['tcp_pose'])
+    centre = np.asarray(face['center_m'], float); n = np.asarray(face['normal'], float); n /= np.linalg.norm(n)
+    u = np.asarray(face['u'], float); v = np.asarray(face['v'], float); half = np.asarray(face['size_m'], float) / 2
+    sealing = set(c.get('active_ids') or ()); seal_rings = c.get('rings_tcp') or {}
+    policy = (c.get('contact_search') or {}).get('seal_contour') or {}
+    opening = policy.get('mode') == 'CENTRE_OPENING'
+    world = lambda P: (T[:3, :3] @ np.asarray(P, float).T).T + T[:3, 3]
+    cups = []
+    for k, lip in c['target_lip_rings_tcp'].items():
+        lip = np.asarray(lip, float); lip = lip[::max(1, len(lip) // 48)]
+        L = world(lip); mid = L.mean(0)
+        judged = np.asarray(seal_rings[k], float) if k in seal_rings else None
+        r = (float(np.linalg.norm(judged - judged.mean(0), axis=1).mean()) if judged is not None
+             else float(policy.get('opening_radius_m', .003)) if opening else float(np.linalg.norm(lip - lip.mean(0), axis=1).mean()))
+        d = mid - centre; pu, pv = float(d @ u), float(d @ v)
+        Lu, Lv = (L - centre) @ u, (L - centre) @ v
+        over = float(max(0., np.max(np.abs(Lu) - half[0]), np.max(np.abs(Lv) - half[1])))
+        margin = float(min(half[0] - abs(pu), half[1] - abs(pv)) - r)
+        cups.append(dict(id=k, sealing=k in sealing, lip_tcp=lip, centre_tcp=lip.mean(0), lip_world=L, centre_world=mid,
+                         judged_radius_m=r, uv_m=(pu, pv), lip_radius_m=float(np.linalg.norm(lip - lip.mean(0), axis=1).mean()),
+                         lip_overhang_m=over, judged_edge_margin_m=margin))
+    return dict(face=dict(center=centre, normal=n, u=u, v=v, half=half), cups=cups, contact_tcp=T,
+                rule='CENTRE_OPENING' if opening else 'CAD_LIP_RING', target=(plan or {}).get('target', {}).get('id'))
+
+
 class PlanTimeline:
     """One plan as a display timeline: the sent joint points of every segment in
     order, a display pause for the vacuum and for the release, and the planned TCP
@@ -202,6 +243,7 @@ class MotionDisplay:
         self.model, self.clock = model, clock
         self.timeline = None; self.mode = 'LIVE'; self.playing = False; self.t = 0.; self.speed = 1.; self._wall = None
         self.live = LiveFollower(); self.error = None
+        self._suction_plan = None; self._suction = None
 
     # -- plan binding -----------------------------------------------------------
     def sync(self, manager):
@@ -219,6 +261,32 @@ class MotionDisplay:
         except Exception as e:
             self.timeline = None; self.error = f'{type(e).__name__}: {e}'
         return True
+
+    def suction(self, manager, q, source):
+        """suction_layout of the task's plan plus, at the displayed joints, each
+        cup centre's distance to the face plane (negative = pressed past it)."""
+        plan = getattr(manager, 'plan', None)
+        if plan is not self._suction_plan:
+            self._suction_plan = plan
+            try: self._suction = suction_layout(plan) if isinstance(plan, dict) else None
+            except Exception: self._suction = None
+        layout = self._suction
+        if layout is None: return None
+        live = None
+        if q is not None and self.model is not None:
+            try:
+                T = np.asarray(self.model.tcp(np.asarray(q, float)), float); f = layout['face']
+                gaps = [float((T[:3, :3] @ c['centre_tcp'] + T[:3, 3] - f['center']) @ f['normal']) for c in layout['cups']]
+                live = dict(tcp=T, gaps_m=gaps, source=source)
+            except Exception: live = None
+        pressure = None
+        try:
+            vacuum = getattr(manager, 'vacuum', None)
+            if vacuum is not None and getattr(vacuum, 'connected', False): pressure = vacuum.pressure()['kpa']
+        except Exception: pressure = None
+        cycle = getattr(manager, 'cycle', None)
+        return dict(layout, live=live, pressure_kpa=pressure, holding=bool(getattr(getattr(manager, 'vacuum', None), 'holding', False)),
+                    cycle_state=getattr(cycle, 'state', None) if cycle is not None and getattr(cycle, 'plan', None) is plan else None)
 
     @staticmethod
     def executing(manager):
@@ -309,6 +377,7 @@ class MotionDisplay:
             trace = tl.traces[current]; f = trace['fractions']
             marker = np.array([np.interp(progress, f, trace['xyz'][:, k]) for k in range(3)])
         if self.error: lines.append('计划路径显示错误：' + self.error)
-        return dict(robot_q=robot_q, source=robot_source, ghost_q=ghost, live_source=source, carton=carton, hide_box=hide,
+        suction = self.suction(manager, robot_q, robot_source)
+        return dict(suction=suction, robot_q=robot_q, source=robot_source, ghost_q=ghost, live_source=source, carton=carton, hide_box=hide,
                     traces=[] if tl is None else tl.traces, current=current, trail=list(self.live.trail) if self.mode == 'LIVE' else [],
                     marker=marker, lines=lines, playback=self.mode == 'PLAYBACK')

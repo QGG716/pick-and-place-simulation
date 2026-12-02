@@ -101,6 +101,10 @@ def test_actual_feedback_rejects_passive_edge_penetration_even_when_active_seal_
     with pytest.raises(ValueError,match='ACTUAL_CONTACT_POSE_NOT_SEALED'):
         manager.check_contact(np.zeros(6),{'candidate':candidate})
     assert not events[0]['seal']['terminal_lip_contact']['valid']
+    # User decision 2026-11-30 "只记录不拒绝": RECORD_ONLY records the lip and lets the valid seal decide.
+    manager.config={'actual_contact_lip_penetration':{'mode':'RECORD_ONLY','basis':'test'}}
+    manager.check_contact(np.zeros(6),{'candidate':candidate})
+    assert events[-1]['seal']['valid'] and events[-1]['seal']['terminal_lip_contact']['decides'] is False
 
 @pytest.mark.parametrize('value',[None,0.,3.,6.,float('nan')])
 def test_loaded_payload_missing_or_empty_test_setting_rejected(value):

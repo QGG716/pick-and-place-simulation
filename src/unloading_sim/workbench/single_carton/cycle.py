@@ -1,5 +1,6 @@
 """Deterministic single-task state machine; tests inject robot, pressure and clock."""
 import threading
+from contextlib import nullcontext
 from time import monotonic
 import numpy as np
 from ..controlled.engine import SubmissionRejected,MonitorConfig
@@ -36,6 +37,28 @@ def dry_run_policy(config):
     return dict(mode=DRY_RUN_MODE,basis=str(value['basis']))
 
 
+# User decision 2026-12-01 ("以后若是吸附不成功，只记录但不停下，把完整的流程走完"):
+# a grip pressure timeout is recorded instead of stopping. The implementer's
+# safe reading (pending user review): the valve is released at once and the
+# release rule (>= release_above_kpa for the dwell) must hold at the contact
+# pose before the cycle continues, so nothing is carried with a weak vacuum;
+# the remaining segments run with the tool empty, the release at the release
+# pose is sent as planned and the round completes without a carried carton.
+# A release that is not confirmed still stops with load_may_be_held.
+GRIP_FAILURE_MODE='RECORD_RELEASE_AND_CONTINUE_EMPTY'
+GRIP_FAILED_RESULT='CYCLE_COMPLETE_GRIP_NOT_CONFIRMED_NOTHING_CARRIED'
+
+
+def grip_failure_policy(config):
+    """The validated ``grip_failure_policy``, or None (absent/STOP: the unchanged stop)."""
+    value=(config or {}).get('grip_failure_policy')
+    if value is None:return None
+    if not isinstance(value,dict) or value.get('mode') not in ('STOP',GRIP_FAILURE_MODE):raise ValueError('GRIP_FAILURE_POLICY_INVALID: STOP|'+GRIP_FAILURE_MODE)
+    if value['mode']=='STOP':return None
+    if not str(value.get('basis','')).strip():raise ValueError('GRIP_FAILURE_POLICY_BASIS_REQUIRED')
+    return dict(mode=GRIP_FAILURE_MODE,basis=str(value['basis']))
+
+
 def plan_digest_function(method):
     """Canonical JSON (default) or the canonical tree digest (structured_plan_digest)."""
     if method in (None,'CANONICAL_JSON_SHA256'):return digest
@@ -46,7 +69,7 @@ def plan_digest_function(method):
 
 
 class Cycle:
-    def __init__(self,robot,vacuum,config,record,contact_check,release_check,clock=monotonic,physical_io=False,dry_run=None):
+    def __init__(self,robot,vacuum,config,record,contact_check,release_check,clock=monotonic,physical_io=False,dry_run=None,grip_failure=None):
         self.robot,self.vacuum,self.config,self.record=robot,vacuum,config,record
         self.contact_check,self.release_check,self.clock=contact_check,release_check,clock
         self.state='IDLE';self.reason='';self.task_id=None;self.motion_id=None;self.plan=None
@@ -58,6 +81,7 @@ class Cycle:
         # write is possible (its writes require the claim); pressure unused.
         self.dry_run=dry_run
         self.vacuum_after_s=0.
+        self.grip_failure=grip_failure;self.grip_failed=False;self.grip_failure_evidence=None
         self.hardware_motion='NOT_STARTED'
         # Operator-cycle release at the returned start, kept apart from any stop.
         self.release_attempted=False;self.release_sent=False
@@ -104,7 +128,7 @@ class Cycle:
             # the packages just registered; start() always re-reads the whole plan.
             memo=digest_memo if plan.get('plan_digest_method')=='CANONICAL_TREE_SHA256' else None
             self.task_id=task_id;self.plan=plan;self.plan_hash=self.plan_digest(plan) if memo is None else self.plan_digest(plan,memo)
-            self.physical_complete=False
+            self.physical_complete=False;self.grip_failed=False;self.grip_failure_evidence=None
             self.stop_requested.clear();self.hardware_motion='NOT_STARTED'
             self.release_attempted=False;self.release_sent=False
             self.transition('PLAN_READY')
@@ -199,7 +223,7 @@ class Cycle:
                 raise ValueError('REAL_FRESH_GRIPPER_PRESSURE_REQUIRED')
             if self.stop_requested.is_set():return
             if status['state'] in {'FAILED','CANCELLED','STOP_UNCONFIRMED'}:raise ValueError('ROBOT_'+status['state']+':'+str(status.get('reason')))
-            if pressure is not None and self.state in LOADED_MOVEMENTS and pressure['kpa']>self.config['hold_below_kpa']:raise ValueError('GRIPPER_PRESSURE_LOST')
+            if pressure is not None and self.state in LOADED_MOVEMENTS and pressure['kpa']>self.config['hold_below_kpa'] and not self.grip_failed:raise ValueError('GRIPPER_PRESSURE_LOST')
             if self.state in ALL_MOVEMENTS:
                 if status.get('task_id')!=self.motion_id:raise ValueError('ROBOT_TASK_ID_CHANGED')
                 if status.get('state')!='SUCCEEDED' or not status.get('arrival_confirmed'):return
@@ -218,6 +242,8 @@ class Cycle:
                     if np.max(abs(q-self.plan['q_start']))>AT_START_RAD:raise ValueError('RETURN_START_NOT_CONFIRMED')
                     if not self.release_confirmed:raise ValueError('RELEASE_NOT_CONFIRMED_BEFORE_RETURN')
                     if self.dry_run:self.transition('COMPLETE',result=DRY_RUN_RESULT,q_returned=q.tolist());return
+                    if self.grip_failed:
+                        self.transition('COMPLETE',result=GRIP_FAILED_RESULT,q_returned=q.tolist(),grip_failure=self.grip_failure_evidence);return
                     self.physical_complete=self.physical_io
                     self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',
                                     q_returned=q.tolist())
@@ -234,11 +260,39 @@ class Cycle:
                     self.vacuum.release(self.task_id);self.release_sent=True
                     self.record(kind='cycle_release_command_sent',cycle_task_id=self.task_id,q_actual=q.tolist())
                     self.vacuum_after_s=self.clock()
+            elif self.state=='GRIP_FAILED_RELEASE':
+                # Grip not confirmed (record-and-continue): the release rule must
+                # hold at the contact pose before anything moves.
+                self.contact_check(q,self.plan)
+                if now-self.entered>self.config['release_timeout_s']:raise ValueError('GRIP_FAILED_RELEASE_PRESSURE_TIMEOUT')
+                if pressure['received_s']<=self.vacuum_after_s or pressure['received_s']==self.last_pressure:return
+                self.last_pressure=pressure['received_s']
+                if pressure['kpa']<self.config['release_above_kpa']:self.stable_since=None;return
+                if self.stable_since is None:self.stable_since=pressure['received_s']
+                if pressure['received_s']-self.stable_since>=self.config['release_dwell_s']:
+                    with getattr(self.vacuum,'lock',None) or nullcontext():self.vacuum.holding=False
+                    self.grip_failure_evidence=dict(self.grip_failure_evidence or {},release_pressure=pressure,
+                                                    release_first_qualifying_s=self.stable_since)
+                    self.record(kind='grip_failed_release_confirmed',cycle_task_id=self.task_id,release_pressure=pressure,
+                                q_actual=q.tolist(),continues_with='DETACH_EMPTY_TOOL_NOTHING_CARRIED')
+                    self._motion(2)
             elif self.state in {'ESTABLISH_VACUUM','RELEASE'}:
                 gripping=self.state=='ESTABLISH_VACUUM';prefix='grip' if gripping else 'release'
                 if gripping:self.contact_check(q,self.plan)
                 elif np.max(abs(q-self.release_q()))>AT_START_RAD:raise ValueError('ROBOT_MOVED_DURING_RELEASE')
-                if now-self.entered>self.config[prefix+'_timeout_s']:raise ValueError(prefix.upper()+'_PRESSURE_TIMEOUT')
+                if now-self.entered>self.config[prefix+'_timeout_s']:
+                    if gripping and self.grip_failure is not None:
+                        last=pressure if pressure['received_s']>self.vacuum_after_s else None
+                        self.grip_failed=True
+                        self.grip_failure_evidence=dict(reason='GRIP_PRESSURE_TIMEOUT',policy=self.grip_failure,
+                                                        last_pressure=last,grip_below_kpa=self.config['grip_below_kpa'],
+                                                        timeout_s=self.config['grip_timeout_s'],q_actual=q.tolist())
+                        self.record(kind='grip_failure_recorded',cycle_task_id=self.task_id,**self.grip_failure_evidence)
+                        self.transition('GRIP_FAILED_RELEASE',reason='GRIP_PRESSURE_TIMEOUT_RECORDED_NOT_STOPPED')
+                        self.vacuum.release(self.task_id)
+                        self.record(kind='grip_failed_release_command_sent',cycle_task_id=self.task_id,q_actual=q.tolist())
+                        self.vacuum_after_s=self.clock();return
+                    raise ValueError(prefix.upper()+'_PRESSURE_TIMEOUT')
                 if pressure['received_s']<=self.vacuum_after_s or pressure['received_s']==self.last_pressure:return
                 self.last_pressure=pressure['received_s']
                 met=pressure['kpa']<=self.config['grip_below_kpa'] if gripping else pressure['kpa']>=self.config['release_above_kpa']
@@ -258,7 +312,10 @@ class Cycle:
                         self.record(kind='release_confirmed_at_release_pose',cycle_task_id=self.task_id,release_pressure=pressure,q_actual=q.tolist())
                         self._motion(4)
                     else:
-                        self.vacuum.unclaim(released=True);self.physical_complete=self.physical_io
+                        self.vacuum.unclaim(released=True)
+                        if self.grip_failed:
+                            self.transition('COMPLETE',result=GRIP_FAILED_RESULT,release_pressure=pressure,grip_failure=self.grip_failure_evidence);return
+                        self.physical_complete=self.physical_io
                         self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',release_pressure=pressure)
         except Exception as e:
             if self.state=='STOPPING':
@@ -267,6 +324,7 @@ class Cycle:
     def status(self):
         return dict(task_id=self.task_id,state=self.state,reason=self.reason,holding=self.vacuum.holding,
                     dry_run_no_vacuum=None if self.dry_run is None else self.dry_run['mode'],
+                    grip_failed=self.grip_failed,grip_failure_policy=None if self.grip_failure is None else self.grip_failure['mode'],
                     hardware_motion=self.hardware_motion,cycle_release_command_attempted=self.release_attempted,
                     cycle_structure=((self.plan or {}).get('cycle_structure') or {}).get('mode'),
                     release_confirmed=self.release_confirmed,

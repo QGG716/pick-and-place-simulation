@@ -399,11 +399,41 @@ def issues(c):
     if isinstance(iw,dict) and iw.get('mode')=='NEAREST_TO_REFERENCE' and c.get('planning_module')=='NATIVE':
         errors.append('ik_winding 仅 PYTHON 规划流程支持')
     lr=c.get('loaded_return_retry')
-    if lr is not None and (not isinstance(lr,dict) or lr.get('mode') not in ('DISABLED','VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED') or set(lr)-{'mode','basis'}
-                           or (lr.get('mode')!='DISABLED' and not str(lr.get('basis','')).strip())):
-        errors.append('loaded_return_retry：mode 为 DISABLED 或 VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED，后者需非空 basis')
-    if isinstance(lr,dict) and lr.get('mode')=='VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED' and c.get('planning_module')=='NATIVE':
+    if lr is not None and (not isinstance(lr,dict) or lr.get('mode') not in ('DISABLED','VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED','VIA_THEN_DIRECT_THEN_OMPL')
+                           or set(lr)-{'mode','basis'} or (lr.get('mode')!='DISABLED' and not str(lr.get('basis','')).strip())):
+        errors.append('loaded_return_retry：mode 为 DISABLED、VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED 或 VIA_THEN_DIRECT_THEN_OMPL，后两者需非空 basis')
+    if isinstance(lr,dict) and lr.get('mode') not in (None,'DISABLED') and c.get('planning_module')=='NATIVE':
         errors.append('loaded_return_retry 仅 PYTHON 规划流程支持')
+    cv=c.get('loaded_return_centre_via')
+    if cv is not None and (not isinstance(cv,dict) or cv.get('mode') not in ('DISABLED','FREE_LANE_CENTRE_THEN_TURN') or set(cv)-{'mode','basis'}
+                           or (cv.get('mode')!='DISABLED' and not str(cv.get('basis','')).strip())):
+        errors.append('loaded_return_centre_via：mode 为 DISABLED 或 FREE_LANE_CENTRE_THEN_TURN，后者需非空 basis')
+    if isinstance(cv,dict) and cv.get('mode')=='FREE_LANE_CENTRE_THEN_TURN' and c.get('planning_module')=='NATIVE':
+        errors.append('loaded_return_centre_via 仅 PYTHON 规划流程支持')
+    ar=c.get('loaded_return_above_release')
+    if ar is not None and (not isinstance(ar,dict) or ar.get('mode') not in ('DISABLED','ABOVE_RELEASE_THEN_DOWN') or set(ar)-{'mode','basis'}
+                           or (ar.get('mode')!='DISABLED' and not str(ar.get('basis','')).strip())):
+        errors.append('loaded_return_above_release：mode 为 DISABLED 或 ABOVE_RELEASE_THEN_DOWN，后者需非空 basis')
+    if isinstance(ar,dict) and ar.get('mode')=='ABOVE_RELEASE_THEN_DOWN' and c.get('planning_module')=='NATIVE':
+        errors.append('loaded_return_above_release 仅 PYTHON 规划流程支持')
+    from ..coordinates import field_correction_issues
+    errors.extend(field_correction_issues(c.get('camera_extrinsics_field_correction')))
+    from .planner import APPROACH_VIA_ATTITUDES,RETURN_VIA_ATTITUDES
+    for key,modes in (('approach_via_attitude',APPROACH_VIA_ATTITUDES),('loaded_return_via_attitude',RETURN_VIA_ATTITUDES)):
+        v=c.get(key)
+        if v is not None and (not isinstance(v,dict) or v.get('mode') not in modes or set(v)-{'mode','basis'}):
+            errors.append(f'{key}：mode 为 '+' / '.join(modes)+'（可选 basis）')
+    from .via_blend import policy as via_blend_policy
+    try:via_blend_policy(c)
+    except ValueError as e:errors.append('via_blend: '+str(e))
+    asl=c.get('actual_contact_seal')
+    if asl is not None and (not isinstance(asl,dict) or asl.get('mode') not in ('REJECT','RECORD_ONLY')
+            or (asl.get('mode')=='RECORD_ONLY' and not str(asl.get('basis','')).strip())):
+        errors.append('actual_contact_seal：mode 为 REJECT 或 RECORD_ONLY，后者需非空 basis')
+    al=c.get('actual_contact_lip_penetration')
+    if al is not None and (not isinstance(al,dict) or al.get('mode') not in ('REJECT','RECORD_ONLY') or set(al)-{'mode','basis'}
+                           or (al.get('mode')=='RECORD_ONLY' and not str(al.get('basis','')).strip())):
+        errors.append('actual_contact_lip_penetration：mode 为 REJECT 或 RECORD_ONLY，后者需非空 basis')
     dn=c.get('detach_failure_next_branch')
     if dn is not None and (not isinstance(dn,dict) or dn.get('mode') not in ('DISABLED','NEXT_IK_BRANCH') or set(dn)-{'mode','basis'}
                            or (dn.get('mode')=='NEXT_IK_BRANCH' and not str(dn.get('basis','')).strip())):
@@ -457,6 +487,12 @@ def issues(c):
     from .cycle import dry_run_policy
     try:dry_run_policy(c)
     except ValueError as e:errors.append('dry_run_no_vacuum: '+str(e))
+    from .payload_clearance import policy as payload_layout_policy
+    try:payload_layout_policy(c)
+    except ValueError as e:errors.append('loaded_payload_layout_clearance: '+str(e))
+    from .cycle import grip_failure_policy
+    try:grip_failure_policy(c)
+    except ValueError as e:errors.append('grip_failure_policy: '+str(e))
     from .debug_obstacles import policy as debug_obstacles_policy
     try:debug_obstacles_policy(c)
     except ValueError as e:errors.append('debug_near_target_obstacles: '+str(e))
@@ -555,8 +591,13 @@ def issues(c):
                                                or c.get('solution_path_check','PIPELINE')!='PIPELINE' or c.get('native_ik_batch')):
         errors.append('sent_path_probe / parallel_screening / concurrent_audits / lane_clients / solution_path_check：仅 PYTHON 规划流程支持（planning_module=NATIVE 未实现）')
     # 2-second planning step 1 (2026-11-22, scheduling only; absent keeps the current behaviour).
-    for key in ('pipelined_audits','early_scene_upload','process_geometry_ref','native_lin_ladder','structured_plan_digest','binary_plan_record','early_holding_postcheck','workspace_pair_cache'):
+    for key in ('pipelined_audits','early_scene_upload','process_geometry_ref','native_lin_ladder','structured_plan_digest','binary_plan_record','early_holding_postcheck','workspace_pair_cache',
+                'ordered_parallel_via_screen'):
         if key in c and type(c[key]) is not bool:errors.append(f'{key}：可选开关，true 或 false（缺省 false）')
+    # 2026-11-30 latency fixes (identical decisions and records; absent keeps the previous behaviour).
+    if 'rejected_contact_check_processes' in c and (type(c['rejected_contact_check_processes']) is not int
+                                                    or not 0<=c['rejected_contact_check_processes']<=8):
+        errors.append('rejected_contact_check_processes：可选，被拒检测面附带接触候选证据在常驻子进程中并行计算的进程数，0 至 8（0 或缺省：在观测线程内串行）')
     mode=c.get('pipelined_audit_mode','RESERVED_WORKERS')
     if mode not in ('RESERVED_WORKERS','IDLE_SPECULATIVE_WORKERS'):
         errors.append('pipelined_audit_mode：RESERVED_WORKERS（缺省，固定一部分进程只做审计）或 IDLE_SPECULATIVE_WORKERS'

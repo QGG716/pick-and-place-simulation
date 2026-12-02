@@ -2,11 +2,14 @@
 
 Two parts (user request 2026-11-28 "把'立即评估现场'换成'XD-Bot'，把对话框放到'观测与检测'标签页，
 把对话的字调大两个字号 … 加入语音播报的开关"):
-- `BrainPanel` (continuous task tab, right column): the XD-Bot button (assess
-  now), automatic assessment and the verdict;
-- its chat part, built in `chat_parent` (the "观测与检测" tab): the
-  conversation in a font two sizes larger, typed questions, 🎤 voice input
-  and 🔊 voice playback of the model's replies through the local speaker.
+- `BrainPanel`: the XD-Bot button (assess now), automatic assessment and the
+  verdict;
+- its chat part, built in `chat_parent`: the conversation in a font two sizes
+  larger, typed questions, 🎤 voice input and 🔊 voice playback of the
+  model's replies through the local speaker.
+Both are shown in the "观测与检测" tab, the verdict above the conversation (user
+request 2026-11-30 "VLM的对话都显示到'观测与检测'标签页，'连续抓放任务'标签页里的大模型
+对话框取消掉"); the continuous task tab holds no assistant widget.
 All brain events arrive through a queue and are drawn on the Tk thread. The
 verdict is advisory only, as the panel says on its face.
 """
@@ -43,7 +46,10 @@ class BrainPanel(ttk.LabelFrame):
         self.assess_button.pack(side='left')
         self.auto = tk.BooleanVar(value=bool((settings or {}).get('assessment', {}).get('auto', True)))
         ttk.Checkbutton(row, text='自动评估', variable=self.auto, command=self._toggle_auto).pack(side='left', padx=(6, 0))
-        ttk.Label(row, textvariable=self.state_text, width=1).pack(side='left', fill='x', expand=True, padx=(8, 0))
+        # Its own wrapping line: beside the buttons the narrow "观测与检测" column cut it after a few words.
+        state = ttk.Label(self, textvariable=self.state_text, width=1, anchor='w', justify='left')
+        state.pack(fill='x', pady=(3, 0))
+        state.bind('<Configure>', lambda e: state.configure(wraplength=max(200, e.width - 4)))
         self.verdict = tk.Label(self, text='尚无评估', anchor='w', justify='left', font=('TkDefaultFont', 11, 'bold'),
                                 fg=CHAT_MUTED, bg=CHAT_BG, padx=6, pady=3)
         self.verdict.pack(fill='x', pady=(3, 0))

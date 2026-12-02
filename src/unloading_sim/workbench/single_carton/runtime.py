@@ -10,7 +10,7 @@ import uuid
 import numpy as np
 from .config import issues,pre_execute_visual_recheck,execution_lock,start_joint_check,plan_validity,observation_mode,scene_build
 from .cycle import Cycle,TERMINAL
-from .geometry import candidate_contact_check,contact_candidates
+from .geometry import candidate_contact_check,contact_candidates,seal_check
 from .size_policy import neighbor_depth_bound,size_policy,mark_incomplete_scene,NO_PRIOR_POLICIES
 from .perception import make_detector,freeze,reconstruct,unchanged,target_unchanged,same_session_start_and_camera
 from .. import timing
@@ -72,6 +72,54 @@ def flush_task_records(manager):
         raise ValueError('TASK_RECORD_UNAVAILABLE_NO_MOTION:'+str(error)) from error
 
 
+def actual_lip_policy(config):
+    """``actual_contact_lip_penetration`` (user decision 2026-11-30 "只记录不拒绝"): REJECT or RECORD_ONLY."""
+    value=(config or {}).get('actual_contact_lip_penetration') or {}
+    return value.get('mode','REJECT')
+
+
+def actual_contact_decision(tcp,candidate,config):
+    """Measured contact FK check (seal coverage + permitted-lip penetration).
+
+    RECORD_ONLY (code default, user decision 2026-11-30 "只记录不拒绝"; field
+    c409f612: the edge lip reached 0.48 mm past the face plane after a 0.3 mm /
+    0.1 deg static arrival offset, the sealing cups were valid): the lip result
+    is recorded and no longer decides; the seal coverage, gap and normal of the
+    sealing cups still decide, followed by the unchanged pressure gate. REJECT
+    keeps the previous combined decision. Planning keeps the 0.4 mm guard.
+    """
+    face=candidate['face']
+    seal=seal_check(tcp,face,candidate['rings_tcp'],candidate['suction_normal_tcp'])
+    check=candidate_contact_check(tcp,candidate,seal=seal)
+    mode=actual_lip_policy(config)
+    lip=check['terminal_lip_contact']
+    lip['policy']=mode
+    if mode=='RECORD_ONLY':
+        lip['decides']=False
+        lip['record']='RECORD_ONLY_NOT_A_DECISION'+('' if lip['valid'] else '_BEYOND_0_4_MM_GUARD')
+        check['seal_valid']=bool(seal['valid']);check['valid']=bool(seal['valid'])
+    else:
+        lip['decides']=True;check['seal_valid']=bool(seal['valid'])
+    # actual_contact_seal (user decision 2026-12-01 "按建议改": "接触位密封检查
+    # （0.4 mm）改为只记录、不停机"; field ca7aee32 stopped at a 0.435 mm FK gap
+    # while the cups were deliberately pressed 10 mm into the measured face):
+    # RECORD_ONLY records the seal result and no longer decides; the pressure
+    # gate and grip_failure_policy follow. Field configuration only (a check
+    # disablement is never a code default); planning keeps every seal rule.
+    seal_mode=actual_seal_policy(config)
+    check['seal_policy']=seal_mode
+    if seal_mode=='RECORD_ONLY':
+        check['seal_decides']=False
+        check['seal_record']='RECORD_ONLY_NOT_A_DECISION'+('' if seal['valid'] else '_SEAL_RULE_NOT_MET')
+        check['valid']=True if mode=='RECORD_ONLY' else bool(lip['valid'])
+    return check
+
+
+def actual_seal_policy(config):
+    """``actual_contact_seal`` (user decision 2026-12-01): REJECT (absent) or RECORD_ONLY."""
+    value=(config or {}).get('actual_contact_seal') or {}
+    return value.get('mode','REJECT')
+
 class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
@@ -89,6 +137,7 @@ class TaskManager:
         # observation_mode / scene_build (user decision 2026-11-25; defaults unchanged).
         self.standing=None;self.standing_hold=None;self.standing_observer=None;self._standing_issues=None;self.standing_count=0
         self.prewarm_lock=threading.Lock();self.precompute_lock=threading.Lock();self.scene_pool=None;self.prewarm_error=None
+        self.contact_pool=None
         mode=observation_mode(config or {})
         if mode['mode']=='CONTINUOUS_STANDING':
             from .standing import StandingObserver
@@ -193,6 +242,7 @@ class TaskManager:
             build_s=s.build_s,refresh_s=settings['refresh_s'],basis=settings['basis'],forced=s.extra.get('forced',False),
             gate='perception.FreezeGate (same as the operator observe button)',physical_result='NOT_RUN')
         self.journal(kind='perception',duration_s=s.build_s,observation_id=s.observation.frame.observation_id,boxes=len(s.boxes),rejected=s.rejected)
+        self.journal_camera_correction()
         timing.write_later(self.folder/'timing-observe.json','observe',dict(task_id=self.task_id,final_phase=s.phase,
             observation_mode='CONTINUOUS_STANDING'),since=s.started_timing_s)
         self.standing=None
@@ -255,6 +305,7 @@ class TaskManager:
                         from .self_filter import RobotSelfFilter
                         self.self_filter=RobotSelfFilter(self.planner.init['parameters']['robot_description'],self.model)
                     self._scene_precompute()
+                    self._rejected_contact_pool()
             except Exception as e:
                 self.prewarm_error=f'{type(e).__name__}: {e}'
         threading.Thread(target=run,daemon=True,name='observation-prewarm').start()
@@ -267,6 +318,17 @@ class TaskManager:
                 from .scene_precompute import ScenePrecompute
                 self.scene_pool=ScenePrecompute(self.planner.init['parameters']['robot_description'],self.model)
             return self.scene_pool
+    def _rejected_contact_pool(self):
+        """rejected_contact_check_processes > 0: the resident children (created once), else None."""
+        processes=int(self.config.get('rejected_contact_check_processes') or 0)
+        if processes<=0 or not self.config.get('site'):return None
+        with self.precompute_lock:
+            if self.contact_pool is None:
+                self.planner.build()
+                from .rejected_contact import RejectedContactPool
+                self.contact_pool=RejectedContactPool(self.planner.source['tool'],self.config['topology'],
+                                                      self.config.get('contact_search'),processes)
+            return self.contact_pool
     def submit_scene_precompute(self,observation):
         pool=self._scene_precompute()
         if pool is None:return None
@@ -295,6 +357,19 @@ class TaskManager:
             progress('构建同帧现场碰撞场景：保留邻物及实测障碍；'+
                      ('未观测区域采用用户已清空确认' if clear else '未知区域保留为障碍'))
             with timing.span('observe.planner_build'):self.planner.build()
+            # The rejected faces' diagnostic contact candidates (never a decision)
+            # start now beside the scene build and are joined before site-scene.json.
+            geometry=self.config.get('geometry') or {}
+            faces=[(item,(item.get('evidence') or {}).get('observed_face')) for item in rejected] if size_policy(geometry) in NO_PRIOR_POLICIES else []
+            faces=[(item,face) for item,face in faces if face]
+            contact_checks=None
+            if faces:
+                pool=None
+                try:pool=self._rejected_contact_pool()
+                except Exception as error:progress(f'被拒检测附带接触证据子进程不可用，改在本线程计算：{error}')
+                if pool is not None:
+                    with timing.span('observe.rejected_contact_submit',faces=len(faces)):
+                        contact_checks=[pool.submit(face) for _,face in faces]
             if self.self_filter is None:
                 with timing.span('observe.self_filter_construct'):
                     self.self_filter=RobotSelfFilter(self.planner.init['parameters']['robot_description'],self.model)
@@ -330,17 +405,19 @@ class TaskManager:
                 SimpleNamespace(track=track),self.self_filter,record)
             if size_policy(geometry) in NO_PRIOR_POLICIES:
                 mark_incomplete_scene(target.scene,geometry,rejected)
-                for item in rejected:
-                    evidence=item.get('evidence') or {};face=evidence.get('observed_face')
-                    if not face:continue
-                    try:
-                        candidates=contact_candidates(dict(faces=[face]),self.planner.source['tool'],
-                            self.config['topology'],self.config.get('contact_search'))
-                        evidence['contact_candidate_check']=dict(count=len(candidates),
-                            anticipated_seal_counts=sorted({len(c['active_ids']) for c in candidates}),
-                            all_observed_coverage=all(c['seal_check']['observed_surface_covered'] for c in candidates),
-                            scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN')
-                    except ValueError as e:evidence['contact_candidate_check']=dict(count=0,reason=str(e))
+                from .rejected_contact import check
+                with timing.span('observe.rejected_contact_join',faces=len(faces),parallel=contact_checks is not None):
+                    for k,(item,face) in enumerate(faces):
+                        if contact_checks is not None:
+                            try:checked=contact_checks[k].result()
+                            except Exception as error:
+                                # A broken child is replaced for the next observation; this one is computed here.
+                                from concurrent.futures.process import BrokenProcessPool
+                                if isinstance(error,BrokenProcessPool):
+                                    with self.precompute_lock:self.contact_pool=None
+                                checked=check(face,self.planner.source['tool'],self.config['topology'],self.config.get('contact_search'))
+                        else:checked=check(face,self.planner.source['tool'],self.config['topology'],self.config.get('contact_search'))
+                        item['evidence']['contact_candidate_check']=checked
             if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             record('site-scene.json',target.scene)
         record('geometry.json',dict(boxes=target.boxes,rejected=rejected,detections=result.detections),indent=2)
@@ -400,6 +477,7 @@ class TaskManager:
                                    self.stop_event.is_set,self.progress,precomputed)
             self.rejected=list(rejected)
             self.journal(kind='perception',duration_s=time.monotonic()-started,observation_id=self.observation.frame.observation_id,boxes=len(self.boxes),rejected=rejected)
+            self.journal_camera_correction()
             self.notify('observation',(self.observation,self.result,self.boxes))
             self.phase,self.reason=self.classify(self.boxes,rejected,self.scene)
             if self.phase=='GEOMETRY_UNRESOLVED':
@@ -432,8 +510,9 @@ class TaskManager:
                 def pending_record(**event):
                     if event.get('state')=='PLAN_READY':event=dict(event,state='PREPARED_PENDING_COMMIT')
                     journal(**event)
-                from .cycle import dry_run_policy
-                cycle=Cycle(self.service,self.vacuum,self.config['vacuum'],pending_record,self.check_contact,self.check_release,physical_io=True,dry_run=dry_run_policy(self.config))
+                from .cycle import dry_run_policy,grip_failure_policy
+                cycle=Cycle(self.service,self.vacuum,self.config['vacuum'],pending_record,self.check_contact,self.check_release,physical_io=True,
+                            dry_run=dry_run_policy(self.config),grip_failure=grip_failure_policy(self.config))
                 with timing.span('prepare_plan.cycle_ready'):cycle.ready(task_id,plan,digest_memo=getattr(self.planner,'digest_memo',lambda:None)())
                 guard('TASK_EVIDENCE')
                 for writer in (getattr(self,'evidence',None),journal):
@@ -527,6 +606,47 @@ class TaskManager:
             if self.cycle and self.cycle.active:self.cycle.stop(str(e))
             else:self.reject(e)
             raise
+        finally:self.busy=False
+    def vacuum_reset_blockers(self):
+        """Why the operator's vacuum reset may not run now (empty: allowed)."""
+        b=[];c=self.cycle
+        if self.active or self.busy:b.append('任务或运动操作进行中')
+        if c is None or c.state not in {'FAILED','CANCELLED'}:b.append('只在任务停止已确认（失败/已取消）后可用')
+        if not self.vacuum.holding:b.append('吸具不处于可能持箱状态')
+        elif c is not None and self.vacuum.task_id!=getattr(c,'task_id',None):b.append('真空不归本任务占用')
+        return b
+    def vacuum_reset(self):
+        """Operator vacuum reset after a stopped task left "load may be held" (user request 2026-11-30
+        "真空系统吸附出问题时，要添加复位按钮").
+
+        One explicit operator click (after a confirmation dialog): the configured
+        release commands are sent for the stopped task's own vacuum claim and the
+        unchanged release gate (>= release_above_kpa on fresh heartbeats for the
+        dwell, within the timeout) decides. Confirmed: the held-load latch is
+        cleared, so exit, vacuum test and the reset to the start become available.
+        Not confirmed: the latch stays. Never automatic, never moves the robot.
+        """
+        blockers=self.vacuum_reset_blockers()
+        if blockers:raise ValueError('不能真空复位：'+'、'.join(blockers))
+        from .vacuum import pressure_gate
+        task_id=self.cycle.task_id;config=self.config['vacuum'];self.busy=True
+        try:
+            try:before=self.vacuum.pressure()
+            except Exception as e:before=dict(error=str(e))
+            self._reset_record(kind='vacuum_reset_start',operator_click=True,pressure_before=before,
+                               release_commands=config['release_commands'],robot_motion='NONE')
+            with self.vacuum.lock:self.vacuum.inhibited=False  # this operator click re-arms the stopped task's own claim
+            try:self.vacuum.release(task_id)
+            except Exception as e:
+                self.vacuum.inhibit();self._reset_record(kind='vacuum_reset_result',outcome='RELEASE_NOT_SENT',error=str(e))
+                raise ValueError('释放指令未发送：'+str(e))
+            sent=time.monotonic()
+            try:outcome,detail=pressure_gate(self.vacuum,config,'release',sent)
+            except Exception as e:outcome,detail='RELEASE_PRESSURE_ERROR',dict(error=str(e))
+            if outcome=='RELEASE_CONFIRMED':self.vacuum.unclaim(released=True)
+            else:self.vacuum.inhibit()
+            self._reset_record(kind='vacuum_reset_result',outcome=outcome,holding=self.vacuum.holding,**detail)
+            return dict(outcome=outcome,holding=self.vacuum.holding,**detail)
         finally:self.busy=False
     def _reset_record(self,**event):
         try:
@@ -635,13 +755,17 @@ class TaskManager:
             self._reset_record(kind='reset_failed',reason=str(e));raise
         finally:
             self.planner.authority.invalidate();self.busy=False
+    def journal_camera_correction(self):
+        """Record the temporary camera field correction used by this task (none: nothing)."""
+        fix=(getattr(getattr(self,'calibration',None),'raw',None) or {}).get('field_correction')
+        if fix:self.journal(kind='camera_extrinsics_field_correction',correction=fix)
     def plan_remaining_s(self):
         if self.observation is None:return 0.
         age=time.monotonic()-self.observation.frame.stamp.received_monotonic_ns/1e9
         if not np.isfinite(age) or age<0:raise ValueError('PLAN_EXPOSURE_CLOCK_INVALID')
         return plan_validity(self.config)['seconds']-age
     def check_contact(self,q,plan):
-        check=candidate_contact_check(self.model.tcp(q),plan['candidate'])
+        check=actual_contact_decision(self.model.tcp(q),plan['candidate'],getattr(self,'config',None))
         self.journal(kind='actual_contact_fk',q_actual=q.tolist(),seal=check)
         if not check['valid']:raise ValueError('ACTUAL_CONTACT_POSE_NOT_SEALED')
     def check_release(self,q,plan):
@@ -722,10 +846,11 @@ class TaskManager:
     def close(self):
         self.stop()
         if self.cycle and (self.cycle.active or self.cycle.state=='STOP_UNCONFIRMED'):raise ValueError('等待实测停止确认，连接暂时保留')
-        if self.vacuum.holding:raise ValueError('吸具可能仍持箱：保持真空，请现场处置，窗口暂时保留')
+        if self.vacuum.holding:raise ValueError('吸具可能仍持箱：保持真空，请现场确认后点“⟲ 真空复位（释放）”，窗口暂时保留')
         self.closing.set();self.thread.join(.3)
         if self.standing_observer is not None:self.standing_observer.close()
         if self.scene_pool is not None:self.scene_pool.close()
+        if getattr(self,'contact_pool',None) is not None:self.contact_pool.close()
         if self.journal:self.journal.close()
         if self.evidence is not None:self.evidence.close();self.evidence=None
         self.planner.close();self.service.close()

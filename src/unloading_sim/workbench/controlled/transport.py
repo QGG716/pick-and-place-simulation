@@ -165,6 +165,9 @@ class RealmanTransport:
             return self.capabilities
         except Exception:self.disconnect();raise
     def _receive(self):
+        # SCHED_FIFO below the sender (service.thread_realtime, 2026-12-01).
+        hook=getattr(self,'thread_realtime',None)
+        if hook is not None:hook('udp_receiver')
         previous=None
         while not self._halt.is_set():
             try:
@@ -227,6 +230,8 @@ class RealmanTransport:
                 self._repeat_stop=True;return
             self._repeat_stop=False
             def run():
+                hook=getattr(self,'thread_realtime',None)
+                if hook is not None:hook('stop_channel')
                 while True:
                     try:result=self.stopper.stop()
                     except Exception:result=-999

@@ -109,7 +109,7 @@ def test_code_defaults_stand_the_array_up_and_detach_front_faces_straight():
     c = load(EXAMPLE)
     single = c['contact_search']['single_contact']
     assert (single['mode'], single['long_side_toward'], single['vertical_placement'], single['in_face_shift']) == (
-        'FACE_CENTER_LONG_SIDE_ALONG_BASE_Z', '+Z', 'LOWER_TWO_ROWS_ON_FACE', 'LATERAL_TOWARD_ROBOT_MAX')
+        'FACE_CENTER_LONG_SIDE_ALONG_BASE_Z', '+Z', 'MOST_CUPS_ON_FACE', 'LATERAL_TOWARD_ROBOT_MAX')
     assert c['detach_profile_policy']['mode'] == 'FRONT_FACE_STRAIGHT_OUTWARD_ONLY'
     assert '正吸的脱离方案只能是走直线' in c['detach_profile_policy']['basis']
     assert issues(c) == []
@@ -223,10 +223,19 @@ def test_pose_goal_approach_goes_through_the_branch_gates():
     assert e.value.stage == 'approach' and 'POSE_GOAL_POSTURE_GATE_REJECTED' in str(e.value) and calls == ['approach']
 
 
+# The 2026-11-28 loaded-return retry (direct first, then vias / OMPL); the code
+# default is VIA_THEN_DIRECT_THEN_OMPL since 2026-12-01 ("按建议改").
+LEGACY_RETRY = dict(mode='VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED', basis='2026-11-28 retry kept selectable')
+CENTRE_ON = dict(mode='FREE_LANE_CENTRE_THEN_TURN', basis='2026-11-29 lane centre kept selectable')
+ABOVE_ON = dict(mode='ABOVE_RELEASE_THEN_DOWN', basis='2026-11-30 above release kept selectable')
+
+
 def test_loaded_return_retry_retries_the_same_profile_once():
     from unloading_sim.workbench.single_carton.planner import SinglePlanner, SegmentRejected
     c = load(EXAMPLE)
-    assert c['loaded_return_retry']['mode'] == 'VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED'
+    assert c['loaded_return_retry']['mode'] == 'VIA_THEN_DIRECT_THEN_OMPL'
+    assert issues(dict(c, loaded_return_retry=LEGACY_RETRY)) == []
+    c = dict(c, loaded_return_retry=LEGACY_RETRY)
     assert c['release_branch']['mode'] == 'NEAREST_GRASP_BRANCH' and issues(c) == []
     for key, bad in (('loaded_return_retry', dict(mode='OMPL')), ('release_branch', dict(mode='NEAREST_GRASP_BRANCH'))):
         assert [e for e in issues(dict(c, **{key: bad})) if key in e]
@@ -330,6 +339,7 @@ def _chain_stub(site, calls, fail_first_return=True):
     retried = []
     stub = SimpleNamespace(site=site, cycle_policy=None, release_policy=dict(mode='TOOL_DOWN_SAME_POSITION'), posture_policy=None,
                            context=lambda *a, **k: {}, allowed_detach_goals=lambda *a: [('OUTWARD', np.eye(4))],
+                           check_payload_layout_clearance=lambda *a: None,
                            release_pose=lambda q: np.asarray(RELEASE), detach_supports=lambda *a: [],
                            return_via=lambda *a, **k: calls.append(('MIRROR_UPFRONT',)) or [list(RELEASE)],
                            return_retry_via=lambda *a, **k: retried.append(a) or [list(np.radians([30., 20., -100., 0., 90., 0.]))])
@@ -346,7 +356,7 @@ def test_loaded_return_tries_the_direct_path_first_then_the_vias():
     longer forces the mirrored return; a direct return rejected in planning is
     retried through the via points of the same profile."""
     from unloading_sim.workbench.single_carton.planner import SinglePlanner
-    c = load(EXAMPLE)
+    c = dict(load(EXAMPLE), loaded_return_retry=LEGACY_RETRY)
     calls = []
     stub, plan, reuse, retried = _chain_stub(dict(loaded_return_retry=c['loaded_return_retry']), calls)
     screened = dict(screen=dict(approach_via=list(np.radians([30., 10., -90., 0., 90., 0.]))))
@@ -419,7 +429,7 @@ def test_release_follows_the_actual_grasp_wrist_configuration():
     error = SegmentRejected('return', 'return:SENT_PATH_REJECTED:x')
     planned = dict(rejected=[], profile='OUTWARD', return_retry='OUTWARD', release_queue=list(queue),
                    returning=dict(planner=dict(pipeline_id='pilz_industrial_motion_planner')))
-    out = SinglePlanner.replan_after(SimpleNamespace(site=dict(loaded_return_retry=c['loaded_return_retry'])), planned, error)
+    out = SinglePlanner.replan_after(SimpleNamespace(site=dict(loaded_return_retry=LEGACY_RETRY)), planned, error)
     assert out['switch_release'].startswith('return:') and 'return_retry' not in out and out['rejected'] == []
 
 def test_detach_failure_moves_on_to_the_next_ik_branch():
@@ -454,3 +464,184 @@ def test_detach_failure_moves_on_to_the_next_ik_branch():
     with pytest.raises(SegmentRejected):
         SinglePlanner.plan_candidate_segments(stub, L10_C2_START, [], dict(pose=np.eye(4).tolist()), dict(tcp_pose=np.eye(4).tolist()),
                                               None, screened)
+
+
+# 2026-11-29, user "试通道中线中间点": the side panels of the registered layout
+# (layout 20261127, base_link AABBs) and the carried L10_C1 after the 10 mm detach.
+PANEL_072 = ((-0.8071, -0.5053, -0.7001), (0.193, -0.4968, 0.8079))
+PANEL_341 = ((-0.8072, 0.2097, -0.7), (0.1929, 0.2182, 0.8081))
+
+
+def _box(oid, lo, hi):
+    T = np.eye(4); T[:3, 3] = (np.asarray(lo)+np.asarray(hi))/2
+    return dict(id=oid, pose=T.tolist(), size=(np.asarray(hi)-np.asarray(lo)).tolist())
+
+
+def _lane_world():
+    stack = [_box(f'sim_L10_C{c}', (-0.7476, y-0.065, 0.201), (-0.5676, y+0.065, 0.311))
+             for c, y in ((1, -0.4225), (2, -0.283), (4, -0.004))]
+    return [_box('site_layout_layout_part_072', *PANEL_072), _box('site_layout_layout_part_341', *PANEL_341)]+stack
+
+
+def test_free_lane_is_bounded_by_the_side_panels_literal_l10():
+    from unloading_sim.workbench.single_carton.planner import free_lane
+    world = _lane_world()
+    # L10_C1 pulled out 10 mm and retreated 60 mm: x -0.4976 .. -0.3176, no overlap with the stack behind it.
+    lo, hi = np.array([-0.4976, -0.4875, 0.201]), np.array([-0.3176, -0.3575, 0.311])
+    assert free_lane(world, lo, hi, exclude={'sim_L10_C1'}) == pytest.approx((-0.4968, 0.2097))
+    # Still inside the stack mouth: the neighbour C2 bounds the lane on the right.
+    inside = (np.array([-0.7476, -0.4875, 0.201]), np.array([-0.5676, -0.3575, 0.311]))
+    assert free_lane(world, *inside, exclude={'sim_L10_C1'}) == pytest.approx((-0.4968, -0.348))
+    # The carried carton itself is excluded; any other overlapping box means no lane.
+    assert free_lane(world, *inside) is None
+    # One open side: nothing to centre in.
+    assert free_lane(world[:1], lo, hi) is None
+    # Boxes beside the lane only in height (above the carton) do not bound it.
+    assert free_lane(world+[_box('beam', (-0.6, -0.3, 0.5), (-0.2, 0.1, 0.6))], lo, hi, exclude={'sim_L10_C1'}) == pytest.approx((-0.4968, 0.2097))
+
+
+def test_centre_via_points_retreat_then_sideways_in_short_steps():
+    from unloading_sim.workbench.single_carton.planner import centre_via_points, CENTRE_VIA_STEP_M
+    tcp = np.array([-0.3776, -0.4225, 0.256]); out = np.array([1., 0., 0.]); shift = np.array([0., 0.27895, 0.])
+    pts = centre_via_points(tcp, out, shift, 0.06)
+    assert CENTRE_VIA_STEP_M == 0.08 and len(pts) == 1+4
+    assert pts[0] == pytest.approx([-0.3176, -0.4225, 0.256])
+    assert pts[-1] == pytest.approx([-0.3176, -0.14355, 0.256])
+    steps = np.linalg.norm(np.diff(np.vstack([tcp]+pts), axis=0), axis=1)
+    assert np.all(steps <= CENTRE_VIA_STEP_M+1e-12) and steps.sum() == pytest.approx(0.06+0.27895)
+    assert all(p[0] == pytest.approx(-0.3176) for p in pts[1:])          # sideways at the retreated distance
+
+
+def _centre_stub(site, clear_after=0):
+    # TCP of the detach end: z axis into the gripped face (-X), carried carton 180 mm behind it.
+    T = np.eye(4); T[:3, :3] = np.column_stack(([0., 1., 0.], [0., 0., -1.], [-1., 0., 0.])); T[:3, 3] = (-0.3776, -0.4225, 0.256)
+    box = np.eye(4); box[:3, 3] = (-0.4676, -0.4225, 0.256)
+    poses, paths, written = [], [], []
+
+    def ik(pose, seeds, *a):
+        poses.append(np.asarray(pose)); return [list(np.asarray(seeds[0])+np.radians(1.))], None
+
+    def legs(context, path, *a):
+        paths.append([list(map(float, p)) for p in path])
+        ok = len(paths) > clear_after
+        return [dict(clear=ok)], ok
+    stub = SimpleNamespace(site=site, limits=SimpleNamespace(arrays=lambda: (*ECO65_LIMITS, None, None)),
+                           coordinate_model=SimpleNamespace(tcp=lambda q: T, tool=SimpleNamespace(matrix=np.eye(4))),
+                           endpoint_ik=ik, via_legs=legs, CENTRE_VIA_MAX_KNOT_STEP_DEG=30.,
+                           write_evidence=lambda path, rows, *a, **k: written.append(rows))
+    context = dict(attachment=dict(id='sim_L10_C1', size=[0.18, 0.13, 0.11], pose=(np.linalg.inv(T)@box).tolist()))
+    return stub, context, T, poses, paths, written
+
+
+def test_return_centre_via_moves_the_carried_carton_to_the_lane_centre_then_turns():
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    qe = list(np.radians([59.6, -18.4, -68.8, -92.8, -30.4, 90.1])); goal = list(RELEASE)
+    stub, context, T, poses, paths, written = _centre_stub({})
+    vias = SinglePlanner.return_centre_via(stub, context, qe, goal, _lane_world(), Path('.'))
+    # Five IK knots: 6 cm straight out, then 279 mm sideways in 4 steps; TCP orientation kept.
+    assert len(poses) == 5 and len(vias) == 5
+    assert [p[:3, 3] for p in poses][0] == pytest.approx([-0.3176, -0.4225, 0.256])
+    assert poses[-1][:3, 3] == pytest.approx([-0.3176, -0.14355, 0.256])
+    assert all(np.allclose(p[:3, :3], T[:3, :3]) for p in poses)
+    # The first option is the release goal straight from the lane centre.
+    assert paths[0][0] == pytest.approx(qe) and paths[0][-1] == pytest.approx(goal) and len(paths[0]) == 7
+    assert written[0][-1]['conclusion'] == 'PASS' and written[0][-1]['shift_y_m'] == pytest.approx(0.27895)
+    # Direct from the centre blocked: the mirrored attitude-keeping vias follow (two legs first).
+    stub, context, T, poses, paths, written = _centre_stub({}, clear_after=1)
+    vias = SinglePlanner.return_centre_via(stub, context, qe, goal, _lane_world(), Path('.'))
+    assert len(vias) == 6 and written[0][-1]['arm_back_deg'] == 0.
+    assert np.asarray(vias[-1])[0] == pytest.approx(vias[4][0])                  # J1 still that of the centre knot
+    # Nothing passes: None, every option recorded.
+    stub, context, T, poses, paths, written = _centre_stub({}, clear_after=10**6)
+    assert SinglePlanner.return_centre_via(stub, context, qe, goal, _lane_world(), Path('.')) is None
+    assert {r['retreat_m'] for r in written[0]} == {0.06, 0.12} and all(r['conclusion'] != 'PASS' for r in written[0])
+
+
+def test_centre_via_sits_between_the_mirrored_and_the_lift_vias_and_is_off_by_default():
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner, return_centre_via_enabled
+    c = load(EXAMPLE)
+    assert not return_centre_via_enabled(c) and issues(c) == []
+    assert c['loaded_return_centre_via']['mode'] == 'DISABLED'                  # 2026-12-01 "按建议改"
+    c = dict(c, loaded_return_centre_via=CENTRE_ON, loaded_return_above_release=ABOVE_ON, loaded_return_retry=LEGACY_RETRY)
+    assert return_centre_via_enabled(c) and issues(c) == []
+    assert [e for e in issues(dict(c, loaded_return_centre_via=dict(mode='FREE_LANE_CENTRE_THEN_TURN'))) if 'loaded_return_centre_via' in e]
+    assert [e for e in issues(dict(c, loaded_return_centre_via=dict(mode='SOMEWHERE', basis='x'))) if 'loaded_return_centre_via' in e]
+    assert [e for e in issues(dict(c, planning_module='NATIVE')) if 'loaded_return_centre_via' in e]
+    assert issues(dict(c, loaded_return_centre_via=dict(mode='DISABLED'))) == []
+    order = []
+    stub = SimpleNamespace(site=c, RETURN_RETRY_MOVES_M=(), limits=SimpleNamespace(arrays=lambda: (*ECO65_LIMITS, None, None)),
+                           coordinate_model=SimpleNamespace(tcp=lambda q: np.eye(4)),
+                           return_above_release=lambda *a, **k: order.append('ABOVE') or None,
+                           return_via=lambda *a, **k: order.append('MIRRORED') or None,
+                           return_centre_via=lambda *a, **k: order.append(('CENTRE', a[3])) or [[0.]*6],
+                           write_evidence=lambda *a, **k: order.append('LIFT'))
+    assert SinglePlanner.return_retry_via(stub, {}, [0.]*6, [0.]*6, Path('.'), world=['W']) == [[0.]*6]
+    assert order == ['MIRRORED', 'ABOVE', ('CENTRE', ['W'])]
+    order.clear(); stub.return_centre_via = lambda *a, **k: order.append('CENTRE') or None
+    assert SinglePlanner.return_retry_via(stub, {}, [0.]*6, [0.]*6, Path('.'), world=['W']) is None
+    assert order == ['MIRRORED', 'ABOVE', 'CENTRE', 'LIFT']
+    # Switched off, or no scene passed: straight to the lift vias.
+    order.clear(); stub.site = dict(c, loaded_return_centre_via=dict(mode='DISABLED'))
+    SinglePlanner.return_retry_via(stub, {}, [0.]*6, [0.]*6, Path('.'), world=['W'])
+    assert order == ['MIRRORED', 'ABOVE', 'LIFT']
+
+
+def test_above_release_follows_the_mirrored_vias_and_is_a_code_default():
+    # User decisions 2026-11-30 "加上方落箱并重放" (field d4e03cad), then "把中间点放回最前";
+    # kept on 2026-12-01 (release at the start J1 needs it).
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner, return_above_release_enabled
+    c = load(EXAMPLE)
+    assert return_above_release_enabled(c) and issues(c) == []
+    assert c['loaded_return_above_release']['mode'] == 'ABOVE_RELEASE_THEN_DOWN'
+    c = dict(c, loaded_return_centre_via=CENTRE_ON, loaded_return_above_release=ABOVE_ON, loaded_return_retry=LEGACY_RETRY)
+    assert return_above_release_enabled(c) and issues(c) == []
+    assert [e for e in issues(dict(c, loaded_return_above_release=dict(mode='ABOVE_RELEASE_THEN_DOWN'))) if 'loaded_return_above_release' in e]
+    assert [e for e in issues(dict(c, loaded_return_above_release=dict(mode='HIGHER', basis='x'))) if 'loaded_return_above_release' in e]
+    assert [e for e in issues(dict(c, planning_module='NATIVE')) if 'loaded_return_above_release' in e]
+    assert issues(dict(c, loaded_return_above_release=dict(mode='DISABLED'))) == []
+    order = []
+    stub = SimpleNamespace(site=c, RETURN_RETRY_MOVES_M=(), limits=SimpleNamespace(arrays=lambda: (*ECO65_LIMITS, None, None)),
+                           coordinate_model=SimpleNamespace(tcp=lambda q: np.eye(4)),
+                           return_above_release=lambda *a, **k: order.append('ABOVE') or [[1.]*6],
+                           return_via=lambda *a, **k: order.append('MIRRORED') or None,
+                           return_centre_via=lambda *a, **k: order.append('CENTRE') or None,
+                           write_evidence=lambda *a, **k: order.append('LIFT'))
+    assert SinglePlanner.return_retry_via(stub, {}, [0.]*6, [0.]*6, Path('.'), world=['W']) == [[1.]*6]
+    assert order == ['MIRRORED', 'ABOVE']
+    order.clear(); stub.return_via = lambda *a, **k: order.append('MIRRORED') or [[2.]*6]
+    assert SinglePlanner.return_retry_via(stub, {}, [0.]*6, [0.]*6, Path('.'), world=['W']) == [[2.]*6]
+    assert order == ['MIRRORED']
+    stub.return_via = lambda *a, **k: order.append('MIRRORED') or None
+    order.clear(); stub.site = dict(c, loaded_return_above_release=dict(mode='DISABLED'))
+    SinglePlanner.return_retry_via(stub, {}, [0.]*6, [0.]*6, Path('.'), world=['W'])
+    assert order == ['MIRRORED', 'CENTRE', 'LIFT']
+
+
+def test_return_above_release_goes_straight_above_the_release_then_down():
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner, ABOVE_RELEASE_HEIGHTS_M
+    goal = list(RELEASE); qe = list(np.radians([-25.6, 41.0, -145.0, 109.0, 112.9, -88.0]))
+    Tr = np.eye(4); Tr[:3, :3] = np.diag([1., -1., -1.]); Tr[:3, 3] = (-0.04, -0.31, 0.13)
+    poses, paths, written = [], [], []
+
+    def ik(pose, seeds, *a):
+        poses.append(np.asarray(pose)); return [list(np.asarray(seeds[0])+np.radians(2.)), list(np.asarray(seeds[0])+np.radians(90.))], None
+
+    def legs(context, path, *a, clear_after=1):
+        paths.append([list(map(float, p)) for p in path]); ok = len(paths) > clear_after
+        return [dict(clear=ok)], ok
+    stub = SimpleNamespace(site={}, limits=SimpleNamespace(arrays=lambda: (*ECO65_LIMITS, None, None)),
+                           coordinate_model=SimpleNamespace(tcp=lambda q: Tr), endpoint_ik=ik, via_legs=legs,
+                           write_evidence=lambda path, rows, *a, **k: written.append(rows))
+    stub.first_clear_option = lambda *a, **k: SinglePlanner.first_clear_option(stub, *a, **k)
+    vias = SinglePlanner.return_above_release(stub, {}, qe, goal, Path('.'))
+    # One IK per height, TCP straight above the release, orientation kept; nearest solution (same branch).
+    assert [p[2, 3] for p in poses] == pytest.approx([0.13+h for h in ABOVE_RELEASE_HEIGHTS_M])
+    assert all(np.allclose(p[:3, :3], Tr[:3, :3]) and p[:2, 3] == pytest.approx([-0.04, -0.31]) for p in poses)
+    # Every height directly first (2 cm blocked here, 5 cm passes): detach end -> above -> release.
+    assert len(paths) == 2 and paths[1][0] == pytest.approx(qe) and paths[1][-1] == pytest.approx(goal) and len(paths[1]) == 3
+    assert vias == [paths[1][1]] and written[0][-1]['height_m'] == 0.05 and written[0][-1]['conclusion'] == 'PASS'
+    assert written[0][0]['conclusion'] == 'RETURN_ABOVE_RELEASE_REJECTED'
+    # Nothing passes: None, every option recorded.
+    paths.clear(); written.clear(); stub.via_legs = lambda c, path, *a: (paths.append(path) or [dict(clear=False)], False)
+    assert SinglePlanner.return_above_release(stub, {}, qe, goal, Path('.')) is None
+    assert len(written[0]) == len(paths) and len(paths) > 3 and all(r['conclusion'] != 'PASS' for r in written[0])

@@ -18,7 +18,7 @@ def test_example_gets_every_switch_and_stays_valid():
                 'contact_search.single_contact', 'neighbor_lip_contact', 'geometry.resting_contact_policy'):
         assert key in applied, key
     assert c['sent_path_audit'] == 'ADAPTIVE_CONTACT' and c['collision_check_mode'] == 'TWO_LEVEL'
-    assert c['contact_search']['single_contact']['vertical_placement'] == 'LOWER_TWO_ROWS_ON_FACE'
+    assert c['contact_search']['single_contact']['vertical_placement'] == 'MOST_CUPS_ON_FACE'
     assert c['neighbor_lip_contact']['cup_body_basis'] and c['neighbor_lip_contact']['observed_support_basis']
     # The example keeps its explicit numbers; reserved audit workers follow its pool (6 + 1 - 3).
     assert c['native_check_workers'] == 6 and c['pipelined_audit_workers'] == 4

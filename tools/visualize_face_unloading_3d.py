@@ -91,7 +91,262 @@ def stack_image(report, target_id, world_ids):
     return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
 
 
-def read_attempt(run, folder, report, row, attempt, coordinates):
+FAIL_NOTE = ('这是该段关节直线上第一个低于要求间隙的采样，检查在此停止；它不是最小距离，'
+             '之后可能更深（拖动滑块往后看，或看同一路径条目里每个采样的箱体穿入深度）。')
+
+
+def box_gap(Ta, sa, Tb, sb):
+    """Separating-axis test of two boxes {4x4 pose, size}: (True, depth_m)
+    when they overlap (smallest overlap over the 15 axes, the penetration
+    depth of two boxes), else (False, gap_m), a lower bound of their gap."""
+    A, B = Ta[:3, :3], Tb[:3, :3]; ha, hb = np.asarray(sa, float)/2, np.asarray(sb, float)/2; d = Tb[:3, 3]-Ta[:3, 3]
+    axes = [A[:, i] for i in range(3)]+[B[:, i] for i in range(3)]+[np.cross(A[:, i], B[:, j]) for i in range(3) for j in range(3)]
+    overlap, sep = np.inf, -np.inf
+    for ax in axes:
+        n = np.linalg.norm(ax)
+        if n < 1e-9: continue
+        ax = ax/n; s = abs(d@ax)-(ha@np.abs(A.T@ax)+hb@np.abs(B.T@ax))
+        if s > 0: sep = max(sep, s)
+        else: overlap = min(overlap, -s)
+    return (False, float(sep)) if sep > 0 else (True, float(overlap))
+
+
+class CartonGap:
+    """Display-only box geometry of the carried carton against the scene
+    boxes (every world object of the simulation is a box {pose, size}):
+    per sample the deepest overlap, else the nearest box. Robot links and
+    tool parts are meshes and are not evaluated here."""
+    def __init__(self, coordinates, world, attachment):
+        self.coordinates = coordinates; self.att = attachment
+        self.boxes = [(o['id'], np.asarray(o['pose'], float), o['size']) for o in world
+                      if o.get('category') != 'workspace_boundary' and o['id'] != attachment['id'] and 'pose' in o and 'size' in o]
+        self.aabb = [(np.abs(T[:3, :3])@(np.asarray(s, float)/2), T[:3, 3]) for _, T, s in self.boxes]
+
+    def carton(self, q):
+        c = self.coordinates
+        return c.world_from_base@c.frames(np.asarray(q, float))['link_6']@np.asarray(self.att['pose'], float)
+
+    def worst(self, q):
+        T = self.carton(q); half = np.abs(T[:3, :3])@(np.asarray(self.att['size'], float)/2); best = None
+        for (name, Tb, sb), (hb, cb) in zip(self.boxes, self.aabb):
+            if np.any(np.abs(cb-T[:3, 3]) > half+hb+.03): continue
+            hit, value = box_gap(T, self.att['size'], Tb, sb)
+            key = (hit, value if hit else -value)
+            if best is None or key > best[0]: best = (key, name, hit, value)
+        return None if best is None else best[1:]
+
+    def text(self, q, target):
+        w = self.worst(q)
+        if w is None: return '箱体与场景物体：3 cm 内无物体'
+        name, hit, value = w
+        if hit and value < 1e-4: return f"箱体与 {name}：贴合（重叠 < 0.1 mm，静止支撑面）"
+        return (f"箱体与 {name}：穿入 {value*1000:.1f} mm" if hit else f"箱体最近：{name}（间隙 ≥ {value*1000:.1f} mm）")
+
+
+def joint_line(knots, legs_shown, fail=None, deg_step=1.5):
+    """Joint-linear samples (the joint-line screen interpolates linearly)
+    from knots[0] through ``legs_shown`` legs; the exact failure state of the
+    last leg is a sample. Returns q, the failure index, the leg of every sample."""
+    q, leg_of, fail_index = [], [], None
+    for n in range(legs_shown):
+        a, b = np.asarray(knots[n], float), np.asarray(knots[n+1], float)
+        steps = int(np.clip(np.ceil(np.degrees(np.abs(b-a).max())/deg_step), 4, 90))
+        ts = list(np.linspace(0., 1., steps+1)[(1 if n else 0):])
+        last = fail is not None and n == legs_shown-1
+        if last: ts = sorted(set(ts+[float(fail['fraction'])]))
+        for t in ts:
+            if last and fail_index is None and t == float(fail['fraction']): fail_index = len(q)
+            q.append((a+t*(b-a)).tolist()); leg_of.append(n+1)
+    return q, fail_index, leg_of
+
+
+def leg_role(kind, row, n):
+    """Chinese name of leg n (1-based) of a loaded-return retry row."""
+    vias = row.get('vias') or []
+    if kind == 'centre':
+        ck = row['centre_knots']; nr = int(np.ceil(row['retreat_m']/0.08-1e-9)); extra = len(vias)-ck
+        if n <= nr: return '直线退出'
+        if n <= ck: return '横移到通道中线'
+        j = n-ck
+    elif kind == 'lift':
+        out, up = row['outward_up_mm'].split('-')
+        if n == 1: return f"脱离终点 → 外移 {out} mm、抬高 {up} mm"
+        extra = len(vias)-1; j = n-1
+    else:
+        extra = len(vias); j = n
+    start = '中线' if kind == 'centre' else ('抬高点' if kind == 'lift' else '脱离终点')
+    if extra == 0: return f'{start} → 落箱位（直接转向）'
+    if j == 1: return f'{start} → 后倒点（大臂后倒，箱子姿态不变）'
+    if extra == 1: return '后倒点 → 落箱位'
+    return '后倒点 → 只转 J1' if j == 2 else '只转 J1 后 → 落箱位（腕部转到落箱朝向）'
+
+
+RETRY_SOURCES = (('via', 'return-via-detach-retry.json', '⑥ 回程重试①：后倒中间点（2026-11-28）'),
+                 ('centre', 'return-centre-detach-retry.json', '⑦ 回程重试②：通道中线中间点（2026-11-29）'),
+                 ('lift', 'return-lift-detach-retry.json', '⑧ 回程重试③：先外移 / 抬高'))
+
+
+def retry_views(sub, target, coordinates, world):
+    """The loaded-return retries recorded after the direct return was
+    rejected (return_retry_via): one representative path per distinct
+    failure (first row of each family / leg / pair, i.e. the smallest
+    back tilt), its first failing state, the centre-via knots and TCP
+    targets, and a text summary. Display only."""
+    req_file = sub/'return-pilz-native.json'
+    if not req_file.exists(): return [], [], [], []
+    req = json.loads(req_file.read_text())['request']
+    qe, goal, att = req['q_start'], req['q_goal'], req['attachment']
+    gap = CartonGap(coordinates, world, att)
+    T = np.asarray(coordinates.tcp(np.asarray(qe, float)), float); outward = -T[:3, 2]
+    states, paths, markers, summary = [], [], [], []
+    for kind, name, group in RETRY_SOURCES:
+        f = sub/name
+        if not f.exists(): continue
+        rows = json.loads(f.read_text()); groups = {}
+        for row in rows:
+            if kind == 'centre' and row.get('shift_y_m') is not None and not any(m['id'].startswith(f"中线中间点 · 退出 {row['retreat_m']*100:.0f} cm")
+                                                                               for m in markers):
+                from unloading_sim.workbench.single_carton.planner import centre_via_points
+                shift = np.zeros(3); shift[1] = row['shift_y_m']
+                pts = centre_via_points(T[:3, 3], outward, shift, row['retreat_m'])
+                reached = len(row.get('knots') or []) if 'knots' in row else row.get('centre_knots', len(pts))
+                for k, p in enumerate(pts):
+                    P = np.eye(4); P[:3, 3] = p
+                    markers.append(dict(id=f"中线中间点 · 退出 {row['retreat_m']*100:.0f} cm · 第 {k+1}/{len(pts)} 点 TCP 目标"
+                                           + ('' if k < reached else '（未到达）'),
+                                        size=[.018]*3, pose=P.tolist(), category='marker' if k < reached else 'marker_fail'))
+            if kind == 'centre' and 'knots' in row:     # IK failed before any joint line
+                tag = f"{row['retreat_m']*100:.0f} cm"; knots = row['knots']; k = int(row['conclusion'].rsplit('_', 1)[1])
+                for i, q in enumerate(knots):
+                    states.append(dict(q=q, stage='return', attachment=att, group=group, failure=None,
+                                       label=f"退出 {tag} · 中间点第 {i+1} 点逆解（只求逆解，未做碰撞检查）",
+                                       note=f"TCP 目标见绿色小方块；种子 = 上一个点。\n{gap.text(q, target)}"))
+                if row['conclusion'].startswith('IK_BRANCH_JUMP'):
+                    ik = json.loads((sub/f"return-centre-detach-retry-{int(round(row['retreat_m']*1000))}-{k}-ik-native.json").read_text())
+                    seed = knots[-1] if knots else qe
+                    sol = min(ik['distinct_solutions'], key=lambda x: float(np.abs(np.asarray(x)-np.asarray(seed)).sum()))
+                    jump = np.degrees(np.asarray(sol)-np.asarray(seed)); j = int(np.argmax(np.abs(jump)))
+                    states.append(dict(q=sol, stage='return', attachment=att, group=group, failure=None, focus=True,
+                                       label=f"退出 {tag} · 第 {k+1} 点逆解 ✗ J{j+1} 跳 {jump[j]:+.1f}°（> 30°，判为换分支）",
+                                       note=(f"横移 {row['shift_y_m']*1000:+.0f} mm 的第 1 步只有约 {abs(row['shift_y_m'])*500:.0f} mm，"
+                                             f"最近的逆解却要 J1 {np.degrees(seed[0]):.1f}° → {np.degrees(sol[0]):.1f}°；"
+                                             f"超过 30° 按换了逆解分支处理，不采用（不是碰撞）。\n{gap.text(sol, target)}")))
+                    summary.append(f"{group[:7]} 退出 {tag} 后横移：第 {k+1} 点（横移第 1 步）最近逆解 J{j+1} 跳 {jump[j]:+.1f}°，判为换分支，未做碰撞检查")
+                else:
+                    summary.append(f"{group[:7]} 退出 {tag}：第 {k+1} 点（橙色小方块）以上一点为种子（1 个种子）求逆解无解")
+                continue
+            legs = row.get('legs') or []
+            if not legs: continue
+            fail = legs[-1].get('failure') or {}
+            vias = row['vias']; extra = len(vias)-row.get('centre_knots', 0 if kind != 'lift' else 1)
+            key = ((row.get('retreat_m') if kind == 'centre' else None), extra, tuple(fail.get('pair') or ()))
+            if kind == 'centre': key += (len(legs),)
+            g = groups.setdefault(key, dict(row=row, count=0, backs=[], tags=set()))
+            g['count'] += 1
+            if row.get('arm_back_deg') is not None: g['backs'].append(row['arm_back_deg'])
+            if row.get('outward_up_mm'): g['tags'].add(row['outward_up_mm'])
+        if kind == 'centre':     # the passing retreat + sideways part, once per retreat
+            for retreat in sorted({k[0] for k in groups}):
+                row = next(g['row'] for k, g in groups.items() if k[0] == retreat)
+                ck = row['centre_knots']; knots = [qe]+row['vias'][:ck]
+                if len(row['legs']) <= ck: continue
+                q, _, leg_of = joint_line(knots, ck)
+                paths.append(dict(name=f'centre-{retreat}', stage='return', status='JOINT_LINE_PASS', q=q,
+                                  tcp=[coordinates.tcp(x)[:3, 3].tolist() for x in q], samples=len(q), displayed_samples=len(q),
+                                  max_velocity_rad_s=0., max_acceleration_rad_s2=0., source=name, attachment=att, audited=False, group=group,
+                                  label=f"退出 {retreat*100:.0f} cm + 横移 {row['shift_y_m']*1000:+.0f} mm 到中线（{ck} 段全部通过）",
+                                  note=f"通道 y {row['lane_y_m'][0]:.3f} … {row['lane_y_m'][1]:.3f} m（两侧挡板之间），箱子中心移到中线；"
+                                       f"关节直线检查（与带箱回程同一规则）。",
+                                  sample_notes=[f"第 {n} 段：{leg_role('centre', row, n)}\n{gap.text(x, target)}" for x, n in zip(q, leg_of)]))
+        for key, g in groups.items():
+            row = g['row']; legs = row['legs']; fail = legs[-1]['failure'] or {}; n = len(legs)
+            knots = [qe]+row['vias']+[goal]
+            q, fi, leg_of = joint_line(knots, n, fail if fail.get('fraction') is not None else None)
+            pair = fail.get('pair') or []
+            backs = sorted(g['backs'])
+            fam = ('' if not backs else f"后倒 {backs[0]:g}°" + (f"…{backs[-1]:g}°" if backs[-1] != backs[0] else ''))
+            if kind == 'centre': head = f"退出 {row['retreat_m']*100:.0f} cm → 中线 → " + ('直接转向' if key[1] == 0 else f"{fam}（{key[1]+1} 段）")
+            elif kind == 'lift': head = ("外移/抬高(mm) " + '、'.join(t.replace('-', '/') for t in sorted(g['tags'], key=lambda t: tuple(map(int, t.split('-')))))
+                                         + (f" → {fam}" if fam else ' → 直接转向'))
+            else: head = f"{fam}（{len(row['vias'])+1} 段）"
+            short_pair = ' ↔ '.join('目标箱' if x == target else x.replace('site_layout_layout_', '') for x in pair)
+            label = f"{head} · 第 {n} 段「{leg_role(kind, row, n)}」✗ {short_pair}" + (f" · 同类 {g['count']} 种" if g['count'] > 1 else '')
+            depth = [gap.worst(x) for x in q[fi:]] if fi is not None else []
+            deepest, deep_name = max(((w[2], w[0]) for w in depth if w and w[1] and w[2] >= 1e-4), default=(None, None))
+            colours = [[.35, .80, .88] if fi is None or i < fi else [1., .27, .37] for i in range(len(q))]
+            note = (f"{pair_text(fail, target)}（第 {n} 段第一个低于要求的点）\n{FAIL_NOTE}\n"
+                    + (f"本段之后箱体最深穿入 {deepest*1000:.1f} mm（与 {deep_name}，按箱体几何，显示用）。\n" if deepest else '')
+                    + ("同类：" + ('、'.join(f'{b:g}°' for b in backs) if backs else f"{g['count']} 种")))
+            paths.append(dict(name=f'{kind}-{len(paths)}', stage='return', status='JOINT_LINE_REJECTED', q=q,
+                              tcp=[coordinates.tcp(x)[:3, 3].tolist() for x in q], tcp_colors=colours, samples=len(q),
+                              displayed_samples=len(q), max_velocity_rad_s=0., max_acceleration_rad_s2=0., source=name,
+                              attachment=att, audited=False, group=group, label=label, pair=pair, fail_from=fi, start_at=fi or 0,
+                              focus=(kind == 'centre' and key[1] == 0), note=note,
+                              sample_notes=[("✗ 失败点 · " if i == fi else '')+f"第 {m} 段：{leg_role(kind, row, m)}\n{gap.text(x, target)}"
+                                            for i, (x, m) in enumerate(zip(q, leg_of))]))
+            summary.append(f"{group[:7]} {label}" + (f"；之后箱体最深穿入 {deepest*1000:.1f} mm（与 {deep_name.replace('site_layout_layout_', '')}）" if deepest else ''))
+    return states, paths, markers, summary
+
+
+FOUND_GROUP = '⓪ 离线找到的带箱回程解（规划器未采用）'
+
+
+def found_view(spec, sub, target, coordinates, world):
+    """A loaded return found offline outside the planner (``--found-path``,
+    e.g. docs/evidence/20261128_face_unloading_review2/l10_c1_above_release_path.json):
+    the sampled send-grid states of its legs, played back in time, with the
+    carried carton, the tool attitude and the carton box gap per sample.
+    Display only; the record states its own audit."""
+    req = next((json.loads(f.read_text())['request'] for f in (sub/'return-pilz-native.json', sub/'loaded-start-native.json')
+                if f.exists()), None)
+    att = (req or {}).get('attachment')
+    if att is None: return [], [], [], ''
+    gap = CartonGap(coordinates, world, att)
+    q = spec['q_rad']; period = float(spec['period_s']); t = [i*period for i in spec['point_index']]
+    boundary = int(spec['leg_boundary_point']); total = float(spec['motion_s']); h = float(spec['h_m'])
+    lin = [i > boundary for i in spec['point_index']]
+    Ts = [np.asarray(coordinates.tcp(np.asarray(x, float)), float) for x in q]
+    pitch = [float(np.degrees(np.arcsin(np.clip(-T[2, 2], -1., 1.)))) for T in Ts]   # tool axis below the horizontal
+
+    def attitude(p):
+        return f"吸具轴线：水平向下 {p:.1f}°" if p >= 0 else f"吸具轴线：水平向上 {-p:.1f}°（箱子偏向朝上）"
+    worst = [gap.worst(x) for x in q]
+    near = min(((w[2], w[0], i) for i, w in enumerate(worst) if w and not w[1]), default=None)
+    deep = [(w[2], w[0]) for w in worst if w and w[1] and w[2] >= 1e-4]
+    legs = (f"第 1 段 Pilz PTP：脱离终点 → 落箱位正上方 {h*100:.0f} cm", f"第 2 段 Pilz LIN：竖直下降 {h*100:.0f} cm 到落箱位")
+    a = spec['audit']; first_up = min(pitch[:int(np.searchsorted(spec['point_index'], boundary))] or [0.])
+    note = (f"2026-11-30 离线探测找到，规划器本身没有采用（它先试直连、中间点、OMPL，再换到翻腕的落箱逆解）。\n"
+            f"两段都走规划器自己的 checked_segment：Pilz 规划 → 5 ms 发送网格 → 分块发送轨迹审计，全部通过"
+            f"（PTP {spec['ptp_points']} 点、审计探测 {a['ptp']['probe_states']} 个状态；LIN {spec['lin_points']} 点、"
+            f"{a['lin']['probe_states']} 个状态；相邻探测状态零件位移 ≤ {a['ptp']['maximum_pair_displacement_between_probe_states_m']*1000:.0f} mm，"
+            f"要求间隙不变）。运动 {total:.1f} s。\n"
+            f"落箱逆解 = 规划器首选的那一支 [{', '.join(f'{x:.1f}' for x in np.degrees(spec['end_q_rad']))}]°（J5 +90°）；"
+            f"吸具最多上仰 {max(0., -first_up):.1f}°，之后低头到竖直向下，箱子不朝上。\n"
+            + (f"箱体与场景箱体最近 {near[0]*1000:.1f} mm（{near[1].replace('site_layout_layout_', '')}，第 {near[2]+1} 个显示点；按箱体几何，"
+               f"显示用，连杆和吸具是网格，以审计为准）。" if near else '')
+            + (f"\n注意：箱体几何显示有重叠 {max(deep)[0]*1000:.1f} mm（{max(deep)[1]}）——仅显示用的箱体估算。" if deep else '')
+            + f"\n每 {spec['sample_every_points']} 个发送点显示 1 个（{spec['sample_every_points']*period*1000:.0f} ms）。无执行许可，物理验收 NOT_RUN。"
+            + f"\n来源：{spec.get('_file', '')}")
+    colours = [[.35, .80, .88] if x else [.56, .85, .45] for x in lin]
+    v = np.abs(np.diff(np.asarray(q, float), axis=0))/np.maximum(np.diff(t), 1e-9)[:, None]
+    path = dict(name='found-return', stage='return', status='AUDITED', q=q, tcp=[T[:3, 3].tolist() for T in Ts], tcp_colors=colours, t=t,
+                samples=spec['joined_points'], displayed_samples=len(q), max_velocity_rad_s=float(v.max()), max_acceleration_rad_s2=0.,
+                source=spec.get('_file', ''), attachment=att, audited=True, group=FOUND_GROUP, focus=True,
+                label=f"PTP 到落箱位上方 {h*100:.0f} cm → LIN 竖直下降 · 两段审计通过 · {total:.1f} s", note=note,
+                sample_notes=[f"{legs[int(l)]} · 运动 {ti:.1f} s / {total:.1f} s\n{attitude(p)}\n{gap.text(x, target)}"
+                              for x, ti, l, p in zip(q, t, lin, pitch)])
+    qh = spec['q_high_rad']; Th = np.asarray(coordinates.tcp(np.asarray(qh, float)), float)
+    states = [dict(q=qh, stage='return', attachment=att, group=FOUND_GROUP, failure=None,
+                   label=f"落箱位正上方 {h*100:.0f} cm（中间点，带箱，同一落箱逆解分支）",
+                   note=f"第 1 段的终点 = 第 2 段的起点；从这里竖直下降 {h*100:.0f} cm 到落箱位。\n{attitude(float(np.degrees(np.arcsin(np.clip(-Th[2, 2], -1, 1)))))}\n{gap.text(qh, target)}")]
+    P = np.eye(4); P[:3, 3] = Th[:3, 3]
+    markers = [dict(id=f'落箱位上方 {h*100:.0f} cm（中间点 TCP）', size=[.018]*3, pose=P.tolist(), category='marker')]
+    summary = (f"2026-11-30 离线探测：找到一条通过审计的带箱回程——PTP 到落箱位正上方 {h*100:.0f} cm，再 LIN 竖直下降，"
+               f"运动 {total:.1f} s，箱子不朝上（在\"姿态 / 路径\"⓪ 组里看，已默认选中，可点 ▶ 播放）。规划器本身没有采用这条路。")
+    return states, [path], markers, summary
+
+
+def read_attempt(run, folder, report, row, attempt, coordinates, found=()):
     meta = json.loads((folder/'sim-attempt.json').read_text(encoding='utf-8'))
     box = meta['target']; target = box['id']; q_start = meta['q_start']
     failures = json.loads((folder/'planning-failures.json').read_text(encoding='utf-8'))
@@ -105,10 +360,10 @@ def read_attempt(run, folder, report, row, attempt, coordinates):
         failures.append(dict(target=target, candidate=index, reason=('NO_FAILURE_RECORDED: 已规划（无失败记录）' if sub.is_dir() else
                              'UNSEARCHED: 本次尝试的规划截止时间前没有轮到这个候选（不代表不可行）')))
     target_level = [x for x in failures if x.get('candidate') is None]
-    candidates = []
+    candidates = []; retry_markers = []
     for failure in sorted((x for x in failures if x.get('candidate') is not None), key=lambda x: x['candidate']):
         sub = folder/f"{target}-{failure['candidate']}"
-        states, paths = [], []
+        states, paths = [], []; retry_summary = []
         if sub.is_dir():
             for stage in STAGES:
                 for f in sorted(sub.glob(f'{stage}*-native.json')):
@@ -147,6 +402,30 @@ def read_attempt(run, folder, report, row, attempt, coordinates):
                     states.append(dict(q=fail['q_rad'], stage=stage.split('-')[0], group='③ 发送轨迹审计拒绝点',
                                        label=f"{STAGE_LABEL.get(stage.split('-')[0], stage)}发送轨迹（{stage}） ✗ {pair_text(fail, target)}",
                                        failure=dict(fail, surface_distance_m=fail.get('surface_distance_m', -1))))
+            # The sent-path audit is chunked and each chunk reports only its
+            # first state below the clearance: list every rejected chunk, so
+            # a first crossing (1.49x mm) is not mistaken for the minimum.
+            chunks = sorted(sub.glob('return-sent-p*-native.json'), key=lambda p: int(p.name.split('-p')[-1].split('-')[0]))
+            for c in chunks:
+                fail = (json.loads(c.read_text()).get('result') or {}).get('path_failure')
+                if not fail or not fail.get('q_rad'): continue
+                k = int(c.name.split('-p')[-1].split('-')[0])
+                states[:] = [s for s in states if not (s.get('group') == '③ 发送轨迹审计拒绝点' and np.allclose(fail['q_rad'], s['q'], atol=1e-9))]
+                gap = fail.get('surface_distance_m', -1)
+                states.append(dict(q=fail['q_rad'], stage='return', group='③ 发送轨迹审计拒绝点', failure=fail,
+                                   label=f"带箱返回（直连）发送轨迹 第 {k+1}/{len(chunks)} 块首个不足点 ✗ {pair_text(fail, target)}",
+                                   note=None if gap < 0 else (f"表面间隙 {gap*1000:.3f} mm；要求 {fail.get('required_pair_clearance_m', .0015)*1000:.1f} mm\n"
+                                                              '这是这一块发送轨迹里第一个低于要求的采样，审计在此停止，不是最小距离；'
+                                                              '后面几块报"相交"的就是同一条轨迹继续往前的状态。')))
+            r_states, r_paths, r_markers, r_summary = retry_views(sub, target, coordinates, meta['world'])
+            states += r_states; paths += r_paths; retry_markers += [m for m in r_markers if m['id'] not in {x['id'] for x in retry_markers}]
+            retry_summary += r_summary
+        found_note = ''
+        for spec in found:
+            if spec['source_case'] == f"{target}-{attempt['mode'].lower()}" and spec['candidate'] == failure['candidate'] and sub.is_dir():
+                f_states, f_paths, f_markers, found_note = found_view(spec, sub, target, coordinates, meta['world'])
+                for p in paths: p['focus'] = False
+                states = f_states+states; paths = f_paths+paths; retry_markers += f_markers
         reason, label = failure['reason'], kind_cn(failure['reason'])
         pre = sub/'endpoint-precheck.json'
         if pre.exists():
@@ -161,7 +440,26 @@ def read_attempt(run, folder, report, row, attempt, coordinates):
         carried = next((p['attachment'] for p in paths if p['stage'] in ('detach', 'return') and p.get('attachment')), None)
         for st in states:
             if st['stage'] in ('detach', 'return') and not st.get('attachment') and carried: st['attachment'] = carried
-        candidates.append(dict(index=failure['candidate'], reason=short(reason), kind=kind(failure['reason']),
+        if sub.is_dir():
+            # Loaded paths: the carried carton's box geometry against the scene per sample (display only).
+            att0 = next((p['attachment'] for p in paths if p['stage'] in ('detach', 'return') and p.get('attachment')), None)
+            if att0 is not None:
+                gap = CartonGap(coordinates, meta['world'], att0)
+                for p in paths:
+                    if p['stage'] in ('detach', 'return') and p.get('attachment') and not p.get('sample_notes'):
+                        p['sample_notes'] = [gap.text(x, target) for x in p['q']]
+                for st in states:
+                    if st['stage'] in ('detach', 'return') and not st.get('note') and st.get('failure'):
+                        g = st['failure'].get('surface_distance_m', -1)
+                        st['note'] = (('相交/接触；负值为原生状态码，非穿入深度' if g is None or g < 0 else
+                                       f"表面间隙 {g*1000:.3f} mm；要求 {st['failure'].get('required_pair_clearance_m', .0015)*1000:.1f} mm")
+                                      + '\n' + gap.text(st['q'], target))
+        if retry_summary:
+            reason = (short(reason) + '\n\n回程重试（直连带箱回程被审计拒绝后，按顺序尝试，全部未通过；每类只列第一个，在"姿态 / 路径"⑥⑦⑧里看）：\n'
+                      + '\n'.join('· '+x for x in retry_summary))
+        reason = reason if retry_summary else short(reason)
+        if found_note: reason, label = found_note+'\n\n规划器原结论：'+reason, label+' · 已离线找到回程解'
+        candidates.append(dict(index=failure['candidate'], reason=reason, kind=kind(failure['reason']),
                                kind_cn=label, seals=len(active), states=states, paths=paths, contact=None, preferred_ik=None,
                                tcp_targets=[x for x in (tcp, precontact) if x is not None]))
     plan_file = folder/'plan.json'
@@ -206,12 +504,15 @@ def read_attempt(run, folder, report, row, attempt, coordinates):
     world = [o for o in meta['world'] if o.get('category') != 'workspace_boundary' and o['id'] != target]
     rp = meta['release_policy']; T = np.eye(4); T[:3, 3] = [*rp['position_xy_m'], rp['start_height_m']]
     world.append(dict(id='落箱点（TCP 目标）', size=[.02, .02, .02], pose=T.tolist(), category='marker'))
+    world += retry_markers
     world_ids = {o['id'] for o in meta['world'] if o.get('category') == 'carton'}
     counts = {}
     for c in candidates: counts[c['kind_cn']] = counts.get(c['kind_cn'], 0)+1
     deg = np.degrees(q_start)
+    found_any = any(c['kind_cn'].endswith('已离线找到回程解') for c in candidates)
     return dict(task_id=f"{target}-{attempt['mode'].lower()}", case_label=f"{target} · {MODE_CN[attempt['mode']]} · "
-                f"{'有完整计划' if attempt['success'] else '无计划'} · {len(listed)} 个候选",
+                f"{'有完整计划' if attempt['success'] else '无计划'} · {len(listed)} 个候选" + (' · ★ 已离线找到回程解' if found_any else ''),
+                found=found_any,
                 q_start=q_start, world=world, box=box, candidates=candidates, duration_s=float(attempt['seconds']), retry=None,
                 default_candidate=None, image=stack_image(report, target, world_ids),
                 summary=dict(mode=attempt['mode'], mode_cn=MODE_CN[attempt['mode']], success=attempt['success'], error=attempt.get('error'),
@@ -315,14 +616,18 @@ COMBINED_PATCHES = (
      '<select id="speed"><option value="1">×1 实时</option><option value="5">×5</option><option value="10" selected>×10</option>'
      '<option value="30">×30</option></select></div>'),
     ("attachment:p.attachment,note:`${p.audited?",
-     "attachment:p.attachment,events:p.events,gone0:p.gone0,segments:p.segments,t:p.t,tcp_colors:p.tcp_colors,note:`${p.audited?"),
+     "attachment:p.attachment,events:p.events,gone0:p.gone0,segments:p.segments,t:p.t,tcp_colors:p.tcp_colors,pair:p.pair,fail_from:p.fail_from,"
+     "start_at:p.start_at,sample_notes:p.sample_notes,focus:p.focus,note:p.note||`${p.audited?"),
     ("matrix(active.box.pose));}}draw();}", "matrix(active.box.pose));}}timeline(frames);draw();}"),
-    ("i=Number($('sample').value);pose(m.q[i],m.pair||[]);", "i=Number($('sample').value);curSample=i;pose(m.q[i],m.pair||[]);"),
-    ("(m.note?'\\n'+m.note:'')", "(m.note?'\\n'+m.note:'')+segInfo(m,i)"),
+    ("i=Number($('sample').value);pose(m.q[i],m.pair||[]);",
+     "i=Number($('sample').value);curSample=i;pose(m.q[i],(m.fail_from==null||i>=m.fail_from)?(m.pair||[]):[]);"),
+    ("(m.note?'\\n'+m.note:'')", "(m.note?'\\n'+m.note:'')+(m.sample_notes&&m.sample_notes[i]?'\\n'+m.sample_notes[i]:'')+segInfo(m,i)"),
+    ("$('sample').max=m.q.length-1;$('sample').value=0;", "$('sample').max=m.q.length-1;$('sample').value=m.start_at||0;"),
     ("if(m.tcp){line=new T.Line(new T.BufferGeometry().setFromPoints(m.tcp.map(p=>new T.Vector3(...p))),new T.LineBasicMaterial({color:0x5acde0}));scene.add(line);}",
      "if(m.tcp){const g=new T.BufferGeometry().setFromPoints(m.tcp.map(p=>new T.Vector3(...p)));let mat;if(m.tcp_colors){g.setAttribute('color',new T.Float32BufferAttribute(m.tcp_colors.flat(),3));mat=new T.LineBasicMaterial({vertexColors:true});}else mat=new T.LineBasicMaterial({color:0x5acde0});line=new T.Line(g,mat);scene.add(line);}"),
     ("function mode(){", "function mode(){stopPlay();"),
-    ("bad>=0?bad:0;mode();}", "bad>=0?bad:0;if(active.combined){const k=modes.findIndex(m=>m.events);if(k>=0)$('mode').value=k;}mode();}"),
+    ("bad>=0?bad:0;mode();}", "bad>=0?bad:0;if(active.combined){const k=modes.findIndex(m=>m.events);if(k>=0)$('mode').value=k;}"
+     "{const k=modes.findIndex(m=>m.focus);if(k>=0)$('mode').value=k;}mode();}"),
     ("{const s=active.summary;$('stats').innerHTML=`<b>${s.mode_cn}</b>",
      "{const s=active.summary;if(s.combined)$('stats').innerHTML=s.html;else $('stats').innerHTML=`<b>${s.mode_cn}</b>"),
     ("function focus(target=false){",
@@ -348,7 +653,8 @@ COMBINED_PATCHES = (
 
 
 PATCHES = (
-    ("modes.push({label:s.label+(f?' · 拒绝':' · 已检查'),q:[s.q],", "modes.push({group:s.group,label:s.label,q:[s.q],"),
+    ("modes.push({label:s.label+(f?' · 拒绝':' · 已检查'),q:[s.q],", "modes.push({group:s.group,label:s.label,focus:s.focus,q:[s.q],"),
+    ("attachment:s.attachment,note:detail}", "attachment:s.attachment,note:s.note||detail}"),
     ("for(const p of chosen.paths)modes.push({label:`${p.stage} · ${p.name}`,", "for(const p of chosen.paths)modes.push({group:p.group,label:p.label,"),
     ("modes=[{label:'实测 q_start',q:[active.q_start]", "modes=[{group:'① 起点',label:'本轮起点 q_start',q:[active.q_start]"),
     ("$('mode').replaceChildren();modes.forEach((m,i)=>option($('mode'),m.label,i));",
@@ -373,7 +679,7 @@ PATCHES = (
      "g.matrixAutoUpdate=false;g.matrix.copy(matrix(p));scene.add(g);return g;});}\n"
      "function candidate(){chosen=active.candidates[Number($('candidate').value)];showTargets(chosen.tcp_targets);"),
     ("function selectCase(){",
-     "function worldColor(b){if(b.category==='carton')return [0xb98d5a,.55];if(b.category==='marker')return [0x4fd18b,.95];if(b.role==='BELT_INCLINED')return [0x5b8fb9,.55];"
+     "function worldColor(b){if(b.category==='carton')return [0xb98d5a,.55];if(b.category==='marker')return [0x4fd18b,.95];if(b.category==='marker_fail')return [0xf2a65a,.95];if(b.role==='BELT_INCLINED')return [0x5b8fb9,.55];"
      "if(b.role==='LIFT_TOP'||b.role==='LIFT_INTERIOR')return [0x6c9a8b,.25];const s=b.size||[1,1,1];if(Math.min(...s)<.012&&Math.max(...s)>.5)return [0x8298ad,.06];return [0x8298ad,.16];}\nfunction selectCase(){"),
     ('<label>现场箱位</label>', '<label>仿真尝试（箱子 · 吸取方式 · 结果）</label>'),
     ("$('hud').textContent=`箱位 ${Number($('case').value)+1} · world = base_link · ${active.world.length} 个现场物体 · ${model.cup_ids.length} 杯\\n${m.label}`;",
@@ -396,7 +702,15 @@ def main():
     p.add_argument('runs', nargs='+', type=Path, help='simulation output folders')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--title', default='整面卸箱仿真 · 失败回看')
+    p.add_argument('--only', default='', help='comma-separated carton ids: only their attempts, no combined case')
+    p.add_argument('--found-path', type=Path, action='append', default=[],
+                   help='loaded return found offline outside the planner (e.g. l10_c1_above_release_path.json); shown first, display only')
     a = p.parse_args(); a.output.mkdir(parents=True, exist_ok=True)
+    found = []
+    for f in a.found_path:
+        spec = json.loads(f.read_text(encoding='utf-8')); spec['_file'] = str(f)
+        if spec.get('scope') != 'OFFLINE_SIMULATION_PROBE_NOT_EXECUTABLE': raise SystemExit(f'FOUND_PATH_SCOPE_NOT_OFFLINE_PROBE: {f}')
+        found.append(spec)
     first = a.runs[0].resolve()
     config = load(first/'sim-config.json')
     installation = Installation.load(config['execution']['installation'])
@@ -415,12 +729,16 @@ def main():
     for run in a.runs:
         run = run.resolve(); report = json.loads((run/'simulation-report.json').read_text(encoding='utf-8'))
         for n, row in enumerate(report['results']):
+            if a.only and row['id'] not in a.only.split(','): continue
             for attempt in row['attempts']:
                 folder = run/f"{n:02d}-{row['id']}-{attempt['mode'].lower()}"
                 if (folder/'sim-attempt.json').exists():
-                    cases.append(read_attempt(run, folder, report, row, attempt, coordinates))
+                    cases.append(read_attempt(run, folder, report, row, attempt, coordinates, found))
     if not cases: raise SystemExit('NO_SIMULATION_ATTEMPTS_WITH_RECORDS')
-    for run in reversed(a.runs):
+    missing = [s['source_case'] for s in found if not any(c.get('found') and c['task_id'] == s['source_case'] for c in cases)]
+    if missing: raise SystemExit(f'FOUND_PATH_CASE_NOT_IN_VIEW: {missing}')
+    cases.sort(key=lambda c: not c.get('found'))     # the case with a found path opens first
+    for run in ([] if a.only else reversed(a.runs)):
         run = run.resolve(); combined = build_combined(run, json.loads((run/'simulation-report.json').read_text(encoding='utf-8')), coordinates)
         if combined is not None: cases.insert(0, combined)
     data = dict(model=model, cases=cases, physical_execution='NOT_RUN', executable=False, posture_comparison=False, retry=False)

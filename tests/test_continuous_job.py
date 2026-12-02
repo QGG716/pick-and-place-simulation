@@ -55,10 +55,11 @@ def test_settings_require_receiver_policy_and_basis(tmp_path):
 
 def test_settings_defaults_and_validity_bound(tmp_path):
     s = J.settings(config(tmp_path))
-    assert s['plan_validity_s'] == 30.0 and '30 s' in s['plan_validity_basis']
+    assert s['plan_validity_s'] == 120.0 and '作业也放宽' in s['plan_validity_basis']
     assert s['target_order']['mode'] == 'TOP_LAYER_FIRST_CENTRE_OUT'
     with pytest.raises(ValueError, match='CONTINUOUS_PLAN_VALIDITY_INVALID'):
-        J.settings(config(tmp_path, plan_validity_s=31))
+        J.settings(config(tmp_path, plan_validity_s=121))
+    assert J.settings(config(tmp_path, plan_validity_s=60))['plan_validity_s'] == 60.0
     with pytest.raises(ValueError, match='UNKNOWN_KEYS'):
         J.settings(config(tmp_path, lookahead=True))
 
@@ -66,7 +67,10 @@ def test_settings_defaults_and_validity_bound(tmp_path):
 def test_apply_to_config_only_tightens_plan_validity(tmp_path):
     c = config(tmp_path)
     J.apply_to_config(c)
-    assert c['plan_validity_s'] == 30.0 and c['plan_validity_basis']
+    assert c.get('plan_validity_s', 120.) == 120.0  # default equals the single-carton 120 s
+    c = config(tmp_path, plan_validity_s=60)
+    J.apply_to_config(c)
+    assert c['plan_validity_s'] == 60.0
     c = config(tmp_path, plan_validity_s=20)
     c['plan_validity_s'] = 10
     J.apply_to_config(c)

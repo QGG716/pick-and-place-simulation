@@ -12,7 +12,10 @@ User decisions of 2026-11-26 (with the request "当前的流程要改造成多�
 - ``receiver_clearing``: "落箱默认会被自动清空" -> USER_CONFIRMED_SELF_CLEARING;
   ``clearing_time_s`` is the implementer's value pending the user's figure.
 - ``plan_validity_s``: "30 s" (frozen exposure receipt to motion start; the
-  section 6 default of 5 s is superseded for this entry).
+  section 6 default of 5 s is superseded for this entry). User decision
+  2026-11-30 "作业也放宽": observation plus planning took 26-39 s on site, so
+  plans expired before the execute button; default and cap are now 120 s, the
+  single-carton plan validity (2026-11-19), for job rounds and manual preview.
 - ``target_order``: "先高后低，同一层里先中间后两边" -> TOP_LAYER_FIRST_CENTRE_OUT.
 
 The job never moves anything by itself: motion starts only through
@@ -34,7 +37,9 @@ import numpy as np
 RECEIVER_MODES = ('USER_CONFIRMED_SELF_CLEARING', 'OPERATOR_CONFIRM_EACH', 'SENSOR_OBSERVED_CLEAR')
 ORDER_MODES = ('TOP_LAYER_FIRST_CENTRE_OUT',)
 DEFAULT_ORDER_BASIS = 'User decision 2026-11-26 "先高后低，同一层里先中间后两边"'
-DEFAULT_VALIDITY_BASIS = 'User decision 2026-11-26 "30 s": continuous job, frozen exposure receipt to motion start'
+DEFAULT_VALIDITY_BASIS = ('User decision 2026-11-30 "作业也放宽" (was 2026-11-26 "30 s"): continuous job, '
+                          'frozen exposure receipt to motion start, at most the single-carton 120 s')
+MAX_PLAN_VALIDITY_S = 120.
 # A carton is at least 100 mm high on this site (configured prior); half of
 # it separates layers and decides "resting on top" (implementer's value).
 DEFAULT_LAYER_TOLERANCE_M = 0.05
@@ -62,8 +67,12 @@ END_REASONS = {
     'EXECUTION_REFUSED': '执行前检查拒绝',
     'RECORD_WRITE_FAILED': '作业记录写入失败',
     'DRY_RUN_NO_RELEASE': '空跑模式不吸箱，箱子仍在原处，不进行下一轮',
+    'GRIP_FAILED_REPEATEDLY': '连续多轮吸附未成功',
     'JOB_ERROR': '作业线程异常',
 }
+
+
+MAX_CONSECUTIVE_GRIP_FAILURES = 3
 
 
 def settings(config):
@@ -88,10 +97,10 @@ def settings(config):
     if receiver['mode'] == 'USER_CONFIRMED_SELF_CLEARING':
         if type(clearing) not in (int, float) or not math.isfinite(clearing) or not 0 <= clearing <= 120:
             raise ValueError('RECEIVER_CLEARING_TIME_INVALID: 0-120 s')
-    validity = value.get('plan_validity_s', 30.)
+    validity = value.get('plan_validity_s', MAX_PLAN_VALIDITY_S)
     validity_basis = value.get('plan_validity_basis', DEFAULT_VALIDITY_BASIS)
-    if type(validity) not in (int, float) or not math.isfinite(validity) or not 0 < validity <= 30:
-        raise ValueError('CONTINUOUS_PLAN_VALIDITY_INVALID: 0-30 s (user decision 2026-11-26)')
+    if type(validity) not in (int, float) or not math.isfinite(validity) or not 0 < validity <= MAX_PLAN_VALIDITY_S:
+        raise ValueError('CONTINUOUS_PLAN_VALIDITY_INVALID: 0-120 s (user decision 2026-11-30)')
     if not str(validity_basis).strip():
         raise ValueError('CONTINUOUS_PLAN_VALIDITY_BASIS_REQUIRED')
     order = value.get('target_order') or dict(mode='TOP_LAYER_FIRST_CENTRE_OUT')
@@ -322,7 +331,8 @@ class ContinuousJob:
     def status(self):
         with self.lock:
             return dict(job_id=self.job_id, state=self.state, detail=self.detail,
-                        completed=sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE'),
+                        completed=sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed')),
+                        grip_failed_rounds=sum(1 for r in self.rounds if r.get('grip_failed')),
                         max_cartons=self.settings['max_cartons'], rounds=[dict(r) for r in self.rounds],
                         end=None if self.end is None else dict(self.end), folder=str(self.folder))
 
@@ -370,9 +380,20 @@ class ContinuousJob:
             expiries = 0
             while True:
                 self._check_stop()
-                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE')
+                # A round whose grip was not confirmed (grip_failure_policy,
+                # user decision 2026-12-01) completes its flow but carries
+                # nothing: it is not a carton. Consecutive such rounds end the
+                # job (MAX_CONSECUTIVE_GRIP_FAILURES, implementer's value).
+                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed'))
                 if done >= self.settings['max_cartons']:
                     raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱')
+                streak = 0
+                for r in reversed(self.rounds):
+                    if not r.get('grip_failed'):
+                        break
+                    streak += 1
+                if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
+                    raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
                 if self.rounds:
                     self._between_rounds()
                 round_record = dict(round=len(self.rounds) + 1)
@@ -573,7 +594,7 @@ class ContinuousJob:
             time.sleep(self.POLL_S)
         status = c.status()
         round_record.update(cycle_state=c.state, cycle_reason=c.reason, physical_result=status.get('physical_result'),
-                            release_confirmed=status.get('release_confirmed'))
+                            release_confirmed=status.get('release_confirmed'), grip_failed=bool(status.get('grip_failed')))
         self.release_s = self.clock()
         self._event(kind='round_cycle_terminal', round=round_record['round'], task_id=m.task_id, cycle=status)
         if c.state != 'COMPLETE':

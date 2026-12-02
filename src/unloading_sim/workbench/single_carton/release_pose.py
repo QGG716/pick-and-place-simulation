@@ -36,7 +36,7 @@ def policy(c):
     if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'):
         return None
     if (not isinstance(value, dict) or value.get('mode') != MODE
-            or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis'}
+            or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis', 'j1', 'j1_basis'}
             or not isinstance(value.get('basis'), str) or not value['basis'].strip()):
         raise ValueError('RELEASE_POSE_POLICY_INVALID')
     # Fixed release point (user 2026-11-26: the release position does not
@@ -49,9 +49,36 @@ def policy(c):
         if (not isinstance(xy, (list, tuple)) or len(xy) != 2 or not all(isinstance(x, (int, float)) and np.isfinite(x) for x in xy)
                 or not isinstance(z, (int, float)) or not np.isfinite(z) or not str(value.get('position_basis', '')).strip()):
             raise ValueError('RELEASE_POSE_POSITION_INVALID')
+    if value.get('j1', J1_FROM_POINT) not in (J1_FROM_POINT, J1_SAME_AS_START) or (
+            value.get('j1') == J1_SAME_AS_START and not str(value.get('j1_basis', '')).strip()):
+        raise ValueError('RELEASE_POSE_J1_INVALID: j1 FROM_RELEASE_POINT|SAME_AS_START (basis required)')
     if (c or {}).get('cycle_structure') is not None:
         raise ValueError('RELEASE_POSE_REQUIRES_THE_FOUR_SEGMENT_CYCLE')
     return dict(value)
+
+
+# j1 (user decision 2026-12-01 "释放时 J1 与起点相同"; field job d7b30228 /
+# 5a55cb6e: released at J1 71.8 deg the link_1 camera saw the stack cut at the
+# image's left edge, observed at J1 90.3 deg it saw it whole): SAME_AS_START
+# turns the whole release pose (the point and the tool orientation, hence the
+# carried carton) about the base Z axis - the J1 axis - so that its J1 equals
+# the frozen q_start J1. Every IK solution of the turned pose is the solution
+# of the configured pose with J1 shifted by the same angle (J2-J6 unchanged),
+# so the released carton, the height and the branch options keep their
+# meaning; the camera on link_1 sees from the release what it saw from q_start.
+J1_FROM_POINT = 'FROM_RELEASE_POINT'
+J1_SAME_AS_START = 'SAME_AS_START'
+
+
+def turn_about_base_z(world_from_base, angle):
+    """4x4 rotation of ``angle`` about the base Z axis, in world coordinates."""
+    W = np.asarray(world_from_base, float); c, s = np.cos(angle), np.sin(angle)
+    Rz = np.eye(4); Rz[:2, :2] = [[c, -s], [s, c]]
+    return W @ Rz @ np.linalg.inv(W)
+
+
+def wrap(angle):
+    return float(np.arctan2(np.sin(angle), np.cos(angle)))
 
 
 def _rotation(a, b):

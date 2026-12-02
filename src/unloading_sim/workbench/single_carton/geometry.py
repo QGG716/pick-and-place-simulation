@@ -462,12 +462,44 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
                              hidden_extent_measured=False))
 
 
+# seal_contour (user decision 2026-12-01: "让吸盘中间真正通气的地方能附着到箱面，吸盘唇边
+# 可超出箱面"): the contour every seal rule judges (on the face within the edge
+# band, gap, normal, depth support; planning, native audits, loaded attachment
+# and the measured contact check alike) is the cup's central air opening - the
+# CAD through-hole of the cup fitting (FG42S-G2M, cylinder radius 3 mm) - drawn
+# in the lip contact plane about the lip ring centre; the terminal lip may
+# overhang the face. The lip keeps every collision and penetration rule.
+SEAL_CONTOUR_MODES=('CAD_LIP_RING','CENTRE_OPENING')
+CAD_OPENING_RADIUS_M=0.003
+
+
+def seal_contour_policy(search):
+    """contact_search.seal_contour: None (absent / CAD_LIP_RING) or {mode, opening_radius_m, basis}."""
+    value=(search or {}).get('seal_contour')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode') not in SEAL_CONTOUR_MODES
+            or not set(value)<={'mode','opening_radius_m','basis'} or not str(value.get('basis','')).strip()):
+        raise ValueError('SEAL_CONTOUR_INVALID: {mode: CAD_LIP_RING|CENTRE_OPENING, opening_radius_m, basis}')
+    if value['mode']=='CAD_LIP_RING':return None
+    r=value.get('opening_radius_m',CAD_OPENING_RADIUS_M)
+    if type(r) not in (int,float) or not np.isfinite(r) or not .001<=r<=.015:raise ValueError('SEAL_CONTOUR_OPENING_RADIUS_INVALID: 0.001-0.015 m')
+    if not (search or {}).get('single_contact'):raise ValueError('SEAL_CONTOUR_REQUIRES_SINGLE_CONTACT')
+    return dict(mode='CENTRE_OPENING',opening_radius_m=float(r),basis=str(value['basis']))
+
+
+def opening_ring(points,radius):
+    """The CAD lip contour scaled about its centre to ``radius`` (same plane, same points count)."""
+    p=np.asarray(points,float);c=p.mean(0);d=p-c;R=float(np.linalg.norm(d,axis=1).mean())
+    if R<=radius:raise ValueError('SEAL_CONTOUR_OPENING_NOT_INSIDE_LIP')
+    return c+d*(radius/R)
+
+
 def contact_search_settings(value):
     if value is None:return None
     keys={'reference_face_roll_deg','j6_rotation_deg','lift_offsets_m','max_candidates','basis'}
     # Optional precontact standoff (2026-11-21, field cda4e336: at 30 mm the
     # joint-space approach arc swept overhanging cup lips past the envelope).
-    optional={'precontact_m','single_contact'}
+    optional={'precontact_m','single_contact','seal_contour'}
     if (not isinstance(value,dict) or not keys<=set(value)<=keys|optional or value['reference_face_roll_deg'] not in (0,90,180,270)
             or value['j6_rotation_deg']!=180 or type(value['max_candidates']) is not int or not 1<=value['max_candidates']<=128
             or not isinstance(value['basis'],str) or not value['basis'].strip()):
@@ -498,11 +530,12 @@ def contact_search_settings(value):
                                      'in_face_shift','in_face_shift_basis'}
                 or single.get('in_face_shift','NONE') not in ('NONE','CUP_GRID','LATERAL_TOWARD_ROBOT','LATERAL_TOWARD_ROBOT_MAX')
                 or (single.get('in_face_shift','NONE')!='NONE' and not str(single.get('in_face_shift_basis','')).strip())
-                or single.get('vertical_placement','FACE_CENTER') not in ('FACE_CENTER','LOWER_TWO_ROWS_ON_FACE')
+                or single.get('vertical_placement','FACE_CENTER') not in ('FACE_CENTER','LOWER_TWO_ROWS_ON_FACE','MOST_CUPS_ON_FACE')
                 or ('vertical_placement' in single and single['vertical_placement']!='FACE_CENTER'
                     and not str(single.get('vertical_placement_basis','')).strip())
                 or type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=60):
             raise ValueError('CONTACT_SINGLE_CONTACT_INVALID')
+    seal_contour_policy(value)
     return dict(value)
 
 
@@ -550,9 +583,14 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
             trees[id(face)] = (face, cKDTree(face['support_points_uv_m']) if face.get('support_points_uv_m') else None)
         return trees[id(face)][1]
     if search and search.get('single_contact'):
-        args=(box,tool,search,ids,rings,ring_lists,batch,lip_points,center,normal,physical,projections,passive,margin_m,precontact_m,face_tree)
+        seal_rings,seal_lists,seal_batch=rings,None,batch
+        opening=seal_contour_policy(search)
+        if opening:
+            seal_rings={k:opening_ring(p,opening['opening_radius_m']) for k,p in rings.items()}
+            seal_lists={k:p.tolist() for k,p in seal_rings.items()};seal_batch=ring_batch(seal_rings)
+        args=(box,tool,search,ids,seal_rings,ring_lists,seal_batch,lip_points,center,normal,physical,projections,passive,margin_m,precontact_m,face_tree)
         if search['single_contact'].get('in_face_shift','NONE')!='CUP_GRID':
-            return [single_face_center_candidate(*args)]
+            return [single_face_center_candidate(*args,seal_lists=seal_lists)]
         # in_face_shift=CUP_GRID (user decision 2026-11-26 "同一朝向加面内平移"):
         # the same orientation, the array shifted in the face plane on its cup
         # grid (cup centres and midpoints, as the earlier search); ordered by
@@ -560,7 +598,7 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
         # seal and contact check is unchanged; the planner tries them in order.
         found=[];errors=[]
         for offset in offsets:
-            try:candidate=single_face_center_candidate(*args,offset=offset)
+            try:candidate=single_face_center_candidate(*args,offset=offset,seal_lists=seal_lists)
             except ValueError as e:errors.append(str(e)[:120]);continue
             found.append((-len(candidate['active_ids']),float(np.linalg.norm(offset)),len(found),candidate))
         if not found:
@@ -639,7 +677,7 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
 
 
 def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_points,center,normal,
-                                 physical,projections,passive,margin_m,precontact_m,face_tree,offset=None):
+                                 physical,projections,passive,margin_m,precontact_m,face_tree,offset=None,seal_lists=None):
     """contact_search.single_contact (user decision 2026-11-25): the only contact.
 
     Face: the observed face whose normal is closest to base +/-X (within
@@ -687,11 +725,42 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
         lower=heights[np.round(heights,3)<=rows[1]]
         shift=float(np.asarray(face['center_m'],float)@up-lower.mean())
         T[:3,3]+=up*shift
+    tree=face_tree(face);vertical=None
+    if placement=='MOST_CUPS_ON_FACE':
+        # User decision 2026-12-01 ("把摆放规则从'只用下两排'改成'让尽量多的吸盘完整
+        # 落在箱面上'"; carton 177 x 134 x 113 mm stood on its 177 x 134 face):
+        # every window of consecutive cup rows is centred on the face centre
+        # (largest top/bottom edge margin for that row set); with the lateral
+        # positions the sideways rule considers (none, each cup column, each
+        # midpoint), the placement sealing the most cups wins, then the higher
+        # array (rows above the carton top left free, as before), then the
+        # smaller shift. Every seal and contact check is unchanged.
+        up=np.array([0.,0.,1.])-n*n[2];length=float(np.linalg.norm(up))
+        if length<1e-6:raise ValueError('SINGLE_CONTACT_FACE_HAS_NO_UP_DIRECTION')
+        up/=length;side=np.cross(up,n);side/=np.linalg.norm(side)
+        heights=np.array([(R@p.mean(0)+T[:3,3])@up for p in rings.values()])
+        rows=np.unique(np.round(heights,3))
+        cols=np.unique(np.round([(R@p.mean(0)+T[:3,3])@side for p in rings.values()],4))
+        centre_up=float(np.asarray(face['center_m'],float)@up);centre_side=float(np.asarray(face['center_m'],float)@side)
+        windows=[rows[i:i+k] for k in range(1,len(rows)+1) for i in range(len(rows)-k+1)]
+        ups=sorted({0.,*[round(centre_up-float(heights[np.isin(np.round(heights,3),w)].mean()),9) for w in windows]})
+        sides=sorted({0.,*np.round([centre_side-x for x in [*cols,*((cols[:-1]+cols[1:])/2)]],9)})
+        options=[]
+        for du in ups:
+            best_count=-1
+            for ds in sides:
+                Tt=T.copy();Tt[:3,3]+=up*du+side*ds
+                best_count=max(best_count,sum(valid_cups(Tt,face,rings,normal,margin_m,support_tree=tree,batch=batch).values()))
+            options.append(dict(up_shift_m=float(du),sealing=int(best_count)))
+        best=min(options,key=lambda r:(-r['sealing'],-round(r['up_shift_m'],9),abs(r['up_shift_m'])))
+        shift=best['up_shift_m'];T[:3,3]+=up*shift
+        vertical=dict(rule='MOST_SEALS_ROW_WINDOW_CENTRED_THEN_HIGHER',chosen_up_shift_m=shift,options=options,
+                      row_heights_m=rows.tolist())
     if offset is not None:
         # in_face_shift: the array moves by -offset (TCP frame) in the face
         # plane, exactly as the earlier search places it (centre + offset).
         T[:3,3]-=R@np.asarray(offset,float)
-    tree=face_tree(face);lateral=None
+    lateral=None
     if single.get('in_face_shift') in ('LATERAL_TOWARD_ROBOT','LATERAL_TOWARD_ROBOT_MAX'):
         # Sideways in the face only (the vertical placement above is kept):
         # every shift that puts a cup column or the midpoint of two adjacent
@@ -709,13 +778,26 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
             half=float(np.asarray(face['size_m'],float)[0 if abs(np.asarray(face['u'],float)@side)>=abs(np.asarray(face['v'],float)@side) else 1])/2
             shifts=sorted({*shifts,*np.round(np.arange(-np.ceil(half*1000),np.ceil(half*1000)+1)/1000.,9)})
         rows=[]
+        # seal_contour CENTRE_OPENING (user decision 2026-12-01): lips may overhang,
+        # so among placements sealing the same number of cups the one whose lips
+        # overhang the face least (the array centred) wins before the TCP
+        # nearest the J1 axis; field 0289b141 replay otherwise pushed the array
+        # until one lip column hung 14.4 mm over the face edge.
+        centred=seal_lists is not None
+        fc=np.asarray(face['center_m'],float);fu=np.asarray(face['u'],float);fv=np.asarray(face['v'],float)
+        fh=np.asarray(face['size_m'],float)/2;lips=np.asarray(lip_points,float)
         for d in shifts:
             Tt=T.copy();Tt[:3,3]+=side*d
             count=sum(valid_cups(Tt,face,rings,normal,margin_m,support_tree=tree,batch=batch).values())
-            rows.append(dict(shift_m=float(d),sealing=int(count),tcp_radius_from_j1_m=float(np.linalg.norm(Tt[:2,3]))))
-        best=min(rows,key=lambda r:(-r['sealing'],round(r['tcp_radius_from_j1_m'],9),abs(r['shift_m']),r['shift_m']))
+            row=dict(shift_m=float(d),sealing=int(count),tcp_radius_from_j1_m=float(np.linalg.norm(Tt[:2,3])))
+            if centred:
+                w=(Tt[:3,:3]@lips.T).T+Tt[:3,3]-fc
+                row['max_lip_overhang_m']=float(max(0.,np.max(np.abs(w@fu)-fh[0]),np.max(np.abs(w@fv)-fh[1])))
+            rows.append(row)
+        best=min(rows,key=lambda r:(-r['sealing'],round(r.get('max_lip_overhang_m',0.),4),round(r['tcp_radius_from_j1_m'],9),abs(r['shift_m']),r['shift_m']))
         T[:3,3]+=side*best['shift_m'];lateral=dict(side_world=side.tolist(),chosen_shift_m=best['shift_m'],options=rows,
-                                                   rule='MOST_SEALS_THEN_TCP_NEAREST_J1_AXIS_THEN_SMALLEST_SHIFT',
+                                                   rule='MOST_SEALS_THEN_LEAST_LIP_OVERHANG_THEN_TCP_NEAREST_J1_AXIS' if centred else
+                                                   'MOST_SEALS_THEN_TCP_NEAREST_J1_AXIS_THEN_SMALLEST_SHIFT',
                                                    grid='CUP_COLUMNS_AND_MIDPOINTS' if single['in_face_shift']=='LATERAL_TOWARD_ROBOT'
                                                    else 'CUP_COLUMNS_AND_MIDPOINTS_PLUS_1_MM_ACROSS_THE_FACE')
         if single['in_face_shift']=='LATERAL_TOWARD_ROBOT_MAX':lateral['options']=[r for r in rows if r['shift_m']==best['shift_m'] or r['sealing']==best['sealing']][:400]
@@ -727,7 +809,7 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
     pre=T.copy();pre[:3,3]+=n*precontact_m
     short_world=R@physical[:,1-long_physical]
     candidate=dict(tcp_pose=T.tolist(),precontact_pose=pre.tolist(),face=face,active_ids=list(sealing),seal_check=evidence,
-        rings_tcp={k:ring_lists[k] for k in sealing},suction_normal_tcp=normal.tolist(),
+        rings_tcp={k:(seal_lists or ring_lists)[k] for k in sealing},suction_normal_tcp=normal.tolist(),
         pneumatic_mode='COMMON_VALVE_PASSIVE_SELF_CLOSING' if passive else 'COMMON_VALVE_ALL_SEAL',
         target_lip_contact_ids=ids,target_lip_rings_tcp=dict(ring_lists),passive_lip_contact_ids=[i for i in ids if i not in sealing],
         commanded_cup_ids=ids,expected_passively_closed_ids=[i for i in ids if i not in sealing],
@@ -737,6 +819,7 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
                                                 short_from_base_z_deg=float(np.rad2deg(np.arccos(min(1.,abs(short_world[2]))))),
                                                 face_normal=n.tolist(),array_centre_at_face_centre=placement=='FACE_CENTER',
                                                 vertical_placement=placement,up_shift_in_face_m=shift,lateral_shift=lateral,
+                                                vertical_search=vertical,
                                                 long_side_from_base_z_deg=float(np.rad2deg(np.arccos(min(1.,abs(long_world[2]))))),
                                                 in_face_offset_tcp_m=None if offset is None else np.asarray(offset,float).tolist())))
     check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)

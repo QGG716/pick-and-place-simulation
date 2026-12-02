@@ -7,11 +7,15 @@ motion starts only inside a job the operator started, through the unchanged
 single-carton execute path. The stop button and Esc stop the job and the
 current cycle; a stop never releases a held load.
 
-The right column also holds the operator assistant (``workbench.brain``,
-user request 2026-11-28): a Qwen VLM on the remote GPU assesses whether
+The operator assistant (``workbench.brain``, user request 2026-11-28) is shown
+in the "观测与检测" tab only: a Qwen VLM on the remote GPU assesses whether
 pick-and-place may start and whether the stack may collapse, and talks with
 the operator through local ASR/TTS. It is advisory only; the one action it can
 cause is a voice "停止", which sends the same software stop as the stop button.
+
+Layout (user request 2026-11-30 "VLM的对话都显示到'观测与检测'标签页，'连续抓放任务'
+标签页里的大模型对话框取消掉 … 连续作业对话框放到右下区域，然后把仿真环境的显示区域放大"):
+the task tab's right column is the 3D environment with the job panel under it.
 """
 import argparse
 import json
@@ -28,6 +32,10 @@ from .job import ContinuousJob, config_issues, settings as job_settings, END_REA
 # Execute-button blockers that belong to the operator's manual single-cycle
 # path (a job plans and executes by itself) or to the job's own activity.
 MANUAL_ONLY_BLOCKERS = ('无有效计划', '未查看完整轨迹预览', '操作进行中')
+
+# Box-count choice in the merged entry (1 = one single-carton cycle); the
+# configured max_cartons is the default (implementer's upper bound pending review).
+JOB_COUNT_MAX = 20
 
 JOB_STATES = dict(IDLE='未开始', STARTING='启动中', RECEIVER_CLEARING='等待落箱清空', WAIT_OPERATOR_CLEAR='等待确认落箱位已清空',
                   OBSERVING='观测中', PLANNING='规划中', EXECUTING='执行中', ENDED='已结束')
@@ -47,13 +55,34 @@ class ContinuousWorkbench(SingleWorkbench):
             labels[0].configure(text='ECO65-B / 视觉连续抓放（每轮为完整单箱循环）')
         self.tabs.tab(self.task_tab, text='连续抓放任务')
         self._build_job_panel()
+        self._merge_single_into_job()
+
+    def _merge_single_into_job(self):
+        """One window (user decision 2026-12-01 "按建议改"): "▶ 开始作业" with a box
+        count 1-20; the trajectory preview is optional; the 3D view follows the
+        measured joints while a round executes. The "执行单箱" button was
+        restored later the same day at the user's request. The separate
+        single-carton entry keeps its own preview rule."""
+        # User request 2026-12-01 (later): "单箱执行的按钮还是要恢复，现在只能点击'开始作业'
+        # 来执行" - the "执行单箱" button stays in this window next to "▶ 开始作业"
+        # (one cycle, the unchanged execute blockers); the trajectory preview
+        # stays optional for both (preview_optional).
+        self.preview_optional = True
+        self.preview_button.configure(text='查看轨迹（可选）')
+        # The observation row is too narrow beside the 3D column for all its
+        # buttons, so the single-cycle execute button sits in the job panel
+        # right after "▶ 开始作业" (the base refresh keeps driving its state).
+        self.execute_button.pack_forget()
+        self.execute_button = ttk.Button(self.job_row, text='▶ 执行单箱', command=lambda: self.safe(self.execute_cycle))
+        self.execute_button.pack(side='left', padx=(6, 0), after=self.job_start_button)
+        self.execute_button.configure(state='disabled')
 
     # -- panel ------------------------------------------------------------------
     def _build_job_panel(self):
-        """Right-hand column of the task tab (user request 2026-11-27): a compact
-        job panel on top and the read-only 3D planning environment below it,
-        full tab height. The texts, frozen image and trajectory preview keep
-        the left part."""
+        """Right-hand column of the task tab: the read-only 3D planning environment
+        (user request 2026-11-27) on top with all the height the column has left,
+        and the compact job panel at the bottom right (user request 2026-11-30).
+        The texts, frozen image and trajectory preview keep the left part."""
         problems = config_issues(self.config_single)
         try:
             job = job_settings(self.config_single)
@@ -65,15 +94,18 @@ class ContinuousWorkbench(SingleWorkbench):
         side.pack_propagate(False)
         tab.bind('<Configure>', lambda e: side.configure(width=max(420, int(e.width * .48))), add='+')
         self.job_side = side
-        panel = ttk.LabelFrame(side, text='连续作业', padding=4)
-        panel.pack(side='top', fill='x')
+        panel = ttk.LabelFrame(side, text='作业（箱数设 1 即单箱）', padding=4)
+        panel.pack(side='bottom', fill='x', pady=(6, 0))  # packed first: the 3D view gets what remains
+        self.job_panel = panel
         row = ttk.Frame(panel)
         row.pack(fill='x')
         ttk.Label(row, text='箱数').pack(side='left')
         self.job_count = tk.IntVar(value=(job or {}).get('max_cartons', 1))
-        ttk.Spinbox(row, from_=1, to=(job or {}).get('max_cartons', 1), textvariable=self.job_count, width=4).pack(side='left', padx=(4, 8))
-        self.job_start_button = ttk.Button(row, text='▶ 开始连续作业', command=lambda: self.safe(self.start_job))
+        ttk.Spinbox(row, from_=1, to=max(JOB_COUNT_MAX, (job or {}).get('max_cartons', 1)), textvariable=self.job_count,
+                    width=4).pack(side='left', padx=(4, 8))
+        self.job_start_button = ttk.Button(row, text='▶ 开始作业', command=lambda: self.safe(self.start_job))
         self.job_start_button.pack(side='left')
+        self.job_row = row
         self.job_stop_button = ttk.Button(row, text='结束作业', command=lambda: self.safe(self.stop_cycle))
         self.job_stop_button.pack(side='left', padx=(6, 0))
         self.job_clear_button = ttk.Button(row, text='落箱位已清空', command=lambda: self.safe(self.confirm_clear))
@@ -98,19 +130,19 @@ class ContinuousWorkbench(SingleWorkbench):
             self.job_rounds.column(key, width=width, stretch=key == 'result', anchor='w')
         self.job_rounds.pack(fill='x', pady=(2, 0))
         self._job_rows = None
-        self._build_brain_panel(side)
+        self._build_brain_panel()
         # The 3D environment lives here permanently; the single-carton toggle button is not needed.
         from ..single_carton.scene_gpu import make_scene_view
         self.scene_button.pack_forget()
         self.scene3d = make_scene_view(side, config=self.config_single, planner=self.planner, model=self.model,
                                    manager=self.manager, backend=self.backend)
-        self.scene3d.pack(side='top', fill='both', expand=True, pady=(6, 0))
+        self.scene3d.pack(side='top', fill='both', expand=True)
         self.scene_shown = True
         self.scene3d.load()
         self.root.after(500, self._scene_tick)
 
-    def _build_brain_panel(self, side):
-        """Operator assistant between the job panel and the 3D view; display and voice stop only."""
+    def _build_brain_panel(self):
+        """Operator assistant, a right-hand column of the "观测与检测" tab; display and voice stop only."""
         from ..brain import settings as brain_settings
         from ..brain.panel import BrainPanel
         path = getattr(self, 'brain_config_path', None) or brain_settings.DEFAULT_PATH
@@ -120,18 +152,20 @@ class ContinuousWorkbench(SingleWorkbench):
             if remote_problems:
                 problems = problems + ['远程 VLM：' + '、'.join(remote_problems)]
                 settings = dict(settings, enabled=False)
-        # The conversation lives in the "观测与检测" tab as a right-hand column (user 2026-11-28
-        # "把对话框放到'观测与检测'标签页"); the XD-Bot button and the verdict stay here.
+        # Everything of the assistant lives in the "观测与检测" tab as a right-hand column: the
+        # XD-Bot button with the verdict on top, the conversation under it (user 2026-11-28
+        # "把对话框放到'观测与检测'标签页"; 2026-11-30 "VLM的对话都显示到'观测与检测'标签页，
+        # '连续抓放任务'标签页里的大模型对话框取消掉"). The task tab holds no assistant widget.
         observe = self.observe
         chat_side = ttk.Frame(observe, width=460)
         chat_side.pack(side='right', fill='y', padx=(8, 0), before=observe.pack_slaves()[0])
         chat_side.pack_propagate(False)
         observe.bind('<Configure>', lambda e: chat_side.configure(width=max(360, int(e.width * .32))), add='+')
         self.brain_chat_side = chat_side
-        self.brain_panel = BrainPanel(side, settings=settings, issues=problems, make_brain=lambda notify: self._make_brain(settings, notify),
+        self.brain_panel = BrainPanel(chat_side, settings=settings, issues=problems, make_brain=lambda notify: self._make_brain(settings, notify),
                                       on_voice_stop_ui=lambda: self.safe(SingleWorkbench.stop_cycle, self),
                                       start=self._brain_autostart, chat_parent=chat_side)
-        self.brain_panel.pack(side='top', fill='x', pady=(6, 0))
+        self.brain_panel.pack(side='top', fill='x', before=self.brain_panel.chat)
 
     def _make_brain(self, settings, notify):
         from ..brain.assistant import OperatorBrain
@@ -170,7 +204,7 @@ class ContinuousWorkbench(SingleWorkbench):
     # -- actions ----------------------------------------------------------------
     def job(self, kind, fn):
         if self.job_running():
-            raise ValueError('连续作业进行中：单箱操作已禁用，请先结束作业')
+            raise ValueError('作业进行中：观测/规划等操作已禁用，请先结束作业')
         return super().job(kind, fn)
 
     def job_running(self):
@@ -188,12 +222,12 @@ class ContinuousWorkbench(SingleWorkbench):
         config = dict(self.config_single, continuous_job=dict(self.config_single['continuous_job'], max_cartons=count))
         from tkinter import messagebox
         settings = job_settings(config)
-        text = (f'开始连续作业：最多 {count} 箱。每轮自动观测 → 规划 → 执行完整单箱循环，'
+        text = (f'开始作业：{count} 箱{"（单箱）" if count == 1 else ""}。每轮自动观测 → 规划 → 执行完整单箱循环，'
                 f'释放后{"等待 %.1f s 落箱自动清空" % settings["receiver_clearing"]["clearing_time_s"] if settings["receiver_clearing"]["mode"] == "USER_CONFIRMED_SELF_CLEARING" else "等待你确认落箱位已清空"}，再拍新帧开始下一轮。\n'
                 '任一轮未完成、设备或会话变化、没有可抓目标或没有完整计划时作业结束，不自动恢复。\n'
                 '请手持急停。确认现在开始？')
-        if not messagebox.askokcancel('确认开始连续作业', text, parent=self.root):
-            self.details.set('已取消，未开始连续作业。')
+        if not messagebox.askokcancel('确认开始作业', text, parent=self.root):
+            self.details.set('已取消，未开始作业。')
             return
         self.previewed = False
         job = ContinuousJob(self.manager, config, notify=lambda k, v: self.jobs.put((k, v)), execute_gate=self.job_gate)
@@ -241,10 +275,10 @@ class ContinuousWorkbench(SingleWorkbench):
             # Refreshed on every tick: a reason shown at start-up (devices still
             # connecting) must not stay once the gate is clear (2026-11-26).
             if startable:
-                self.job_text.set('连续作业未开始 · 可以开始：点“▶ 开始连续作业” · 实机执行 NOT_RUN')
+                self.job_text.set('作业未开始 · 可以开始：设好箱数，点“▶ 开始作业” · 实机执行 NOT_RUN')
             elif not running:
                 why = self.job_gate_blockers or config_issues(self.config_single)
-                self.job_text.set('连续作业未开始' + (' · 尚不能开始：' + '、'.join(why) if why else '') + ' · 实机执行 NOT_RUN')
+                self.job_text.set('作业未开始' + (' · 尚不能开始：' + '、'.join(why) if why else '') + ' · 实机执行 NOT_RUN')
             return
         status = job.status()
         if job.settings['receiver_clearing']['mode'] == 'OPERATOR_CONFIRM_EACH':
@@ -313,7 +347,7 @@ def main():
                               plan_validity_s=config.get('plan_validity_s'), hardware_execution='NOT_RUN'),
                          ensure_ascii=False, indent=2))
         return
-    from ..coordinates import Extrinsics, CoordinateModel, Installation
+    from ..coordinates import Extrinsics, CoordinateModel, Installation, apply_field_correction
     from ..ui import URDF, URDF_SHA, load_mapping
     from ..controlled.service import ExecutionService
     from ..controlled.trajectory import Authority
@@ -322,9 +356,17 @@ def main():
     from ..single_carton.live import SingleBackend
     from ..single_carton.planner import SinglePlanner
     from ..single_carton.vacuum import VacuumOwner, VacuumView
+    # The execution process gets its reserved CPUs (controlled.service, user request
+    # 2026-12-01 "SEND_DEADLINE_MISSED ... 必须要根治"): this process and its later
+    # children (planners, vision) leave them before anything else starts.
+    from ..controlled.service import leave_execution_cpus
+    affinity = leave_execution_cpus(config['execution'].get('execution_cpus'))
+    print('执行进程专用 CPU：' + (f"{affinity['reserved']}，界面进程使用 {affinity['cpus'][0]}-{affinity['cpus'][-1]}"
+                               if affinity.get('mode') == 'UI_LEAVES_RESERVED' else affinity.get('mode', '')), flush=True)
     installation = Installation.load(config['execution']['installation'])
     model = CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
     calibration = Extrinsics.load(config['camera_extrinsics']) if config.get('camera_extrinsics') else None
+    calibration = apply_field_correction(calibration, config.get('camera_extrinsics_field_correction'))
     if calibration:
         installation.check_camera(calibration)
     mapping = load_mapping(config['execution']['mapping'])

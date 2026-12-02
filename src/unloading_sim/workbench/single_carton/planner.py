@@ -4,6 +4,7 @@ from copy import deepcopy
 from collections import Counter
 from pathlib import Path
 import json
+import queue
 import threading
 import time
 import numpy as np
@@ -11,7 +12,7 @@ import os
 from ..controlled.planner import EmptyPlanner,ROOT,file_hash
 from ..controlled.trajectory import digest,prepare
 from ..coordinates import rigid
-from .geometry import corners,contact_candidates,candidate_contact_check,transform,obb_overlap_depth
+from .geometry import corners,contact_candidates,candidate_contact_check,transform,obb_overlap_depth,seal_contour_policy,opening_ring
 from .config import release_policy_evidence,start_joint_check,execution_lock,tool_robot_clearance,pair_clearance,absent_tool_parts,wrist_branch_limits,wrist_branch_violation
 from .. import timing
 from . import posture
@@ -221,7 +222,51 @@ def loaded_return_retry(site):
     profile to fall back to (layer 12: the direct return swept the carried
     carton along the stack face into the layer below)."""
     value=(site or {}).get('loaded_return_retry')
-    return isinstance(value,dict) and value.get('mode')=='VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED'
+    return isinstance(value,dict) and value.get('mode') in LOADED_RETURN_ORDERS
+
+
+# loaded_return_retry modes and the loaded-return steps of one detach profile.
+# VIA_THEN_DIRECT_THEN_OMPL (user decision 2026-12-01 "按建议改", field records
+# 11-30/12-01: the direct return failed 25 of 25 times, 1.49-1.50 mm against the
+# carton below for a 1.5 mm requirement; the mirrored vias solved all 13 of 12-01;
+# above-release, lane-centre and lift options never solved a field return):
+# the mirrored vias are screened first (then, with loaded_return_above_release,
+# the point above the release), the direct Pilz return only when none passes or
+# its plan/audit fails, then OMPL with the same goal; no lane-centre or lift
+# options (lane centre only with its own switch).
+LOADED_RETURN_ORDERS={'VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED':('DIRECT','RETRY'),
+                      'VIA_THEN_DIRECT_THEN_OMPL':('VIA','DIRECT','OMPL')}
+LOADED_RETURN_STEP_PLANNER={'VIA':'MIRRORED_VIA_POINTS','DIRECT':'DIRECT_PILZ','OMPL':'OMPL_SAME_GOAL'}
+
+
+def loaded_return_order(site):
+    """The loaded-return steps of loaded_return_retry; None when it is off."""
+    value=(site or {}).get('loaded_return_retry')
+    return LOADED_RETURN_ORDERS.get(value.get('mode')) if isinstance(value,dict) else None
+
+
+def return_lift_enabled(site):
+    """The lift / retreat options of return_retry_via: only the 2026-11-28
+    mode VIA_THEN_OMPL_AFTER_PILZ_SENT_PATH_REJECTED keeps them (2026-12-01
+    "按建议改": field d4e03cad screened 132 of them in 41 s, none passed)."""
+    return loaded_return_order(site)==('DIRECT','RETRY')
+
+
+def return_step(r,name,order):
+    """(index, kind) of the loaded-return step of detach profile ``name``."""
+    state=r.get('return_step') or {}
+    k=state.get('k',0) if state.get('profile')==name else 0
+    return k,order[k]
+
+
+def advance_return_step(r,name,order,after):
+    """Move profile ``name`` to its next loaded-return step; False when none is left."""
+    k,_=return_step(r,name,order)
+    if k+1>=len(order):return False
+    state=r.get('return_step') or {}
+    failures=list(state.get('failures') or []) if state.get('profile')==name else []
+    r['return_step']=dict(profile=name,k=k+1,failures=failures+[dict(step=order[k],after=str(after)[:400])])
+    return True
 
 
 DETACH_PROFILE_MODES=('ALL_PROFILES','FRONT_FACE_STRAIGHT_OUTWARD_ONLY')
@@ -307,7 +352,46 @@ def approach_via_enabled(site):
     return isinstance(value,dict) and value.get('mode')=='J1_AND_WRIST_FIRST' and screen_policy(site) is not None
 
 
-def approach_vias(q,qa,lower,upper,keep_attitude_of=None):
+# A via held at an official joint bound sits this far inside it (1e-6 rad =
+# 0.00006 deg; the bound itself is unchanged): rounding in the send grid must
+# not carry a state past the bound.
+VIA_BOUND_INSET_RAD=1e-6
+
+
+# Tool attitude at the via points (user decision 2026-12-01 "两项都改"):
+# approach_via_attitude KEEP_TARGET_ATTITUDE (code default): J4 compensated so
+# that the tool already has the approach endpoint's attitude at the via (field
+# 3709759c: from the tool-down release the via combined the release arm with
+# the grasp wrist and tilted the tool 26 deg up, "接近前，先仰头"); START_ARM keeps
+# the previous via. loaded_return_via_attitude RELEASE_ATTITUDE (code
+# default): the loaded-return vias take the release wrist with J4 compensated,
+# i.e. the tool faces down and the carton hangs under it while J1 turns, so
+# the arm need not fold back to carry a horizontally protruding carton past
+# side panel 072 (field c2d4e64c / 3709759c: J2 86.6 / 92 deg, "大臂向后倒得太多");
+# KEEP_DETACH_ATTITUDE keeps the 2026-11-28 "中间点同步补偿 J4" behaviour.
+APPROACH_VIA_ATTITUDES=('KEEP_TARGET_ATTITUDE','START_ARM')
+RETURN_VIA_ATTITUDES=('RELEASE_ATTITUDE','KEEP_DETACH_ATTITUDE')
+
+
+def approach_via_attitude(site):
+    value=(site or {}).get('approach_via_attitude') or {}
+    return value.get('mode','KEEP_TARGET_ATTITUDE')
+
+
+def return_via_attitude(site):
+    value=(site or {}).get('loaded_return_via_attitude') or {}
+    return value.get('mode','RELEASE_ATTITUDE')
+
+
+def return_via_wrist(site,carried,release):
+    """(keep_attitude_of, wrist_from) of the loaded-return vias: the release
+    attitude (tool down, carton hanging) by default, else the carried
+    configuration's attitude (2026-11-28 "中间点同步补偿 J4")."""
+    if return_via_attitude(site)=='RELEASE_ATTITUDE':return release,release
+    return carried,None
+
+
+def approach_vias(q,qa,lower,upper,keep_attitude_of=None,wrist_from=None):
     """(tilt_deg, via) in increasing back tilt: ``q``'s upper arm and forearm
     with ``qa``'s J1 and wrist, the upper arm tilted back by 0, 5, 10 ... deg
     up to the official J2 upper bound (J3 decreases by the same angle until
@@ -315,18 +399,113 @@ def approach_vias(q,qa,lower,upper,keep_attitude_of=None):
     return, user decision 2026-11-28 "中间点同步补偿 J4"): J4 is set so that
     J2 + J3 + J4 equals that configuration's, i.e. the tool, and the carried
     carton, keep its attitude (J2, J3, J4 axes are parallel; source URDF FK).
-    Vias outside the official bounds are left out."""
+    Vias outside the official bounds are left out. A J3 held at its bound is
+    held VIA_BOUND_INSET_RAD inside it (2026-11-30: a via exactly at -160 deg
+    came out of the send grid at -2.7920000000000003 rad, one rounding step
+    past the bound, and the sent-path audit rejected it as JOINT_BOUNDS in
+    8 of 9 replays of field a0339bbf); a via must lie inside the bounds."""
     q=np.asarray(q,float);qa=np.asarray(qa,float);lower=np.asarray(lower,float);upper=np.asarray(upper,float)
-    base=q.copy();base[0]=qa[0];base[3:]=qa[3:];out=[]
+    # wrist_from (2026-12-01): the wrist (J4-J6) of another configuration, e.g.
+    # the release for a loaded return whose vias carry the carton tool-down.
+    base=q.copy();base[0]=qa[0];base[3:]=(qa if wrist_from is None else np.asarray(wrist_from,float))[3:];out=[]
     room=float(np.rad2deg(upper[1]-base[1]))
     for k in range(int(np.floor(room/APPROACH_VIA_STEP_DEG+1e-9))+1 if room>=0 else 0):
         back=k*APPROACH_VIA_STEP_DEG;b=np.deg2rad(back)
         # Tilt back = J2 +, J3 - (see approach_via_enabled for the sign).
-        v=base.copy();v[1]+=b;v[2]=max(base[2]-b,lower[2])
+        v=base.copy();v[1]+=b;v[2]=max(base[2]-b,lower[2]+VIA_BOUND_INSET_RAD)
         if keep_attitude_of is not None:
             ref=np.asarray(keep_attitude_of,float);v[3]=ref[3]+(ref[1]+ref[2])-(v[1]+v[2])
-        if np.any(v<lower-1e-9) or np.any(v>upper+1e-9):continue
+        if np.any(v<lower) or np.any(v>upper):continue
         out.append((back,v.tolist()))
+    return out
+
+
+# loaded_return_centre_via (implementer's values 2026-11-29 pending user review):
+# straight retreat of the carried carton along the gripped face normal before
+# the lateral move, and the largest TCP step between two IK knots of one
+# straight Cartesian move (each knot is a stop of a Pilz PTP chain).
+CENTRE_VIA_RETREATS_M=(.06,.12)
+CENTRE_VIA_STEP_M=.08
+CENTRE_VIA_MIN_SHIFT_M=.02
+
+
+def return_centre_via_enabled(site):
+    """loaded_return_centre_via (implementer's mechanism 2026-11-29, user
+    request "试通道中线中间点", pending user review): inside loaded_return_retry,
+    after the mirrored via points, the carried carton is first pulled straight
+    out along the gripped face normal, then moved sideways, attitude kept, to
+    the middle of the free lane between the nearest scene objects on either
+    side (2026-11-29 face sim: side panels part_072 / part_341 run the whole
+    707 mm lane, base 210 mm from the right one; L10_C4 and L10_C1 loaded
+    returns penetrated them), and only then turned toward the release; every
+    leg gets the unchanged loaded-return joint-line screen and the planned
+    segment the full sent-path audit."""
+    value=(site or {}).get('loaded_return_centre_via')
+    return isinstance(value,dict) and value.get('mode')=='FREE_LANE_CENTRE_THEN_TURN'
+
+
+# loaded_return_above_release (user decision 2026-11-30 "加上方落箱并重放"):
+# heights of the point straight above the release pose (implementer's values,
+# the 2026-11-30 L10_C1 offline probe passed at 2, 5 and 10 cm), and the
+# largest joint change from the release configuration to its raised IK
+# solution that still counts as the same branch.
+ABOVE_RELEASE_HEIGHTS_M=(.02,.05,.10)
+ABOVE_RELEASE_MAX_BRANCH_STEP_DEG=30.
+
+
+def return_above_release_enabled(site):
+    """loaded_return_above_release (user decision 2026-11-30, "加上方落箱并
+    重放"): inside loaded_return_retry, after the mirrored vias (user decision
+    2026-11-30 "把中间点放回最前") and before the other via options, the
+    carried carton goes to a point straight above the release (same tool
+    orientation, ABOVE_RELEASE_HEIGHTS_M higher, the IK solution nearest the
+    release configuration) and then straight down onto the release pose
+    (field d4e03cad: the direct return to the chosen release swept the carton
+    through the stack, a side panel and a neighbour; 2026-11-30 offline
+    probe: the PTP into the release grazed the belt, PTP above + down passed).
+    Every leg gets the unchanged loaded-return joint-line screen and the
+    planned segment the full sent-path audit; nothing is exempted."""
+    value=(site or {}).get('loaded_return_above_release')
+    return isinstance(value,dict) and value.get('mode')=='ABOVE_RELEASE_THEN_DOWN'
+
+
+def object_aabb(obj):
+    """Base-frame AABB (lo, hi) of a scene box {pose, size}; None otherwise."""
+    if 'pose' not in obj or 'size' not in obj:return None
+    T=np.asarray(obj['pose'],float);half=np.abs(T[:3,:3])@(np.asarray(obj['size'],float)/2)
+    return T[:3,3]-half,T[:3,3]+half
+
+
+def free_lane(world,lo,hi,exclude=(),axis=1):
+    """The free interval along base ``axis`` (default Y) around the box
+    [lo, hi]: the nearest scene box face on either side among the boxes that
+    overlap [lo, hi] in both other axes. None when a box overlaps it, or one
+    side has no bound (no lane to centre in)."""
+    lo=np.asarray(lo,float);hi=np.asarray(hi,float);others=[k for k in range(3) if k!=axis]
+    left,right=-np.inf,np.inf
+    for obj in world:
+        if obj.get('id') in exclude:continue
+        box=object_aabb(obj)
+        if box is None:continue
+        a,b=box
+        if any(a[k]>=hi[k] or b[k]<=lo[k] for k in others):continue
+        if b[axis]<=lo[axis]:left=max(left,float(b[axis]))
+        elif a[axis]>=hi[axis]:right=min(right,float(a[axis]))
+        else:return None
+    if not (np.isfinite(left) and np.isfinite(right)):return None
+    return left,right
+
+
+def centre_via_points(tcp,outward,shift,retreat_m,step_m=CENTRE_VIA_STEP_M):
+    """TCP positions of the straight retreat (``outward`` * retreat_m) and then
+    the straight sideways move (``shift``), at most ``step_m`` apart; the
+    start (the detach end) is not included."""
+    p=np.asarray(tcp,float);out=[]
+    for move in (np.asarray(outward,float)*retreat_m,np.asarray(shift,float)):
+        length=float(np.linalg.norm(move))
+        if length<1e-9:continue
+        n=int(np.ceil(length/step_m-1e-9))
+        out+=[p+move*(k/n) for k in range(1,n+1)];p=p+move
     return out
 
 
@@ -510,10 +689,36 @@ class SinglePlanner(EmptyPlanner):
             if nearest:
                 chosen=options.get(round(check['lowered_by_m'],6)) or []
                 evidence['branch_options']=[dict(q=list(map(float,v[0])),check=v[1]) for v in chosen]
+        if policy.get('j1')==rp.J1_SAME_AS_START:q_release=self.release_at_start_j1(q,q_release,evidence,R_from,position)
         evidence['q_release']=q_release
         self.write_evidence(folder/'release-pose.json',evidence,'release-pose.json')
         self.q_release,self.release_evidence,self.release_for=q_release,evidence,key
         return q_release
+    def release_at_start_j1(self,q,q_release,evidence,R_from,position):
+        """release_pose.j1 SAME_AS_START (user decision 2026-12-01 "释放时 J1 与起点相同"):
+        the release pose turned about the base Z axis by the J1 difference;
+        every solution (and branch option) gets J1 + delta, J2-J6 unchanged,
+        then the turned pose is checked by FK like the configured one."""
+        from . import release_pose as rp
+        q=np.asarray(q,float);old=np.asarray(q_release,float);delta=rp.wrap(q[0]-old[0])
+        W=np.asarray(getattr(self.coordinate_model,'world_from_base',np.eye(4)),float);turn=rp.turn_about_base_z(W,delta)
+        shift=lambda v:[float(v[0])+delta,*map(float,v[1:])]
+        new=shift(old);drop=float(evidence.get('lowered_by_m',0.) or 0.)
+        target=turn@rp.oriented_goal(position,R_from)
+        check=rp.check(target,self.coordinate_model.tcp(np.asarray(new,float)),drop)
+        options=[]
+        for o in evidence.get('branch_options') or []:
+            qo=shift(o['q']);co=rp.check(target,self.coordinate_model.tcp(np.asarray(qo,float)),drop)
+            if co['valid']:options.append(dict(q=qo,check=co))
+        evidence['j1_same_as_start']=dict(rule='RELEASE_POSE_TURNED_ABOUT_BASE_Z_TO_START_J1',basis=self.release_policy.get('j1_basis'),
+            delta_deg=float(np.degrees(delta)),start_j1_deg=float(np.degrees(q[0])),configured_point_j1_deg=float(np.degrees(old[0])),
+            configured_q_release=old.tolist(),configured_release_point_m=np.asarray(position,float).tolist(),
+            turned_release_point_m=(turn@np.r_[np.asarray(position,float)-[0,0,drop],1.])[:3].tolist(),check=check,
+            branch_options_kept=len(options),branch_options_before=len(evidence.get('branch_options') or []))
+        if not check['valid']:raise ValueError('RELEASE_POSE_START_J1_FK_MISMATCH: 释放位姿绕基座 Z 转到起点 J1 后 FK 不符；见 release-pose.json')
+        if 'branch_options' in evidence:evidence['branch_options']=options
+        evidence.update(check=check,goal_tcp=(turn@rp.oriented_goal(position,R_from,drop)).tolist())
+        return new
     def release_queue(self,qc):
         """release_branch NEAREST_GRASP_BRANCH: the valid IK solutions of the
         target's release pose (same TCP pose, hence the same released carton)
@@ -730,6 +935,15 @@ class SinglePlanner(EmptyPlanner):
         for path in Path(__file__).parent.glob('*.py'):self.track(path)
         g=self.source['native_model']['init']['process_geometry'];top=self.site['topology']
         self.contact_geometry={k:deepcopy(g[k]) for k in ('contours','flange_from_contact_frame','terminal_band_by_contour')}
+        # seal_contour CENTRE_OPENING (user decision 2026-12-01): the native seal
+        # rules (edge band, gap, loaded seal) judge the same central opening as
+        # the Python candidate and the measured contact check; lips keep their
+        # own collision objects (terminal_band_by_contour) and penetration rules.
+        opening=seal_contour_policy(self.site.get('contact_search'))
+        if opening:
+            for c in self.contact_geometry['contours']:
+                c['points_m']=opening_ring(c['points_m'],opening['opening_radius_m']).tolist()
+                c['source']='CENTRE_OPENING_OF_'+str(c.get('source'))
         self.contact_geometry.update(normal_cad=self.source['tool']['seals'][0]['normal_cad'],geometry_type='physical_common_valve_cad_seals_v1',connected_cup_ids=top['connected_cup_ids'],topology=top)
         # neighbor_lip_contact.cup_body_basis (user decision 2026-11-25): the
         # cup body behind each connected lip, bound to the same CAD cup part.
@@ -1243,7 +1457,8 @@ class SinglePlanner(EmptyPlanner):
                     via=None
                     if not status['clear'] and approach_via_enabled(self.site):
                         tag='approach-via'+label+('' if not notes else f'-b{len(notes)}')
-                        for back,v in approach_vias(q,qa,*self.limits.arrays()[:2]):
+                        keep=qa if approach_via_attitude(self.site)=='KEEP_TARGET_ATTITUDE' else None
+                        for back,v in approach_vias(q,qa,*self.limits.arrays()[:2],keep_attitude_of=keep):
                             first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}-{back:g}-1',cancelled,client)
                             second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}-{back:g}-2',cancelled,client) if first['clear'] else None
                             clear=bool(first['clear'] and second and second['clear'])
@@ -1920,6 +2135,18 @@ class SinglePlanner(EmptyPlanner):
         if ompl_only:planner['pilz_sent_path_ompl_fallback']='PILZ_PTP_SENT_PATH_REJECTED_BY_AUDIT_SAME_GOAL_OMPL'
         if result.get('approach_via'):planner['approach_via']=result['approach_via']
         if lin_timing is not None:planner['lin_time_parametrization']=dict(lin_timing,applied='fallback' not in lin_timing)
+        if stage in ('return','transfer') and context.get('attachment'):
+            # loaded_payload_layout_clearance: checked before the audit is queued,
+            # so a loaded return below the minimum never occupies the check pool.
+            verdict=self.payload_layout_verdict(prepared,context)
+            if verdict is not None:
+                planner['loaded_payload_layout_clearance']=verdict
+                if verdict['status']=='BELOW_MINIMUM':
+                    progress(f'{stage} 携箱离布局 {self.layout_text(verdict)}，不足 {verdict["minimum_m"]*100:.0f} cm，放弃这条')
+                    raise SegmentRejected(stage,stage+':PAYLOAD_LAYOUT_CLEARANCE:'+json.dumps(verdict,ensure_ascii=False,default=str)[:300],
+                                          dict(status='PAYLOAD_LAYOUT_CLEARANCE',failure=verdict))
+                if verdict['status']=='MINIMUM_ONLY':
+                    progress(f'{stage} 携箱离布局 {self.layout_text(verdict)}，未到 {verdict["preferred_m"]*100:.0f} cm，先作备用，继续找')
         segment=dict(stage=stage,record=record,prepared=prepared,context=context,native_result=result,planner=planner)
         # pipelined_audits: the scheduler queues this segment's unchanged audit now.
         hook=getattr(self,'segment_ready_hook',None)
@@ -1938,9 +2165,11 @@ class SinglePlanner(EmptyPlanner):
             legs.append(dict(cache[key]))
             if not legs[-1]['clear']:break
         return legs,len(legs)==len(knots)-1 and all(l['clear'] for l in legs)
-    def return_retry_via(self,context,qe,goal,folder,cancelled=None,record='detach',client=None):
+    def return_retry_via(self,context,qe,goal,folder,cancelled=None,record='detach',client=None,world=None):
         """loaded_return_retry via points: the mirrored approach vias
-        (return_via), then a vertical lift of the carried carton first (TCP
+        (return_via), then (loaded_return_centre_via, with the scene ``world``)
+        the carried carton pulled out and moved to the free lane centre before
+        it turns (return_centre_via), then a vertical lift of the carried carton first (TCP
         +6 / +12 cm, same orientation, the IK solution nearest the detach end),
         alone or followed by the mirrored via of the lifted configuration
         (attitude kept, any back tilt); also a further outward retreat along
@@ -1948,8 +2177,17 @@ class SinglePlanner(EmptyPlanner):
         Implementer's values 2026-11-28 pending user review (layer 12 has
         269 mm free above the stack). None when no option's joint lines pass."""
         cache={}
+        # Order (user decision 2026-11-30 "把中间点放回最前"): the mirrored vias
+        # first, then the point above the release, then the lane centre and lift.
         found=self.return_via(context,qe,goal,folder,cancelled,record,client,cache)
         if found is not None:return found
+        if return_above_release_enabled(self.site):
+            found=self.return_above_release(context,qe,goal,folder,cancelled,record,client,cache)
+            if found is not None:return found
+        if world is not None and return_centre_via_enabled(self.site):
+            found=self.return_centre_via(context,qe,goal,world,folder,cancelled,record,client,cache)
+            if found is not None:return found
+        if not return_lift_enabled(self.site):return None
         lower,upper,_,_=self.limits.arrays()
         T=np.asarray(self.coordinate_model.tcp(np.asarray(qe,float)),float);options=[]
         outward=-T[:3,2]   # the TCP z axis points into the gripped face
@@ -1960,16 +2198,88 @@ class SinglePlanner(EmptyPlanner):
             if not sols:continue
             up=min(sols,key=lambda x:float(np.abs(np.asarray(x)-np.asarray(qe)).sum()))
             options.append((tag,None,[list(map(float,up))]))
-            options+=[(tag,back,[list(map(float,up)),m]) for back,m in approach_vias(goal,up,lower,upper,up)]
+            options+=[(tag,back,[list(map(float,up)),m]) for back,m in approach_vias(goal,up,lower,upper,*return_via_wrist(getattr(self,'site',None),up,goal))]
         rows=[]
+        def evaluate(k,option,worker):
+            lift,back,vias=option
+            knots=[list(map(float,qe))]+vias+[list(map(float,goal))]
+            legs,clear=self.via_legs(context,knots,folder,f'return-lift-{record}-{lift}-{len(vias)}-{k}',cancelled,worker,cache)
+            return dict(vias=vias,outward_up_mm=lift,arm_back_deg=back,legs=legs,conclusion='PASS' if clear else 'RETURN_LIFT_VIA_REJECTED'),clear
         try:
-            for lift,back,vias in options:
-                knots=[list(map(float,qe))]+vias+[list(map(float,goal))]
-                legs,clear=self.via_legs(context,knots,folder,f'return-lift-{record}-{lift}-{len(vias)}-{len(rows)}',cancelled,client,cache)
-                rows.append(dict(vias=vias,outward_up_mm=lift,arm_back_deg=back,legs=legs,conclusion='PASS' if clear else 'RETURN_LIFT_VIA_REJECTED'))
-                if clear:return vias
-            return None
+            found=self.first_clear_option(options,evaluate,rows,client) if options else None
+            return None if found is None else options[found][2]
         finally:self.write_evidence(folder/f'return-lift-{record}.json',rows,'return-lift.json',ensure_ascii=False)
+    # ordered_parallel_via_screen (2026-11-30): at most this many options are
+    # screened at once, each on its own native worker.
+    VIA_SCREEN_WIDTH=6
+    def first_clear_option(self,options,evaluate,rows,client=None):
+        """Index of the first option, in the given order, whose ``evaluate(k,
+        option, worker) -> (row, clear)`` is clear; None when none is. ``rows``
+        receives the rows of the options up to that one, in order, exactly as
+        the sequential loop appends them (a later option screened at the same
+        time is not recorded). Options are screened sequentially on ``client``,
+        or (ordered_parallel_via_screen) concurrently on up to VIA_SCREEN_WIDTH
+        live native workers: every option's joint-line checks are the same
+        deterministic requests, so the chosen option is the sequential one. An
+        error of an option before the chosen one is raised as sequentially."""
+        workers=[client if client is not None else getattr(self,'client',None)]
+        if self.site.get('ordered_parallel_via_screen') and len(options)>1:
+            workers+=[w for w in self.checkers() if w is not workers[0]][:self.VIA_SCREEN_WIDTH-1]
+        if len(workers)==1:
+            for k,option in enumerate(options):
+                row,clear=evaluate(k,option,workers[0]);rows.append(row)
+                if clear:return k
+            return None
+        free=queue.Queue()
+        for w in workers:free.put(w)
+        def run(k):
+            worker=free.get()
+            try:return evaluate(k,options[k],worker)
+            finally:free.put(worker)
+        executor=ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='via-screen')
+        try:
+            futures=[executor.submit(run,k) for k in range(len(options))]
+            with timing.span('search.via_screen_parallel',options=len(options),workers=len(workers)):
+                for k,future in enumerate(futures):
+                    row,clear=future.result();rows.append(row)
+                    if clear:return k
+            return None
+        finally:executor.shutdown(wait=True,cancel_futures=True)
+    def return_above_release(self,context,qe,goal,folder,cancelled=None,record='detach',client=None,cache=None):
+        """loaded_return_above_release (see return_above_release_enabled): via
+        points ending at the configuration straight above the release (TCP
+        ABOVE_RELEASE_HEIGHTS_M higher, same orientation, IK nearest the release
+        configuration ``goal``), alone or after the mirrored attitude-keeping
+        via of that configuration; the last leg is the short descent onto the
+        release. The first option whose joint lines all pass the unchanged
+        loaded-return screen; None otherwise."""
+        rows=[];cache={} if cache is None else cache;lower,upper,_,_=self.limits.arrays()
+        goal=list(map(float,goal));qe=list(map(float,qe))
+        Tr=np.asarray(self.coordinate_model.tcp(np.asarray(goal)),float)
+        try:
+            highs=[]
+            for height in ABOVE_RELEASE_HEIGHTS_M:
+                tag=f'{int(round(height*1000))}';pose=Tr.copy();pose[2,3]+=height
+                sols,_=self.endpoint_ik(pose,[goal],folder,f'return-above-{record}-{tag}mm-ik',cancelled,goal,client)
+                if not sols:
+                    rows.append(dict(height_m=height,conclusion='NO_IK_ABOVE_RELEASE'));continue
+                high=list(map(float,min(sols,key=lambda x:float(np.abs(np.asarray(x)-np.asarray(goal)).sum()))))
+                step=float(np.degrees(np.max(np.abs(np.asarray(high)-np.asarray(goal)))))
+                if step>ABOVE_RELEASE_MAX_BRANCH_STEP_DEG:
+                    rows.append(dict(height_m=height,q_above=high,max_joint_step_deg=step,conclusion='IK_BRANCH_JUMP_ABOVE_RELEASE'));continue
+                highs.append((height,tag,high))
+            # Every height directly first, then through the mirrored via of each.
+            options=[(height,tag,high,None,[high]) for height,tag,high in highs]
+            options+=[(height,tag,high,back,[m,high]) for height,tag,high in highs for back,m in approach_vias(high,qe,lower,upper,*return_via_wrist(getattr(self,'site',None),qe,high))]
+            def evaluate(k,option,worker):
+                height,tag,high,back,vias=option
+                legs,clear=self.via_legs(context,[qe]+vias+[goal],folder,f'return-above-{record}-{tag}-{"d" if back is None else f"{back:g}"}',
+                                         cancelled,worker,cache)
+                return dict(height_m=height,q_above=high,vias=vias,arm_back_deg=back,legs=legs,
+                            conclusion='PASS' if clear else 'RETURN_ABOVE_RELEASE_REJECTED'),clear
+            found=self.first_clear_option(options,evaluate,rows,client)
+            return None if found is None else options[found][4]
+        finally:self.write_evidence(folder/f'return-above-{record}.json',rows,'return-above.json',ensure_ascii=False)
     def return_via(self,context,qe,goal,folder,cancelled=None,record='detach',client=None,cache=None):
         """approach_via_point, loaded return: the mirror of the approach vias
         (start posture with J1 and the wrist still at the detach end; upper arm
@@ -1979,20 +2289,74 @@ class SinglePlanner(EmptyPlanner):
         补偿 J4"); the first whose joint lines pass the unchanged loaded-return
         check, two legs before three; None keeps the direct return."""
         rows=[];cache={} if cache is None else cache;lower,upper,_,_=self.limits.arrays()
-        mirrored=approach_vias(goal,qe,lower,upper,qe)
+        mirrored=approach_vias(goal,qe,lower,upper,*return_via_wrist(getattr(self,'site',None),qe,goal))
         options=[(back,[m]) for back,m in mirrored]
         # Three legs: arm back to the start posture, then J1 alone (the wrist,
         # hence the carried carton's attitude, unchanged), then the wrist at
         # the start heading.
         options+=[(back,[m,[float(goal[0])]+list(m[1:])]) for back,m in mirrored]
+        def evaluate(k,option,worker):
+            back,vias=option
+            knots=[list(map(float,qe))]+vias+[list(map(float,goal))]
+            legs,clear=self.via_legs(context,knots,folder,f'return-via-{record}-{back:g}-{len(vias)}',cancelled,worker,cache)
+            return dict(vias=vias,arm_back_deg=back,legs=legs,conclusion='PASS' if clear else 'RETURN_VIA_REJECTED'),clear
         try:
-            for back,vias in options:
-                knots=[list(map(float,qe))]+vias+[list(map(float,goal))]
-                legs,clear=self.via_legs(context,knots,folder,f'return-via-{record}-{back:g}-{len(vias)}',cancelled,client,cache)
-                rows.append(dict(vias=vias,arm_back_deg=back,legs=legs,conclusion='PASS' if clear else 'RETURN_VIA_REJECTED'))
-                if clear:return vias
-            return None
+            found=self.first_clear_option(options,evaluate,rows,client)
+            return None if found is None else options[found][1]
         finally:self.write_evidence(folder/f'return-via-{record}.json',rows,'return-via.json',ensure_ascii=False)
+    # Largest joint change between two consecutive knots of one straight
+    # Cartesian move (implementer's value 2026-11-29): a larger one is an IK
+    # branch change, not a small step of the same motion.
+    CENTRE_VIA_MAX_KNOT_STEP_DEG=30.
+    def return_centre_via(self,context,qe,goal,world,folder,cancelled=None,record='detach',client=None,cache=None):
+        """loaded_return_centre_via (see return_centre_via_enabled): IK knots
+        of a straight retreat by CENTRE_VIA_RETREATS_M along the gripped face
+        normal and then a straight sideways move (base Y, TCP orientation of
+        the detach end kept) to the middle of the free lane around the carried
+        carton; from the last knot the release goal directly, or through the
+        mirrored attitude-keeping vias of return_via (two legs, then three).
+        The first option whose joint lines all pass the unchanged loaded-return
+        screen; None otherwise."""
+        cache={} if cache is None else cache;rows=[];lower,upper,_,_=self.limits.arrays()
+        attached=context.get('attachment')   # the carried carton {id, size, pose in the flange frame}
+        if not attached:return None
+        qe=list(map(float,qe));T=np.asarray(self.coordinate_model.tcp(np.asarray(qe)),float)
+        flange=T@np.linalg.inv(self.coordinate_model.tool.matrix)
+        lo,hi=object_aabb(dict(pose=flange@np.asarray(attached['pose'],float),size=attached['size']))
+        outward=-T[:3,2]   # the TCP z axis points into the gripped face
+        try:
+            for retreat in CENTRE_VIA_RETREATS_M:
+                tag=f'{int(round(retreat*1000))}';move=outward*retreat
+                lane=free_lane(world,lo+move,hi+move,exclude={attached['id']})
+                row=dict(retreat_m=retreat,lane_y_m=None if lane is None else list(lane))
+                if lane is None:
+                    rows.append(dict(row,conclusion='NO_BOUNDED_FREE_LANE'));continue
+                shift=np.zeros(3);shift[1]=(lane[0]+lane[1])/2-float(lo[1]+hi[1])/2;row['shift_y_m']=float(shift[1])
+                if abs(shift[1])<CENTRE_VIA_MIN_SHIFT_M:
+                    rows.append(dict(row,conclusion='ALREADY_IN_LANE_CENTRE'));continue
+                knots=[];seed=qe;failure=None
+                for k,p in enumerate(centre_via_points(T[:3,3],outward,shift,retreat)):
+                    pose=T.copy();pose[:3,3]=p
+                    sols,_=self.endpoint_ik(pose,[seed],folder,f'return-centre-{record}-{tag}-{k}-ik',cancelled,seed,client)
+                    if not sols:failure=f'NO_IK_KNOT_{k}';break
+                    nxt=list(map(float,min(sols,key=lambda x:float(np.abs(np.asarray(x)-np.asarray(seed)).sum()))))
+                    if float(np.degrees(np.max(np.abs(np.asarray(nxt)-np.asarray(seed)))))>self.CENTRE_VIA_MAX_KNOT_STEP_DEG:
+                        failure=f'IK_BRANCH_JUMP_KNOT_{k}';break
+                    knots.append(nxt);seed=nxt
+                if failure is not None:
+                    rows.append(dict(row,knots=knots,conclusion=failure));continue
+                centre=knots[-1];mirrored=approach_vias(goal,centre,lower,upper,*return_via_wrist(getattr(self,'site',None),centre,goal))
+                options=[(None,[])]+[(back,[m]) for back,m in mirrored]
+                options+=[(back,[m,[float(goal[0])]+list(m[1:])]) for back,m in mirrored]
+                for back,extra in options:
+                    vias=knots+extra;path=[qe]+vias+[list(map(float,goal))]
+                    legs,clear=self.via_legs(context,path,folder,f'return-centre-{record}-{tag}-{"d" if back is None else f"{back:g}"}-{len(extra)}',
+                                             cancelled,client,cache)
+                    rows.append(dict(row,vias=vias,centre_knots=len(knots),arm_back_deg=back,legs=legs,
+                                     conclusion='PASS' if clear else 'RETURN_CENTRE_VIA_REJECTED'))
+                    if clear:return vias
+            return None
+        finally:self.write_evidence(folder/f'return-centre-{record}.json',rows,'return-centre.json',ensure_ascii=False)
     def plan_via(self,context,goal,via,req,folder,record,progress,cancelled=None,client=None):
         """approach_via_point: two Pilz PTPs (start -> via, via -> goal; the
         approach, and its mirror for the loaded return) in the
@@ -2015,10 +2379,45 @@ class SinglePlanner(EmptyPlanner):
             if np.max(abs(np.asarray(points[-1]['q'])-np.asarray(nxt[0]['q'])))>1e-6:return None
             offset=float(points[-1]['t']);points+=[dict(p,t=float(p['t'])+offset) for p in nxt[1:]]
         status=next((l['native_output_status'] for l in legs if l['native_output_status']!='PASS'),'PASS')
-        return dict(legs[-1],points=points,native_output_status=status,
-                    approach_via=dict(via=vias,legs=[dict(status=l['status'],native_output_status=l['native_output_status'],
-                                                                          points=len(l['points'])) for l in legs],
-                                      rule='TWO_PILZ_PTP_JOINED_AT_REST_ONE_SEGMENT_FULL_SENT_PATH_AUDIT'))
+        evidence=dict(via=vias,legs=[dict(status=l['status'],native_output_status=l['native_output_status'],
+                                          points=len(l['points'])) for l in legs],
+                      rule='TWO_PILZ_PTP_JOINED_AT_REST_ONE_SEGMENT_FULL_SENT_PATH_AUDIT')
+        blended=self.blend_via_path(context,knots,folder,record,progress,cancelled,client)
+        if blended is not None:
+            points,evidence['blend']=blended
+            evidence['rule']='VIAS_BLENDED_SCREENED_PATH_TOPP_ONE_SEGMENT_FULL_SENT_PATH_AUDIT'
+        elif blended is None and getattr(self,'_last_blend',None):evidence['blend']=self._last_blend
+        return dict(legs[-1],points=points,native_output_status=status,approach_via=evidence)
+    def blend_via_path(self,context,knots,folder,record,progress,cancelled=None,client=None):
+        """via_blend (via_blend.py): (points, evidence) of the corner-rounded,
+        screened and retimed path through the vias, or None (joined at rest)."""
+        from .via_blend import policy,blended_path,retime_joint_path,BlendUnavailable
+        self._last_blend=None
+        rule=policy(getattr(self,'site',None))
+        if rule is None:return None
+        tries=[];_,_,vmax,amax=self.limits.arrays()
+        fraction=float(((getattr(self,'site',None) or {}).get('lin_time_parametrization') or {}).get('joint_limit_fraction',.95))
+        for f in rule['fractions']:
+            try:samples,info=blended_path(knots,f)
+            except BlendUnavailable as error:tries.append(dict(fraction=f,conclusion=str(error)));continue
+            check=dict(context,q_start=list(map(float,knots[0])),op='validate',probe_path=[list(map(float,x)) for x in samples])
+            audit=self.audit_method(context)
+            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):check['sent_path_audit']=audit
+            with timing.span('plan.via_blend_screen',samples=len(samples)):
+                result=self.native_call(check,folder,f'{record}-blend-{int(round(f*100))}',120,cancelled,client)
+            clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
+            row=dict(info,screen='PASS' if clear else 'REJECTED',
+                     failure=None if clear else {k:v for k,v in (result.get('path_failure') or result.get('failure') or {}).items()
+                                                 if k in ('pair','edge','fraction','surface_distance_m','reason')} if isinstance(result.get('path_failure') or result.get('failure'),dict) else None)
+            if not clear:tries.append(row);continue
+            try:points,timing_info=retime_joint_path(samples,vmax,amax,fraction)
+            except BlendUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
+            tries.append(dict(row,conclusion='USED',timing=timing_info))
+            progress(f'{record} 过中间点不停（圆角 {f:.0%}，偏离中间点最多 {info["corner_offset_deg_max"]:.1f}°，运动 {timing_info["duration_s"]:.1f} s）')
+            return points,dict(rule['mode'] and dict(mode=rule['mode'],tries=tries))
+        self._last_blend=dict(mode=rule['mode'],tries=tries,conclusion='JOINED_AT_REST_NO_BLEND_PASSED')
+        progress(f'{record} 过中间点圆滑过渡未通过检查，保留在中间点停顿')
+        return None
     def retime_line(self,points):
         """Decision D: knots of the time-optimal parametrisation of a Pilz LIN path (lin_retiming.retime).
 
@@ -2481,12 +2880,43 @@ class SinglePlanner(EmptyPlanner):
                 if wrong:
                     r['rejected'].append(dict(profile=name,reason='transfer:'+json.dumps(wrong)));continue
             return_context=self.context(qe,world,box,candidate,loaded_stage,r['attachment'],release_supports)
+            # loaded_payload_layout_clearance (user request 2026-12-01 "携箱段箱子离挡板至少2cm，
+            # 如果轨迹规划不出来，再减少至1cm"): a loaded return reaching only the
+            # minimum is kept here while the other options look for the preferred one.
+            layout_fallback=None
             while True:
                 # loaded_return_retry: this profile's direct Pilz return failed
                 # (planning, or the audit through replan_after).
                 retry_return=r.get('return_retry')==name;ret={}
                 return_via=None
-                if via is not None and self.cycle_policy is None and not retry_return and not loaded_return_retry(self.site):
+                order=loaded_return_order(self.site);step=None
+                if order is not None and order[0]=='VIA':
+                    # VIA_THEN_DIRECT_THEN_OMPL (2026-12-01): mirrored vias, direct, OMPL.
+                    k,step=return_step(r,name,order);retry_return=k>0
+                    if step=='VIA':
+                        if self.cycle_policy is None:
+                            # The approach is planned beside the via screen (the direct
+                            # return used to be planned beside it; offline f2482243 the
+                            # screen first delayed the approach audit by ~5 s).
+                            early=approach_job=None
+                            if r['approach'] is None and approach_future is None:
+                                early=ThreadPoolExecutor(max_workers=1,thread_name_prefix='approach-beside-via')
+                                approach_job=early.submit(plan,self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,
+                                                          progress,False,cancelled,ompl_only=approach_ompl,via=via)
+                            try:
+                                return_via=self.return_retry_via(return_context,qe,loaded_goal,sub,cancelled,record+'-retry',
+                                                                 helper if helper is not None else primary,world=world)
+                            finally:
+                                if early is not None:early.shutdown(wait=True)
+                            if approach_job is not None:
+                                r['approach']=approach_job.result()
+                                if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
+                                    raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
+                        if return_via is None:
+                            advance_return_step(r,name,order,loaded_stage+':NO_CLEAR_VIA_OPTION');continue
+                        ret=dict(record=loaded_stage+'-retry-via')
+                    elif step=='OMPL':ret=dict(ompl_only=True,record=loaded_stage+'-retry-ompl')
+                elif via is not None and self.cycle_policy is None and not retry_return and not loaded_return_retry(self.site):
                     # approach_via_point without loaded_return_retry (2026-11-26):
                     # an approach planned through a via returns loaded through its
                     # mirror. With loaded_return_retry the direct return is always
@@ -2495,7 +2925,7 @@ class SinglePlanner(EmptyPlanner):
                     return_via=self.return_via(return_context,qe,loaded_goal,sub,cancelled,record,primary)
                 elif retry_return:
                     # First the mirrored via points, else OMPL (same goal and budget).
-                    if self.cycle_policy is None:return_via=self.return_retry_via(return_context,qe,loaded_goal,sub,cancelled,record+'-retry',primary)
+                    if self.cycle_policy is None:return_via=self.return_retry_via(return_context,qe,loaded_goal,sub,cancelled,record+'-retry',primary,world=world)
                     ret=dict(record=loaded_stage+'-retry-via') if return_via is not None else dict(ompl_only=True,record=loaded_stage+'-retry-ompl')
                 try:
                     if concurrent:
@@ -2523,14 +2953,35 @@ class SinglePlanner(EmptyPlanner):
                             returning=second.result()
                     else:returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
                     if self.cycle_policy is not None:self.check_j1_direction(returning,'transfer_j1')
+                    check_layout=getattr(self,'check_payload_layout_clearance',None)   # test doubles may not have it
+                    verdict=None if check_layout is None else check_layout(returning,world,box,r['attachment'])
+                    if verdict is not None and verdict['status']!='PREFERRED':
+                        if verdict['status']=='MINIMUM_ONLY' and layout_fallback is None:
+                            layout_fallback=dict(returning=returning,goal=list(loaded_goal),retry=retry_return,via=return_via,step=step,
+                                                 failures=list((r.get('return_step') or {}).get('failures') or []),
+                                                 release={k:r.get(k) for k in ('q_release','release_grasp_branch','release')})
+                        raise SegmentRejected(loaded_stage,loaded_stage+':PAYLOAD_LAYOUT_CLEARANCE:'+json.dumps(verdict,ensure_ascii=False,default=str)[:300],
+                                              dict(status='PAYLOAD_LAYOUT_CLEARANCE',failure=verdict))
                 except SegmentRejected as e:
                     if e.stage=='approach':raise
-                    if e.stage==loaded_stage and not retry_return and loaded_return_retry(self.site):
+                    if e.stage==loaded_stage and step is not None and advance_return_step(r,name,order,str(e)):continue
+                    if e.stage==loaded_stage and step is None and not retry_return and loaded_return_retry(self.site):
                         r['return_retry']=name;r['return_retry_after']=str(e)[:400];continue
                     if (e.stage==loaded_stage and self.cycle_policy is None
                             and self.next_release(r,world,box,candidate,release_supports,sub,cancelled,primary,str(e))):
                         # Next release option: direct return first again.
-                        loaded_goal=list(map(float,r['q_release']));r.pop('return_retry',None);continue
+                        loaded_goal=list(map(float,r['q_release']));r.pop('return_retry',None);r.pop('return_step',None);continue
+                    if layout_fallback is not None:
+                        # No option reached the preferred clearance: the one that
+                        # reached the minimum, with its own release option.
+                        returning=layout_fallback['returning'];loaded_goal=layout_fallback['goal']
+                        retry_return=layout_fallback['retry'];return_via=layout_fallback['via'];r.update(layout_fallback['release'])
+                        step=layout_fallback['step']
+                        if step is not None:r['return_step']=dict(profile=name,failures=layout_fallback['failures'])
+                        returning['planner']['loaded_payload_layout_clearance']['used_as']='MINIMUM_FALLBACK_AFTER_ALL_OPTIONS_FAILED_PREFERRED'
+                        progress(f'带载返回：没有离布局 ≥ {self.payload_layout_policy["preferred_m"]*100:.0f} cm 的路径，'
+                                 f'采用 ≥ {self.payload_layout_policy["minimum_m"]*100:.0f} cm 的那条')
+                        break
                     r['rejected'].append(dict(profile=name,reason=str(e)[:400]));returning=None
                 break
             if returning is None:continue
@@ -2542,11 +2993,49 @@ class SinglePlanner(EmptyPlanner):
                 # profile: planned once per candidate; a failure ends the candidate.
                 r['empty']=empty_future.result() if empty_future is not None else self.plan_empty_return(q,world,box,candidate,r,sub,progress,cancelled,plan,scale)
             out=dict(r,extraction=extraction,returning=returning,profile=name)
-            if retry_return:returning.setdefault('planner',{})['loaded_return_retry']=dict(
+            if step is not None:
+                failures=list((r.get('return_step') or {}).get('failures') or []) if (r.get('return_step') or {}).get('profile')==name else []
+                returning.setdefault('planner',{})['loaded_return_retry']=dict(
+                    order=list(order),planner=LOADED_RETURN_STEP_PLANNER[step],failures=failures,
+                    after=next((f['after'] for f in failures if f['step']=='DIRECT'),failures[-1]['after'] if failures else None))
+            elif retry_return:returning.setdefault('planner',{})['loaded_return_retry']=dict(
                 after=r.get('return_retry_after'),planner='MIRRORED_VIA_POINTS' if return_via is not None else 'OMPL_SAME_GOAL')
             if self.cycle_policy is not None:out.update(withdrawal=r['empty']['withdrawal'],empty_return=r['empty']['empty_return'])
             return out
         raise SegmentRejected('detach','detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
+    @property
+    def payload_layout_policy(self):
+        from .payload_clearance import policy
+        return policy(self.site)
+    @staticmethod
+    def layout_text(verdict):
+        d=verdict.get('min_lower_bound_m');near=(verdict.get('nearest') or {})
+        return ('≥ 7 cm' if d is None else f'{d*1000:.1f} mm')+(f'（{near.get("name") or near.get("id")}）' if near else '')
+    def payload_layout_verdict(self,prepared,context):
+        """loaded_payload_layout_clearance: the carried envelope's lower-bound
+        distance to the STEP layout over every sent state; PREFERRED /
+        MINIMUM_ONLY / BELOW_MINIMUM (None when the policy is off)."""
+        policy=self.payload_layout_policy
+        if policy is None:return None
+        from .payload_clearance import check
+        from .payload_clearance import carried_box
+        spec=context.get('single_carton_contact') or {}
+        A,size=carried_box(context['attachment']['pose'],context['attachment']['size'],(spec.get('face') or {}).get('normal',[1.,0.,0.]),
+                           spec.get('target_pose',np.eye(4)),policy.get('carton_size_m'))
+        m=self.coordinate_model;W=np.asarray(getattr(m,'world_from_base',np.eye(4)),float)
+        pose=lambda q:W@m.frames(np.asarray(q,float))['link_6']@A
+        states=[p['q'] for p in prepared['points']]
+        with timing.span('search.payload_layout_clearance',states=len(states)):
+            out=check(states,pose,size,context['world'],policy['preferred_m'])
+        out['judged_box_m']=np.asarray(size,float).tolist()
+        out['judged_box_source']='USER_REAL_CARTON_SIZE_FRONT_FACE_ON_MEASURED_FACE' if policy.get('carton_size_m') else 'PLANNING_ENVELOPE'
+        d=out['min_lower_bound_m']
+        out['status']=('PREFERRED' if d is None or d>=policy['preferred_m'] else 'MINIMUM_ONLY' if d>=policy['minimum_m'] else 'BELOW_MINIMUM')
+        out.update(preferred_m=policy['preferred_m'],minimum_m=policy['minimum_m'],basis=policy['basis'])
+        return out
+    def check_payload_layout_clearance(self,segment,world,box,attachment):
+        """The verdict plan() recorded on this loaded segment (BELOW_MINIMUM never gets here)."""
+        return (segment.get('planner') or {}).get('loaded_payload_layout_clearance')
     def check_j1_direction(self,segment,key):
         """Raw J1 direction of every state of the exact sent path (START_RELEASE_SEPARATE)."""
         states=segment['prepared']['collision_path'];sent=[p['q'] for p in segment['prepared']['points']]
@@ -2697,7 +3186,12 @@ class SinglePlanner(EmptyPlanner):
                                                                                reason=str(error)[:200])],
                         error=error))
         if error.stage in ('approach','contact','holding_capacity','withdraw','return_empty'):raise error
-        if (error.stage in ('return','transfer') and loaded_return_retry(self.site) and 'SENT_PATH_REJECTED' in str(error)
+        order=loaded_return_order(self.site)
+        if (error.stage in ('return','transfer') and order is not None and order[0]=='VIA' and 'SENT_PATH_REJECTED' in str(error)):
+            # VIA_THEN_DIRECT_THEN_OMPL: the same profile from its next loaded-return step.
+            out=dict(planned,rejected=list(planned['rejected']))
+            if advance_return_step(out,planned['profile'],order,str(error)):return out
+        elif (error.stage in ('return','transfer') and loaded_return_retry(self.site) and 'SENT_PATH_REJECTED' in str(error)
                 and ((planned.get('returning') or {}).get('planner') or {}).get('pipeline_id')=='pilz_industrial_motion_planner'
                 and planned.get('return_retry')!=planned['profile']):
             # loaded_return_retry: the same profile once more, its loaded return via points, else OMPL.
@@ -2706,7 +3200,7 @@ class SinglePlanner(EmptyPlanner):
         if error.stage=='return' and planned.get('release_queue'):
             # release_branch NEAREST_GRASP_BRANCH: the next release option of
             # this candidate, the same profile from its direct return again.
-            out=dict(planned,rejected=list(planned['rejected']),switch_release=str(error)[:400]);out.pop('return_retry',None)
+            out=dict(planned,rejected=list(planned['rejected']),switch_release=str(error)[:400]);out.pop('return_retry',None);out.pop('return_step',None)
             return out
         return dict(planned,rejected=planned['rejected']+[dict(profile=planned['profile'],reason=str(error)[:400])])
     def plan_candidate(self,q,world,box,candidate,sub,screened,progress=lambda _:None,cancelled=None,clients=None,workers=None):

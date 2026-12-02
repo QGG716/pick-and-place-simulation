@@ -1,7 +1,7 @@
 """Read-only frame composition using the simulator's existing URDF FK."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from pathlib import Path
@@ -61,7 +61,12 @@ class Extrinsics:
 
     @property
     def label(self):
-        return f"待独立验证 · {self.status} · {self.usage} · 原始会话 {self.session_status}"
+        text = f"待独立验证 · {self.status} · {self.usage} · 原始会话 {self.session_status}"
+        fix = self.raw.get("field_correction")
+        if fix:
+            text += (f" · 现场临时修正：沿相机水平朝向 {fix['distance_m'] * 1000:+.1f} mm"
+                     + (f"、竖直 {fix['vertical_m'] * 1000:+.1f} mm" if fix.get('vertical_m') else '') + "（不是标定证据）")
+        return text
 
 
 @dataclass(frozen=True)
@@ -148,6 +153,74 @@ class Installation:
         if extrinsics.parent_frame != self.camera_parent_frame:
             raise ValueError(f"CAMERA_MOUNT_MISMATCH: installation requires {self.camera_parent_frame}, got {extrinsics.parent_frame}")
 
+
+FIELD_CORRECTION_MODES = ("DISABLED", "SHIFT_ALONG_HORIZONTAL_HEADING")
+FIELD_CORRECTION_MAX_M = 0.02
+# vertical_m bound (user measurement 2026-12-01: cup-array centre 42 mm below the
+# carton face centre at the contact): a temporary field correction, not calibration.
+FIELD_CORRECTION_VERTICAL_MAX_M = 0.06
+
+
+def field_correction_issues(value):
+    """Problems of ``camera_extrinsics_field_correction`` (empty when absent or valid)."""
+    if value is None:
+        return []
+    if (not isinstance(value, dict) or value.get("mode") not in FIELD_CORRECTION_MODES
+            or set(value) - {"mode", "distance_m", "vertical_m", "basis"}):
+        return ["camera_extrinsics_field_correction：mode 为 DISABLED 或 SHIFT_ALONG_HORIZONTAL_HEADING，只允许 mode/distance_m/vertical_m/basis"]
+    if value["mode"] == "DISABLED":
+        return []
+    d = value.get("distance_m")
+    if type(d) not in (int, float) or not np.isfinite(d) or not 0 < abs(d) <= FIELD_CORRECTION_MAX_M:
+        return [f"camera_extrinsics_field_correction.distance_m：0 < |d| <= {FIELD_CORRECTION_MAX_M} m"]
+    z = value.get("vertical_m", 0.)
+    if type(z) not in (int, float) or not np.isfinite(z) or not abs(z) <= FIELD_CORRECTION_VERTICAL_MAX_M:
+        return [f"camera_extrinsics_field_correction.vertical_m：|z| <= {FIELD_CORRECTION_VERTICAL_MAX_M} m"]
+    if not str(value.get("basis", "")).strip():
+        return ["camera_extrinsics_field_correction：需要非空 basis"]
+    return []
+
+
+def apply_field_correction(extrinsics, value):
+    """Temporary field correction of a link_1 camera calibration (user decision 2026-11-30).
+
+    SHIFT_ALONG_HORIZONTAL_HEADING moves the camera frame by ``distance_m`` along
+    the horizontal (link_1 XY) projection of its optical axis, so every measured
+    point moves the same distance farther along the viewing heading (positive =
+    farther from the robot). Field 2026-11-30: the TIP_TOUCH calibration pin
+    ended at the cup lips, the approach stopped in front of the carton without
+    compressing the cups; the user asked for 6 mm more approach until a longer
+    pin allows recalibration. The source file bytes, SHA-256 and status are
+    unchanged; the correction and the original matrix are kept in ``raw`` and
+    shown in the label. Absent or DISABLED returns ``extrinsics`` unchanged.
+    """
+    if extrinsics is None or value is None or value.get("mode", "DISABLED") == "DISABLED":
+        return extrinsics
+    problems = field_correction_issues(value)
+    if problems:
+        raise ValueError("CAMERA_EXTRINSICS_FIELD_CORRECTION_INVALID: " + "; ".join(problems))
+    if extrinsics.parent_frame != "link_1":
+        raise ValueError("CAMERA_EXTRINSICS_FIELD_CORRECTION_REQUIRES_LINK_1_CAMERA")
+    matrix = np.array(extrinsics.matrix, dtype=float)
+    heading = matrix[:3, 2].copy(); heading[2] = 0.
+    norm = float(np.linalg.norm(heading))
+    if norm < 0.3:
+        raise ValueError("CAMERA_EXTRINSICS_FIELD_CORRECTION_HEADING_UNDEFINED: optical axis nearly vertical")
+    heading /= norm
+    shift = float(value["distance_m"]) * heading
+    # vertical_m (user report 2026-12-01 "吸具没有完全对准箱面，偏向-Z方向"): every
+    # measured point also moves by vertical_m along link_1 +Z (= base +Z; link_1
+    # turns about base Z); positive = the measured cartons move up.
+    shift = shift + np.array([0., 0., float(value.get("vertical_m", 0.))])
+    matrix[:3, 3] += shift
+    matrix.setflags(write=False)
+    raw = dict(extrinsics.raw)
+    raw["field_correction"] = dict(mode=value["mode"], distance_m=float(value["distance_m"]), vertical_m=float(value.get("vertical_m", 0.)),
+                                   basis=str(value["basis"]),
+                                   heading_link_1=heading.tolist(), translation_link_1_m=shift.tolist(),
+                                   original_matrix=np.asarray(extrinsics.matrix).tolist(),
+                                   status="FIELD_CORRECTION_NOT_CALIBRATION_EVIDENCE")
+    return replace(extrinsics, matrix=matrix, raw=raw)
 
 class CoordinateModel:
     def __init__(self, urdf_path, expected_sha256, world_from_base, tool):
