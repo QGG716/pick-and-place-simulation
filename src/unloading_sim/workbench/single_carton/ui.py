@@ -49,6 +49,41 @@ LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED=
 
 
 
+def _deg(q):
+    return str(np.rad2deg(np.asarray(q,float)).round(3).tolist())
+
+
+def plan_release_text(plan):
+    """The release / return sentence of the plan summary (task P1-4, 2026-12-02).
+
+    OBSERVATION_RELEASE_SEPARATE: transfer to q_release and release there,
+    withdraw or none, the empty return's end (q_return: the observation pose
+    with this round's J1, else this round's q_start), and whether the approach
+    passes through the observation pose. The four-segment, tool-down release
+    and START_RELEASE_SEPARATE texts are unchanged."""
+    policy=plan.get('cycle_structure') or {}
+    if policy.get('mode')=='OBSERVATION_RELEASE_SEPARATE':
+        stages=policy.get('stages') or ()
+        text='\n带载转运到释放点 q_release（°）'+_deg(plan['q_release'])+'，在此释放；'
+        text+='释放后退离（沿吸附面法向直线），' if 'withdraw' in stages else '释放后不退离，'
+        q_return=plan.get('q_return')
+        text+=('空载返回 q_return（°）'+_deg(q_return)+'（观测姿态，J1 保持本轮）' if q_return is not None
+               else '空载返回本轮 q_start（°）'+_deg(plan['q_start']))+'；释放包络已检查。'
+        via=None
+        for segment in plan.get('segments') or ():
+            if segment.get('stage')=='approach':
+                via=(((segment.get('package') or {}).get('evidence') or {}).get('planner') or {}).get('approach_via')
+        vias=(via or {}).get('via') or ()
+        if q_return is not None and any(np.asarray(v,float).shape==(6,) and np.max(abs(np.asarray(v,float)-np.asarray(q_return,float)))<=1e-6 for v in vias):
+            text+='接近先经过观测姿态。'
+        return text
+    if plan.get('release_pose'):
+        return '\n带载返回到释放位姿（吸具朝下、吸具位置不变）q_release（°）'+_deg(plan['q_release'])+'，在此释放；下一轮从这里观测和规划。'
+    if plan.get('q_release') is not None:
+        return '\n带载转运到释放点 q_release（°）'+_deg(plan['q_release'])+'，释放后退离并空载返回 q_start；释放包络已检查。'
+    return '\n返回同一组 q_start；释放包络已检查。'
+
+
 def alarm_history_lines(owner,limit=5):
     """Latest vacuum board alarm latches for the display (task P0-1); kept after acknowledgement."""
     now=time.monotonic();lines=[]
@@ -666,9 +701,7 @@ class SingleWorkbench(Workbench):
             elif kind=='plan':
                 qualification=('承接区资格核验延期；支撑未确认。' if value['release']['status']=='RECEIVER_QUALIFICATION_DEFERRED_BY_USER'
                                else '承接区域按现场实测配置检查；不代表传感器证实支撑。')
-                release_text=('\n带载返回到释放位姿（吸具朝下、吸具位置不变）q_release（°）'+str(np.rad2deg(value['q_release']).round(3).tolist())+'，在此释放；下一轮从这里观测和规划。'
-                              if value.get('release_pose') else
-                              '\n带载转运到释放点 q_release（°）'+str(np.rad2deg(value['q_release']).round(3).tolist())+'，释放后退离并空载返回 q_start；释放包络已检查。' if value.get('q_release') is not None else '\n返回同一组 q_start；释放包络已检查。')
+                release_text=plan_release_text(value)
                 self.details.set('目标：'+value['target']['id']+'\n接触 TCP（m）：'+str(np.array(value['candidate']['tcp_pose'])[:3,3].round(5).tolist())+release_text+qualification)
                 self.bound_details.set('锁定 q_start（°）：'+str(np.rad2deg(value['q_start']).round(3).tolist())+
                     '\n目标 '+value['target']['id']+' · 接触 TCP（m） '+str(np.asarray(value['candidate']['tcp_pose'])[:3,3].round(5).tolist())+
