@@ -405,6 +405,9 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
         if planner.cycle_policy is not None:
             planned['empty_return']['evidence'].update(released_carton=planned['empty']['released_carton'],
                                                        withdraw_distance_m=planned['empty']['withdraw_distance_m'])
+        finish = getattr(planner, 'finish_candidate_release', None)    # test doubles may not have it
+        if finish is not None:
+            finish(planned)
         return dict(segments=[dict(stage=s['stage'], prepared=s['prepared'], evidence=s['evidence']) for s in segments],
                     attachment=planned['attachment'], release=planned['release'], seal=planned['seal'])
 
@@ -452,7 +455,20 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
             except queue.Empty:
                 continue
 
+    def audit_rejection(segment):
+        """The SegmentRejected of this segment's queued audit when it already
+        finished and failed; None while it runs, passed or was never queued."""
+        with lock:
+            future = audits.get(id(segment))       # AuditPool.submit: a future of the SegmentAudit
+        if future is None or not future.done() or future.exception() is not None:
+            return None
+        audit = future.result()
+        if not audit.done.is_set() or audit.cancelled:
+            return None
+        return audit.error
+
     planner.segment_ready_hook = on_prepared
+    planner.segment_audit_rejection = audit_rejection
     threads = [threading.Thread(target=lane, args=(k,), daemon=True, name=f'candidate-lane-{k}') for k in range(count)]
     for thread in threads:
         thread.start()

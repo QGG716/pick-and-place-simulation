@@ -469,8 +469,11 @@ class ContinuousJob:
             raise JobEnded('LOAD_MAY_BE_HELD')
         # The next round starts where this one ended: q_start, or the
         # tool-down release pose (release_pose, user decision 2026-11-26).
+        # A separated cycle (cycle_structure) releases at q_release and ends
+        # back at its q_start: the next round is expected there.
         release_q = getattr(c, 'release_q', None)
-        self.expected_start = None if release_q is None else np.asarray(release_q(), float)
+        separated = getattr(c, 'q_release', None) is not None
+        self.expected_start = None if release_q is None or separated else np.asarray(release_q(), float)
         self._check_session()
         receiver = self.settings['receiver_clearing']
         if receiver['mode'] == 'USER_CONFIRMED_SELF_CLEARING':

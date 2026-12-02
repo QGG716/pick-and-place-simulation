@@ -22,6 +22,15 @@ has the tool facing down within ``ALREADY_DOWN_DEG`` the release is at q_start,
 as before. q_release is a native IK solution checked by FK; its loaded end
 state and the loaded return keep every check (see loaded_return_collision for
 the record-only option).
+
+``position_region={x_m: [lo, hi], y_m: [lo, hi], step_m, basis}`` (user
+decision 2026-12-02 "释放位置可以不固定，在当前区域内就行"), only with
+cycle_structure OBSERVATION_RELEASE_SEPARATE: the release point is any grid
+point of that base_link rectangle at the configured height, the configured
+``position_xy_m`` first, then the others by distance from it
+(``region_points``); the planner takes, per candidate, the first point whose
+loaded endpoint, direct transfer line and empty return line pass. The tool
+orientation rule, the height rule and every check are unchanged per point.
 """
 import numpy as np
 
@@ -36,7 +45,7 @@ def policy(c):
     if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'):
         return None
     if (not isinstance(value, dict) or value.get('mode') != MODE
-            or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis', 'j1', 'j1_basis'}
+            or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis', 'j1', 'j1_basis', 'position_region'}
             or not isinstance(value.get('basis'), str) or not value['basis'].strip()):
         raise ValueError('RELEASE_POSE_POLICY_INVALID')
     # Fixed release point (user 2026-11-26: the release position does not
@@ -52,9 +61,53 @@ def policy(c):
     if value.get('j1', J1_FROM_POINT) not in (J1_FROM_POINT, J1_SAME_AS_START) or (
             value.get('j1') == J1_SAME_AS_START and not str(value.get('j1_basis', '')).strip()):
         raise ValueError('RELEASE_POSE_J1_INVALID: j1 FROM_RELEASE_POINT|SAME_AS_START (basis required)')
-    if (c or {}).get('cycle_structure') is not None:
-        raise ValueError('RELEASE_POSE_REQUIRES_THE_FOUR_SEGMENT_CYCLE')
+    cycle = (c or {}).get('cycle_structure')
+    separated = isinstance(cycle, dict) and cycle.get('mode') == OBSERVATION_CYCLE_MODE
+    if cycle is not None and not separated:
+        raise ValueError('RELEASE_POSE_REQUIRES_THE_FOUR_SEGMENT_CYCLE_OR_OBSERVATION_RELEASE_SEPARATE')
+    if separated and ('position_xy_m' not in value or value.get('j1') == J1_SAME_AS_START):
+        raise ValueError('RELEASE_POSE_OBSERVATION_RELEASE_SEPARATE_NEEDS_A_FIXED_POINT_AND_J1_FROM_THE_POINT')
+    if 'position_region' in value:
+        if not separated:
+            raise ValueError('RELEASE_POSE_REGION_REQUIRES_OBSERVATION_RELEASE_SEPARATE')
+        region_points(value)
     return dict(value)
+
+
+OBSERVATION_CYCLE_MODE = 'OBSERVATION_RELEASE_SEPARATE'
+REGION_STEP_M = (.005, .10)
+REGION_MAX_POINTS = 121
+
+
+def region_points(value):
+    """Release points (x, y) of ``position_region``: the configured point first,
+    then every grid point of the rectangle by increasing distance from it
+    (ties: x, then y). Without a region: the configured point only."""
+    nominal = tuple(float(v) for v in value['position_xy_m'])
+    region = value.get('position_region')
+    if region is None:
+        return [nominal]
+    if (not isinstance(region, dict) or set(region) - {'x_m', 'y_m', 'step_m', 'basis'}
+            or not str(region.get('basis', '')).strip()):
+        raise ValueError('RELEASE_POSE_REGION_INVALID: {x_m: [lo, hi], y_m: [lo, hi], step_m, basis}')
+    bounds = []
+    for key in ('x_m', 'y_m'):
+        b = region.get(key)
+        if (not isinstance(b, (list, tuple)) or len(b) != 2 or not all(type(v) in (int, float) and np.isfinite(v) for v in b)
+                or b[0] > b[1]):
+            raise ValueError(f'RELEASE_POSE_REGION_{key.upper()}: [lo, hi] with lo <= hi')
+        bounds.append((float(b[0]), float(b[1])))
+    step = region.get('step_m')
+    if type(step) not in (int, float) or not REGION_STEP_M[0] <= step <= REGION_STEP_M[1]:
+        raise ValueError(f'RELEASE_POSE_REGION_STEP: {REGION_STEP_M[0]} .. {REGION_STEP_M[1]} m')
+    if not all(lo - 1e-9 <= v <= hi + 1e-9 for v, (lo, hi) in zip(nominal, bounds)):
+        raise ValueError('RELEASE_POSE_REGION_MUST_CONTAIN_POSITION_XY')
+    axes = [np.round(np.arange(lo, hi + 1e-9, float(step)), 6) for lo, hi in bounds]
+    points = {(float(x), float(y)) for x in axes[0] for y in axes[1]} - {nominal}
+    if len(points) + 1 > REGION_MAX_POINTS:
+        raise ValueError(f'RELEASE_POSE_REGION_TOO_MANY_POINTS: at most {REGION_MAX_POINTS}')
+    ordered = sorted(points, key=lambda p: (round(np.hypot(p[0]-nominal[0], p[1]-nominal[1]), 9), p[0], p[1]))
+    return [nominal] + ordered
 
 
 # j1 (user decision 2026-12-01 "释放时 J1 与起点相同"; field job d7b30228 /

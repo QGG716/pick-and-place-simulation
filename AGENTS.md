@@ -1,3 +1,34 @@
+# December 2 observation start separate from a release region, direct segments (current active override)
+
+User decisions 2026-12-02, after the diagnosis that every direct approach and
+direct loaded return swept side panel layout_part_072 because the release was
+the observation start (docs/evidence/20261202_direct_segments_root_cause):
+"圆角过渡治标不治本，不可取"; "接近段和携箱返回段搞成两段式也不可取"; "要做到脱垛后直接到释放点";
+then (1) "观测位和释放位分开 ... 让J1绕逆时针再转一点，也就是现在的'回观测位'",
+(2) "释放点沿皮带前移", (3) "同意脱垛直线多拉出 6–10 cm", (4) "关掉圆角过渡",
+(5) "释放位置可以不固定，在当前区域内就行".
+
+- `cycle_structure.mode=OBSERVATION_RELEASE_SEPARATE` (field configuration,
+  not a code default): approach from the observation start S, contact, detach,
+  loaded transfer as one direct PTP to R, release, withdraw LIN, empty return
+  to S. R is the release_pose tool-down pose (j1 FROM_RELEASE_POINT); with
+  `release_pose.position_region` the first grid point (configured point
+  first, then by distance) whose loaded endpoint, direct transfer line,
+  layout clearance and empty-return line pass is used per candidate; an audit
+  rejection moves to the next point. No via, no OMPL for the transfer. J1
+  direction checks are optional (absent = none). This supersedes, for this
+  mode, the December 1 "release J1 same as start".
+- Code defaults: `via_blend` off unless configured; `approach_via_point`
+  DISABLED; `detach_outward_clearance_m` 0.06 then 0.10 (two straight
+  profiles). The four-segment loaded-return chain is unchanged.
+- Payload layout clearance uses batched source-URDF FK (same values).
+- Implementer's values pending field check: region x -0.16..-0.04, y
+  -0.32..-0.28, 2 cm grid; observation start [92.4, 60, -110, 30, 90, -87.3]
+  deg; the drop from 0.20 m onto the inclined belt grows about 6 cm.
+
+All thresholds, checks, clearances and motion limits are unchanged. Physical
+acceptance stays NOT_RUN.
+
 # December 1 single entry, measured-contact seal record-only, release height (current active override)
 
 User decision 2026-12-01 "按建议改": the continuous window is the one entry: "▶ 开始作业"

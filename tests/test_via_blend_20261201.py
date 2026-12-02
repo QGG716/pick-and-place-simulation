@@ -45,7 +45,7 @@ def test_planner_uses_the_blend_when_the_screen_passes_else_stays_joined(tmp_pat
         calls.append(name)
         return dict(native_valid=ok['value'], legacy_intersection_valid=True, path_failure=None)
     ok = {'value': True}
-    planner = SimpleNamespace(site={}, limits=SimpleNamespace(arrays=lambda: (None, None, VMAX, AMAX)),
+    planner = SimpleNamespace(site=dict(via_blend=dict(mode=B.MODE)), limits=SimpleNamespace(arrays=lambda: (None, None, VMAX, AMAX)),
                               audit_method=lambda context: 'SAMPLED', native_call=native)
     blend = lambda: SinglePlanner.blend_via_path(planner, dict(stage='approach'), [START, VIA, GOAL], tmp_path, 'approach', lambda t: None)
     points, evidence = blend()
@@ -58,7 +58,9 @@ def test_planner_uses_the_blend_when_the_screen_passes_else_stays_joined(tmp_pat
 
 
 def test_policy_validation():
-    assert B.policy({})['mode'] == B.MODE and B.policy(dict(via_blend=dict(mode='DISABLED'))) is None
+    # Off unless configured (user decision 2026-12-02 "关掉圆角过渡").
+    assert B.policy({}) is None and B.policy(dict(via_blend=dict(mode='DISABLED'))) is None
+    assert B.policy(dict(via_blend=dict(mode=B.MODE)))['fractions'] == list(B.FRACTIONS)
     for bad in (dict(mode='X'), dict(mode=B.MODE, fractions=[.7]), dict(mode=B.MODE, fractions=[])):
         with pytest.raises(ValueError):
             B.policy(dict(via_blend=bad))

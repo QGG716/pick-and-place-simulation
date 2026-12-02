@@ -179,7 +179,11 @@ def test_front_only_gate_and_via_points():
     from unloading_sim.workbench.single_carton.planner import approach_vias, approach_via_enabled
     c = load(EXAMPLE)
     assert c['posture_preference']['arm_facing'] == 'FRONT_ONLY'
-    assert c['approach_via_point']['mode'] == 'J1_AND_WRIST_FIRST' and approach_via_enabled(c)
+    # Code default DISABLED since 2026-12-02 ("接近段和携箱返回段搞成两段式也不可取");
+    # the mechanism stays available when configured.
+    assert c['approach_via_point']['mode'] == 'DISABLED' and not approach_via_enabled(c)
+    c = dict(c, approach_via_point=dict(mode='J1_AND_WRIST_FIRST', basis='test'))
+    assert approach_via_enabled(c)
     assert not [e for e in validate(c) if 'approach_via_point' in e]
     for bad in (dict(mode='J1_AND_WRIST_FIRST'), dict(mode='VIA', basis='B')):
         assert [e for e in validate(dict(c, approach_via_point=bad)) if 'approach_via_point' in e]

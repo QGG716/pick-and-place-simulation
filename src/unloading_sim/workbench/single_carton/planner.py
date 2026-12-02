@@ -1,5 +1,6 @@
 """Full physical single-carton native MTC/Pilz/OMPL plan before any actuation."""
 from concurrent.futures import ThreadPoolExecutor,TimeoutError as FutureTimeout
+from contextlib import nullcontext
 from copy import deepcopy
 from collections import Counter
 from pathlib import Path
@@ -159,6 +160,12 @@ def failure_category(reason):
 from ..controlled.trajectory import LOADED_RETURN_RECORD_ONLY_RULE,sent_path_accepted
 
 
+def observation_cycle(planner):
+    """cycle_structure OBSERVATION_RELEASE_SEPARATE (user decision 2026-12-02);
+    planner stand-ins without a cycle policy are the original cycle."""
+    return cycle_structure.release_from_pose(getattr(planner,'cycle_policy',None))
+
+
 def loaded_return_policy(c):
     """``loaded_return_collision={mode: RECORD_ONLY, basis}`` (user decision
     2026-11-26 "带载返回段的碰撞只记录，不否决", scope "返回段所有碰撞"), or None.
@@ -179,16 +186,31 @@ def loaded_return_policy(c):
 # this clearance (configurable, detach_outward_clearance_m). Field 2026-11-26:
 # with 10 mm the loaded return hit the neighbour at 1 % of the path (user:
 # "脱垛后太着急翻腕将吸具朝下"); 0.10 m was tried and the longer straight pull
-# then penetrated the measured (4-6 deg tilted) support. The default stays
-# 10 mm pending the camera calibration check.
+# then penetrated the measured (4-6 deg tilted) support. User decision
+# 2026-12-02 "同意脱垛直线多拉出 6–10 cm" (offline 2026-12-02: with 1 cm the
+# carried carton's tail still hung over the lower carton's front edge and the
+# first wrist turn of the loaded return dropped it onto that support; 6 cm
+# solved 3 of 4 field records, 10 cm 4 of 4): the code default (optimization_
+# defaults, PYTHON flow) is [0.06, 0.10] - 6 cm first, then 10 cm as a second
+# straight profile when the 6 cm chain fails. A configured number keeps one
+# profile; a list gives the order. Without code defaults (and in the NATIVE
+# flow) the previous 10 mm stays.
 DETACH_OUTWARD_CLEARANCE_M=.01
 
 
-def detach_outward_clearance(c):
+def detach_outward_clearances(c):
+    """The ordered straight-detach clearances (m), each 0.005 .. 0.30."""
     value=(c or {}).get('detach_outward_clearance_m',DETACH_OUTWARD_CLEARANCE_M)
-    if isinstance(value,bool) or not isinstance(value,(int,float)) or not .005<=float(value)<=.30:
-        raise ValueError('DETACH_OUTWARD_CLEARANCE_OUT_OF_RANGE: 0.005 .. 0.30 m')
-    return float(value)
+    values=list(value) if isinstance(value,(list,tuple)) else [value]
+    if (not values or len(values)>4 or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not .005<=float(v)<=.30 for v in values)
+            or len(set(float(v) for v in values))!=len(values)):
+        raise ValueError('DETACH_OUTWARD_CLEARANCE_OUT_OF_RANGE: 0.005 .. 0.30 m, one value or a list of up to 4 distinct values')
+    return [float(v) for v in values]
+
+
+def detach_outward_clearance(c):
+    """The first straight-detach clearance (m)."""
+    return detach_outward_clearances(c)[0]
 
 RELEASE_BRANCH_MODES=('POSTURE_ORDER','NEAREST_GRASP_BRANCH')
 
@@ -281,6 +303,13 @@ def detach_profile_policy(site):
     value=(site or {}).get('detach_profile_policy')
     if value is None or value.get('mode')=='ALL_PROFILES':return None
     return value
+
+
+class DetachAuditRejected(ValueError):
+    """OBSERVATION_RELEASE_SEPARATE: the detach segment's queued sent-path
+    audit already failed while its release point was being chosen."""
+    def __init__(self,error):
+        super().__init__(str(error));self.error=error
 
 
 class TargetBlocked(ValueError):
@@ -791,9 +820,23 @@ class SinglePlanner(EmptyPlanner):
                 self.write_evidence(folder/f'release-grasp-branch-fallback-{len(r["release_fallbacks"])}.json',evidence,'release-grasp-branch.json')
                 return True
         return False
+    def finish_candidate_release(self,planned):
+        """After the final audits of the accepted candidate (verify_candidate and
+        the pipelined verify): its own release becomes the task's."""
+        if self.release_policy is not None and (self.cycle_policy is None or observation_cycle(self)):self.apply_candidate_release(planned)
     def apply_candidate_release(self,planned):
-        """The accepted candidate's own release (release_for_grasp) becomes the
-        task's q_release and release-pose evidence."""
+        """The accepted candidate's own release (release_for_grasp, or the
+        region point of OBSERVATION_RELEASE_SEPARATE) becomes the task's
+        q_release and release-pose evidence."""
+        region=planned.get('release_region')
+        if region is not None and region.get('chosen'):
+            chosen=region['chosen']
+            evidence=dict(self.release_evidence or {},q_release=list(map(float,chosen['q_release'])),
+                          configured_point_q_release=None if self.q_release is None else list(map(float,self.q_release)),
+                          release_point_m=chosen['release_point_m'],goal_tcp=chosen['goal_tcp'],check=chosen['check'],
+                          lowered_by_m=chosen['check']['lowered_by_m'],release_region=region)
+            self.q_release,self.release_evidence=list(map(float,chosen['q_release'])),evidence
+            return
         own=planned.get('q_release')
         if own is None or np.max(abs(np.asarray(own,float)-np.asarray(self.q_release,float)))<1e-12:return
         evidence=dict(self.release_evidence or {},q_release=list(map(float,own)),target_level_q_release=list(map(float,self.q_release)),
@@ -2664,7 +2707,7 @@ class SinglePlanner(EmptyPlanner):
         self.sent_check(segment,folder,progress,cancelled)
         return dict(stage=stage,prepared=segment['prepared'],evidence=segment['evidence'])
     @staticmethod
-    def detach_goals(actual,box,candidate,outward_clearance_m=.01):
+    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=()):
         """Deterministic detach TCP goals, tried in order.
 
         OUTWARD separates along the face normal by the box's largest extent with
@@ -2679,6 +2722,10 @@ class SinglePlanner(EmptyPlanner):
         far=rigid(actual).copy();far[:3,3]+=outward*(max(box['size_m'])+outward_clearance_m)
         far[2,3]+=max(0.,.01-(far[2,3]-actual[2,3]))
         goals=[('OUTWARD',far)]
+        for extra in more_outward_m:
+            # Further straight profiles (detach_outward_clearance_m list, 2026-12-02).
+            goal=rigid(actual).copy();goal[:3,3]+=outward*(max(box['size_m'])+extra);goal[2,3]+=max(0.,.01-(goal[2,3]-actual[2,3]))
+            goals.append((f'OUTWARD_{int(round(extra*1000)):03d}MM',goal))
         for name,out,lift in DETACH_ALTERNATIVES:
             goal=rigid(actual).copy();goal[:3,3]+=outward*out+up*lift
             if min(np.linalg.norm(goal[:3,3]-g[:3,3]) for _,g in goals)>.005:goals.append((name,goal))
@@ -2697,12 +2744,13 @@ class SinglePlanner(EmptyPlanner):
         return goals
     def allowed_detach_goals(self,actual,box,candidate):
         """detach_goals, filtered by detach_profile_policy (2026-11-28)."""
-        goals=self.detach_goals(actual,box,candidate,detach_outward_clearance(self.site))
+        clearances=detach_outward_clearances(self.site)
+        goals=self.detach_goals(actual,box,candidate,clearances[0],clearances[1:])
         policy=detach_profile_policy(self.site)
         if policy is None:return goals
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
         if float(np.degrees(np.arcsin(min(1.,abs(n[2])))))>float(policy.get('max_normal_from_horizontal_deg',45.)):return goals
-        return [(name,goal) for name,goal in goals if name=='OUTWARD']
+        return [(name,goal) for name,goal in goals if name=='OUTWARD' or name.startswith('OUTWARD_')]
     def screen_candidate(self,q,world,box,candidate,sub,cancelled=None,solutions=None,client=None):
         """Loaded q_start endpoint (rejecting) and task endpoints (ranking)."""
         tcp=rigid(candidate['tcp_pose']);flange=tcp@np.linalg.inv(self.coordinate_model.tool.matrix)
@@ -2716,7 +2764,13 @@ class SinglePlanner(EmptyPlanner):
         start_loaded=self.context(q_rel,world,box,candidate,loaded_stage,attachment,release_supports)
         endcheck=self.native_call(dict(start_loaded,op='validate'),sub,record,120,cancelled,client)
         self.write_evidence(sub/(record+'-check.json'),dict(request=start_loaded,result=endcheck),'loaded-start-check.json')
-        if not endcheck.get('native_valid') or not endcheck.get('legacy_intersection_valid'):
+        if (not endcheck.get('native_valid') or not endcheck.get('legacy_intersection_valid')) and observation_cycle(self):
+            # OBSERVATION_RELEASE_SEPARATE: the release point is chosen per
+            # candidate in the region (region_transfer checks each point's own
+            # loaded endpoint); the configured point failing is recorded only.
+            self.write_evidence(sub/(record+'-configured-point-rejected.json'),dict(rule='RELEASE_REGION_SEARCHED_PER_CANDIDATE',
+                reason=self.loaded_start_failure(endcheck,world)),'configured-point-rejected.json')
+        elif not endcheck.get('native_valid') or not endcheck.get('legacy_intersection_valid'):
             if not self.loaded_return_record_only(loaded_stage):raise ValueError(self.loaded_start_failure(endcheck,world))
             # loaded_return_collision=RECORD_ONLY: the loaded release endpoint
             # is the end of the loaded return; recorded, not rejected.
@@ -2850,7 +2904,7 @@ class SinglePlanner(EmptyPlanner):
                        release=self.release_check(q_rel,attachment,box,world),original=self.detach_supports(world,box),rejected=[],
                        capacity_box=box,capacity_candidate=candidate,q_release=list(map(float,q_rel)),release_grasp_branch=rebranch,
                        release_queue=list(queue))
-            if concurrent:
+            if concurrent and not observation_cycle(self):
                 empty_future=pool.submit(self.plan_empty_return,q,world,box,candidate,dict(reuse),sub,progress,cancelled,on(clients[1]),scale)
         r=dict(reuse);r['rejected']=list(r['rejected']);r['release_queue']=list(r.get('release_queue') or [])
         if r.pop('switch_release',None) is not None:
@@ -2871,6 +2925,26 @@ class SinglePlanner(EmptyPlanner):
                     raise TargetBlocked(self.target_blocked_message(failure,box,'带箱脱离起点')) from e
                 r['rejected'].append(dict(profile=name,reason=str(e)[:400]));continue
             qe=extraction['prepared']['points'][-1]['q']
+            if observation_cycle(self):
+                # OBSERVATION_RELEASE_SEPARATE (user decision 2026-12-02): the
+                # approach as planned/screened, then the loaded transfer straight
+                # to the first region point that passes (no via, no OMPL).
+                if r['approach'] is None:
+                    if approach_future is not None:r['approach']=approach_future.result()
+                    else:r['approach']=plan(self.context(q,world,box,candidate,'approach'),r['known'],'approach',scale,sub,progress,False,cancelled,
+                                            ompl_only=approach_ompl,via=via,client=helper if helper is not None else primary)
+                    if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
+                        raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
+                try:
+                    returning=self.region_transfer(q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,
+                                                   clients=clients,extraction=extraction)
+                except DetachAuditRejected as e:
+                    # Same outcome as the final audit's rejection (replan_after): this profile is rejected.
+                    progress(f'脱垛 {name} 的发送审计未通过，放弃这一档（未再为它选释放点）')
+                    r['rejected'].append(dict(profile=name,reason=str(e.error)[:400]));continue
+                if returning is None:continue
+                return dict(r,extraction=extraction,returning=returning,profile=name,
+                            withdrawal=r['empty']['withdrawal'],empty_return=r['empty']['empty_return'])
             # Original cycle: loaded return to q_start. START_RELEASE_SEPARATE:
             # loaded transfer to q_release in the configured J1 direction.
             loaded_stage='return' if self.cycle_policy is None else 'transfer'
@@ -3026,7 +3100,14 @@ class SinglePlanner(EmptyPlanner):
         pose=lambda q:W@m.frames(np.asarray(q,float))['link_6']@A
         states=[p['q'] for p in prepared['points']]
         with timing.span('search.payload_layout_clearance',states=len(states)):
-            out=check(states,pose,size,context['world'],policy['preferred_m'])
+            # Batched source-URDF FK of the posture chain (same joints and
+            # origins as coordinate_model.frames; checked equal in tests),
+            # instead of one Python FK per sent state (1.3-2.3 s per return).
+            poses=None
+            if self.posture_policy is not None and len(states):
+                frames=posture._batch_transforms(self.posture_policy,np.asarray(states,float)).get('link_6')
+                if frames is not None:poses=W[None]@frames@A[None]
+            out=check(states,pose,size,context['world'],policy['preferred_m'],poses=poses)
         out['judged_box_m']=np.asarray(size,float).tolist()
         out['judged_box_source']='USER_REAL_CARTON_SIZE_FRONT_FACE_ON_MEASURED_FACE' if policy.get('carton_size_m') else 'PLANNING_ENVELOPE'
         d=out['min_lower_bound_m']
@@ -3058,7 +3139,7 @@ class SinglePlanner(EmptyPlanner):
         the approach->contact LIN reversed in the carton frame. The empty
         return has no exemption and must move J1 in the configured direction.
         """
-        q_rel=np.asarray(self.q_release,float)
+        q_rel=np.asarray(r.get('q_release') or self.q_release,float)
         rbox,rcandidate,release_world,released=cycle_structure.released_task(box,candidate,world,r['release']['pose'])
         standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
         goal=cycle_structure.withdraw_goal(self.coordinate_model.tcp(q_rel),r['actual'],candidate['face']['normal'],standoff)
@@ -3071,6 +3152,179 @@ class SinglePlanner(EmptyPlanner):
         self.check_j1_direction(empty_return,'return_j1')
         if np.max(abs(np.asarray(empty_return['prepared']['points'][-1]['q'])-np.asarray(q)))>1e-7:raise ValueError('RETURN_EMPTY_NOT_AT_Q_START')
         return dict(withdrawal=withdrawal,empty_return=empty_return,released_carton=released,withdraw_distance_m=standoff)
+    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None):
+        """(q_release, goal_tcp, check) of one region point, or None.
+
+        The release_pose rule of derive_tool_down_release at this point: the
+        tool faces -Z, turned from the contact orientation about base Z by the
+        azimuth from the contact point to the point, at the configured height
+        lowered by ``drop`` (the configured point's height rule); among the
+        native IK solutions matching it by FK the one with the least raw travel
+        from the detach end ``qe`` (the transfer is one direct PTP)."""
+        from . import release_pose as rp
+        position=np.array([point[0],point[1],self.release_policy['start_height_m']],float)
+        C=np.asarray(T_contact,float);turn=float(np.arctan2(position[1],position[0])-np.arctan2(C[1,3],C[0,3]))
+        Rz=np.array([[np.cos(turn),-np.sin(turn),0.],[np.sin(turn),np.cos(turn),0.],[0.,0.,1.]])
+        R_from=Rz@C[:3,:3];T0=rp.oriented_goal(position,R_from);goal=rp.oriented_goal(position,R_from,drop)
+        solutions,_=self.endpoint_ik(goal,[list(map(float,x)) for x in seeds],sub,'release-region-ik-'+tag,cancelled,list(map(float,qe)),client=client)
+        qe=np.asarray(qe,float);best=None
+        for sol in solutions:
+            sol=np.asarray(sol,float);c=rp.check(T0,self.coordinate_model.tcp(sol),drop)
+            if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,goal,c)
+        return best
+    def region_transfer(self,q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,clients=None,
+                        extraction=None):
+        """OBSERVATION_RELEASE_SEPARATE loaded transfer of detach profile ``name``.
+
+        Region points in release_pose.region_points order (the configured point
+        first, then by distance from it; points already rejected for this
+        profile skipped). Per point, cheapest first: the release IK (least
+        travel from the detach end), its full loaded endpoint, the direct
+        transfer joint line (native screen as approach_line_check, the
+        reach-over gate and the carried-carton layout clearance on the line),
+        then the withdraw goal and the empty return line to q_start with the
+        released carton at its release pose. The first pending point is
+        screened alone, the others in batches of one point per given worker
+        client at once (the lane's own clients);
+        the results are taken in region order, so the outcome is that of the
+        sequential screen. The first point passing all of it is planned: the
+        transfer as one direct Pilz PTP (same request as every loaded segment),
+        then the withdraw LIN and the empty return. A planning rejection moves
+        on to the next point; an audit rejection comes back through
+        replan_after. A transfer reaching only the minimum layout clearance is
+        kept while the other points look for the preferred one. Returns the
+        transfer segment, r updated (q_release, release, empty, release_region),
+        or None (reason in r['rejected']) when no point is left. Every check,
+        clearance and the full sent-path audit are unchanged.
+
+        With pipelined audits the detach segment ``extraction`` is already
+        being audited: when its audit has failed (checked before every batch,
+        before the transfer and before the empty return; never waited for),
+        DetachAuditRejected ends this profile at once - the rejection the
+        final audit would give, without choosing a point for a detach that
+        cannot be used."""
+        from . import release_pose as rp
+        def detach_failed():
+            hook=getattr(self,'segment_audit_rejection',None)
+            error=None if hook is None or extraction is None else hook(extraction)
+            if error is not None:raise DetachAuditRejected(error)
+        points=rp.region_points(self.release_policy);tried=r.setdefault('region_tried',[])
+        done={tuple(t['point']) for t in tried if t.get('profile')==name}
+        drop=float((self.release_evidence or {}).get('lowered_by_m',0.) or 0.)
+        seeds=[list(self.q_release)]+[o['q'] for o in (self.release_evidence or {}).get('branch_options') or []]
+        T_contact=rigid(candidate['tcp_pose']);qe=np.asarray(qe,float);q=np.asarray(q,float)
+        standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
+        transfer_context=self.context(qe,world,box,candidate,'transfer',r['attachment'],release_supports)
+        workers=[c for c in (clients or [primary])] or [primary]
+        rows=[];fallback=None;started=time.monotonic()
+        def reject(row,reason):
+            row.update(result='REJECTED',reason=str(reason)[:400])
+        def line_states(a,b,step=np.deg2rad(.05)):
+            n=max(2,int(np.ceil(np.max(np.abs(b-a))/step))+1)
+            return a+(b-a)*np.linspace(0.,1.,n)[:,None]
+        def screen(k,key,client):
+            """Cheap checks of one point on one worker; the row, with the
+            screened objects in row['_'] when every check passed."""
+            row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
+            if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
+            with timing.span('search.release_region_point',order=k):
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                release=self.release_check(qR,r['attachment'],box,world)
+                at_release=self.native_call(dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate'),
+                                            sub,'release-region-loaded-'+tag,120,cancelled,client)
+                valid=bool(at_release.get('native_valid') and at_release.get('legacy_intersection_valid'))
+                row['screen']['loaded_endpoint']='PASS' if valid else at_release.get('failure')
+                if not valid and not self.loaded_return_record_only('transfer'):
+                    reject(row,'LOADED_ENDPOINT:'+str(at_release.get('failure')));return row
+                wrong=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
+                if wrong:reject(row,'TRANSFER_J1:'+json.dumps(wrong));return row
+                line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
+                row['screen']['transfer_line']=line['conclusion'] if line['clear'] else line['failure']
+                if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));return row
+                states=line_states(qe,qR)
+                if posture.front_only(self.posture_policy):
+                    over=posture.reach_over_violation(self.posture_policy,states)
+                    if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');return row
+                verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
+                if verdict is not None:
+                    row['screen']['layout_clearance']={k:verdict.get(k) for k in ('status','min_lower_bound_m','nearest')}
+                    if verdict['status']=='BELOW_MINIMUM':reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM');return row
+                rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,release['pose'])
+                withdraw=cycle_structure.withdraw_goal(self.coordinate_model.tcp(qR),r['actual'],candidate['face']['normal'],standoff)
+                sols,_=self.endpoint_ik(withdraw,[qR.tolist()],sub,'release-region-withdraw-ik-'+tag,cancelled,qR.tolist(),client=client)
+                if not sols:reject(row,'NO_IK_SOLUTION_AT_THE_WITHDRAW_GOAL');return row
+                qw=np.asarray(min(sols,key=lambda x:float(np.abs(np.asarray(x,float)-qR).max())),float)
+                wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
+                if wrong:reject(row,'RETURN_J1:'+json.dumps(wrong));return row
+                back=self.joint_line_check(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q,sub,'release-region-return-line-'+tag,cancelled,client)
+                row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
+                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
+            row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
+            return row
+        pending=[(k,(round(p[0],6),round(p[1],6))) for k,p in enumerate(points) if (round(p[0],6),round(p[1],6)) not in done]
+        chosen=None;i=0
+        with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
+            while i<len(pending) and chosen is None:
+                if cancelled is not None and cancelled():raise ValueError('CANCELLED')
+                detach_failed()
+                # The first pending point (normally the configured one) alone:
+                # in a parallel batch it waited for the others and shared the
+                # Python time of their screens (~1 s on the field records).
+                size=1 if i==0 else len(workers)
+                batch=pending[i:i+size];i+=len(batch)
+                if pool is None or len(batch)==1:results=[screen(k,key,workers[0]) for k,key in batch]
+                else:results=list(pool.map(lambda a:screen(*a),[(k,key,workers[j]) for j,(k,key) in enumerate(batch)]))
+                for row in results:
+                    rows.append(row)
+                    if row.get('result')=='REJECTED':
+                        if row.get('reason')=='CANCELLED':raise ValueError('CANCELLED')
+                        tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
+                    found=row.pop('_')
+                    if found['minimum'] and fallback is not None:
+                        reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_MINIMUM_ONLY_FALLBACK_ALREADY_KEPT')
+                        tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
+                    k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'])
+                    detach_failed()
+                    try:
+                        returning=plan(transfer_context,found['qR'].tolist(),'transfer',scale,sub,progress,False,cancelled,
+                                       'transfer' if k==0 else f'transfer-region-{k}')
+                        self.check_j1_direction(returning,'transfer_j1')
+                        status=(returning['planner'].get('loaded_payload_layout_clearance') or {}).get('status')
+                        if status=='MINIMUM_ONLY':
+                            if fallback is None:fallback=dict(row=row,returning=returning,option=option_r,goal=found['goal'])
+                            row.update(result='MINIMUM_LAYOUT_CLEARANCE_KEPT_AS_FALLBACK');continue
+                        detach_failed()
+                        empty=self.plan_empty_return(q,world,box,candidate,option_r,sub,progress,cancelled,plan,scale)
+                    except SegmentRejected as e:
+                        reject(row,e);tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
+                    row.update(result='CHOSEN');chosen=(row,returning,option_r,found['goal'],empty);break
+        if chosen is None and fallback is not None:
+            row=fallback['row']
+            try:
+                empty=self.plan_empty_return(q,world,box,candidate,fallback['option'],sub,progress,cancelled,plan,scale)
+                fallback['returning']['planner']['loaded_payload_layout_clearance']['used_as']='MINIMUM_FALLBACK_AFTER_ALL_POINTS_FAILED_PREFERRED'
+                row.update(result='CHOSEN_MINIMUM_LAYOUT_CLEARANCE_FALLBACK');chosen=(row,fallback['returning'],fallback['option'],fallback['goal'],empty)
+            except SegmentRejected as e:
+                reject(row,e);tried.append(dict(profile=name,point=row['point'],reason=row['reason']))
+        for row in rows:row.pop('_',None)
+        region=dict(policy=self.release_policy.get('position_region'),configured_point=list(self.release_policy['position_xy_m']),
+                    height_m=self.release_policy['start_height_m'],lowered_by_m=drop,profile=name,points=len(points),screened=rows,
+                    workers=len(workers),wall_s=time.monotonic()-started,basis=(self.release_policy.get('position_region') or {}).get('basis'))
+        if chosen is None:
+            self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result='NO_REGION_POINT_PASSED'),'release-region.json')
+            r['rejected'].append(dict(profile=name,reason='transfer:NO_RELEASE_REGION_POINT_PASSED:'+
+                                      json.dumps([dict(point=x['point'],reason=x.get('reason')) for x in rows][:6],ensure_ascii=False,default=str)[:600]))
+            return None
+        row,returning,option_r,goal,empty=chosen
+        region['chosen']=dict(point=row['point'],order=row['order'],q_release=row['q_release'],check=row['check'],goal_tcp=np.asarray(goal).tolist(),
+                              release_point_m=[*row['point'],float(self.release_policy['start_height_m'])-drop])
+        self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result=row['result']),'release-region.json')
+        progress(f'释放点 ({row["point"][0]:+.2f}, {row["point"][1]:+.2f}) m：带载直连通过（筛了 {len(rows)} 个点，{region["wall_s"]:.1f} s）')
+        r.update(q_release=option_r['q_release'],release=option_r['release'],empty=empty,release_region=region)
+        returning['planner']['release_region']=dict(point=row['point'],order=row['order'],screened=len(rows))
+        return returning
     def loaded_return_record_only(self,stage):
         """loaded_return_collision=RECORD_ONLY covers the loaded return
         (``return``; ``transfer`` in START_RELEASE_SEPARATE) only."""
@@ -3151,7 +3405,7 @@ class SinglePlanner(EmptyPlanner):
         if self.cycle_policy is not None:
             planned['empty_return']['evidence'].update(released_carton=planned['empty']['released_carton'],
                 withdraw_distance_m=planned['empty']['withdraw_distance_m'])
-        if self.release_policy is not None and self.cycle_policy is None:self.apply_candidate_release(planned)
+        self.finish_candidate_release(planned)
         return dict(segments=[dict(stage=s['stage'],prepared=s['prepared'],evidence=s['evidence']) for s in segments],
                     attachment=planned['attachment'],release=planned['release'],seal=planned['seal'])
     def replan_after(self,planned,error):
@@ -3185,6 +3439,15 @@ class SinglePlanner(EmptyPlanner):
                         tried=list(branch.get('earlier_failures') or [])+[dict(stage='contact',approach_q=list(branch.get('approach_q') or []),
                                                                                reason=str(error)[:200])],
                         error=error))
+        if (observation_cycle(self) and error.stage in ('transfer','withdraw','return_empty')
+                and (planned.get('release_region') or {}).get('chosen')):
+            # OBSERVATION_RELEASE_SEPARATE: the same detach profile, the next region point.
+            chosen=planned['release_region']['chosen']
+            out=dict(planned,rejected=list(planned['rejected']))
+            out['region_tried']=list(planned.get('region_tried') or [])+[dict(profile=planned['profile'],point=chosen['point'],
+                                                                             reason='AUDIT:'+str(error)[:300])]
+            for key in ('empty','release_region'):out.pop(key,None)
+            return out
         if error.stage in ('approach','contact','holding_capacity','withdraw','return_empty'):raise error
         order=loaded_return_order(self.site)
         if (error.stage in ('return','transfer') and order is not None and order[0]=='VIA' and 'SENT_PATH_REJECTED' in str(error)):
@@ -3362,8 +3625,9 @@ class SinglePlanner(EmptyPlanner):
         self.wrist_reference=list(q)
         if self.cycle_policy is not None:
             if self.native_planning():raise ValueError('CYCLE_STRUCTURE_REQUIRES_PLANNING_MODULE_PYTHON')
-            lower,upper,_,_=self.limits.arrays()
-            self.q_release=cycle_structure.release_q(self.cycle_policy,q,lower,upper).tolist()
+            if not observation_cycle(self):
+                lower,upper,_,_=self.limits.arrays()
+                self.q_release=cycle_structure.release_q(self.cycle_policy,q,lower,upper).tolist()
         with timing.span('search.payload_rest_check'):rest=self.payload_rest_check(world,box)
         self.write_evidence(folder/(box['id']+'-payload-rest-check.json'),rest,'payload-rest-check.json')
         if rest['intersections'] or rest['outside_workspace']:
@@ -3391,7 +3655,7 @@ class SinglePlanner(EmptyPlanner):
             with timing.span('search.contact_candidates'):
                 candidates=contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
         except ValueError as e:failures.append(dict(target=box['id'],reason=str(e)));return None
-        if self.release_policy is not None and self.cycle_policy is None and candidates:
+        if self.release_policy is not None and (self.cycle_policy is None or observation_cycle(self)) and candidates:
             # The release orientation follows this target's contact orientation
             # (all candidates of one target share it; in-face shifts only).
             try:self.derive_tool_down_release(q,folder,cancelled,rigid(candidates[0]['tcp_pose']))

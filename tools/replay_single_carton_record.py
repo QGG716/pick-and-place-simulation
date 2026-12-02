@@ -70,6 +70,9 @@ def main():
                              'evidence flush, Cycle.ready) with a synthetic in-process LIVE stamp, as '
                              'tools/check_step4_mechanisms.py does; the in-process permits are invalidated at once '
                              '(no device, executor or session exists in this process)')
+    parser.add_argument('--start-arm-deg', type=float, nargs=5, metavar='DEG',
+                        help='plan from the record\'s J1 with these J2-J6 (degrees) instead of its q_start: an observation '
+                             'start whose link_1 camera sees what the record saw (the camera turns with J1 only); offline only')
     parser.add_argument('--diagnostic-skip-ompl', action='store_true',
                         help='offline diagnostic for user decision E only (never a configuration): an OMPL fallback '
                              'request is not dispatched and answers DIAGNOSTIC_OMPL_FALLBACK_NOT_RUN, so the segment '
@@ -97,6 +100,10 @@ def main():
     # Replay logs belong to this diagnostic, never the live task record root.
     config['record_root'] = str(out/'workers')
     obs = json.loads((record/'observation.json').read_text())
+    record_q_start = list(obs['q_start'])
+    if args.start_arm_deg is not None:
+        # Same J1 as the record (its camera view), another arm configuration.
+        obs['q_start'] = [float(obs['q_start'][0]), *np.deg2rad(args.start_arm_deg).tolist()]
     with np.load(record/'observation.npz', allow_pickle=False) as saved_rgbd:
         arrays = {k: saved_rgbd[k] for k in ('rgb', 'depth')}
     masks = ()
@@ -192,6 +199,7 @@ def main():
                   scene_objects={c: sum(o['category'] == c for o in scene['world']) for c in {o['category'] for o in scene['world']}},
                   perception_and_scene_s=round(time.monotonic()-started, 2), detector=args.detector, detection=detection_report)
     report.update(frozen_scene=args.frozen_scene,source_hashes=before,q_start=obs['q_start'],q_capture=obs['q_capture'],
+                  record_q_start=record_q_start,start_arm_override_deg=args.start_arm_deg,
                   planning_policy={k:config.get(k) for k in ('wrist_branch_limits','posture_preference','contact_search','tool_robot_clearance','execution_lock','native_solver_budget_s')})
     report['planning_mechanisms'] = dict(
         **{k: config.get(k, False) for k in STEP4_SWITCHES},

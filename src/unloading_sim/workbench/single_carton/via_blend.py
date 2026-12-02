@@ -3,7 +3,8 @@
 
 An approach or loaded return planned through via points is, until now, two (or
 three) Pilz PTP legs joined at rest: the arm decelerates to zero at every via
-and starts again. ``via_blend={mode: BLEND_THROUGH_VIAS, ...}`` (code default)
+and starts again. ``via_blend={mode: BLEND_THROUGH_VIAS, ...}`` (configured only;
+off by default since the user decision 2026-12-02 "关掉圆角过渡")
 replaces each corner of the joint-space polyline start -> via(s) -> goal by a
 quadratic Bezier arc that starts ``fraction`` of the shorter adjacent leg before
 the via and ends the same fraction after it (tangent-continuous, inside the
@@ -36,7 +37,9 @@ def policy(site):
     """The validated via_blend policy, or None (DISABLED)."""
     value = (site or {}).get('via_blend')
     if value is None:
-        return dict(mode=MODE, fractions=list(FRACTIONS))
+        # Off unless configured (user decision 2026-12-02 "关掉圆角过渡": rounding
+        # the corner of a two-leg segment treats the symptom, not the cause).
+        return None
     if not isinstance(value, dict) or value.get('mode') not in ('DISABLED', MODE):
         raise ValueError('VIA_BLEND_INVALID: mode DISABLED|' + MODE)
     if value['mode'] == 'DISABLED':

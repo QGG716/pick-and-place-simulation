@@ -112,7 +112,21 @@ class Cycle:
                 if np.max(abs(end(-1)-np.asarray(plan['q_release'])))>1e-7:raise ValueError('RETURN_NOT_Q_RELEASE')
             elif np.max(abs(end(-1)-plan['q_start']))>1e-7:raise ValueError('RETURN_NOT_Q_START')
             q_release=None
-            if policy is not None:
+            if policy is not None and cycle_structure.release_from_pose(policy):
+                # OBSERVATION_RELEASE_SEPARATE: R is the planned tool-down release
+                # (release_pose record, FK-checked), not derived from q_start.
+                rp=plan.get('release_pose') or {}
+                from .release_pose import policy as release_policy
+                release_policy(dict(release_pose={k:rp.get(k) for k in ('mode','basis')}))
+                if plan.get('q_release') is None or rp.get('q_release') is None or np.max(abs(np.asarray(plan['q_release'])-np.asarray(rp['q_release'])))>1e-12:
+                    raise ValueError('RELEASE_POSE_Q_RELEASE_MISMATCH')
+                if not ((rp.get('evidence') or {}).get('check') or {}).get('valid'):raise ValueError('RELEASE_POSE_FK_NOT_VERIFIED')
+                q_release=np.asarray(plan['q_release'],float)
+                if np.max(abs(end(3)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')
+                for k in range(len(stages)-1):
+                    nxt=np.asarray(plan['segments'][k+1]['package']['prepared']['points'][0]['q'])
+                    if np.max(abs(end(k)-nxt))>1e-7:raise ValueError('SEGMENT_CHAIN_DISCONTINUOUS')
+            elif policy is not None:
                 q_release=cycle_structure.release_q(policy,plan['q_start'])
                 if plan.get('q_release') is None or np.max(abs(np.asarray(plan['q_release'])-q_release))>1e-7:raise ValueError('Q_RELEASE_NOT_DERIVED_FROM_Q_START')
                 if np.max(abs(end(3)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')

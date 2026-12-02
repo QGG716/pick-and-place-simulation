@@ -36,9 +36,10 @@ def test_release_orientation_turns_the_contact_pose_down_without_a_turn_about_z(
 
 
 def test_detach_outward_clearance_default_and_bounds():
+    # Without code defaults 10 mm; the code default list (2026-12-02) is in optimization_defaults.
     assert DETACH_OUTWARD_CLEARANCE_M == .01 and detach_outward_clearance({}) == .01
     assert detach_outward_clearance(dict(detach_outward_clearance_m=.05)) == .05
-    for bad in (0., .5, True, 'x'):
+    for bad in (0., .5, True, 'x', [], [.1, .1], [.1, .5]):
         with pytest.raises(ValueError):
             detach_outward_clearance(dict(detach_outward_clearance_m=bad))
     from unloading_sim.workbench.single_carton.geometry import corners

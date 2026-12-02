@@ -1,0 +1,25 @@
+0289b141 | region-v2: OK 37.9s mot  92.6 appr 24.0 det 18.0 trf 29.8 ret 11.8 carton-1 OUTWARD_060MM pt [-0.08, -0.3] #4/5 | pull6first-v2: OK 33.1s mot  92.6 appr 24.0 det 18.0 trf 29.8 ret 11.8 carton-1 OUTWARD pt [-0.08, -0.3] #4/5
+16729295 | region-v2: OK 12.2s mot  92.0 appr 23.3 det 20.7 trf 27.3 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 11.3s mot  90.6 appr 23.3 det 16.3 trf 30.3 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+21610fb9 | region-v2: OK 13.0s mot  94.2 appr 23.7 det 23.9 trf 26.2 ret 11.7 carton-0 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: NO_PLAN  2.6s AttributeError: 'function' object has no attribute 'is_set' | 
+351f1175 | region-v2: OK 12.8s mot  91.5 appr 23.2 det 20.0 trf 27.7 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 11.6s mot  90.0 appr 23.2 det 15.9 trf 30.3 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+3709759c | region-v2: OK  8.0s mot  83.3 appr 19.1 det 16.6 trf 26.7 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 10.2s mot  81.7 appr 19.1 det 14.7 trf 27.3 ret 11.5 carton-1 OUTWARD pt [-0.12, -0.3] #1/2
+3ce03836 | region-v2: OK 10.7s mot  89.7 appr 21.8 det 15.6 trf 31.2 ret 12.1 carton-1 OUTWARD pt [-0.1, -0.28] #3/4 | pull6first-v2: OK 10.9s mot  87.9 appr 21.8 det 13.8 trf 31.4 ret 11.9 carton-1 OUTWARD pt [-0.12, -0.28] #6/7
+3d6ec7b8 | region-v2: OK 20.9s mot  87.1 appr 21.8 det 18.6 trf 26.0 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 21.0s mot  85.8 appr 21.8 det 15.5 trf 27.8 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+420ff275 | region-v2: OK 38.0s mot  91.8 appr 23.3 det 20.1 trf 27.8 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: NO_PLAN 31.3s ValueError: INPUT_CHANGED_REBUILD_PLAN | 
+605c05c3 | region-v2: OK 11.8s mot  92.2 appr 23.4 det 20.4 trf 27.8 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 11.4s mot  90.7 appr 23.4 det 16.0 trf 30.6 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+8e3bee4a | region-v2: OK 11.0s mot  90.0 appr 21.7 det 16.6 trf 30.6 ret 12.1 carton-1 OUTWARD pt [-0.1, -0.28] #3/4 | pull6first-v2: OK  9.4s mot  88.3 appr 21.7 det 14.7 trf 31.0 ret 11.9 carton-1 OUTWARD pt [-0.12, -0.28] #6/7
+a4fd78b6 | region-v2: OK 11.4s mot  94.7 appr 23.9 det 24.0 trf 26.5 ret 11.5 carton-0 OUTWARD pt [-0.12, -0.3] #1/2 | pull6first-v2: NO_PLAN  2.9s AttributeError: 'function' object has no attribute 'is_set' | 
+bf0ab8b6 | region-v2: OK 12.3s mot  93.1 appr 23.6 det 23.7 trf 25.4 ret 11.7 carton-0 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: NO_PLAN  2.5s AttributeError: 'function' object has no attribute 'is_set' | 
+c2d4e64c | region-v2: OK  9.7s mot  82.6 appr 19.3 det 16.1 trf 26.5 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 10.5s mot  81.4 appr 19.3 det 14.1 trf 27.3 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+c3752a7c | region-v2: OK 10.8s mot  84.1 appr 19.2 det 16.1 trf 27.5 ret 12.1 carton-2 OUTWARD pt [-0.1, -0.28] #3/4 | pull6first-v2: OK 10.6s mot  83.0 appr 19.2 det 14.5 trf 28.0 ret 12.1 carton-2 OUTWARD pt [-0.1, -0.28] #3/4
+ca7aee32 | region-v2: OK 11.1s mot  94.5 appr 23.9 det 23.9 trf 26.4 ret 11.5 carton-0 OUTWARD pt [-0.12, -0.3] #1/2 | pull6first-v2: NO_PLAN  2.4s AttributeError: 'function' object has no attribute 'is_set' | 
+cbf75e19 | region-v2: OK 11.5s mot  81.8 appr 19.1 det 15.1 trf 26.9 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK  9.8s mot  80.3 appr 19.1 det 13.4 trf 27.3 ret 11.5 carton-1 OUTWARD pt [-0.12, -0.3] #1/2
+cd9da9ce | region-v2: OK 11.5s mot  91.8 appr 23.2 det 20.1 trf 27.7 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 11.4s mot  90.2 appr 23.2 det 15.9 trf 30.4 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+ee697260 | region-v2: OK 21.3s mot  86.9 appr 21.6 det 18.4 trf 26.1 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 20.2s mot  85.6 appr 21.6 det 15.3 trf 27.8 ret 11.7 carton-2 OUTWARD pt [-0.1, -0.3] #0/1
+f11ee239 | region-v2: OK 11.8s mot  92.6 appr 23.9 det 20.4 trf 27.6 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: NO_PLAN  7.5s ValueError: INPUT_CHANGED_REBUILD_PLAN | 
+f2482243 | region-v2: OK 12.6s mot  93.3 appr 23.7 det 23.7 trf 25.5 ret 11.7 carton-0 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: NO_PLAN  2.5s AttributeError: 'function' object has no attribute 'is_set' | 
+f3af28e1 | region-v2: OK 22.3s mot  82.7 appr 19.2 det 16.0 trf 26.9 ret 11.5 carton-2 OUTWARD pt [-0.12, -0.3] #1/2 | pull6first-v2: OK 22.4s mot  83.0 appr 19.2 det 14.4 trf 28.1 ret 12.1 carton-2 OUTWARD pt [-0.1, -0.28] #3/4
+ffbc8032 | region-v2: OK  7.6s mot  83.6 appr 19.1 det 16.4 trf 27.1 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1 | pull6first-v2: OK 11.2s mot  82.3 appr 19.1 det 14.5 trf 27.7 ret 11.7 carton-1 OUTWARD pt [-0.1, -0.3] #0/1
+region-v2 22/22 PLAN_READY; plan median 11.8s max 38.0s; motion median 91.6s
+pull6first-v2 15/22 PLAN_READY; plan median 11.3s max 33.1s; motion median 85.8s
+pull6first-v2 failed planning times [2.6, 31.3, 2.9, 2.5, 2.4, 7.5, 2.5]

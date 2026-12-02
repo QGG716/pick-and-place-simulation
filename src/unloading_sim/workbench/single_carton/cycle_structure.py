@@ -26,11 +26,30 @@ carton is kept, conservatively, as a collision object at its release pose for
 withdraw and return_empty (see ``released_task``): the withdraw LIN keeps the
 native contact-stage rules on it, return_empty has no contact permission. Where it goes after release
 is not modelled (receiver qualification stays deferred by the user).
+
+``cycle_structure.mode = OBSERVATION_RELEASE_SEPARATE`` (user decision
+2026-12-02: "观测位和释放位分开 ... 释放后让J1绕逆时针再转一点，也就是现在的'回观测位'",
+"释放点沿皮带前移", "释放位置可以不固定，在当前区域内就行"): the same six
+segments, but R is not S with a J1 offset: it is the tool-down release pose of
+``release_pose`` (TOOL_DOWN_SAME_POSITION with ``position_region``), chosen per
+candidate inside the configured region after the detach end is known (the
+first point whose loaded endpoint, direct transfer line and empty return line
+pass; release_pose.region_points). S is the operator's observation start (the
+link_1 camera faces the stack there). ``transfer_j1`` / ``return_j1`` are
+optional for this mode: absent means no J1 direction check (none was asked
+for; a direct PTP is monotone in J1 anyway). Offline 2026-12-02
+(docs/evidence/20261202_direct_segments_root_cause): with S = R the direct
+approach and loaded return both swept side panel layout_part_072; separated,
+every one of four field records planned both as single direct PTPs.
 """
 import math
 import numpy as np
 
 MODE='START_RELEASE_SEPARATE'
+OBSERVATION_MODE='OBSERVATION_RELEASE_SEPARATE'
+MODES=(MODE,OBSERVATION_MODE)
+# Where R comes from in OBSERVATION_RELEASE_SEPARATE (recorded in the policy).
+RELEASE_FROM_RELEASE_POSE='RELEASE_POSE_POLICY_REGION_PER_CANDIDATE'
 LEGACY_STAGES=('approach','contact','detach','return')
 SEPARATE_STAGES=('approach','contact','detach','transfer','withdraw','return_empty')
 LEGACY_MOVEMENTS=('APPROACH','CONTACT','DETACH','RETURN_LOADED')
@@ -48,10 +67,11 @@ def settings(c):
     value=c.get('cycle_structure') if isinstance(c,dict) else None
     if value is None:return None
     if not isinstance(value,dict):raise ValueError('CYCLE_STRUCTURE_OBJECT_REQUIRED')
+    if value.get('mode')==OBSERVATION_MODE:return _observation_settings(value)
     allowed={'mode','release_j1_offset_deg','transfer_j1','return_j1','basis'}
     extra=sorted(set(value)-allowed)
     if extra:raise ValueError('CYCLE_STRUCTURE_UNKNOWN_FIELDS:'+','.join(extra))
-    if value.get('mode')!=MODE:raise ValueError('CYCLE_STRUCTURE_MODE: '+MODE)
+    if value.get('mode')!=MODE:raise ValueError('CYCLE_STRUCTURE_MODE: '+'|'.join(MODES))
     offset=value.get('release_j1_offset_deg')
     if (isinstance(offset,bool) or not isinstance(offset,(int,float)) or not math.isfinite(offset)
             or not 0<abs(offset)<=360):
@@ -65,11 +85,31 @@ def settings(c):
                 stages=list(SEPARATE_STAGES))
 
 
+def _observation_settings(value):
+    allowed={'mode','transfer_j1','return_j1','basis'}
+    extra=sorted(set(value)-allowed)
+    if extra:raise ValueError('CYCLE_STRUCTURE_UNKNOWN_FIELDS:'+','.join(extra))
+    for key in ('transfer_j1','return_j1'):
+        if value.get(key) is not None and value[key] not in DIRECTIONS:
+            raise ValueError(f'CYCLE_STRUCTURE_{key.upper()}: CLOCKWISE, COUNTERCLOCKWISE or absent (no check)')
+    if not isinstance(value.get('basis'),str) or not value['basis'].strip():raise ValueError('CYCLE_STRUCTURE_BASIS_REQUIRED')
+    return dict(mode=OBSERVATION_MODE,transfer_j1=value.get('transfer_j1'),return_j1=value.get('return_j1'),basis=value['basis'],
+                release_from=RELEASE_FROM_RELEASE_POSE,j1_reverse_budget_rad=J1_REVERSE_BUDGET_RAD,stages=list(SEPARATE_STAGES))
+
+
+def release_from_pose(policy):
+    """True when R is the release_pose policy's pose (OBSERVATION_RELEASE_SEPARATE)."""
+    return bool(policy) and policy.get('mode')==OBSERVATION_MODE
+
+
 def from_plan(value):
     """Re-validate the policy bound into a plan (its configured fields), or None."""
     if not value:return None
-    keys=('mode','release_j1_offset_deg','transfer_j1','return_j1','basis')
-    policy=settings(dict(cycle_structure={k:value.get(k) for k in keys}))
+    keys=(('mode','transfer_j1','return_j1','basis') if value.get('mode')==OBSERVATION_MODE else
+          ('mode','release_j1_offset_deg','transfer_j1','return_j1','basis'))
+    configured={k:value.get(k) for k in keys}
+    if value.get('mode')==OBSERVATION_MODE:configured={k:v for k,v in configured.items() if v is not None}
+    policy=settings(dict(cycle_structure=configured))
     if any(value.get(k)!=policy[k] for k in ('j1_reverse_budget_rad','stages')):raise ValueError('CYCLE_STRUCTURE_PLAN_POLICY_CHANGED')
     return policy
 
@@ -84,6 +124,7 @@ def movements(policy):
 
 def release_q(policy,q_start,lower=None,upper=None):
     """R = S with the configured J1 offset, inside the official joint bounds."""
+    if release_from_pose(policy):raise ValueError('RELEASE_Q_COMES_FROM_THE_RELEASE_POSE_POLICY')
     q=np.array(q_start,float).copy()
     if q.shape!=(6,) or not np.isfinite(q).all():raise ValueError('INVALID_Q_START')
     q[0]+=np.deg2rad(policy['release_j1_offset_deg'])
@@ -94,6 +135,7 @@ def release_q(policy,q_start,lower=None,upper=None):
 
 def goal_violation(policy,key,q_from,q_goal):
     """None, or why a joint goal already moves J1 against the configured direction."""
+    if policy.get(key) is None:return None
     sign=DIRECTIONS[policy[key]];reverse=max(0.,-sign*(float(q_goal[0])-float(q_from[0])))
     if reverse<=policy['j1_reverse_budget_rad']:return None
     return dict(reason='J1_GOAL_AGAINST_DIRECTION',direction=policy[key],from_j1_deg=float(np.rad2deg(q_from[0])),
@@ -102,6 +144,7 @@ def goal_violation(policy,key,q_from,q_goal):
 
 def path_violation(policy,key,states):
     """None, or the first sent state where cumulative reverse J1 motion exceeds the budget."""
+    if policy.get(key) is None:return None
     sign=DIRECTIONS[policy[key]];q=np.asarray(states,float).reshape(-1,6)
     reverse=np.cumsum(np.maximum(0.,-sign*np.diff(q[:,0])))
     over=np.flatnonzero(reverse>policy['j1_reverse_budget_rad'])

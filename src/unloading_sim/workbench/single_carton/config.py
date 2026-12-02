@@ -338,8 +338,15 @@ def issues(c):
     # Start/release separated cycle (user decision 2026-11-22): PYTHON flow only.
     from .cycle_structure import settings as cycle_settings
     try:
-        if cycle_settings(c) is not None and c.get('planning_module')=='NATIVE':
-            errors.append('cycle_structure：START_RELEASE_SEPARATE 仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
+        cycle_policy=cycle_settings(c)
+        if cycle_policy is not None and c.get('planning_module')=='NATIVE':
+            errors.append('cycle_structure：'+cycle_policy['mode']+' 仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
+        # OBSERVATION_RELEASE_SEPARATE (user decision 2026-12-02): R comes from
+        # release_pose (a fixed point, optionally a region), S is the observation start.
+        if cycle_policy is not None and cycle_policy['mode']=='OBSERVATION_RELEASE_SEPARATE':
+            value=c.get('release_pose')
+            if not isinstance(value,dict) or value.get('mode') in (None,'DISABLED') or 'position_xy_m' not in value:
+                errors.append('cycle_structure：OBSERVATION_RELEASE_SEPARATE 需要 release_pose（TOOL_DOWN_SAME_POSITION，含 position_xy_m / start_height_m）')
     except ValueError as e:errors.append('cycle_structure：'+str(e))
     geometry=c.get('geometry',{})
     from .stack_support import policy as stack_policy
@@ -359,9 +366,11 @@ def issues(c):
         if release_pose_policy(c) is not None and c.get('planning_module')=='NATIVE':
             errors.append('release_pose：TOOL_DOWN_SAME_POSITION 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('release_pose: '+str(e))
-    from .planner import loaded_return_policy
+    from .planner import loaded_return_policy,detach_outward_clearances
     try:loaded_return_policy(c)
     except ValueError as e:errors.append('loaded_return_collision: '+str(e))
+    try:detach_outward_clearances(c)
+    except ValueError as e:errors.append('detach_outward_clearance_m: '+str(e))
     from .rest_overlap import policy as rest_overlap_policy
     try:rest_overlap_policy(geometry)
     except ValueError as e:errors.append('geometry.unresolved_rest_overlap_policy: '+str(e))

@@ -139,10 +139,12 @@ def layout_boxes(world):
     return out
 
 
-def check(states, payload_pose, size, world, threshold_m):
+def check(states, payload_pose, size, world, threshold_m, poses=None):
     """Lower bound of the carried envelope's distance to the layout over ``states``.
 
-    ``payload_pose(q)`` returns the 4x4 world pose of the carried envelope.
+    ``payload_pose(q)`` returns the 4x4 world pose of the carried envelope;
+    ``poses`` (N x 4 x 4), when given, are those poses already computed for
+    every state (batched FK), used instead of calling it.
     Returns dict(min_lower_bound_m, nearest, at_state, checked, states, step_m).
     """
     layout = layout_boxes(world)
@@ -153,7 +155,7 @@ def check(states, payload_pose, size, world, threshold_m):
     last = None; best = np.inf
     n = len(states)
     for i, q in enumerate(states):
-        corners = box_corners(payload_pose(q), size)
+        corners = box_corners(payload_pose(q) if poses is None else poses[i], size)
         if last is not None and i != n - 1 and np.max(np.linalg.norm(corners - last, axis=1)) < STEP_M:
             continue
         last = corners; result['checked'] += 1

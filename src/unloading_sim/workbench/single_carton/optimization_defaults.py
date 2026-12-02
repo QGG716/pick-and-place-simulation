@@ -72,7 +72,13 @@ CANDIDATES = {
     'pilz_sent_path_ompl_fallback_basis': BASIS+' ("加 OMPL 回退")',
     'contact_failure_next_branch': {'mode': 'NEXT_IK_BRANCH', 'basis': BASIS+' ("加上换分支")'},
     'front_branch_first': {'mode': 'PLAN_BLOCKED_FRONT_BRANCH_FIRST', 'basis': BASIS+' (2026-11-26 "先规划朝前分支")'},
-    'approach_via_point': {'mode': 'J1_AND_WRIST_FIRST', 'basis': BASIS+' (2026-11-26 "加入流程"; offline 7b07fd06 via test)'},
+    # User decision 2026-12-02: "接近段和携箱返回段搞成两段式也不可取，要着力解决这两段里的直连失败问题"
+    # (was J1_AND_WRIST_FIRST, 2026-11-26 "加入流程"): no two-leg approach; a blocked
+    # direct approach moves on to the next IK branch / the OMPL fallback as before.
+    'approach_via_point': {'mode': 'DISABLED',
+                           'basis': 'CODE_DEFAULT_USER_DECISION_2026_12_02: "接近段和携箱返回段搞成两段式也不可取"; the direct '
+                                    'approach failures are removed at their cause (observation start separate from the release, '
+                                    'docs/evidence/20261202_direct_segments_root_cause)'},
     'target_cup_approach_contact': {'mode': 'CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY',
                                     'basis': BASIS+' ("吸盘是柔性的，所以只记录，不拒绝")'},
     'mast_contact': {'mode': 'ROBOT_MAST_CONTACT_RECORD_ONLY',
@@ -130,6 +136,13 @@ CANDIDATES = {
                        'basis': 'CODE_DEFAULT_IMPLEMENTER_2026_11_28_PENDING_USER_REVIEW: with the standing array the posture-first '
                                 'release branch flipped the wrist (J5 -90 / J6 +91 against the grasp J5 +79 / J6 -90) and every '
                                 'layer-12 loaded return folded the tool into link_3; same release pose, least raw joint travel'},
+    # User decision 2026-12-02 "同意脱垛直线多拉出 6–10 cm": two straight profiles,
+    # 6 cm first, then 10 cm (planner.detach_outward_clearances).
+    'detach_outward_clearance_m': [0.06, 0.10],
+    'detach_outward_clearance_basis': 'CODE_DEFAULT_USER_DECISION_2026_12_02: "同意脱垛直线多拉出 6–10 cm" - straight pull = largest '
+                                      'extent + 6 cm, then + 10 cm when that chain fails (offline 2026-12-02: with 1 cm the carton '
+                                      'tail stayed over the lower carton; with the release region 6 cm first planned every valid '
+                                      'field record and each cycle 1-4 s shorter than 10 cm first)',
     # User decision 2026-11-28: "正吸的脱离方案只能是走直线".
     'detach_profile_policy': {'mode': 'FRONT_FACE_STRAIGHT_OUTWARD_ONLY', 'max_normal_from_horizontal_deg': 45.0,
                               'basis': 'CODE_DEFAULT_USER_DECISION_2026_11_28: "正吸的脱离方案只能是走直线" (front-face grips: '
