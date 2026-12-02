@@ -477,6 +477,7 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
             become_head(rank)
             with timing.span('main.wait_planned_candidate', rank=rank, candidate=i):
                 kind, value = receive(rank)
+            replans = 0
             while kind == 'PLANNED':
                 if shared:
                     slots.set_head(rank % count, False)    # the head's lane is idle until a replan
@@ -484,7 +485,11 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
                     with timing.span('main.verify_candidate', rank=rank, candidate=i, pipelined=True):
                         result = verify(value, rank)
                 except SegmentRejected as error:
+                    replans += 1
                     try:
+                        check = getattr(planner, 'check_replans', None)    # test doubles may not have it
+                        if check is not None:
+                            check(replans, error)                         # task P2-6: bounded per candidate
                         reuse = planner.replan_after(value, error)
                     except SegmentRejected as fatal:
                         kind, value = 'FAILED', fatal; commands[rank].put(('DONE',)); break

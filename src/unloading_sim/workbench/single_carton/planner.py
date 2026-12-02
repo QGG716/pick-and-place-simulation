@@ -286,9 +286,26 @@ def advance_return_step(r,name,order,after):
     k,_=return_step(r,name,order)
     if k+1>=len(order):return False
     state=r.get('return_step') or {}
-    failures=list(state.get('failures') or []) if state.get('profile')==name else []
-    r['return_step']=dict(profile=name,k=k+1,failures=failures+[dict(step=order[k],after=str(after)[:400])])
+    same=state.get('profile')==name
+    failures=list(state.get('failures') or []) if same else []
+    # audit_rejected (task P2-6): steps whose path this profile's sent-path audit
+    # rejected; they are skipped, never planned again.
+    r['return_step']=dict(profile=name,k=k+1,failures=failures+[dict(step=order[k],after=str(after)[:400])],
+                          audit_rejected=list(state.get('audit_rejected') or []) if same else [])
     return True
+
+
+def step_rejected_by_audit(r,name,k):
+    """True when step ``k`` of profile ``name`` was rejected by the sent-path audit (task P2-6)."""
+    state=r.get('return_step') or {}
+    return state.get('profile')==name and k in (state.get('audit_rejected') or ())
+
+
+# Task P2-6: replans of one candidate (outer loop) are bounded. Approach IK
+# branches checked (user decision 2026-11-21) and a 6-DOF arm's IK solutions
+# of one release pose bound the branch and release retries.
+REPLAN_IK_BRANCHES=4
+REPLAN_RELEASE_OPTIONS=8
 
 
 DETACH_PROFILE_MODES=('ALL_PROFILES','FRONT_FACE_STRAIGHT_OUTWARD_ONLY')
@@ -2970,17 +2987,25 @@ class SinglePlanner(EmptyPlanner):
             # loaded_payload_layout_clearance (user request 2026-12-01 "携箱段箱子离挡板至少2cm，
             # 如果轨迹规划不出来，再减少至1cm"): a loaded return reaching only the
             # minimum is kept here while the other options look for the preferred one.
+            # Task P2-6: a minimum-only return found before a replan is kept (same
+            # profile, same detach end); one the audit rejected is never kept.
+            kept=r.get('layout_fallback')
             layout_fallback=None
+            if kept is not None and kept.get('profile')==name:
+                if np.max(abs(np.asarray(kept['returning']['prepared']['points'][0]['q'],float)-np.asarray(qe,float)))<=1e-7:layout_fallback=kept
+                else:r.pop('layout_fallback',None)
             while True:
                 # loaded_return_retry: this profile's direct Pilz return failed
                 # (planning, or the audit through replan_after).
                 retry_return=r.get('return_retry')==name;ret={}
                 return_via=None
-                order=loaded_return_order(self.site);step=None
+                order=loaded_return_order(self.site);step=None;k=None;already=False
                 if order is not None and order[0]=='VIA':
                     # VIA_THEN_DIRECT_THEN_OMPL (2026-12-01): mirrored vias, direct, OMPL.
                     k,step=return_step(r,name,order);retry_return=k>0
-                    if step=='VIA':
+                    already=step_rejected_by_audit(r,name,k)
+                    if already:pass
+                    elif step=='VIA':
                         if self.cycle_policy is None:
                             # The approach is planned beside the via screen (the direct
                             # return used to be planned beside it; offline f2482243 the
@@ -3015,6 +3040,7 @@ class SinglePlanner(EmptyPlanner):
                     if self.cycle_policy is None:return_via=self.return_retry_via(return_context,qe,loaded_goal,sub,cancelled,record+'-retry',primary,world=world)
                     ret=dict(record=loaded_stage+'-retry-via') if return_via is not None else dict(ompl_only=True,record=loaded_stage+'-retry-ompl')
                 try:
+                    if already:raise SegmentRejected(loaded_stage,f'{loaded_stage}:STEP_ALREADY_REJECTED_BY_AUDIT:{step}')
                     if concurrent:
                         returning=plan(return_context,loaded_goal,loaded_stage,scale,sub,progress,cancelled=cancelled,via=return_via,**ret)
                         if r['approach'] is None:
@@ -3046,7 +3072,9 @@ class SinglePlanner(EmptyPlanner):
                         if verdict['status']=='MINIMUM_ONLY' and layout_fallback is None:
                             layout_fallback=dict(returning=returning,goal=list(loaded_goal),retry=retry_return,via=return_via,step=step,
                                                  failures=list((r.get('return_step') or {}).get('failures') or []),
-                                                 release={k:r.get(k) for k in ('q_release','release_grasp_branch','release')})
+                                                 release={key:r.get(key) for key in ('q_release','release_grasp_branch','release')},
+                                                 profile=name,k=k)
+                            r['layout_fallback']=layout_fallback
                         raise SegmentRejected(loaded_stage,loaded_stage+':PAYLOAD_LAYOUT_CLEARANCE:'+json.dumps(verdict,ensure_ascii=False,default=str)[:300],
                                               dict(status='PAYLOAD_LAYOUT_CLEARANCE',failure=verdict))
                 except SegmentRejected as e:
@@ -3064,7 +3092,11 @@ class SinglePlanner(EmptyPlanner):
                         returning=layout_fallback['returning'];loaded_goal=layout_fallback['goal']
                         retry_return=layout_fallback['retry'];return_via=layout_fallback['via'];r.update(layout_fallback['release'])
                         step=layout_fallback['step']
-                        if step is not None:r['return_step']=dict(profile=name,failures=layout_fallback['failures'])
+                        if step is not None:
+                            # Task P2-6: the fallback's own step, so an audit rejection
+                            # continues after it instead of from step 0.
+                            rejected_steps=list((r.get('return_step') or {}).get('audit_rejected') or []) if (r.get('return_step') or {}).get('profile')==name else []
+                            r['return_step']=dict(profile=name,k=layout_fallback['k'],failures=layout_fallback['failures'],audit_rejected=rejected_steps)
                         returning['planner']['loaded_payload_layout_clearance']['used_as']='MINIMUM_FALLBACK_AFTER_ALL_OPTIONS_FAILED_PREFERRED'
                         progress(f'带载返回：没有离布局 ≥ {self.payload_layout_policy["preferred_m"]*100:.0f} cm 的路径，'
                                  f'采用 ≥ {self.payload_layout_policy["minimum_m"]*100:.0f} cm 的那条')
@@ -3494,11 +3526,21 @@ class SinglePlanner(EmptyPlanner):
             for key in ('empty','release_region'):out.pop(key,None)
             return out
         if error.stage in ('approach','contact','holding_capacity','withdraw','return_empty'):raise error
+        if error.stage in ('return','transfer'):
+            used=(((planned.get('returning') or {}).get('planner') or {}).get('loaded_payload_layout_clearance') or {}).get('used_as')
+            if str(used or '').startswith('MINIMUM_FALLBACK'):
+                # Task P2-6: the audit rejected the kept minimum-only return; never offered again.
+                planned=dict(planned);planned.pop('layout_fallback',None)
         order=loaded_return_order(self.site)
         if (error.stage in ('return','transfer') and order is not None and order[0]=='VIA' and 'SENT_PATH_REJECTED' in str(error)):
             # VIA_THEN_DIRECT_THEN_OMPL: the same profile from its next loaded-return step.
             out=dict(planned,rejected=list(planned['rejected']))
-            if advance_return_step(out,planned['profile'],order,str(error)):return out
+            name=planned['profile'];k,_=return_step(out,name,order)
+            state=dict(out.get('return_step') or {})
+            if state.get('profile')!=name:state=dict(profile=name,k=k,failures=[])
+            state['audit_rejected']=sorted(set(state.get('audit_rejected') or [])|{k})
+            out['return_step']=state
+            if advance_return_step(out,name,order,str(error)):return out
         elif (error.stage in ('return','transfer') and loaded_return_retry(self.site) and 'SENT_PATH_REJECTED' in str(error)
                 and ((planned.get('returning') or {}).get('planner') or {}).get('pipeline_id')=='pilz_industrial_motion_planner'
                 and planned.get('return_retry')!=planned['profile']):
@@ -3514,10 +3556,35 @@ class SinglePlanner(EmptyPlanner):
     def plan_candidate(self,q,world,box,candidate,sub,screened,progress=lambda _:None,cancelled=None,clients=None,workers=None):
         """Four native segments for one candidate, planned then densely checked; no permit."""
         planned=self.plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients)
+        replans=0
         while True:
             try:return self.verify_candidate(planned,sub,progress,cancelled,workers)
             except SegmentRejected as e:
+                replans+=1;self.check_replans(replans,e)
                 planned=self.plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients,self.replan_after(planned,e))
+    def replan_limit(self):
+        """Task P2-6: the most replans one candidate may take (finite).
+
+        Per detach profile: each loaded-return step at most twice (its own
+        audit rejection, and once more after an earlier minimum-only fallback
+        is rejected), every release region point, every release option; times
+        the detach profiles; times the approach / contact IK branch retries."""
+        order=loaded_return_order(getattr(self,'site',None));steps=len(order) if order else 2
+        profiles=2+len(DETACH_ALTERNATIVES)+2+len(detach_outward_clearances(getattr(self,'site',None)))
+        region=0
+        policy=getattr(self,'release_policy',None)
+        if isinstance(policy,dict) and policy.get('position_region'):
+            from .release_pose import REGION_MAX_POINTS
+            region=REGION_MAX_POINTS
+        per_profile=2*steps+1+region+REPLAN_RELEASE_OPTIONS
+        return (2*REPLAN_IK_BRANCHES+1)*profiles*per_profile
+    def check_replans(self,count,error):
+        """Refuse the candidate once it was replanned more than replan_limit() times (task P2-6)."""
+        limit=self.replan_limit()
+        if count>limit:
+            raise SegmentRejected(error.stage,f'{error.stage}:REPLAN_LIMIT_EXCEEDED: 同一候选已重规划 {count-1} 次，上限 {limit}'
+                                  f'（加载返回步骤数 × 脱垛档位数等推导）；最后一次拒绝：{str(error)[:300]}',
+                                  dict(status='REPLAN_LIMIT_EXCEEDED',replans=count-1,limit=limit))
     def parallel_candidates(self,q,world,box,order,progress,cancelled,failures):
         """Plan candidates concurrently, verify them strictly in priority order.
 
@@ -3578,12 +3645,16 @@ class SinglePlanner(EmptyPlanner):
         try:
             for rank,(i,candidate,sub,screened) in enumerate(order):
                 with timing.span('main.wait_planned_candidate',rank=rank,candidate=i):kind,value=receive(rank)
+                replans=0   # task P2-6: bounded per candidate
                 while kind=='PLANNED':
                     idle.clear()
                     try:
                         with timing.span('main.verify_candidate',rank=rank,candidate=i):result=self.verify_candidate(value,sub,lambda text,i=i,rank=rank:progress(f'检查候选 {i+1}（{rank+1}/{len(order)}）：{text}'),cancelled)
                     except SegmentRejected as e:
-                        try:reuse=self.replan_after(value,e)
+                        replans+=1
+                        try:
+                            self.check_replans(replans,e)
+                            reuse=self.replan_after(value,e)
                         except SegmentRejected as fatal:kind,value='FAILED',fatal;commands[rank].put(('DONE',));break
                         commands[rank].put(('REPLAN',reuse));idle.set()
                         with timing.span('main.wait_replanned_candidate',rank=rank,candidate=i):kind,value=receive(rank)
