@@ -14,7 +14,7 @@ from ..controlled.planner import EmptyPlanner,ROOT,file_hash
 from ..controlled.trajectory import digest,prepare
 from ..coordinates import rigid
 from .geometry import corners,contact_candidates,candidate_contact_check,transform,obb_overlap_depth,seal_contour_policy,opening_ring
-from .config import release_policy_evidence,start_joint_check,execution_lock,tool_robot_clearance,pair_clearance,absent_tool_parts,wrist_branch_limits,wrist_branch_violation
+from .config import release_policy_evidence,start_joint_check,execution_lock,tool_robot_clearance,pair_clearance,absent_tool_parts,wrist_branch_limits,wrist_branch_violation,observation_start
 from .. import timing
 from . import posture
 from . import cycle_structure
@@ -1508,6 +1508,19 @@ class SinglePlanner(EmptyPlanner):
                             record.append(dict(stage='approach_via',q=qa,via=v,arm_back_deg=back,first=first,second=second,
                                                conclusion='PASS' if clear else 'APPROACH_VIA_REJECTED'))
                             if clear:via=v;break
+                    if (via is None and not status['clear'] and cycle_structure.returns_to_observation(getattr(self,'cycle_policy',None))):
+                        # OBSERVATION_START_VIA (user decision 2026-12-02, manual starts are
+                        # rough): a start that is not the observation arm may reach the
+                        # approach end through it (the pose every later round starts from).
+                        home=self.return_goal(q)
+                        if np.max(np.abs(home-np.asarray(q,float)))>1e-6:
+                            tag='approach-observation-via'+label+('' if not notes else f'-b{len(notes)}')
+                            first=self.approach_line_check(q,home,world,box,candidate,folder,tag+'-1',cancelled,client)
+                            second=self.approach_line_check(home,qa,world,box,candidate,folder,tag+'-2',cancelled,client) if first['clear'] else None
+                            clear=bool(first['clear'] and second and second['clear'])
+                            record.append(dict(stage='approach_observation_start_via',q=qa,via=home.tolist(),first=first,second=second,
+                                               conclusion='PASS' if clear else 'APPROACH_VIA_REJECTED'))
+                            if clear:via=home.tolist()
                     if via is not None:
                         if branches_override is None:solutions.append(qa)
                         return dict(conclusion='CLEAR',approach_q=qa,contact_q=qc,ik_branches=len(branches),approach_via=via,
@@ -3140,6 +3153,7 @@ class SinglePlanner(EmptyPlanner):
         return has no exemption and must move J1 in the configured direction.
         """
         q_rel=np.asarray(r.get('q_release') or self.q_release,float)
+        q=self.return_goal(q)    # q_start, or the observation arm with q_start's J1 (return_to)
         rbox,rcandidate,release_world,released=cycle_structure.released_task(box,candidate,world,r['release']['pose'])
         if not cycle_structure.withdraws(self.cycle_policy):
             # withdraw NONE (user decision 2026-12-02 "去掉退离6cm"): the empty
@@ -3165,6 +3179,16 @@ class SinglePlanner(EmptyPlanner):
         self.check_j1_direction(empty_return,'return_j1')
         if np.max(abs(np.asarray(empty_return['prepared']['points'][-1]['q'])-np.asarray(q)))>1e-7:raise ValueError('RETURN_EMPTY_NOT_AT_Q_START')
         return dict(withdrawal=withdrawal,empty_return=empty_return,released_carton=released,withdraw_distance_m=standoff)
+    def return_goal(self,q):
+        """Where the empty return ends: q_start, or with cycle_structure
+        return_to OBSERVATION_START_KEEP_J1 (user decision 2026-12-02, manual
+        starts are rough) the configured observation_start arm with q_start's J1."""
+        q=np.asarray(q,float)
+        if not cycle_structure.returns_to_observation(getattr(self,'cycle_policy',None)):return q.copy()
+        goal=observation_start(self.site)
+        if goal is None:raise ValueError('RETURN_TO_OBSERVATION_START_REQUIRES_OBSERVATION_START')
+        lower,upper,_,_=self.limits.arrays()
+        return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
     def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 
@@ -3225,7 +3249,7 @@ class SinglePlanner(EmptyPlanner):
         done={tuple(t['point']) for t in tried if t.get('profile')==name}
         drop=float((self.release_evidence or {}).get('lowered_by_m',0.) or 0.)
         seeds=[list(self.q_release)]+[o['q'] for o in (self.release_evidence or {}).get('branch_options') or []]
-        T_contact=rigid(candidate['tcp_pose']);qe=np.asarray(qe,float);q=np.asarray(q,float)
+        T_contact=rigid(candidate['tcp_pose']);qe=np.asarray(qe,float);q=self.return_goal(q)
         standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
         transfer_context=self.context(qe,world,box,candidate,'transfer',r['attachment'],release_supports)
         workers=[c for c in (clients or [primary])] or [primary]
@@ -3962,6 +3986,10 @@ class SinglePlanner(EmptyPlanner):
                     candidate_index=i,endpoint_screen=screen['conclusion'],candidate_lanes=found.get('lanes',1),
                     native_output_check=native_checks,cycle_structure=self.cycle_policy,
                     q_release=None if self.cycle_policy is None and self.release_policy is None else list(self.q_release),
+                    **(dict(q_return=self.return_goal(q).tolist(),observation_return=dict(
+                        rule='OBSERVATION_START_ARM_WITH_Q_START_J1',basis=self.cycle_policy.get('return_to_basis'),
+                        observation_start_q_deg=observation_start(self.site)['q_deg']))
+                       if cycle_structure.returns_to_observation(self.cycle_policy) else {}),
                     release_pose=None if self.release_policy is None else dict(self.release_policy,q_release=list(self.q_release),
                                                                                evidence=self.release_evidence),
                     duration_s=sum(s['package']['prepared']['send_duration_s'] for s in segments),hardware_execution='NOT_RUN')

@@ -13,7 +13,12 @@ then (1) "观测位和释放位分开 ... 让J1绕逆时针再转一点，也就
   loaded transfer as one direct PTP to R, release, empty return to S
   (`withdraw: NONE` with its basis, user decision "去掉退离6cm": five segments;
   the released carton is modelled dropped straight down onto the highest scene
-  surface below it, a field premise; absent `withdraw` keeps the 6 cm LIN). R is the release_pose tool-down pose (j1 FROM_RELEASE_POINT); with
+  surface below it, a field premise; absent `withdraw` keeps the 6 cm LIN).
+  `return_to: OBSERVATION_START_KEEP_J1` (user "启动时的姿态以及J1的角度，都是我手动的，
+  无法做到那么精准，算法要有适应性才行", "不止是J1,J2–J6我也搞不到那么准"): every round
+  ends at the configured observation_start J2-J6 with that round's own J1; a
+  rough manual start matters for the first approach only, which passes through
+  that pose when its direct line is blocked (OBSERVATION_START_VIA). R is the release_pose tool-down pose (j1 FROM_RELEASE_POINT); with
   `release_pose.position_region` the first grid point (configured point
   first, then by distance) whose loaded endpoint, direct transfer line,
   layout clearance and empty-return line pass is used per candidate; an audit

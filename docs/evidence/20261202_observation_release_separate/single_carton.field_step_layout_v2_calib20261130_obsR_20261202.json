@@ -299,7 +299,9 @@
   "mode": "OBSERVATION_RELEASE_SEPARATE",
   "basis": "USER_DECISION_2026_12_02: \"观测位和释放位分开，释放后相机看不到下一轮要抓的箱子，可以让J1绕逆时针再转一点，也就是现在的'回观测位'\"; \"释放点沿皮带前移\"; \"释放位置可以不固定，在当前区域内就行\": approach from the observation start, contact, detach, loaded transfer straight to a region point, release, withdraw, empty return to the observation start",
   "withdraw": "NONE",
-  "withdraw_basis": "USER_DECISION_2026_12_02: \"去掉退离6cm\" - the release rule needs two fresh pressure heartbeats spanning >= 1 s above the release threshold, so the released carton has dropped onto the belt before the arm moves; the empty return starts at the release pose and the released carton is not an obstacle of the return (field premise, not sensor evidence)"
+  "withdraw_basis": "USER_DECISION_2026_12_02: \"去掉退离6cm\" - the release rule needs two fresh pressure heartbeats spanning >= 1 s above the release threshold, so the released carton has dropped onto the belt before the arm moves; the empty return starts at the release pose and the released carton is not an obstacle of the return (field premise, not sensor evidence)",
+  "return_to": "OBSERVATION_START_KEEP_J1",
+  "return_to_basis": "USER_DECISION_2026_12_02: \"启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行\"; \"不止是J1,J2–J6我也搞不到那么准\" - every round ends at observation_start J2-J6 with that round's own J1 (the camera keeps the operator's view); a rough manual start matters for the first approach only, which may pass through that pose"
  },
  "observation_start": {
   "q_deg": [

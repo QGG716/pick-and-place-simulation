@@ -110,6 +110,14 @@ class Cycle:
                     raise ValueError('RELEASE_POSE_Q_RELEASE_MISMATCH')
                 if not ((down.get('evidence') or {}).get('check') or {}).get('valid'):raise ValueError('RELEASE_POSE_FK_NOT_VERIFIED')
                 if np.max(abs(end(-1)-np.asarray(plan['q_release'])))>1e-7:raise ValueError('RETURN_NOT_Q_RELEASE')
+            elif cycle_structure.returns_to_observation(policy):
+                # return_to OBSERVATION_START_KEEP_J1: the round ends at the
+                # observation arm with q_start's J1 (re-derived here).
+                spec=plan.get('observation_return') or {}
+                if spec.get('observation_start_q_deg') is None or plan.get('q_return') is None:raise ValueError('OBSERVATION_RETURN_NOT_RECORDED')
+                expected=cycle_structure.observation_return(plan['q_start'],spec['observation_start_q_deg'])
+                if np.max(abs(np.asarray(plan['q_return'],float)-expected))>1e-9:raise ValueError('Q_RETURN_NOT_OBSERVATION_ARM_WITH_START_J1')
+                if np.max(abs(end(-1)-expected))>1e-7:raise ValueError('RETURN_NOT_Q_RETURN')
             elif np.max(abs(end(-1)-plan['q_start']))>1e-7:raise ValueError('RETURN_NOT_Q_START')
             q_release=None
             if policy is not None and cycle_structure.release_from_pose(policy):
@@ -185,6 +193,13 @@ class Cycle:
             raise
         self.hardware_motion='SUBMITTED'
         self.record(kind='motion_task',cycle_task_id=self.task_id,motion_task_id=self.motion_id,segment=index)
+    def end_q(self):
+        """Where the planned round ends: the observation arm (return_to), the
+        tool-down release of the four-segment cycle, or q_start."""
+        plan=self.plan or {}
+        if plan.get('q_return') is not None:return np.asarray(plan['q_return'],float)
+        if self.q_release is None and getattr(self,'legacy_release',None) is not None:return self.legacy_release
+        return np.asarray(plan['q_start'],float)
     def release_q(self):
         if self.q_release is not None:return self.q_release
         down=getattr(self,'legacy_release',None)
@@ -252,8 +267,9 @@ class Cycle:
                 elif self.state=='DETACH':self._motion(3)
                 elif self.state=='WITHDRAW_EMPTY':self._motion(5)
                 elif self.state=='RETURN_EMPTY':
-                    # Separate cycle: back at the start after a confirmed release.
-                    if np.max(abs(q-self.plan['q_start']))>AT_START_RAD:raise ValueError('RETURN_START_NOT_CONFIRMED')
+                    # Separate cycle: back at the start (or the observation arm,
+                    # return_to) after a confirmed release.
+                    if np.max(abs(q-self.end_q()))>AT_START_RAD:raise ValueError('RETURN_START_NOT_CONFIRMED')
                     if not self.release_confirmed:raise ValueError('RELEASE_NOT_CONFIRMED_BEFORE_RETURN')
                     if self.dry_run:self.transition('COMPLETE',result=DRY_RUN_RESULT,q_returned=q.tolist());return
                     if self.grip_failed:

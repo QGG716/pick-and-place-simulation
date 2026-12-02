@@ -1,0 +1,9 @@
+0289b141 start [94.0, 32.3, -123.8, 94.0, 74.2, -100.8] -> return [94.0, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 19.5s appr 22.5s ret 8.9s motion 83.8s carton-1
+3ce03836 start [93.3, 35.8, -123.2, 88.4, 80.3, -94.1] -> return [93.3, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 8.4s appr 18.0s ret 9.1s motion 76.9s carton-1
+605c05c3 start [90.3, 24.0, -112.4, 90.8, 85.3, -91.4] -> return [90.3, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 8.8s appr 21.6s ret 8.8s motion 81.6s carton-2
+8e3bee4a start [90.1, 32.0, -118.8, 93.1, 86.2, -92.8] -> return [90.1, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 8.5s appr 17.3s ret 9.1s motion 76.7s carton-1
+a4fd78b6 start [89.5, 33.6, -117.6, 81.9, 87.4, -91.8] -> return [89.5, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 10.3s appr 23.9s ret 9.8s motion 82.2s carton-0
+c2d4e64c start [92.4, 44.5, -133.6, 94.1, 84.9, -86.9] -> return [92.4, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 8.3s appr 18.1s ret 8.8s motion 72.9s carton-1
+cbf75e19 start [89.5, 27.2, -120.0, 92.6, 87.7, -95.5] -> return [89.5, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 8.9s appr 33.4s VIA_OBS ret 8.6s motion 87.3s carton-1
+ffbc8032 start [92.4, 29.2, -111.3, -7.8, 90.0, -87.3] -> return [92.4, 60.0, -110.0, 30.0, 90.0, -87.3] OK plan 10.3s appr 28.0s VIA_OBS ret 8.8s motion 83.9s carton-1
+PLAN_READY 8 median 8.8 max 19.5

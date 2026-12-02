@@ -347,6 +347,10 @@ def issues(c):
             value=c.get('release_pose')
             if not isinstance(value,dict) or value.get('mode') in (None,'DISABLED') or 'position_xy_m' not in value:
                 errors.append('cycle_structure：OBSERVATION_RELEASE_SEPARATE 需要 release_pose（TOOL_DOWN_SAME_POSITION，含 position_xy_m / start_height_m）')
+            if cycle_policy.get('return_to')=='OBSERVATION_START_KEEP_J1':
+                try:
+                    if observation_start(c) is None:errors.append('cycle_structure：return_to OBSERVATION_START_KEEP_J1 需要 observation_start（观测姿态关节角）')
+                except ValueError as e:errors.append('observation_start：'+str(e))
     except ValueError as e:errors.append('cycle_structure：'+str(e))
     geometry=c.get('geometry',{})
     from .stack_support import policy as stack_policy

@@ -101,6 +101,9 @@ class FakeRegionPlanner:
     def point_of(self, q):
         return (round(float(q[1]), 6), round(float(q[2]), 6))
 
+    def return_goal(self, q):
+        return np.asarray(q, float).copy()
+
     def region_release_option(self, point, qe, seeds, T, drop, sub, tag, cancelled=None, client=None):
         return np.array([1., point[0], point[1], 0, 0, 0]), np.eye(4), dict(valid=True, lowered_by_m=0.)
 
@@ -360,3 +363,81 @@ def test_released_carton_lands_straight_down_on_the_highest_surface_below():
     expected_top = max(cs._vertical_line_top(world[1], x, y) for x in (-.1, .1) for y in (-.1, .1))
     assert e['support_id'] == 'belt' and abs((Q[2, 3] - .1) - expected_top) < 1e-9 and np.allclose(Q[:3, :3], P[:3, :3])
     assert e['drop_m'] > 0 and np.allclose(Q[:2, 3], P[:2, 3])
+
+
+RETURN_OBS = dict(NO_WITHDRAW, return_to='OBSERVATION_START_KEEP_J1',
+                  return_to_basis='USER_DECISION_2026_12_02 "启动时的姿态以及J1的角度，都是我手动的" test')
+OBS_DEG = [92.4, 60.0, -110.0, 30.0, 90.0, -87.3]
+
+
+def test_return_to_observation_arm_keeps_the_start_j1():
+    s = cs.settings(dict(cycle_structure=RETURN_OBS))
+    assert cs.returns_to_observation(s) and not cs.returns_to_observation(cs.settings(dict(cycle_structure=POLICY)))
+    assert cs.from_plan(s) == s
+    with pytest.raises(ValueError, match='RETURN_TO_BASIS'):
+        cs.settings(dict(cycle_structure=dict(POLICY, return_to='OBSERVATION_START_KEEP_J1')))
+    with pytest.raises(ValueError, match='RETURN_TO'):
+        cs.settings(dict(cycle_structure=dict(POLICY, return_to='HOME', return_to_basis='b')))
+    rough = np.radians([88.7, 41.3, -122.0, 51.0, 84.0, -95.0])          # hand-placed: every joint off
+    goal = cs.observation_return(rough, OBS_DEG)
+    assert goal[0] == rough[0] and np.allclose(np.degrees(goal[1:]), OBS_DEG[1:])
+    with pytest.raises(ValueError, match='OUTSIDE_JOINT_LIMITS'):
+        cs.observation_return(rough, OBS_DEG, [-1.] * 6, [1.] * 6)
+
+
+def observation_return_plan(rough_deg=(88.7, 41.3, -122.0, 51.0, 84.0, -95.0)):
+    s = cs.settings(dict(cycle_structure=RETURN_OBS)); q0 = np.radians(rough_deg).tolist()
+    goal = cs.observation_return(q0, OBS_DEG).tolist(); qr = [.5, .1, .1, .1, .1, .1]
+    ends = [[.01] * 6, [.02] * 6, [.03] * 6, qr, goal]
+    segments, start = [], q0
+    for stage, end in zip(cs.NO_WITHDRAW_STAGES, ends):
+        segments.append(dict(stage=stage, package=dict(prepared=dict(points=[dict(q=list(start)), dict(q=list(end))]))))
+        start = end
+    release = dict(RELEASE, q_release=qr, evidence=dict(check=dict(valid=True)))
+    return dict(full_path_validated=True, segments=segments, q_start=q0, q_release=qr, cycle_structure=s, release_pose=release,
+                q_return=goal, observation_return=dict(rule='OBSERVATION_START_ARM_WITH_Q_START_J1', observation_start_q_deg=OBS_DEG))
+
+
+def test_cycle_from_a_rough_start_ends_at_the_observation_arm():
+    clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock)
+    config = dict(grip_below_kpa=-60., hold_below_kpa=-30., release_above_kpa=-10., grip_dwell_s=1., release_dwell_s=1.,
+                  grip_timeout_s=3., release_timeout_s=3., max_age_s=3.)
+    c = Cycle(robot, vacuum, config, lambda **e: None, lambda *a: None, lambda *a: None, clock)
+    plan = observation_return_plan(); c.ready('t', plan); robot.q = list(plan['q_start'])
+    assert np.allclose(c.end_q(), plan['q_return'])
+    c.start(); robot.finish(); c.tick(); robot.finish(); c.tick()
+    vacuum.kpa = -65; clock.step(); vacuum.stamp = clock(); c.tick(); clock.step(1.1); c.tick(); vacuum.stamp = clock(); c.tick()
+    robot.finish(); c.tick(); robot.finish(); vacuum.stamp = None; c.tick()
+    vacuum.kpa = 0; clock.step(); c.tick(); clock.step(1.01); c.tick(); assert c.state == 'RETURN_EMPTY'
+    robot.finish(); c.tick(); assert c.state == 'COMPLETE'                    # arrival judged at q_return, not the rough start
+    for mutate, error in ((lambda p: p.update(q_return=p['q_start']), 'Q_RETURN_NOT_OBSERVATION_ARM'),
+                          (lambda p: p.pop('observation_return'), 'OBSERVATION_RETURN_NOT_RECORDED'),
+                          (lambda p: p['segments'][4]['package']['prepared']['points'][-1].update(q=p['q_start']), 'RETURN_NOT_Q_RETURN')):
+        bad = observation_return_plan(); mutate(bad)
+        with pytest.raises(ValueError, match=error):
+            make_cycle().ready('t', bad)
+
+
+def test_job_expects_round_two_at_the_observation_arm_not_the_rough_start(tmp_path):
+    import test_continuous_job as T
+    m = FakeManager([frame(0, 1), frame(1)], q_offsets={2: 0.3})          # round 2 observed elsewhere than round 1
+    T.FakeCycle.end_q = lambda self: np.array([0.3, 0, 0, 0, 0, 0])      # where round 1 planned to end
+    try:
+        status = run(J.ContinuousJob(m, job_config(tmp_path)))
+    finally:
+        del T.FakeCycle.end_q
+    assert status['end']['reason'] != 'START_MOVED' and m.executed == 2
+
+
+def test_return_goal_and_region_screen_use_the_observation_arm(tmp_path):
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    fake = FakeRegionPlanner(); fake.cycle_policy = cs.settings(dict(cycle_structure=RETURN_OBS))
+    fake.site = dict(observation_start=dict(q_deg=OBS_DEG, basis='test'))
+    fake.limits = Limits((-4.,) * 6, (4.,) * 6, (.1,) * 6, (.2,) * 6)
+    fake.return_goal = lambda q: SinglePlanner.return_goal(fake, q)
+    goals = []
+    orig = fake.joint_line_check
+    fake.joint_line_check = lambda ctx, a, b, *x, **k: (goals.append((ctx['stage'], np.asarray(b, float))), orig(ctx, a, b, *x, **k))[1]
+    seg, r = transfer(fake, tmp_path)
+    back = [g for stage, g in goals if stage == 'return_empty']
+    assert back and np.allclose(np.degrees(back[0][1:]), OBS_DEG[1:]) and back[0][0] == 0.

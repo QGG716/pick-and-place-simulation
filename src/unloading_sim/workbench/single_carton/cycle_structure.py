@@ -53,6 +53,17 @@ landing pose, straight below the release pose on the highest scene surface
 under its footprint (``landing_pose``; RELEASED_CARTON_DROPPED_STRAIGHT_DOWN, a
 field premise of the user's decision, not sensor evidence). Every other
 object and rule stays.
+
+``return_to`` (OBSERVATION_RELEASE_SEPARATE only; user decision 2026-12-02
+"启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行"):
+Q_START (default: the empty return ends at this round's frozen q_start) or
+OBSERVATION_START_KEEP_J1 with ``return_to_basis``: it ends at the configured
+``observation_start`` arm (J2-J6) with this round's own J1 - the camera keeps
+the view the operator chose, the arm is the verified observation arm. A
+roughly placed manual start therefore matters for the first approach only;
+every later round starts from the observation arm. When the direct approach
+from a start that is not that pose is blocked, the approach may pass through
+it (planner.endpoint_precheck, OBSERVATION_START_VIA).
 """
 import math
 import numpy as np
@@ -61,6 +72,7 @@ MODE='START_RELEASE_SEPARATE'
 OBSERVATION_MODE='OBSERVATION_RELEASE_SEPARATE'
 MODES=(MODE,OBSERVATION_MODE)
 WITHDRAW_MODES=('LIN_OFF_RELEASED_CARTON','NONE')
+RETURN_TARGETS=('Q_START','OBSERVATION_START_KEEP_J1')
 NO_WITHDRAW_STAGES=('approach','contact','detach','transfer','return_empty')
 STAGE_MOVEMENTS=dict(approach='APPROACH',contact='CONTACT',detach='DETACH',transfer='TRANSFER_LOADED',
                      withdraw='WITHDRAW_EMPTY',return_empty='RETURN_EMPTY')
@@ -102,7 +114,7 @@ def settings(c):
 
 
 def _observation_settings(value):
-    allowed={'mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis'}
+    allowed={'mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis','return_to','return_to_basis'}
     extra=sorted(set(value)-allowed)
     if extra:raise ValueError('CYCLE_STRUCTURE_UNKNOWN_FIELDS:'+','.join(extra))
     for key in ('transfer_j1','return_j1'):
@@ -116,7 +128,26 @@ def _observation_settings(value):
              release_from=RELEASE_FROM_RELEASE_POSE,j1_reverse_budget_rad=J1_REVERSE_BUDGET_RAD,
              stages=list(SEPARATE_STAGES if withdraw!='NONE' else NO_WITHDRAW_STAGES))
     if 'withdraw' in value:out.update(withdraw=withdraw,withdraw_basis=value.get('withdraw_basis'))
+    target=value.get('return_to','Q_START')
+    if target not in RETURN_TARGETS:raise ValueError('CYCLE_STRUCTURE_RETURN_TO: '+'|'.join(RETURN_TARGETS))
+    if target!='Q_START' and not str(value.get('return_to_basis','')).strip():raise ValueError('CYCLE_STRUCTURE_RETURN_TO_BASIS_REQUIRED')
+    if 'return_to' in value:out.update(return_to=target,return_to_basis=value.get('return_to_basis'))
     return out
+
+
+def returns_to_observation(policy):
+    """True when the empty return ends at the observation arm with q_start's J1."""
+    return bool(policy) and policy.get('return_to','Q_START')=='OBSERVATION_START_KEEP_J1'
+
+
+def observation_return(q_start,observation_q_deg,lower=None,upper=None):
+    """The return goal of OBSERVATION_START_KEEP_J1: J1 of q_start, J2-J6 of the observation start."""
+    q=np.array(q_start,float).copy()
+    if q.shape!=(6,) or not np.isfinite(q).all():raise ValueError('INVALID_Q_START')
+    q[1:]=np.deg2rad(np.asarray(observation_q_deg,float)[1:])
+    if lower is not None and upper is not None and (np.any(q<np.asarray(lower)-1e-12) or np.any(q>np.asarray(upper)+1e-12)):
+        raise ValueError('OBSERVATION_RETURN_OUTSIDE_JOINT_LIMITS: q(deg)='+str(np.rad2deg(q).round(3).tolist()))
+    return q
 
 
 def withdraws(policy):
@@ -132,7 +163,7 @@ def release_from_pose(policy):
 def from_plan(value):
     """Re-validate the policy bound into a plan (its configured fields), or None."""
     if not value:return None
-    keys=(('mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis') if value.get('mode')==OBSERVATION_MODE else
+    keys=(('mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis','return_to','return_to_basis') if value.get('mode')==OBSERVATION_MODE else
           ('mode','release_j1_offset_deg','transfer_j1','return_j1','basis'))
     configured={k:value.get(k) for k in keys}
     if value.get('mode')==OBSERVATION_MODE:configured={k:v for k,v in configured.items() if v is not None}
