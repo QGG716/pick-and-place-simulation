@@ -289,6 +289,7 @@ class ContinuousJob:
         self.expected_start = None
         self.generation = None
         self.release_s = None
+        self.release_origin, self.release_age_s = 'CYCLE_TERMINAL', None
         self.lock = threading.Lock()
 
     # -- public -------------------------------------------------------------
@@ -488,13 +489,15 @@ class ContinuousJob:
         receiver = self.settings['receiver_clearing']
         if receiver['mode'] == 'USER_CONFIRMED_SELF_CLEARING':
             wait = receiver['clearing_time_s']
-            self._set('RECEIVER_CLEARING', f'等待落箱自动清空 {wait:.1f} s（用户确认，非传感器证据）')
+            started = self.clock()
             end = self.release_s + wait
+            self._set('RECEIVER_CLEARING', f'等待落箱自动清空 {max(0., end - started):.1f} s（共 {wait:.1f} s，用户确认，非传感器证据）')
             while self.clock() < end:
                 self._check_stop()
                 time.sleep(self.POLL_S)
             self._event(kind='receiver_clearing', mode=receiver['mode'], clearing_time_s=wait, basis=receiver['basis'],
-                        evidence='USER_FIELD_CONFIRMATION_NOT_SENSOR_EVIDENCE')
+                        evidence='USER_FIELD_CONFIRMATION_NOT_SENSOR_EVIDENCE', wait_origin=self.release_origin,
+                        release_confirmed_age_s=self.release_age_s, waited_s=max(0., self.clock() - started))
         elif receiver['mode'] == 'OPERATOR_CONFIRM_EACH':
             self.operator_clear.clear()
             self._set('WAIT_OPERATOR_CLEAR', '请确认落箱位已清空，然后点“落箱位已清空”')
@@ -609,6 +612,17 @@ class ContinuousJob:
         round_record.update(cycle_state=c.state, cycle_reason=c.reason, physical_result=status.get('physical_result'),
                             release_confirmed=status.get('release_confirmed'), grip_failed=bool(status.get('grip_failed')))
         self.release_s = self.clock()
+        # Task P1-5: the clearing wait starts at the confirmed release of a separated
+        # cycle (empty return after it), converted from the cycle's own clock as an
+        # elapsed time. Grip-failed and dry-run rounds (no real release) and the
+        # four-segment cycle (release at the end) keep the cycle's terminal time.
+        age = status.get('release_confirmed_age_s')
+        self.release_origin, self.release_age_s = 'CYCLE_TERMINAL', None
+        if (c.state == 'COMPLETE' and isinstance(age, (int, float)) and age >= 0 and not status.get('grip_failed')
+                and not status.get('dry_run_no_vacuum') and not getattr(c, 'dry_run', None)):
+            self.release_s -= age
+            self.release_origin, self.release_age_s = 'RELEASE_CONFIRMED', float(age)
+        round_record.update(clearing_wait_origin=self.release_origin, release_confirmed_age_s=self.release_age_s)
         self._event(kind='round_cycle_terminal', round=round_record['round'], task_id=m.task_id, cycle=status)
         if c.state != 'COMPLETE':
             raise JobEnded('CYCLE_NOT_COMPLETE', f'{c.state} {c.reason}')

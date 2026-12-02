@@ -86,6 +86,8 @@ class Cycle:
         # Operator-cycle release at the returned start, kept apart from any stop.
         self.release_attempted=False;self.release_sent=False
         self.movements=MOVEMENTS;self.q_release=None;self.release_confirmed=False;self.legacy_release=None
+        # Task P1-5: when the separated cycle's release was confirmed (self.clock).
+        self.release_confirmed_s=None
     @property
     def active(self):return self.state not in TERMINAL|{'IDLE','PLAN_READY'}
     def transition(self,state,**details):
@@ -338,7 +340,7 @@ class Cycle:
                     elif self.q_release is not None:
                         # Separate cycle: the carton is released at q_release;
                         # withdraw and return empty before the round completes.
-                        self.vacuum.unclaim(released=True);self.release_confirmed=True
+                        self.vacuum.unclaim(released=True);self.release_confirmed=True;self.release_confirmed_s=self.clock()
                         self.record(kind='release_confirmed_at_release_pose',cycle_task_id=self.task_id,release_pressure=pressure,q_actual=q.tolist())
                         self._motion(4)
                     else:
@@ -358,6 +360,9 @@ class Cycle:
                     hardware_motion=self.hardware_motion,cycle_release_command_attempted=self.release_attempted,
                     cycle_structure=((self.plan or {}).get('cycle_structure') or {}).get('mode'),
                     release_confirmed=self.release_confirmed,
+                    # Task P1-5: elapsed since the release confirmation, in this cycle's own
+                    # clock (the job converts it to its clock; no shared clock assumed).
+                    release_confirmed_age_s=None if self.release_confirmed_s is None else self.clock()-self.release_confirmed_s,
                     cycle_release_command_sent=self.release_sent,
                     physical_result='PHYSICAL_CYCLE_COMPLETE' if self.physical_complete else 'NOT_COMPLETE',
                     receiver_qualification=(self.plan or {}).get('release',{}).get('status'),support_confirmed=False,
