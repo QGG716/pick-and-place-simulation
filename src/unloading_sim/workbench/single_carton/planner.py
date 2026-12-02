@@ -1530,7 +1530,10 @@ class SinglePlanner(EmptyPlanner):
                         # rough): a start that is not the observation arm may reach the
                         # approach end through it (the pose every later round starts from).
                         home=self.return_goal(q)
-                        if np.max(np.abs(home-np.asarray(q,float)))>1e-6:
+                        # Task P2-7: within the arrival tolerance the start already is the
+                        # observation pose (encoder noise); no near-identical via lines.
+                        from .cycle import AT_START_RAD
+                        if np.max(np.abs(home-np.asarray(q,float)))>AT_START_RAD:
                             tag='approach-observation-via'+label+('' if not notes else f'-b{len(notes)}')
                             first=self.approach_line_check(q,home,world,box,candidate,folder,tag+'-1',cancelled,client)
                             second=self.approach_line_check(home,qa,world,box,candidate,folder,tag+'-2',cancelled,client) if first['clear'] else None
