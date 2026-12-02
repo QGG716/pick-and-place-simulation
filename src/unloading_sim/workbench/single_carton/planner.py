@@ -624,6 +624,31 @@ class SinglePlanner(EmptyPlanner):
         if self.q_release is None:raise ValueError('RELEASE_POSE_NOT_DERIVED_FOR_TASK')
         return np.asarray(self.q_release,float)
     def derive_tool_down_release(self,q,folder,cancelled=None,T_contact=None):
+        """q_release of release_pose TOOL_DOWN_SAME_POSITION (see _derive_tool_down_release_at).
+
+        Task P2-9 (2026-12-02): with ``position_region`` configured, a
+        configured point without a tool-down IK solution no longer fails the
+        target: the region points are tried in release_pose.region_points
+        order and the first with a solution is the initial release pose
+        (recorded as region_fallback); only when every point fails does the
+        target fail. Without a region: the configured point only, as before."""
+        policy=self.release_policy
+        if 'position_xy_m' not in policy or policy.get('position_region') is None:
+            return self._derive_tool_down_release_at(q,folder,cancelled,T_contact)
+        from . import release_pose as rp
+        failed=[]
+        for k,xy in enumerate(rp.region_points(policy)):
+            try:q_release=self._derive_tool_down_release_at(q,folder,cancelled,T_contact,None if k==0 else xy)
+            except ValueError as e:
+                if not str(e).startswith('RELEASE_POSE_IK_NOT_FOUND'):raise
+                failed.append(dict(point=list(map(float,xy)),reason=str(e)[:200]));continue
+            if failed:
+                self.release_evidence['region_fallback']=dict(rule='CONFIGURED_POINT_NO_TOOL_DOWN_IK_FIRST_REGION_POINT_WITH_IK',
+                    configured_point=list(map(float,policy['position_xy_m'])),used_point=list(map(float,xy)),order=k,failed=failed)
+                self.write_evidence(folder/'release-pose.json',self.release_evidence,'release-pose.json')
+            return q_release
+        raise ValueError(f'RELEASE_POSE_IK_NOT_FOUND: 配置释放点及释放区域其余 {len(failed)-1} 个点，吸具朝下降到工作空间下边界都无逆解；见 release-pose.json')
+    def _derive_tool_down_release_at(self,q,folder,cancelled=None,T_contact=None,position_xy=None):
         """q_release of release_pose TOOL_DOWN_SAME_POSITION.
 
         Release point: the configured fixed point (position_xy_m at
@@ -644,7 +669,10 @@ class SinglePlanner(EmptyPlanner):
         from . import release_pose as rp
         policy=self.release_policy;q=np.asarray(q,float)
         T=self.coordinate_model.tcp(q)
-        if 'position_xy_m' in policy:
+        if position_xy is not None:
+            # Task P2-9: a release region point instead of the configured point.
+            position=np.array([*position_xy,policy['start_height_m']],float);source='RELEASE_REGION_POINT'
+        elif 'position_xy_m' in policy:
             position=np.array([*policy['position_xy_m'],policy['start_height_m']],float);source='CONFIGURED_FIXED_POINT'
         else:position=np.asarray(T[:3,3],float).copy();source='Q_START_TCP_POSITION'
         R_contact=None
