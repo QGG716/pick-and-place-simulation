@@ -5,7 +5,7 @@ Two parts (user request 2026-11-28 "把'立即评估现场'换成'XD-Bot'，把�
 - `BrainPanel`: the XD-Bot button (assess now), automatic assessment and the
   verdict;
 - its chat part, built in `chat_parent`: the conversation in a font two sizes
-  larger, typed questions, 🎤 voice input and 🔊 voice playback of the
+  larger, typed questions, voice input and voice playback of the
   model's replies through the local speaker.
 Both are shown in the "观测与检测" tab, the verdict above the conversation (user
 request 2026-11-30 "VLM的对话都显示到'观测与检测'标签页，'连续抓放任务'标签页里的大模型
@@ -89,10 +89,12 @@ class BrainPanel(ttk.LabelFrame):
         row = ttk.Frame(frame)
         row.pack(fill='x')
         self.listen = tk.BooleanVar(value=False)
-        self.listen_button = ttk.Checkbutton(row, text='🎤 语音对话', variable=self.listen, command=self._toggle_listen)
+        # No characters outside the BMP (emoji) in Tk text: Tk 8.6.12 + Xft corrupts
+        # its heap measuring them and crashed the window at startup (2026-12-02).
+        self.listen_button = ttk.Checkbutton(row, text='语音对话', variable=self.listen, command=self._toggle_listen)
         self.listen_button.pack(side='left')
         self.speak = tk.BooleanVar(value=False)
-        self.speak_button = ttk.Checkbutton(row, text='🔊 语音播报', variable=self.speak, command=self._toggle_speak)
+        self.speak_button = ttk.Checkbutton(row, text='语音播报', variable=self.speak, command=self._toggle_speak)
         self.speak_button.pack(side='left', padx=(8, 0))
         self.chat_state = tk.StringVar(value='')
         ttk.Label(row, textvariable=self.chat_state, width=1).pack(side='left', fill='x', expand=True, padx=(8, 0))

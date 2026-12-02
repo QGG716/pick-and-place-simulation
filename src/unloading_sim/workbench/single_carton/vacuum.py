@@ -4,9 +4,15 @@ Only reference suction/release and six valve commands are expressible. Conveyor,
 threshold writes and independent cup commands are intentionally absent.
 """
 import threading
+from collections import deque
 from time import monotonic
 from ..devices import VacuumObserver
 from ..reference.vacuum_receive import HEADER,DEVICE,BAUD
+
+
+# Task P0-1 (2026-12-02): 0x22 (压力表异常状态) makes the gauge reading
+# untrusted: the release confirmation cannot use it while it is latched.
+UNTRUSTED_READING_ALARMS=frozenset({0x22})
 
 
 def valve_frame(command):
@@ -40,7 +46,8 @@ def pressure_gate(owner,config,phase,sent_s,clock=monotonic,poll_s=.02,sleep=Non
         if owner.inhibited:return 'STOPPED_BY_OPERATOR',dict(first_qualifying_s=first,extreme_kpa=extreme)
         now=clock()
         if now-sent_s>config[phase+'_timeout_s']:return phase.upper()+'_PRESSURE_TIMEOUT',dict(first_qualifying_s=first,extreme_kpa=extreme)
-        p=owner.pressure()
+        # Release confirmation reads past a latched alarm (except 0x22), task P0-1.
+        p=owner.release_pressure() if not gripping and hasattr(owner,'release_pressure') else owner.pressure()
         if p['received_s']>sent_s and p['received_s']!=last:
             last=p['received_s'];kpa=p['kpa']
             extreme=kpa if extreme is None else (min(extreme,kpa) if gripping else max(extreme,kpa))
@@ -63,6 +70,8 @@ class VacuumOwner:
         self.stop_event=threading.Event();self.lock=threading.RLock();self.thread=None
         self.record=lambda **kw:None;self.on_fault=lambda reason:None;self.monitor_holding=False
         self.last_error='';self.sequence=0;self.min_received_s=0.
+        # Alarm history for the operator display (task P0-1); kept across reconnects.
+        self.alarm_history=deque(maxlen=100)
     def connect(self,path):
         with self.lock:
             if self.connected:raise RuntimeError('VACUUM_ALREADY_CONNECTED')
@@ -88,7 +97,9 @@ class VacuumOwner:
                         self.record(kind='pressure',channel=sample.channel,kpa=sample.kpa,
                             received_s=sample.stamp.received_monotonic_ns/1e9,integrity=sample.integrity,
                             raw_hex=sample.raw_hex,sequence=self.sequence)
-                    if kind=='alarm':self.on_fault('VACUUM_BOARD_ALARM:'+sample['name'])
+                    if kind=='alarm':
+                        self._note_alarm(sample)
+                        self.on_fault('VACUUM_BOARD_ALARM:'+sample['name'])
                 if self.monitor_holding:
                     try:
                         p=self.pressure()
@@ -97,14 +108,44 @@ class VacuumOwner:
         except Exception as e:
             self.last_error=str(e);self.connected=False;self.on_fault('VACUUM_CONNECTION_LOST:'+str(e))
         finally:self.observer.disconnect();self.connected=False
-    def pressure(self):
+    def _note_alarm(self,sample):
+        """One history entry per latch; repeated frames of a latched alarm are counted."""
+        received=sample['stamp'].received_monotonic_ns/1e9
+        for entry in reversed(self.alarm_history):
+            if entry['command']==sample.get('command') and entry['acknowledged_s'] is None:
+                entry['frames']+=1;entry['last_s']=received;return
+        entry=dict(command=sample.get('command'),name=sample['name'],parameters=sample['parameters'],
+                   first_s=received,last_s=received,frames=1,acknowledged_s=None)
+        self.alarm_history.append(entry)
+        try:self.record(kind='vacuum_board_alarm_latched',**entry)
+        except Exception:pass
+    def _reading(self,allow_alarm):
         sample=self.observer.gauges().get(1)
         if not self.connected or sample is None or sample.integrity!='CHECKED_BINARY':raise ValueError('FRESH_CHECKED_GRIPPER_PRESSURE_REQUIRED')
         received=sample.stamp.received_monotonic_ns/1e9
         if received<self.min_received_s:raise ValueError('GRIPPER_PRESSURE_FROM_PREVIOUS_SESSION')
         if not 0<=self.clock()-received<=self.config['max_age_s']:raise ValueError('GRIPPER_PRESSURE_STALE')
-        if self.observer.alarms:raise ValueError('VACUUM_BOARD_ALARM')
-        return dict(kpa=sample.kpa,received_s=received,source='LIVE',integrity=sample.integrity,channel='gripper')
+        latched=set(self.observer.alarms)
+        if latched and not allow_alarm:raise ValueError('VACUUM_BOARD_ALARM')
+        if latched&UNTRUSTED_READING_ALARMS:raise ValueError('VACUUM_GAUGE_ALARM_READING_UNTRUSTED')
+        return dict(kpa=sample.kpa,received_s=received,source='LIVE',integrity=sample.integrity,channel='gripper',
+                    alarms_latched=sorted(latched))
+    def pressure(self):
+        """Fresh checked gripper pressure with no latched alarm (claim, suction, holding)."""
+        return self._reading(False)
+    def release_pressure(self):
+        """Release confirmation (task P0-1): a fresh CHECKED_BINARY reading is usable
+        while an alarm is latched, except 0x22 (gauge fault: reading untrusted)."""
+        return self._reading(True)
+    def acknowledge_alarms(self):
+        """Clear the latched alarms (operator acknowledgement); returns what was cleared.
+        The caller checks that nothing runs and the arm is still."""
+        with self.lock:
+            cleared=self.observer.acknowledge_alarms();now=self.clock()
+            for entry in self.alarm_history:
+                if entry['acknowledged_s'] is None and entry['command'] in cleared:entry['acknowledged_s']=now
+            return [dict(command=c,name=a['name'],parameters=a['parameters'],received_s=a['stamp'].received_monotonic_ns/1e9)
+                    for c,a in sorted(cleared.items())]
     def claim(self,task_id,record,on_fault):
         with self.lock:
             if self.task_id is not None:raise RuntimeError('VACUUM_TASK_ACTIVE')
@@ -114,9 +155,16 @@ class VacuumOwner:
     def _sequence(self,task_id,key):
         with self.lock:
             if task_id!=self.task_id or self.inhibited:raise RuntimeError('VACUUM_WRITE_NOT_OWNED_OR_STOPPING')
-            self.pressure()
-            if key=='establish_commands':self.holding=True
-            else:self.monitor_holding=False
+            if key=='establish_commands':
+                self.pressure();self.holding=True
+            else:
+                # Task P0-1: a latched alarm or a stale reading never blocks the
+                # release frames; the reading (or its error) is recorded.
+                try:before=self.release_pressure()
+                except Exception as e:before=dict(error=str(e))
+                self.record(kind='release_pressure_before_valve',pressure=before,
+                            alarms=[a['name'] for a in self.observer.alarms.values()],precondition='NONE')
+                self.monitor_holding=False
             for cmd in self.config[key]:
                 if self.inhibited:raise RuntimeError('VACUUM_STOPPED')
                 data=valve_frame(cmd);start=self.clock()

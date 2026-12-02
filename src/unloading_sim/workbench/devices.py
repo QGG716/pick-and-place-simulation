@@ -289,7 +289,7 @@ class VacuumObserver:
                 self.binary[gauge] = sample
                 events.append(("pressure", sample))
             if command in ALARMS:
-                self.alarms[command] = {"name": COMMANDS[command], "parameters": parameters.hex(), "stamp": receipt}
+                self.alarms[command] = {"command": command, "name": COMMANDS[command], "parameters": parameters.hex(), "stamp": receipt}
                 events.append(("alarm", self.alarms[command]))
         self.bad_frames = self._parser.rejected
         self._parser.bad.clear()
@@ -300,6 +300,16 @@ class VacuumObserver:
                 events.append(("debug_pressure", sample))
         self._text.messages.clear()
         return events
+
+    def acknowledge_alarms(self):
+        """Operator acknowledgement: clear the latched alarms and return them.
+        A later alarm frame from the board latches again (feed())."""
+        cleared = {}
+        for command in list(self.alarms):
+            value = self.alarms.pop(command, None)
+            if value is not None:
+                cleared[command] = value
+        return cleared
 
     def gauges(self):
         # A stale heartbeat is not silently replaced by a fresh unchecked debug value.

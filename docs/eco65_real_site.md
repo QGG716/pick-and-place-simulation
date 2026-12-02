@@ -3286,3 +3286,18 @@ physical acceptance NOT_RUN.
 - **手动起点不准也能用**（用户 2026-12-02 "启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行"，"不止是J1,J2–J6我也搞不到那么准"；`cycle_structure.return_to: OBSERVATION_START_KEEP_J1` + `return_to_basis`）：每一轮的空载返回终点不再是本轮冻结的 q_start，而是 `observation_start` 的 J2–J6 加本轮自己的 J1（相机视角保持操作员摆的方向）。手动起点只影响第一轮的接近：从手动姿态直连能过就直连；被挡时（`OBSERVATION_START_VIA`）接近段经过这个观测姿态再到预接触位（两段 Pilz PTP 在观测姿态处接起来，完整审计）。第二轮起点就是观测姿态。计划里记 `q_return` 和 `observation_return`；`Cycle.ready` 重新推导并核对，回到位按 `q_return` 判断；连续作业下一轮起点期待值改为上一轮计划的终点（`Cycle.end_q`）。
   - 离线重放 8 条记录、各用记录里操作员 12-01 实际手动摆的起点（8 个不同姿态，J1 89.5–94.0°，J2 24–44.5°，J4 −7.8–94.1°）：全部出计划，规划中位 8.8 s、最长 19.5 s；6 条直连接近，2 条（cbf75e19、ffbc8032，后者是旧的吸具朝下起点）经观测姿态接近，接近段 28–33 s；回观测姿态 8.6–9.8 s（`results-manual-starts.txt`）。
 - 未做：现场目录未同步，现场界面未运行新代码；落箱点前移后的实际落差和箱子落稳情况、观测起点下相机实际画面、`observation_start` 的"移到观测起点"运动都未在现场验证。物理验收 **NOT_RUN**。
+
+## 2026-12-02 实机代码修复任务单（eco65_fix_tasks_20261202）
+
+依据用户 2026-12-02 下发的只读审查任务单（基线 `2dceba8`），在分支 `fix/eco65-tasks-20261202` 上一项一个提交。用户同日决定保持不动：`debug_near_target_obstacles` 开启（`near_m`/`front_corridor_m`/删除类别不变）、`camera_extrinsics_field_correction`（水平 10 mm、竖直 42 mm）及其叠加逻辑；`holding_capacity`、`actual_contact_seal`、`pre_execute_visual_recheck`、`execution_lock`、`grip_failure_policy`、`mast_contact`、邻箱唇边接触、`pair_clearance`、关节速度上限不在本次范围。所有测试只用假串口、假管理器和测试替身，没有连接机械臂、真空板或相机。
+
+- **P0-1 真空板报警不再锁死释放**（`devices.py`、`single_carton/vacuum.py`、`single_carton/runtime.py`、`single_carton/ui.py`）：
+  - 报警仍让当前循环停下（`on_fault` 不变），锁存期间 `claim()`、`establish()`、持箱监视仍用 `pressure()`，有报警就拒绝。
+  - 释放指令不再以压力为前提：`_sequence('release_commands')` 只记录当时的读数或读数错误（`release_pressure_before_valve`，`precondition: NONE`）后照发；循环内释放和操作员"真空复位"都走这里。
+  - 读数可信与报警分开：新增 `VacuumOwner.release_pressure()`，读数新鲜且为 `CHECKED_BINARY` 时即使有报警锁存也可用于释放确认（`pressure_gate(..., 'release', ...)`）；锁存 0x22（压力表异常状态）时抛 `VACUUM_GAUGE_ALARM_READING_UNTRUSTED`，释放确认不可用。
+  - "确认真空报警"（`TaskManager.acknowledge_vacuum_alarms`，界面按钮"✓ 确认真空报警"，确认框默认"取消"）：没有循环/操作/连续作业在运行、无停止未确认、机械臂空闲且关节速度 ≤ 0.5°/s 时才可用；清空锁存，写一条 `vacuum_alarm_acknowledged`（清掉的报警、单调时间与 UTC、`operator_click=True`）到任务记录和 `<record_root>/vacuum_alarm_acknowledgements.jsonl`；板子再发报警帧即重新锁存。报警历史（每次锁存一条，重复帧计数，已确认/锁存中）保留在 `VacuumOwner.alarm_history`，显示在真空实测窗口；锁存期间顶部红色横幅提示。
+  - "人工确认吸具上已无箱"（`TaskManager.vacuum_operator_confirm_no_load`）：只在操作员"真空复位"已发出释放指令、但压力无法确认（`RELEASE_PRESSURE_ERROR`：读数过期、断开、0x22 锁存）时出现，确认框默认"取消"；确认后 `unclaim(released=True)`，记录 `vacuum_operator_confirmed_no_load`，`evidence: OPERATOR_CONFIRMED_NOT_SENSOR_EVIDENCE`。释放压力**超时**（读数可用、仍是真空）时不提供，这算传感器证据，仍按原样可再次"真空复位"。
+  - 阀门帧、压力阈值、驻留、超时都没改。
+  - 测试：`tests/test_vacuum_alarm_latch_20261202.py`（8 项，另加 BMP 字符检查：持箱时报警 → 停止 → 复位发出释放帧并确认 → 可断开；压力过期不挡释放帧；0x22 锁存只有人工确认才解除；超时不提供人工确认；锁存拒绝 claim、确认报警后恢复、再报警重新锁存；有循环/作业在运行或机械臂在动时拒绝确认；横幅与历史文字）。已有 `test_vacuum_reset_and_camera_correction_20261130`、`test_vacuum_relink_while_held_20261201`、`test_single_carton_vacuum_bench`、`test_single_carton_ui`、`test_single_carton_stable_ui`、`test_continuous_ui_status`、`test_single_carton_cycle` 通过。
+  - 顺带修复（本项必需）：加了两个按钮后，连续作业窗口在 `test_continuous_ui_status` 里启动即段错误。gdb 定位在 Tk 8.6.12 的 `Tk_MeasureChars` → Xlib `_XReply` 释放坏指针；没有别的线程用 X，进程池都是 spawn。根因是大脑面板按钮文字里的 🎤、🔊（BMP 以外的表情字符），Tk 8.6.12 + Xft 量这类字符时会破坏堆，控件少时恰好不崩（在基线上随便多加两个按钮也会崩）。改成纯文字“语音对话”“语音播报”，并加测试保证 workbench 代码里没有 BMP 以外的字符。现场界面这两个勾选框前不再有图标。
+  - 物理验收 **NOT_RUN**（未在真实真空板上注入报警）。

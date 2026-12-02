@@ -130,6 +130,9 @@ class TaskManager:
         self.task_id=None;self.folder=None;self.journal=None;self.phase='IDLE';self.reason='';self.reset=None
         self.stop_event=threading.Event();self.closing=threading.Event();self.busy=False;self.lock=threading.Lock()
         self.evidence=None  # observation evidence writer (async_evidence only)
+        # Task P0-1: the operator's vacuum reset sent the release but no trusted
+        # pressure could confirm it (operator "no load" confirmation is offered).
+        self.vacuum_release_unconfirmed=None
         self.thread=threading.Thread(target=self._monitor,daemon=True,name='single-carton-supervisor');self.thread.start()
         # resident_workers: start and initialise the native workers in the
         # background as soon as the entry starts (no motion or valve command).
@@ -630,6 +633,7 @@ class TaskManager:
         if blockers:raise ValueError('不能真空复位：'+'、'.join(blockers))
         from .vacuum import pressure_gate
         task_id=self.cycle.task_id;config=self.config['vacuum'];self.busy=True
+        self.vacuum_release_unconfirmed=None
         try:
             try:before=self.vacuum.pressure()
             except Exception as e:before=dict(error=str(e))
@@ -644,10 +648,78 @@ class TaskManager:
             try:outcome,detail=pressure_gate(self.vacuum,config,'release',sent)
             except Exception as e:outcome,detail='RELEASE_PRESSURE_ERROR',dict(error=str(e))
             if outcome=='RELEASE_CONFIRMED':self.vacuum.unclaim(released=True)
-            else:self.vacuum.inhibit()
-            self._reset_record(kind='vacuum_reset_result',outcome=outcome,holding=self.vacuum.holding,**detail)
-            return dict(outcome=outcome,holding=self.vacuum.holding,**detail)
+            else:
+                self.vacuum.inhibit()
+                # Release sent, pressure unusable (stale, disconnected, 0x22 latched):
+                # the operator may confirm on site that the gripper holds nothing.
+                # A timeout on readable pressure is sensor evidence of vacuum: not offered.
+                if outcome=='RELEASE_PRESSURE_ERROR':
+                    self.vacuum_release_unconfirmed=dict(task_id=task_id,sent_s=sent,outcome=outcome,error=detail.get('error'))
+            self._reset_record(kind='vacuum_reset_result',outcome=outcome,holding=self.vacuum.holding,
+                               operator_confirmation_offered=self.vacuum_release_unconfirmed is not None,**detail)
+            return dict(outcome=outcome,holding=self.vacuum.holding,
+                        operator_confirmation_offered=self.vacuum_release_unconfirmed is not None,**detail)
         finally:self.busy=False
+    def vacuum_operator_confirm_blockers(self):
+        """Why "操作员确认吸具上已无箱" is not offered now (empty: offered), task P0-1."""
+        b=[];u=self.vacuum_release_unconfirmed;c=self.cycle
+        if u is None:b.append('只在真空复位已发出释放指令、但压力无法确认时可用')
+        if self.active or self.busy:b.append('任务或运动操作进行中')
+        if not self.vacuum.holding:b.append('吸具不处于可能持箱状态')
+        elif u is not None and self.vacuum.task_id!=u['task_id']:b.append('真空不归该次复位的任务占用')
+        if c is None or c.state not in {'FAILED','CANCELLED'}:b.append('只在任务停止已确认（失败/已取消）后可用')
+        return b
+    def vacuum_operator_confirm_no_load(self):
+        """The operator confirms on site that the gripper holds no carton (task P0-1).
+
+        Only after the operator's vacuum reset sent the release frames and the
+        pressure could not confirm it. No valve command, no motion; the
+        held-load latch is cleared on the operator's word, recorded as
+        OPERATOR_CONFIRMED_NOT_SENSOR_EVIDENCE."""
+        blockers=self.vacuum_operator_confirm_blockers()
+        if blockers:raise ValueError('不能人工确认无箱：'+'、'.join(blockers))
+        u=self.vacuum_release_unconfirmed
+        try:alarms=[a['name'] for a in self.vacuum.observer.alarms.values()]
+        except Exception:alarms=None
+        self.vacuum.unclaim(released=True);self.vacuum_release_unconfirmed=None
+        self._reset_record(kind='vacuum_operator_confirmed_no_load',operator_click=True,
+                           evidence='OPERATOR_CONFIRMED_NOT_SENSOR_EVIDENCE',release_sent_s=u['sent_s'],
+                           release_outcome=u['outcome'],pressure_error=u['error'],alarms_latched=alarms,
+                           valve_commands='NONE',robot_motion='NONE',holding=self.vacuum.holding)
+        return dict(holding=self.vacuum.holding,evidence='OPERATOR_CONFIRMED_NOT_SENSOR_EVIDENCE')
+    def vacuum_alarm_ack_blockers(self,job_running=False):
+        """Why the operator may not acknowledge the latched vacuum board alarms now (task P0-1).
+        The arm's stillness is read in acknowledge_vacuum_alarms (a device call)."""
+        b=[];c=self.cycle
+        if not getattr(getattr(self.vacuum,'observer',None),'alarms',None):b.append('没有锁存的真空板报警')
+        if self.active or self.busy:b.append('有循环或操作在运行')
+        if job_running:b.append('连续作业在运行')
+        if c is not None and c.state=='STOP_UNCONFIRMED':b.append('停止未确认')
+        return b
+    def acknowledge_vacuum_alarms(self,job_running=False):
+        """Operator "确认报警": clear the vacuum board alarm latch (task P0-1).
+
+        Only with no cycle, operation or job running and the arm still. The
+        latch is cleared and one record written (which alarms, when,
+        operator_click=True) to the task journal and to
+        <record_root>/vacuum_alarm_acknowledgements.jsonl; a new alarm frame
+        latches again. No valve command, no motion."""
+        blockers=self.vacuum_alarm_ack_blockers(job_running)
+        if blockers:raise ValueError('不能确认报警：'+'、'.join(blockers))
+        status=self.service.feedback()
+        if status.get('state') not in {'READY','SUCCEEDED','CANCELLED','FAILED'}:raise ValueError('不能确认报警：机械臂未空闲 '+str(status.get('state')))
+        sample=self.service.snapshot()
+        if np.max(abs(np.asarray(sample.get('velocity',[1.]*6),float)))>np.deg2rad(.5):raise ValueError('不能确认报警：机械臂未静止')
+        cleared=self.vacuum.acknowledge_alarms()
+        event=dict(kind='vacuum_alarm_acknowledged',operator_click=True,cleared=cleared,
+                   acknowledged_monotonic_s=time.monotonic(),host_utc_ns=time.time_ns(),
+                   holding=self.vacuum.holding,valve_commands='NONE',robot_motion='NONE',
+                   task_id=self.task_id,cycle_state=getattr(self.cycle,'state',None))
+        path=Path(self.config['record_root'])/'vacuum_alarm_acknowledgements.jsonl'
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with path.open('a') as f:f.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+'\n')
+        self._reset_record(**event)
+        return dict(cleared=cleared,holding=self.vacuum.holding)
     def _reset_record(self,**event):
         try:
             if self.journal is not None and not self.journal.error:self.journal(**event)

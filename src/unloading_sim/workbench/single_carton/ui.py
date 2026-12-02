@@ -47,6 +47,24 @@ LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED=
     STOPPING='正在停止，等待实测确认',FAILED='失败',CANCELLED='已取消',STOP_UNCONFIRMED='停止未确认')
 
 
+
+
+def alarm_history_lines(owner,limit=5):
+    """Latest vacuum board alarm latches for the display (task P0-1); kept after acknowledgement."""
+    now=time.monotonic();lines=[]
+    for e in list(getattr(owner,'alarm_history',()))[-limit:]:
+        state='已确认' if e.get('acknowledged_s') is not None else '锁存中'
+        lines.append(f"{e['name']}（0x{e['command']:02X}）{now-e['first_s']:.0f} s 前 · {e['frames']} 帧 · {state}")
+    return lines
+
+
+def vacuum_alarm_text(owner):
+    """Banner line while a vacuum board alarm is latched (task P0-1), else None."""
+    alarms=getattr(getattr(owner,'observer',None),'alarms',None)
+    if not alarms or not getattr(owner,'connected',False):return None
+    names='、'.join(a['name'] for a in alarms.values())
+    return ('⚠\u00a0真空板报警锁存：'+names+'。当前循环已停止，禁止新的吸取与任务；释放（真空复位）不受影响。'
+            '处理原因后，在无循环运行、机械臂静止时点“确认真空报警”。')
 class SingleWorkbench(Workbench):
     # Device state stays in the always-visible top bar; the connection boxes
     # start folded so the three observation images get the height (2026-11-26).
@@ -180,6 +198,13 @@ class SingleWorkbench(Workbench):
         # stopped task left "load may be held", release + the unchanged release gate, on confirmation.
         self.vacuum_reset_button=ttk.Button(livebar,text='⟲ 真空复位（释放）',command=lambda:self.safe(self.vacuum_reset))
         self.vacuum_reset_button.pack(side='right',padx=(8,0));self.vacuum_reset_button.configure(state='disabled')
+        # Task P0-1 (2026-12-02): acknowledge a latched vacuum board alarm (nothing
+        # running, arm still), and the operator's "no carton on the gripper" after a
+        # reset whose release pressure could not be confirmed (shown only then).
+        self.vacuum_ack_button=ttk.Button(livebar,text='确认真空报警',command=lambda:self.safe(self.acknowledge_vacuum_alarms))
+        self.vacuum_ack_button.pack(side='right',padx=(8,0));self.vacuum_ack_button.configure(state='disabled')
+        self.vacuum_no_load_button=ttk.Button(livebar,text='人工确认吸具上已无箱',command=lambda:self.safe(self.vacuum_operator_confirm_no_load))
+        self.vacuum_no_load_after=self.vacuum_ack_button
         # Move to the configured observation start (user decision 2026-11-25):
         # planned and audited first, run only after the operator confirms.
         self.move_button=ttk.Button(livebar,text='→ 移到观测起点',command=lambda:self.safe(self.move_to_start))
@@ -248,7 +273,7 @@ class SingleWorkbench(Workbench):
         if getattr(self,'job_pending',False):raise ValueError('操作尚未完成')
         self.job_pending=True;self.job_started=time.monotonic();self.job_serial+=1;serial=self.job_serial
         self.job_label={'observe_done':'准备观测 / 锁定起始点','plan_done':'完整路径规划',
-                        'execute_done':'执行前复核','payload':'读取控制器负载','reset_ready':'复位规划','reset_done':'复位 / 移动执行','move_ready':'移到观测起点规划','vacuum_reset_done':'真空复位（释放）'}.get(kind,kind)
+                        'execute_done':'执行前复核','payload':'读取控制器负载','reset_ready':'复位规划','reset_done':'复位 / 移动执行','move_ready':'移到观测起点规划','vacuum_reset_done':'真空复位（释放）','vacuum_ack_done':'确认真空报警'}.get(kind,kind)
         self.observe_button.configure(state='disabled');self.plan_button.configure(state='disabled')
         self.tabs.select(self.task_tab)
         message='已受理：'+self.job_label+' · 正在后台处理'
@@ -445,6 +470,8 @@ class SingleWorkbench(Workbench):
             text=('⚠\u00a0吸具可能仍持箱：任务已停止，阀门保持当前状态，不会自动释放。'
                   '软件停止不是硬件急停；请现场确认并人工处置箱体后再继续。')
         else:text=None
+        latched=vacuum_alarm_text(m.vacuum)
+        if latched:text=(text+'\n' if text else '')+latched
         if text==self.banner_state:return
         self.banner_state=text
         if text is None:self.alarm_banner.pack_forget();return
@@ -465,6 +492,31 @@ class SingleWorkbench(Workbench):
         if not messagebox.askokcancel('确认真空复位',text,parent=self.root):
             self.details.set('已取消真空复位，未发送阀门指令。');return
         self.job('vacuum_reset_done',m.vacuum_reset)
+    def _job_running(self):
+        running=getattr(self,'job_running',None)
+        return bool(running()) if callable(running) else False
+    def acknowledge_vacuum_alarms(self):
+        from tkinter import messagebox
+        m=self.manager;running=self._job_running();blockers=m.vacuum_alarm_ack_blockers(running)
+        if blockers:raise ValueError('不能确认报警：'+'、'.join(blockers))
+        names='、'.join(a['name'] for a in m.vacuum.observer.alarms.values())
+        text=(f'真空板报警锁存：{names}。\n确认后清除锁存，恢复吸取与新任务；不发任何阀门指令，机械臂不动。'
+              '板子再发报警帧会重新锁存。\n请先在现场确认报警原因已处理。确认清除？')
+        if not messagebox.askokcancel('确认真空报警',text,parent=self.root,default='cancel'):
+            self.details.set('已取消，报警锁存保持。');return
+        self.job('vacuum_ack_done',lambda:m.acknowledge_vacuum_alarms(running))
+    def vacuum_operator_confirm_no_load(self):
+        from tkinter import messagebox
+        m=self.manager;blockers=m.vacuum_operator_confirm_blockers()
+        if blockers:raise ValueError('不能人工确认无箱：'+'、'.join(blockers))
+        text=('释放指令已发出，但压力无法确认释放（读数异常/过期/压力表报警）。\n'
+              '只有在现场亲眼确认吸具上没有箱子时才继续：确认后解除“可能持箱”锁定，'
+              '记录为操作员确认（不是传感器证据）。不发阀门指令，机械臂不动。\n吸具上确实已无箱？')
+        if not messagebox.askokcancel('人工确认吸具上已无箱',text,parent=self.root,icon='warning',default='cancel'):
+            self.details.set('已取消，仍视为可能持箱。');return
+        m.vacuum_operator_confirm_no_load()
+        text='已按操作员确认解除持箱锁定（OPERATOR_CONFIRMED_NOT_SENSOR_EVIDENCE）。'
+        self.details.set(text);self.notice.set(text)
     def reset_cycle(self):
         m=self.manager
         if not (m.cycle and m.cycle.state in {'FAILED','CANCELLED'}):raise ValueError('仅在停止已确认（失败/已取消）后可复位')
@@ -650,7 +702,13 @@ class SingleWorkbench(Workbench):
                           '可退出、做真空实测，或点“↺ 复位回起点”。')
                 else:
                     text=(f"真空复位未确认：{value['outcome']}"+(f"（最高 {value['extreme_kpa']:.1f} kPa）" if value.get('extreme_kpa') is not None else '')+
+                          (f"（{value['error']}）" if value.get('error') else '')+
                           '。仍视为可能持箱；可检查真空板后再次点“真空复位”。')
+                    if value.get('operator_confirmation_offered'):
+                        text+='释放指令已发出但压力无法确认：现场确认吸具上无箱后，可点“人工确认吸具上已无箱”。'
+                self.details.set(text);self.notice.set(text)
+            elif kind=='vacuum_ack_done':
+                text='已确认并清除真空板报警锁存：'+('、'.join(a['name'] for a in value['cleared']) or '无')+'。板子再报警会重新锁存。'
                 self.details.set(text);self.notice.set(text)
             elif kind=='reset_done':self.details.set(f"已复位到起点，最大关节偏差 {value['max_error_deg']:.3f}°。请重新准备观测。")
             elif kind=='feedback':self.last_status=value;self.feedback_pending=False
@@ -666,6 +724,13 @@ class SingleWorkbench(Workbench):
         self.reset_button.configure(state='normal' if m.cycle and m.cycle.state in {'FAILED','CANCELLED'} and not m.active
                                     and not m.vacuum.holding and not getattr(self,'job_pending',False) else 'disabled')
         self.vacuum_reset_button.configure(state='normal' if not m.vacuum_reset_blockers() and not getattr(self,'job_pending',False) else 'disabled')
+        if hasattr(m,'vacuum_alarm_ack_blockers'):
+            self.vacuum_ack_button.configure(state='normal' if not m.vacuum_alarm_ack_blockers(self._job_running())
+                                             and not getattr(self,'job_pending',False) else 'disabled')
+            offered=not m.vacuum_operator_confirm_blockers()
+            if offered and not self.vacuum_no_load_button.winfo_manager():
+                self.vacuum_no_load_button.pack(side='right',padx=(8,0),after=self.vacuum_no_load_after)
+            elif not offered and self.vacuum_no_load_button.winfo_manager():self.vacuum_no_load_button.pack_forget()
         self.plan_button.configure(state='normal' if m.phase=='TARGET_READY' and not stale and not m.active and not getattr(self,'job_pending',False) else 'disabled')
         self.observe_button.configure(state='disabled' if self.job_pending or m.active or m.vacuum.holding or
                                       (m.cycle and m.cycle.state=='STOP_UNCONFIRMED') else 'normal')
@@ -758,6 +823,8 @@ class SingleWorkbench(Workbench):
                     lines.append(f"{n} {g['name']:<4} {g['kpa']:+8.2f} kPa  年龄 {g['age_s']:6.2f} s  {g['integrity']}" if g else f'{n} —')
                 alarms=self.vacuum_test.owner.observer.alarms
                 lines.append('报警：'+('、'.join(a['name'] for a in alarms.values()) if alarms else '无')+f' · 坏帧 {self.vacuum_test.owner.observer.bad_frames}')
+                history=alarm_history_lines(self.vacuum_test.owner)
+                if history:lines.append('报警历史：\n'+'\n'.join(history))
                 gauges.set('\n'.join(lines))
                 b=t.blockers()
                 busy=t.state in ('GRIPPING','RELEASING')
