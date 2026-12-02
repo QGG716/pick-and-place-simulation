@@ -47,6 +47,10 @@ def dry_run_policy(config):
 # A release that is not confirmed still stops with load_may_be_held.
 GRIP_FAILURE_MODE='RECORD_RELEASE_AND_CONTINUE_EMPTY'
 GRIP_FAILED_RESULT='CYCLE_COMPLETE_GRIP_NOT_CONFIRMED_NOTHING_CARRIED'
+# Task P2-11 (2026-12-02): the planned loaded segments run after a grip failure
+# only when the plan's supplementary audit (tool empty, target still at its
+# measured pose) passed; their records say empty, not loaded.
+EMPTY_CONTINUE='EMPTY_CONTINUE_GRIP_NOT_CONFIRMED'
 
 
 def grip_failure_policy(config):
@@ -178,7 +182,8 @@ class Cycle:
     def _motion(self,index):
         ticket=self.robot.submission_ticket()
         if self.state=='STOPPING' or self.stop_requested.is_set():raise ValueError('STOPPING')
-        self.transition(self.movements[index])
+        empty=self.grip_failed and self.movements[index] in LOADED_MOVEMENTS
+        self.transition(self.movements[index],**(dict(load_state=EMPTY_CONTINUE,planned_as='LOADED_SEGMENT') if empty else {}))
         try:
             with timing.span('cycle.submit',segment=index):
                 self.motion_id=self.robot.submit(self.plan['segments'][index]['package'],cancel_ticket=ticket)
@@ -305,8 +310,22 @@ class Cycle:
                     with getattr(self.vacuum,'lock',None) or nullcontext():self.vacuum.holding=False
                     self.grip_failure_evidence=dict(self.grip_failure_evidence or {},release_pressure=pressure,
                                                     release_first_qualifying_s=self.stable_since)
+                    audit=(self.plan or {}).get('grip_failure_empty_audit') or {}
+                    if audit.get('conclusion')!='PASS':
+                        # Task P2-11: the planned detach/transfer/return were audited with the
+                        # carton on the tool; without a passed empty-path audit nothing more
+                        # is sent. The arm is still at the contact pose (checked every tick,
+                        # no motion running): a confirmed stop, the gripper holds nothing.
+                        self.vacuum.unclaim(released=True)
+                        self.record(kind='grip_failed_stop_empty_path_not_audited',cycle_task_id=self.task_id,
+                                    audit_conclusion=audit.get('conclusion'),audit_reason=audit.get('reason'),q_actual=q.tolist(),
+                                    load_state='NOTHING_HELD_CARTON_LEFT_ON_THE_STACK',next='OPERATOR_RESET_TO_START')
+                        self.reason='GRIP_FAILED_EMPTY_CONTINUE_NOT_AUDITED:'+str(audit.get('conclusion') or 'NO_SUPPLEMENTARY_AUDIT')
+                        self.transition('FAILED',reason=self.reason,stop_confirmed=True,stop_feedback_required=False,
+                                        hardware_motion='STATIONARY_AT_CONTACT_POSE',valve_commands_sent=True,load_may_be_held=False)
+                        return
                     self.record(kind='grip_failed_release_confirmed',cycle_task_id=self.task_id,release_pressure=pressure,
-                                q_actual=q.tolist(),continues_with='DETACH_EMPTY_TOOL_NOTHING_CARRIED')
+                                q_actual=q.tolist(),continues_with='DETACH_EMPTY_TOOL_NOTHING_CARRIED',empty_path_audit='PASS')
                     self._motion(2)
             elif self.state in {'ESTABLISH_VACUUM','RELEASE'}:
                 gripping=self.state=='ESTABLISH_VACUUM';prefix='grip' if gripping else 'release'
@@ -360,6 +379,7 @@ class Cycle:
                     hardware_motion=self.hardware_motion,cycle_release_command_attempted=self.release_attempted,
                     cycle_structure=((self.plan or {}).get('cycle_structure') or {}).get('mode'),
                     release_confirmed=self.release_confirmed,
+                    load_state=EMPTY_CONTINUE if self.grip_failed and self.state in LOADED_MOVEMENTS else None,
                     # Task P1-5: elapsed since the release confirmation, in this cycle's own
                     # clock (the job converts it to its clock; no shared clock assumed).
                     release_confirmed_age_s=None if self.release_confirmed_s is None else self.clock()-self.release_confirmed_s,

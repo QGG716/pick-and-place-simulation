@@ -3593,6 +3593,34 @@ class SinglePlanner(EmptyPlanner):
             except SegmentRejected as e:
                 replans+=1;self.check_replans(replans,e)
                 planned=self.plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients,self.replan_after(planned,e))
+    def grip_failure_empty_audit(self,world,box,candidate,segments,folder,progress=lambda _:None,cancelled=None):
+        """Task P2-11 (2026-12-02): grip_failure_policy RECORD_RELEASE_AND_CONTINUE_EMPTY
+        sends the planned detach and every later segment with the tool empty and
+        the carton still on the stack. Those exact sent paths are audited again
+        here (audit only, never replanned) in the target's world without an
+        attachment (the target stays at its measured pose): the detach under the
+        contact stage's own permissions (the existing ``withdraw`` stage, the
+        contact LIN reversed: permitted lips on the target face, 0.4 mm / 0.01 rad
+        guards), every later segment under the empty-return rules (no contact
+        permission). The conclusion is bound into the plan; the cycle continues
+        empty after a grip failure only on PASS."""
+        stages=[s['stage'] for s in segments];rows=[]
+        conclusion='PASS'
+        for segment in segments[stages.index('detach'):]:
+            stage=segment['stage'];rules='withdraw' if stage=='detach' else 'return_empty'
+            path=segment['prepared']['collision_path']
+            context=self.context(list(map(float,path[0])),world,box,candidate,rules)
+            pseudo=dict(stage=rules,record='grip-failure-empty-'+stage,prepared=segment['prepared'],context=context,
+                        planner=None,native_result=None)
+            try:self.sent_check(pseudo,folder,progress,cancelled)
+            except SegmentRejected as e:
+                rows.append(dict(stage=stage,rules=rules,result='REJECTED',reason=str(e)[:400]));conclusion='REJECTED';break
+            rows.append(dict(stage=stage,rules=rules,result='PASS'))
+        out=dict(conclusion=conclusion,rule='AUDIT_ONLY_NO_REPLANNING',policy=(self.site.get('grip_failure_policy') or {}).get('mode'),
+                 world='TARGET_WORLD_TARGET_AT_MEASURED_POSE_NO_ATTACHMENT',segments=rows,
+                 reason=None if conclusion=='PASS' else rows[-1]['reason'])
+        if folder is not None:self.write_evidence(folder/'grip-failure-empty-audit.json',out,'grip-failure-empty-audit.json',ensure_ascii=False)
+        return out
     def replan_limit(self):
         """Task P2-6: the most replans one candidate may take (finite).
 
@@ -4078,6 +4106,13 @@ class SinglePlanner(EmptyPlanner):
                     for segment in segments:
                         with timing.span('plan_cycle.mast_record',stage=segment['stage']):
                             segment['evidence']['mast_contact']=self.record_mast_contacts(segment,folder)
+                # Task P2-11: the empty-continuation audit after a grip failure (record into the plan).
+                grip_audit=None
+                from .cycle import grip_failure_policy
+                if grip_failure_policy(self.site) is not None:
+                    progress('抓取失败后空载继续的路径：按“吸具无箱、目标箱仍在原位”补充审计（只审计，不重新规划）')
+                    with timing.span('plan_cycle.grip_failure_empty_audit'):
+                        grip_audit=self.grip_failure_empty_audit(world,box,candidate,segments,folder,progress,cancelled)
                 for segment in segments:
                     with timing.span('plan_cycle.register',stage=segment['stage']):
                         segment['package']=self.authority.register(segment.pop('prepared'),binding,segment.pop('evidence'))
@@ -4087,6 +4122,7 @@ class SinglePlanner(EmptyPlanner):
                     q_start=q.tolist(),T_world_tcp_start=observation.world_tcp_start,full_path_validated=True,
                     candidate_index=i,endpoint_screen=screen['conclusion'],candidate_lanes=found.get('lanes',1),
                     native_output_check=native_checks,cycle_structure=self.cycle_policy,
+                    **({} if grip_audit is None else dict(grip_failure_empty_audit=grip_audit)),
                     q_release=None if self.cycle_policy is None and self.release_policy is None else list(self.q_release),
                     **(dict(q_return=self.return_goal(q).tolist(),observation_return=dict(
                         rule='OBSERVATION_START_ARM_WITH_Q_START_J1',basis=self.cycle_policy.get('return_to_basis'),

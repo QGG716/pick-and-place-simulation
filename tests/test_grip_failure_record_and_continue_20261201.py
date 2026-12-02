@@ -11,7 +11,7 @@ from unloading_sim.workbench.single_carton.cycle import (Cycle, grip_failure_pol
 POLICY = dict(mode=GRIP_FAILURE_MODE, basis='user 2026-12-01 test')
 
 
-def make(policy=POLICY):
+def make(policy=POLICY, audit='PASS'):
     clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock); records = []
     config = dict(grip_below_kpa=-60., hold_below_kpa=-30., release_above_kpa=-10., grip_dwell_s=1., release_dwell_s=1.,
                   grip_timeout_s=3., release_timeout_s=3., max_age_s=3.)
@@ -19,7 +19,10 @@ def make(policy=POLICY):
                   grip_failure=grip_failure_policy(dict(grip_failure_policy=policy)))
     segments = [dict(stage=s, package=dict(prepared=dict(points=[dict(q=[0.]*6), dict(q=[.01*(i+1) if i != 3 else 0.]*6)])))
                 for i, s in enumerate(['approach', 'contact', 'detach', 'return'])]
-    cycle.ready('one-box', dict(full_path_validated=True, segments=segments, q_start=[0.]*6))
+    plan = dict(full_path_validated=True, segments=segments, q_start=[0.]*6)
+    if audit is not None:   # task P2-11 (2026-12-02): the plan's supplementary empty-path audit
+        plan['grip_failure_empty_audit'] = dict(conclusion=audit)
+    cycle.ready('one-box', plan)
     return cycle, clock, robot, vacuum, records
 
 
