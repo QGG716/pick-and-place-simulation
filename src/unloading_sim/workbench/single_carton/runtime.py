@@ -120,6 +120,16 @@ def actual_seal_policy(config):
     value=(config or {}).get('actual_contact_seal') or {}
     return value.get('mode','REJECT')
 
+def record_scheduling(service,journal):
+    """Task P2-12: record the execution threads' real-time scheduling in the task journal; never raises."""
+    from ..controlled.service import scheduling_status
+    try:event=scheduling_status((service.feedback() or {}).get('capabilities'))
+    except Exception as e:event=dict(degraded=None,items=[],blocks_execution=False,error=f'{type(e).__name__}: {e}')
+    try:journal(kind='realtime_scheduling',**event)
+    except Exception:pass
+    return event
+
+
 class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
@@ -594,6 +604,7 @@ class TaskManager:
             if self.stop_event.is_set():raise ValueError('CANCELLED')
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             flush_task_records(self)
+            record_scheduling(getattr(self,'service',None),getattr(self,'journal',None))   # task P2-12: per task, never blocks
             # Disk barriers may block across a device/session transition. Order
             # the final check and startup against all backend generation writes.
             with self.backend.observation_lock:
@@ -614,6 +625,9 @@ class TaskManager:
             else:self.reject(e)
             raise
         finally:self.busy=False
+    def record_scheduling(self):
+        """Task P2-12: the execution threads' real-time scheduling, once per task before motion (never blocks)."""
+        return record_scheduling(getattr(self,'service',None),getattr(self,'journal',None))
     def vacuum_reset_blockers(self):
         """Why the operator's vacuum reset may not run now (empty: allowed)."""
         b=[];c=self.cycle

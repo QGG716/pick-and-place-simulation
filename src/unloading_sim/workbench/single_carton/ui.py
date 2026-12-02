@@ -84,6 +84,16 @@ def plan_release_text(plan):
     return '\n返回同一组 q_start；释放包络已检查。'
 
 
+
+def scheduling_text(capabilities):
+    """Banner line when the execution threads did not get SCHED_FIFO (task P2-12), else None."""
+    from ..controlled.service import scheduling_status,ROLE_LABELS
+    status=scheduling_status(capabilities)
+    if not status['degraded']:return None
+    parts=[ROLE_LABELS.get(i['role'],i['role'])+(f"（{i['error']}）" if i.get('error') else '') for i in status['items']]
+    return ('⚠\u00a0实时调度降级：'+'、'.join(parts)+' 未获得 SCHED_FIFO，以普通优先级运行，发送可能超时（SEND_DEADLINE_MISSED）。'
+            '需给现场用户 rtprio 权限并重新登录、重启界面。不拦截执行。')
+
 def alarm_history_lines(owner,limit=5):
     """Latest vacuum board alarm latches for the display (task P0-1); kept after acknowledgement."""
     now=time.monotonic();lines=[]
@@ -507,6 +517,8 @@ class SingleWorkbench(Workbench):
         else:text=None
         latched=vacuum_alarm_text(m.vacuum)
         if latched:text=(text+'\n' if text else '')+latched
+        degraded=scheduling_text((getattr(self,'last_status',None) or {}).get('capabilities'))
+        if degraded:text=(text+'\n' if text else '')+degraded
         if text==self.banner_state:return
         self.banner_state=text
         if text is None:self.alarm_banner.pack_forget();return

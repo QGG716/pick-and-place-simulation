@@ -55,6 +55,23 @@ def sender_realtime(setting=None):
     return record
 
 
+ROLE_LABELS={'sender':'发送线程','command_loop':'命令线程','record_writer':'记录线程','udp_receiver':'反馈接收线程'}
+
+
+def scheduling_status(capabilities):
+    """Task P2-12 (2026-12-02): whether real-time scheduling was refused (degraded).
+
+    Every thread that asked for SCHED_FIFO and runs SCHED_OTHER is an item with
+    its error; DISABLED by configuration is not a degradation. Display and
+    record only: it never blocks execution."""
+    capabilities=capabilities or {};items=[]
+    roles=[('sender',capabilities.get('sender_scheduling'))]+sorted((capabilities.get('thread_scheduling') or {}).items())
+    for role,record in roles:
+        if isinstance(record,dict) and record.get('requested')=='SCHED_FIFO' and record.get('obtained')!='SCHED_FIFO':
+            items.append(dict(role=role,obtained=record.get('obtained'),error=record.get('error'),hint=record.get('hint')))
+    return dict(degraded=bool(items),items=items,blocks_execution=False)
+
+
 # Helper threads of the execution process (user request 2026-12-01 "SEND_DEADLINE_MISSED
 # ... 必须要根治"; field ee697260 / ab7f5e7b: the SCHED_FIFO sender did not run for
 # 8.4 ms and 7.8 ms after a punctual send while the normal-priority UDP
