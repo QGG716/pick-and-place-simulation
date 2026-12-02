@@ -267,25 +267,112 @@ def _vertical_line_top(obj,x,y):
     return None if lo>hi else float(hi)
 
 
+LANDING_GRID_M=.02   # task P2-10: bottom-face sample spacing (at most 2 cm)
+
+
+def _vertical_line_tops(obj,xy):
+    """_vertical_line_top for many (x, y) at once: array of tops, NaN where the line misses."""
+    xy=np.asarray(xy,float);out=np.full(len(xy),np.nan)
+    if 'size' not in obj or 'pose' not in obj or not len(xy):return out
+    T=np.asarray(obj['pose'],float);h=np.asarray(obj['size'],float)/2;R=T[:3,:3]
+    a=(np.c_[xy,np.zeros(len(xy))]-T[:3,3])@R;d=R.T@np.array([0.,0.,1.])
+    lo=np.full(len(xy),-np.inf);hi=np.full(len(xy),np.inf);ok=np.ones(len(xy),bool)
+    for i in range(3):
+        if abs(d[i])<1e-12:
+            ok&=abs(a[:,i])<=h[i];continue
+        t0=(-h[i]-a[:,i])/d[i];t1=(h[i]-a[:,i])/d[i]
+        lo=np.maximum(lo,np.minimum(t0,t1));hi=np.minimum(hi,np.maximum(t0,t1))
+    ok&=lo<=hi
+    out[ok]=hi[ok]
+    return out
+
+
+def _box_corners(obj):
+    T=np.asarray(obj['pose'],float);h=np.asarray(obj['size'],float)/2
+    signs=np.array([[i,j,k] for i in (-1,1) for j in (-1,1) for k in (-1,1)],float)
+    return (T[:3,:3]@(signs*h).T).T+T[:3,3],signs
+
+
+def _bottom_face(P,half):
+    """Ordered (x, y) polygon of the carton's bottom face and its sample grid (<= LANDING_GRID_M)."""
+    R=P[:3,:3];axis=int(np.argmax(abs(R[2])));down=-np.sign(R[2,axis]) or -1.
+    u,v=[i for i in range(3) if i!=axis]
+    def world(a,b):
+        local=np.zeros(3);local[axis]=down*half[axis];local[u]=a;local[v]=b
+        return (R@local+P[:3,3])[:2]
+    polygon=[world(a*half[u],b*half[v]) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))]
+    nu=int(np.ceil(2*half[u]/LANDING_GRID_M))+1;nv=int(np.ceil(2*half[v]/LANDING_GRID_M))+1
+    grid=[world(a,b) for a in np.linspace(-half[u],half[u],nu) for b in np.linspace(-half[v],half[v],nv)]
+    return np.asarray(polygon),grid
+
+
+def _inside(polygon,point,eps=1e-9):
+    signs=[]
+    for k in range(len(polygon)):
+        a,b=polygon[k],polygon[(k+1)%len(polygon)]
+        signs.append((b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0]))
+    return all(x>=-eps for x in signs) or all(x<=eps for x in signs)
+
+
+def _crossing(p,q,a,b):
+    """Parameter t on 3D edge a-b where its xy projection crosses segment p-q, or None."""
+    d=q-p;e=b[:2]-a[:2];den=d[0]*e[1]-d[1]*e[0]
+    if abs(den)<1e-14:return None
+    w=a[:2]-p;s=(w[0]*e[1]-w[1]*e[0])/den;t=(w[0]*d[1]-w[1]*d[0])/den
+    return t if -1e-9<=s<=1+1e-9 and -1e-9<=t<=1+1e-9 else None
+
+
 def landing_pose(release_pose,size,world,exclude=()):
     """(pose, evidence): the released carton moved straight down until its
-    lowest corner rests on the highest scene surface below its footprint (its
-    four lowest corners and its centre; every oriented box of ``world`` except
-    ``exclude``, the workspace floor included). Orientation unchanged."""
+    lowest corner rests on the highest scene surface below its bottom
+    footprint (every oriented box of ``world`` except ``exclude``, the
+    workspace floor included). Orientation unchanged.
+
+    Task P2-10 (2026-12-02): the footprint is the whole bottom face, not its
+    four corners and centre: vertical lines on a grid of at most 2 cm over
+    the face (the old five lines included), plus, for every box overlapping
+    it, the box vertices projecting inside the face and the points where its
+    projected edges cross the face outline (the highest point of a convex box
+    over a convex region lies on one of them), so a support narrower than the
+    grid is found too. The result is never lower than the five-line one."""
     P=np.asarray(release_pose,float);half=np.asarray(size,float)/2
-    signs=np.array([[i,j,k] for i in (-1,1) for j in (-1,1) for k in (-1,1)],float)
-    corners=(P[:3,:3]@(signs*half).T).T+P[:3,3];bottom=float(corners[:,2].min())
+    corners,_=_box_corners(dict(pose=P,size=size));bottom=float(corners[:,2].min())
     feet=corners[np.argsort(corners[:,2])[:4]][:,:2].tolist()+[P[:2,3].tolist()]
-    best=None;support=None
+    polygon,grid=_bottom_face(P,half)
+    feet=feet+[list(map(float,g)) for g in grid]
+    lo_xy,hi_xy=polygon.min(0),polygon.max(0)
+    best=None;support=None;checked=0
+    def consider(top,ident):
+        nonlocal best,support
+        if top is not None and top<=bottom+1e-6 and (best is None or top>best):best,support=top,ident
     for o in world:
         if o.get('id') in exclude:continue
-        for x,y in feet:
-            top=_vertical_line_top(o,x,y)
-            if top is not None and top<=bottom+1e-6 and (best is None or top>best):best,support=top,o.get('id')
+        if 'size' in o and 'pose' in o:
+            V,signs=_box_corners(o)
+            if np.any(V[:,:2].max(0)<lo_xy-1e-9) or np.any(V[:,:2].min(0)>hi_xy+1e-9):continue   # no xy overlap
+        else:V=None
+        checked+=1
+        if V is None:
+            for x,y in feet:consider(_vertical_line_top(o,x,y),o.get('id'))
+            continue
+        tops=_vertical_line_tops(o,feet);tops=tops[np.isfinite(tops)&(tops<=bottom+1e-6)]
+        if len(tops):consider(float(tops.max()),o.get('id'))
+        for v in V:
+            if _inside(polygon,v[:2]):
+                top=_vertical_line_top(o,*v[:2]);consider(v[2] if top is None else max(top,v[2]),o.get('id'))
+        for i in range(8):
+            for j in range(i+1,8):
+                if np.sum(signs[i]!=signs[j])!=1:continue          # the 12 box edges
+                for k in range(4):
+                    t=_crossing(polygon[k],polygon[(k+1)%4],V[i],V[j])
+                    if t is None:continue
+                    point=V[i]+t*(V[j]-V[i]);top=_vertical_line_top(o,*point[:2])
+                    consider(point[2] if top is None else max(top,point[2]),o.get('id'))
     if best is None:raise ValueError('RELEASED_CARTON_HAS_NO_SURFACE_BELOW')
     Q=P.copy();Q[2,3]+=best-bottom
     return Q,dict(rule='RELEASED_CARTON_DROPPED_STRAIGHT_DOWN',drop_m=bottom-best,support_id=support,landing_top_z_m=best,
-                  release_bottom_z_m=bottom)
+                  release_bottom_z_m=bottom,footprint='BOTTOM_FACE_GRID_2CM_PLUS_BOX_VERTICES_AND_EDGE_CROSSINGS',
+                  vertical_lines=len(feet),objects_checked=checked)
 
 
 def withdraw_goal(tcp_release,tcp_contact,face_normal_world,distance_m):
