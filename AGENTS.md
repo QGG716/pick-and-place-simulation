@@ -1,3 +1,71 @@
+# December 3 batch pick from one observation, software gap per carton (current active override)
+
+User decisions 2026-12-03 with the task "ECO65 批量抓放——一次观测规划多箱、按视角表
+换视角，软件时间压到每箱 4 s 以内（不含真机运动）" (task file
+`eco65_software_gap_4s_prompt.md`, section 7). Scope is software time only:
+robot motion, vacuum pressure judgements and arrival dwells keep every
+threshold. The camera is on link_1: observation needs the arm at rest at the
+observation pose.
+
+Earlier items of this task:
+- L "清空等待挪到'下一轮转运段开始前'": in USER_CONFIRMED_SELF_CLEARING the
+  next carton's transfer is not committed before t_release(k) +
+  clearing_time_s (release pressure confirmation, monotonic); observation,
+  planning and the approach/contact/detach segments no longer wait. Those
+  three segments are planned and audited with the previous carton's drop
+  envelope as an obstacle. Supersedes, for this mode only, November 16
+  section 6 "until the policy is satisfied the next cycle does not start".
+  OPERATOR_CONFIRM_EACH is unchanged. A camera that can see the drop region
+  is never masked by the implementer: stop and report.
+- M (as proposed): the record-only audits (`mast_record`,
+  `target_cup_record`) run after PLAN_READY, asynchronously, into a separate
+  evidence file keyed by the package digest; they never enter a registered
+  package. The plan evidence record is still written before PLAN_READY.
+- N (as proposed): `fast_planning` FAST_THEN_FULL, 2.0 s per target, direct
+  Pilz and the existing ordered screening only, no OMPL; a timeout is
+  "not searched to completion" (never infeasible) and moves to the next
+  target; a frame with no fast plan runs the existing full chain
+  (FULL_CHAIN_FALLBACK). In-batch planning uses the fast tier only.
+- P (as proposed): pure-function caches inside one job (release-region IK and
+  end-state static checks, `derive_tool_down_release`, release -> observation
+  return Pilz plans and their static-object audit), reused only for
+  byte-identical inputs, verified bit for bit under
+  `ECO65_VERIFY_JOB_CACHE=1`. Relaxes, within this scope, the literal
+  November 16 section 6 "no path carried across rounds".
+- Q (as proposed): FreezeGate may prove rest with joint samples received
+  after the release pressure confirmation (including the return's arrival
+  dwell); thresholds unchanged, the frame is still received after the
+  release confirmation.
+- R "检测推理部署位置还是放在GPU上": detection/segmentation stay on the remote
+  GPU server; only transfer and scheduling change. Model input (resolution,
+  crop, JPEG 95) is never changed to meet a number.
+
+Batch pick (user's flow 2026-12-03: "在初始位置用相机拍摄，然后尽量把当前看到的箱子都规划
+出来。当规划出的箱子都放完后，再去看当前层的其他箱子，但其他箱子可能看不全，得转动J1把箱子看全"):
+- B1 "箱与箱之间要做本地深度复核"; B2 "后面的箱子边执行边规划"; B3 "帧在整批内有效，
+  上限 300 s"; B4 "换视角用离线验证过的观测位表，我稍后提供"; B5 "每箱的计划在上一箱执行时
+  才算，计划仍按 120 s 有效"; B6 "不做多视角融合"; B7 "看第一批时，就应该能知道下一批要
+  朝哪里看，每一层的抓放顺序都是先中间，再左侧，最后右侧"; B8 left/right "以面向箱堆时的
+  左右手为准".
+- Rules changed by B1-B8: November 16 section 6 "a new frozen frame after each
+  release, planned from it" becomes: inside a batch the batch-head frame is
+  reused, gated by the local depth recheck; section 6 "no observation or plan
+  across rounds" and "no N+1 lookahead planning" are lifted inside a batch;
+  `continuous_job.target_order` TOP_LAYER_FIRST_CENTRE_OUT becomes
+  TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT (old mode still selectable); observation
+  poses after the job start come from the user's view table instead of the
+  operator (until the table arrives, the job has one view: the operator's
+  manual start, view switching off).
+- Every new mechanism is an explicit switch, compared on saved records before
+  it is turned on in a dated `outputs/workbench/` variant; batch off is
+  bit-identical to before. Still ask: drop region visible to the camera;
+  detection speed needing a model-input change; planning load delaying the
+  sender; left/right mapping disagreeing with the view table; a view failing
+  offline validation; any threshold, criterion or geometry not named here.
+
+All thresholds, checks, clearances, pressure gates, stop semantics and motion
+limits are unchanged. Physical acceptance stays NOT_RUN.
+
 # December 2 detach and loaded transfer as one segment (current active override)
 
 User decision 2026-12-02 "合成一段", after two field cycles of 2dceba8 ("持箱转运
