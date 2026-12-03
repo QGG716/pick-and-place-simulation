@@ -3300,3 +3300,16 @@ physical acceptance NOT_RUN.
 - 测试：`tests/test_detach_transfer_one_segment_20261202.py` 14 项。引用单箱/连续作业的全部测试文件：非界面 1562 通过，69 失败 + 15 错误全部在历史 FANUC/M710/仿真文件（test_eco65_native、test_eco65_evaluation、test_m710_*、test_poc_*、test_layout_single_carton 等），在干净的 2dceba8 上同样失败；仅 `test_review_lifecycle.py` 两个截止时间用例在满负载下失败，空闲重跑 19 项全过。界面测试 8 个文件逐个在 xvfb 下 39 项通过。
 - 现场目录 `/home/jd/eco65-field/20261202-2dceba8-wip`（2dceba8 + 本次未提交改动，`start-field.sh`）：配置 = 20261202-2dceba8 的同名配置 + `loaded_motion`（外参指向本目录的同一份标定文件）；配置检查、`--ui-smoke` 通过，用它重放 98dc1d9d 6.7 s 出计划（接近 18.0 / 接触 4.7 / 脱垛并转运 34.1（×1.0）/ 回观测姿态 9.3 s）。
 - 未做：原生检查（原生代码未改）、真机。物理验收 **NOT_RUN**。
+
+## 2026-12-03 软件间隙压缩（批量抓放任务，阶段一）
+
+用户 2026-12-03 决定 L/M/N/P/Q/R、B1–B8（AGENTS.md 顶部一节）。已完成并提交、全部为显式开关（缺省不变）：
+
+- `continuous_job.receiver_clearing.wait_position: BEFORE_TRANSFER`：清空等待移到下一箱带箱进入释放区那一段之前（`WAIT_RECEIVER_CLEAR`，静止持箱、压力监视照常）；接近/接触/脱垛按上一箱落点包络作障碍规划。合成一段时门在吸附确认之后（实施者读法，待确认）。
+- `standing_observation.after_cycle: RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE`：COMPLETE 即取帧，停稳用释放确认后的样本（阈值不变）。
+- 作业线程改为条件变量等待；`live_inference_during_cycle: PAUSED`；`detector.reuse_encoded_frame`；`record_only_audits: AFTER_PLAN_READY_ASYNC`。
+- 工具：`tools/software_gap_fake_job.py`（假 IO 连续作业，真实调度代码）、`tools/software_gap_report.py`（G_batch/G_box 报告）。
+
+测量（`docs/evidence/20261203_software_gap/`）：0d 假 IO 调度开销从 3.42 s 降到 0.01–0.03 s；0e 落箱位在观测位相机画面中完全不可见（29/29）；0a 进行中（阶段中位 11.5 s，其中只记录审计 2.8 s、释放区域筛点 4.0 s）；0c 因 GPU 服务器 SSH 拒绝连接未能测（ICMP 往返约 46 ms）。
+
+未做：0a 终值、0b、0c、0f、0g，4c–4f，5b–5f，批量抓放 6a–6h；未跑原生检查（原生未改）；开关未打开在现场变体；物理验收 NOT_RUN。
