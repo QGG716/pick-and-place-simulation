@@ -469,3 +469,67 @@ def test_manager_pauses_live_inference_while_the_cycle_moves(monkeypatch, tmp_pa
         assert calls == []
     finally:
         manager.closing.set()
+
+
+# -- 6a: isolated planning context ----------------------------------------------------
+
+def test_isolated_plan_leaves_the_executing_plan_alone_until_promoted(case):
+    p, obs, box, folder, calls, opts = case
+    a = p.plan_cycle(obs, [box], folder)
+    a_ids = set(p.authority._plans)
+    world_a = p.task_world; evidence_a = p.evidence; binding_a = p.cycle_binding
+    for s in a['segments']:
+        p.authority.verify(s['package'], a['binding'])
+    nxt = folder.parent / 'preplan-b'; nxt.mkdir()
+    pre = p.plan_cycle_isolated(obs, [box], nxt)
+    # The executing plan keeps its permits, scene, binding and evidence writer.
+    assert set(p.authority._plans) == a_ids and p.task_world is world_a and p.cycle_binding is binding_a
+    assert p.evidence is evidence_a and (evidence_a is None or evidence_a.alive)
+    for s in a['segments']:
+        p.authority.verify(s['package'], a['binding'])
+    b = pre.plan
+    assert not set(pre.task.authority._plans) & a_ids
+    with pytest.raises(Exception):
+        p.authority.verify(b['segments'][0]['package'], b['binding'])
+    assert pre.wait_cleanup(30) and pre.status.get('pool_returned_to_owner') in (None, True)
+    promoted = pre.promote()
+    assert promoted is b and set(p.authority._plans) == set(pre.task.authority._plans)
+    for s in b['segments']:
+        p.authority.verify(s['package'], b['binding'])
+    with pytest.raises(Exception):
+        p.authority.verify(a['segments'][0]['package'], a['binding'])
+    assert p.task_world is pre.task.task_world and pre.status['status'] == 'PROMOTED'
+
+
+def test_discarded_or_superseded_preplans_publish_nothing(case):
+    p, obs, box, folder, calls, opts = case
+    a = p.plan_cycle(obs, [box], folder); a_ids = set(p.authority._plans)
+    nxt = folder.parent / 'preplan-c'; nxt.mkdir()
+    pre = p.plan_cycle_isolated(obs, [box], nxt)
+    pre.discard()
+    assert set(p.authority._plans) == a_ids and not pre.task.authority._plans
+    with pytest.raises(RuntimeError, match='PREPLAN_NOT_READY'):
+        pre.promote()
+    # A newer task started after the preplan invalidates it.
+    other = folder.parent / 'preplan-d'; other.mkdir()
+    pre2 = p.plan_cycle_isolated(obs, [box], other)
+    newer = folder.parent / 'normal-e'; newer.mkdir()
+    p.plan_cycle(obs, [box], newer)
+    with pytest.raises(RuntimeError, match='PREPLAN_INVALIDATED'):
+        pre2.promote()
+
+
+def test_isolated_plan_never_closes_the_executing_evidence_writer(case):
+    p, obs, box, folder, calls, opts = case
+    p.site['async_evidence'] = True
+    p.plan_cycle(obs, [box], folder)
+    writer = p.evidence
+    assert writer is not None and writer.alive
+    nxt = folder.parent / 'preplan-w'; nxt.mkdir()
+    pre = p.plan_cycle_isolated(obs, [box], nxt)
+    assert pre.wait_cleanup(30)
+    assert p.evidence is writer and writer.alive and pre.task.evidence is not writer
+    pre.promote()
+    assert p.evidence is pre.task.evidence
+    time.sleep(.2)
+    assert not writer.alive                                  # the finished task's writer is closed at promotion

@@ -4091,6 +4091,11 @@ class SinglePlanner(EmptyPlanner):
     def plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None):
         from .lifecycle import run_task
         return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize)
+    def plan_cycle_isolated(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None):
+        """Task 2026-12-03 step 6a: the same planning task in its own context while
+        another plan may execute; returns a lifecycle.PrePlan (promote/discard)."""
+        from .lifecycle import run_task
+        return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=True)
     def _plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None):
         """Full search and permit registration; ``deadline`` is the optional absolute
         time.monotonic() planning deadline (None keeps the original behaviour)."""

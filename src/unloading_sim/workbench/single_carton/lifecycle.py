@@ -19,7 +19,53 @@ class StagedAuthority(Authority):
         return result
 
 
-def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize):
+class PrePlan:
+    """A plan made in its own task context while another plan may be executing
+    (task 2026-12-03 step 6a, batch pick B2). Nothing of it is visible to the
+    owner until ``promote``: its permits stay staged, the owner's permits,
+    scene, task world and evidence writer are untouched. ``promote`` publishes
+    it exactly as a normal commit would (same session and no newer task);
+    ``discard`` drops it."""
+    def __init__(self,owner,task,plan,session,generation,status,thread=None):
+        self.owner,self.task,self.plan,self.session,self.generation,self.status=owner,task,plan,session,generation,status
+        self.state='READY';self.thread=thread
+    def wait_cleanup(self,timeout=None):
+        """True once the task's workers, records and pool hand-back are done."""
+        if self.thread is not None:self.thread.join(timeout)
+        return self.thread is None or not self.thread.is_alive()
+    def promote(self):
+        owner,task=self.owner,self.task
+        if self.state!='READY':raise RuntimeError('PREPLAN_NOT_READY:'+self.state)
+        with owner.task_lock,owner.authority._lock:
+            if owner.closed:raise RuntimeError('PLANNER_CLOSED')
+            if owner.task_generation!=self.generation or owner.authority.session!=self.session:
+                self.discard();raise RuntimeError('PREPLAN_INVALIDATED')
+            # As a normal commit: afterwards only this plan's permits are registered
+            # (the session its packages carry is kept, so no rotation here).
+            owner.authority._plans.clear();owner.authority._plans.update(task.authority._plans)
+            previous=owner.evidence
+            excluded={'authority','task_lock','task_generation','last_task','last_task_context','resident','record_thread','prepare_holder'}
+            owner.__dict__.update({k:v for k,v in task.__dict__.items() if k not in excluded})
+            owner.record_thread=None;owner.deadline=None;owner.deadline_reference=None
+            self.state='PROMOTED';self.status['status']='PROMOTED';self.status['promoted_s']=time.monotonic()
+        if previous is not None and previous is not owner.evidence:
+            threading.Thread(target=previous.close,daemon=True,name='preplan-previous-evidence-close').start()
+        return self.plan
+    def discard(self,reason='DISCARDED'):
+        if self.state!='READY':return
+        self.state=reason;self.status['status']=reason
+        with self.task.authority._lock:self.task.authority._plans.clear()
+        writer=self.task.evidence
+        if writer is not None and writer is not getattr(self.owner,'evidence',None):
+            threading.Thread(target=writer.close,daemon=True,name='preplan-evidence-close').start()
+
+
+def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=False):
+    """One planning task in its own copy of the planner. ``isolated`` (task
+    2026-12-03 step 6a): the owner's permits are not revoked, its evidence
+    writer is not taken, and the result is a PrePlan published later by
+    ``promote``; the worker pool returns to the owner when the task ends.
+    With ``isolated`` False everything is unchanged."""
     from .planner import PlanningBudgetExhausted
     stop=threading.Event();done=threading.Event();settled=threading.Event();returned=threading.Event();outcome={};task=None
     def guard(stage):
@@ -46,18 +92,22 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         finally:lock.release()
     with bounded_lock(owner.task_lock,'TASK_LOCK'),bounded_lock(owner.authority._lock,'AUTHORITY_LOCK'):
         owner.task_generation+=1;generation=owner.task_generation
-        owner.authority.invalidate();session=owner.authority.session
+        if not isolated:owner.authority.invalidate()
+        session=owner.authority.session
         task=copy.copy(owner)
         # Transfer pool ownership. No subsequent task can take it until cleanup
-        # completed and this task was successfully adopted by the owner.
+        # completed and this task was successfully adopted by the owner
+        # (isolated: until the task's cleanup hands it back).
         owner.resident=None
-        previous_evidence=owner.evidence;owner.evidence=None
+        if isolated:previous_evidence=None
+        else:previous_evidence=owner.evidence;owner.evidence=None
         task.authority=StagedAuthority(owner.authority,guard)
         task.task_id=folder.name
         task.complete_plan_path=folder/f'complete-plan.pending-{generation}.json'
         for key in ('pool','pool_status','pool_threads'):setattr(task,key,[])
         for key in ('ipc_executors','search_counts','scene_handles'):setattr(task,key,{})
         task.abandoned=set();task.search_thread=None;task.client=None;task.evidence=None;task.cleanup_threads=[];task.cleanup_errors=[]
+        task.record_thread=getattr(owner,'record_thread',None)
         task.pool_lock=threading.Lock();task.scene_lock=threading.Lock();task.build_lock=threading.RLock()
         task.files=dict(owner.files);task.hash_cache=dict(owner.hash_cache)
         for key,value in owner.__dict__.items():
@@ -94,7 +144,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
             settled.wait()
             returned.wait()
             try:
-                if status['status']!='COMMITTED':
+                if status['status'] not in ('COMMITTED','PREPLANNED','PROMOTED'):
                     task.authority.invalidate()
                     if record_moved:
                         try:(folder/'complete-plan.json').replace(task.complete_plan_path)
@@ -107,12 +157,25 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 search=task.search_thread
                 if search is not None and search.is_alive():search.join()
                 for cleanup in task.cleanup_threads:cleanup.join()
+                kept=status['status'] in ('COMMITTED','PREPLANNED','PROMOTED')
                 if task.resident is not None:
-                    if status['status']!='COMMITTED':
+                    if not kept and not isolated:
                         with task.resident.lock:task.resident.closed=True
                     for worker in (task.resident.thread,task.resident.background):
                         if worker is not None:worker.join()
-                if status['status']!='COMMITTED':
+                if isolated and task.resident is not None and not task.resident.closed:
+                    # The pool goes back to the owner as soon as this task is done
+                    # (a newer pool started meanwhile wins; this one is closed).
+                    pool=task.resident;task.resident=None
+                    with owner.task_lock:
+                        returned_to_owner=owner.resident is None and not owner.closed
+                        if returned_to_owner:owner.resident=pool
+                    if not returned_to_owner:pool.close()
+                    status['pool_returned_to_owner']=returned_to_owner
+                if not kept and isolated:
+                    writer=task.evidence;task.evidence=None
+                    if writer is not None:writer.close();writer._thread.join()
+                if not kept and not isolated:
                     if task.resident is not None:
                         clients=task.resident.all()
                         with task.resident.lock:task.resident.closed=True
@@ -158,6 +221,10 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
             guard('TASK_WAIT')
             done.wait(.005 if deadline is None else max(0.,min(.005,deadline-time.monotonic())))
         if 'error' in outcome:raise outcome['error']
+        if isolated:
+            guard('PREPLAN_READY')
+            status['status']='PREPLANNED';settled.set()
+            return PrePlan(owner,task,outcome['plan'],session,generation,status,thread)
         guard('PUBLISH')
         with bounded_lock(owner.task_lock,'PUBLISH_TASK_LOCK'),bounded_lock(owner.authority._lock,'PUBLISH_AUTHORITY_LOCK'):
             guard('COMMIT')
