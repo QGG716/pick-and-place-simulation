@@ -120,6 +120,16 @@ def actual_seal_policy(config):
     value=(config or {}).get('actual_contact_seal') or {}
     return value.get('mode','REJECT')
 
+def live_inference_paused(config):
+    """live_inference_during_cycle (task 2026-12-03 step 4a; absent = RUNNING, unchanged)."""
+    value=(config or {}).get('live_inference_during_cycle')
+    if value is None:return False
+    if not isinstance(value,dict) or value.get('mode') not in ('RUNNING','PAUSED'):raise ValueError('LIVE_INFERENCE_DURING_CYCLE_INVALID: RUNNING|PAUSED')
+    if value['mode']=='RUNNING':return False
+    if not str(value.get('basis','')).strip():raise ValueError('LIVE_INFERENCE_DURING_CYCLE_BASIS_REQUIRED')
+    return True
+
+
 def released_drop_object(plan,task_id):
     """The released carton the plan's empty return was planned with (its drop
     envelope), as an obstacle record for the next plan; None when absent."""
@@ -246,6 +256,12 @@ class TaskManager:
         """Cycle listener: release bookkeeping (decision L), capture at COMPLETE (decision Q), job wake-up (3c)."""
         if getattr(cycle,'release_s',None) is not None and (self.last_release or {}).get('task_id')!=cycle.task_id:
             self.last_release=dict(monotonic_s=cycle.release_s,task_id=cycle.task_id,drop=released_drop_object(cycle.plan,cycle.task_id))
+        # live_inference_during_cycle PAUSED (step 4a): no display-frame inference while the arm moves.
+        if live_inference_paused(self.config):
+            vision=self.vision()
+            if vision is not None and hasattr(vision,'pause'):
+                if getattr(cycle,'active',False):vision.pause('运动中暂停实时检测')
+                else:vision.resume()
         if (state=='COMPLETE' and self.standing_observer is not None and
                 self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'):
             self.standing_observer.request_refresh()

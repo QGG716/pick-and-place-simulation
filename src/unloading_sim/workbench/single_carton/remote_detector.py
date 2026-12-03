@@ -89,7 +89,7 @@ class RemoteGroundingSAM:
     loading_status = '正在连接 GPU 服务器、校验模型并加载'
 
     def __init__(self, dino_directory, sam_directory, prompt='carton . box .', box_threshold=.35, text_threshold=.30,
-                 remote=None, command=None, deploy=None, **_):
+                 remote=None, command=None, deploy=None, reuse_encoded_frame=False, **_):
         issues = remote_config_issues(remote) if command is None else []
         if issues: raise RemoteDetectorError('REMOTE_DETECTOR_CONFIG: '+'；'.join(issues))
         self.remote = dict(remote or {}); self.command = command; self.deploy = command is None if deploy is None else deploy
@@ -99,6 +99,9 @@ class RemoteGroundingSAM:
         if any(m['relative_directory'].startswith('..') for m in self.models.values()): raise RemoteDetectorError('MODEL_DIRECTORY_OUTSIDE_REPOSITORY')
         self.options = dict(device=self.remote.get('device', 'cuda:0'), prompt=prompt, box_threshold=box_threshold, text_threshold=text_threshold)
         self.code = {name: hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name in CODE_FILES}
+        # reuse_encoded_frame (task 2026-12-03 step 4b): segment reuses the bytes and digest
+        # detect encoded for the same observation_id (same encoder, same input, same bytes).
+        self.reuse_encoded_frame = bool(reuse_encoded_frame); self.encoded = None
         self.lock = threading.Lock(); self.process = None; self.replies = None; self.counter = 0; self.info = None; self.log = None
         self.connect()
 
@@ -181,6 +184,7 @@ class RemoteGroundingSAM:
     def detect_boxes(self, frame):
         from .perception import detection_result
         with timing.span('remote.encode_image', op='detect'): png, digest = encode_image(frame.rgb, self.image_encoding())
+        if self.reuse_encoded_frame: self.encoded = (frame.observation_id, self.image_encoding(), png, digest)
         reply, _, elapsed = self.request(dict(op='detect', image_sha256=digest), png)
         self._time_exchange('detect', reply, elapsed, len(png), 0)
         boxes = reply.get('detections')
@@ -192,7 +196,11 @@ class RemoteGroundingSAM:
     def segment(self, frame, detection):
         from .perception import segmentation_result
         if detection.observation_id != frame.observation_id: raise ValueError('SAM_FRAME_MISMATCH')
-        with timing.span('remote.encode_image', op='segment'): png, digest = encode_image(frame.rgb, self.image_encoding())
+        cached = self.encoded if self.reuse_encoded_frame else None
+        if cached is not None and cached[:2] == (frame.observation_id, self.image_encoding()):
+            png, digest = cached[2], cached[3]
+        else:
+            with timing.span('remote.encode_image', op='segment'): png, digest = encode_image(frame.rgb, self.image_encoding())
         boxes = [item['bbox_xyxy'] for item in detection.detections]
         if not boxes: return segmentation_result(frame, detection, [], [])
         header = dict(op='segment', image_sha256=digest, boxes=boxes)

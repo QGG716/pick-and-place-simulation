@@ -505,6 +505,12 @@ def issues(c):
         errors.append('mast_contact：mode 为 DISABLED 或 ROBOT_MAST_CONTACT_RECORD_ONLY，后者需非空 basis')
     if isinstance(mc,dict) and mc.get('mode')=='ROBOT_MAST_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('mast_contact 仅 PYTHON 规划流程支持')
+    try:
+        from .runtime import live_inference_paused
+        live_inference_paused(c)
+    except ValueError as e:errors.append('live_inference_during_cycle: '+str(e))
+    if 'reuse_encoded_frame' in (c.get('detector') or {}) and type(c['detector']['reuse_encoded_frame']) is not bool:
+        errors.append('detector.reuse_encoded_frame: true|false')
     # record_only_audits (user decision M 2026-12-03, absent = INLINE).
     try:
         from .planner import record_audits_after_plan_ready

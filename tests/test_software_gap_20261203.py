@@ -3,6 +3,7 @@
 No device, no motion and no valve command exist in these tests.
 """
 import json
+from pathlib import Path
 from collections import deque
 from types import SimpleNamespace
 
@@ -393,3 +394,78 @@ def test_record_only_audits_setting_is_validated():
         record_audits_after_plan_ready(dict(record_only_audits=dict(mode='AFTER_PLAN_READY_ASYNC')))
     with pytest.raises(ValueError, match='INVALID'):
         record_audits_after_plan_ready(dict(record_only_audits=dict(mode='LATER')))
+
+
+# -- 4a / 4b: perception scheduling -----------------------------------------------------
+
+def test_paused_live_vision_skips_display_frames_but_serves_the_standing_frame():
+    from test_single_carton_live import Model, exposure, until
+    from unloading_sim.workbench.single_carton.live import LiveVision
+    model = Model(); v = LiveVision({}, factory=lambda **kw: model); v.start()
+    try:
+        v.pause('运动中暂停实时检测')
+        for i in range(1, 6):
+            v.offer(exposure(i), None, 0)
+        time.sleep(.05)
+        assert model.seen == [] and v.pending is None
+        result = v.infer_standing(exposure(7), 0)          # the standing/task frame is still inferred at once
+        assert result.observation_id == 'frame-7' and model.seen == [7]
+        v.resume(); v.offer(exposure(8), None, 0)
+        until(lambda: 8 in model.seen)
+    finally:
+        v.close()
+
+
+def test_live_inference_setting_is_explicit():
+    from unloading_sim.workbench.single_carton.runtime import live_inference_paused
+    assert live_inference_paused({}) is False
+    assert live_inference_paused(dict(live_inference_during_cycle=dict(mode='RUNNING'))) is False
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        live_inference_paused(dict(live_inference_during_cycle=dict(mode='PAUSED')))
+    assert live_inference_paused(dict(live_inference_during_cycle=dict(mode='PAUSED', basis='4a')))
+
+
+def test_segment_reuses_the_detect_encoding_with_identical_results(monkeypatch):
+    from test_single_carton_remote_detector import detector, frame, models as _models  # noqa: F401
+    from unloading_sim.workbench.single_carton import remote_detector as rd
+    import shutil, uuid
+    base = Path(__file__).resolve().parents[1] / '.test-tmp' / uuid.uuid4().hex; dirs = {}
+    for key in ('dino', 'sam'):
+        d = base / key; d.mkdir(parents=True); (d / 'model.safetensors').write_bytes(key.encode() * 100); (d / 'config.json').write_text('{}')
+        dirs[key] = d
+    calls = []
+    real = rd.encode_image
+    monkeypatch.setattr(rd, 'encode_image', lambda rgb, enc='JPEG95': calls.append(enc) or real(rgb, enc))
+    try:
+        results = {}
+        for reuse in (False, True):
+            d = detector(dirs); d.reuse_encoded_frame = reuse
+            try:
+                calls.clear(); f = frame()
+                det = d.detect_boxes(f); seg = d.segment(f, det)
+                results[reuse] = (len(calls), [m.tobytes() for m in seg.masks], [x['bbox_xyxy'] for x in seg.detections])
+            finally:
+                d.close()
+        assert results[False][0] == 2 and results[True][0] == 1
+        assert results[False][1:] == results[True][1:]
+    finally:
+        shutil.rmtree(base)
+
+
+def test_manager_pauses_live_inference_while_the_cycle_moves(monkeypatch, tmp_path):
+    from test_single_carton_standing_observation import standing_manager
+    manager, obs, _ = standing_manager(monkeypatch, tmp_path)
+    try:
+        calls = []
+        manager.backend.vision.pause = lambda reason: calls.append('pause')
+        manager.backend.vision.resume = lambda: calls.append('resume')
+        manager.config['live_inference_during_cycle'] = dict(mode='PAUSED', basis='4a')
+        cycle = SimpleNamespace(task_id='t', plan={}, release_s=None, state='APPROACH', active=True)
+        manager._cycle_transition(cycle, 'APPROACH')
+        cycle.active = False; cycle.state = 'COMPLETE'; manager._cycle_transition(cycle, 'COMPLETE')
+        assert calls == ['pause', 'resume']
+        del manager.config['live_inference_during_cycle']; calls.clear()
+        manager._cycle_transition(SimpleNamespace(task_id='u', plan={}, release_s=None, state='APPROACH', active=True), 'APPROACH')
+        assert calls == []
+    finally:
+        manager.closing.set()

@@ -111,6 +111,21 @@ class LiveVision:
         # observation_mode=CONTINUOUS_STANDING: waiters attached to a frame's
         # (live or queued) job by observation id, and the last finished result.
         self.attached={};self.last_result=None
+        # live_inference_during_cycle PAUSED (task 2026-12-03 step 4a): display frames
+        # are not inferred while a cycle moves; task and standing frames still are.
+        self.paused=None
+    def pause(self,reason):
+        with self.condition:
+            self.paused=reason
+            if self.pending is not None and self.pending[3] is None and self.pending[0].observation_id not in self.attached:
+                self.pending=None;self.dropped+=1
+            self.stage_status={stage:reason for stage in self.stage_status}
+    def resume(self):
+        with self.condition:
+            if self.paused is None:return
+            self.paused=None;self.last_offer=None
+            self.stage_status={stage:'持续运行 · 等待最新帧' for stage in self.stage_status}
+            self.condition.notify_all()
     def start(self):
         with self.condition:
             if self.thread:return
@@ -128,6 +143,7 @@ class LiveVision:
     def offer(self,frame,joint,generation):
         with self.condition:
             if generation!=self.generation or self.closed or self.error:return
+            if self.paused is not None:return
             if self.last_offer==frame.observation_id:return
             self.last_offer=frame.observation_id
             if self.pending and (self.pending[3] is not None or self.pending[0].observation_id in self.attached):
