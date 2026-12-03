@@ -741,3 +741,42 @@ def test_rejected_contact_setting_is_explicit():
     assert rejected_contact_after_plan_ready({}) is False
     with pytest.raises(ValueError, match='BASIS_REQUIRED'):
         rejected_contact_after_plan_ready(dict(rejected_contact_evidence=dict(mode='AFTER_PLAN_READY_FILE')))
+
+
+# -- 6f: view table -----------------------------------------------------------------------------
+
+def _table(*views):
+    return dict(schema='eco65_view_table_v1', basis='test', views=[dict(name=n, label=l, q_deg=[j1, 60, -110, 30, 90, -87.3],
+                                                                            source='test', basis='test') for n, l, j1 in views])
+
+
+BOUNDS = [(-np.pi, np.pi)] * 6
+
+
+def test_view_table_loads_and_rejects_bad_tables():
+    from unloading_sim.workbench.single_carton import view_table as V
+    t = V.load(_table(('中', 'MIDDLE', 92.4), ('左', 'LEFT', 100.), ('右', 'RIGHT', 85.)), BOUNDS)
+    assert t['views'][1]['q_rad'][0] == pytest.approx(np.deg2rad(100.))
+    for bad, text in ((_table(('左', 'LEFT', 100.)), 'MIDDLE_VIEW_REQUIRED'), (_table(('中', 'MIDDLE', 200.)), 'outside the official bounds'),
+                      (_table(('中', 'MIDDLE', 90.), ('中', 'LEFT', 95.)), 'duplicated'), (_table(('中', 'UP', 90.)), 'label')):
+        with pytest.raises(ValueError, match=text):
+            V.load(bad, BOUNDS)
+
+
+def test_left_right_labels_must_match_facing_the_stack():
+    from unloading_sim.workbench.single_carton import view_table as V
+    def camera_at(q):
+        # camera on link_1 looking horizontally along link_1 -X: heading rotates with J1 (J1 90 deg -> base -Y... )
+        a = q[0]; T = np.eye(4)
+        heading = np.array([-np.cos(a - np.pi / 2), -np.sin(a - np.pi / 2), 0.])   # J1 = 90 deg -> looks along -X
+        T[:3, 2] = heading
+        return T
+    facing = [-1., 0.]                      # stack at base -X: left = base -Y
+    # J1 larger -> heading turns toward -Y (left) for this camera model
+    ok = V.load(_table(('中', 'MIDDLE', 90.), ('左', 'LEFT', 100.), ('右', 'RIGHT', 80.)), BOUNDS)
+    ev = V.left_right_check(ok, camera_at, facing)
+    lat = {r['label']: r['lateral'] for r in ev['views']}
+    assert lat['LEFT'] > lat['MIDDLE'] > lat['RIGHT']
+    swapped = V.load(_table(('中', 'MIDDLE', 90.), ('左', 'LEFT', 80.), ('右', 'RIGHT', 100.)), BOUNDS)
+    with pytest.raises(ValueError, match='LEFT_RIGHT_MISMATCH'):
+        V.left_right_check(swapped, camera_at, facing)
