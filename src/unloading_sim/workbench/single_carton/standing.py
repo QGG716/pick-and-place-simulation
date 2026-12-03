@@ -176,7 +176,8 @@ class StandingObserver:
             self._failed(observation, result, records, target, error)
             return
         standing = Standing(observation, result, target.boxes, rejected, target.scene, phase, reason, records,
-                            started, time.monotonic()-t0, extra=dict(forced=forced))
+                            started, time.monotonic()-t0, extra=dict(forced=forced,
+                            rejected_contact_faces=getattr(target, 'rejected_contact_faces', None)))
         if phase != 'TARGET_READY':
             self._diagnostic(standing, reason)
         if m.install_standing(standing, forced=forced):

@@ -709,3 +709,35 @@ def test_failed_recheck_ends_the_batch_and_observes_again(tmp_path):
     assert ended[0]['reason'] == 'RECHECK_FAILED' and ended[0]['cartons'] == 1
     heads = [e for e in events if e['kind'] == 'round_plan_ready' and e['plan_source'] == 'BATCH_HEAD']
     assert len(heads) >= 2 and result['completed'] == 3
+
+
+# -- 4e: rejected-face contact evidence after PLAN_READY -------------------------------------
+
+def test_rejected_contact_evidence_after_plan_ready_is_the_same_record(monkeypatch, tmp_path):
+    from test_single_carton_standing_observation import standing_manager
+    from unloading_sim.workbench.single_carton import runtime as rt
+    from unloading_sim.workbench.single_carton.rejected_contact import check
+    manager, obs, planner = standing_manager(monkeypatch, tmp_path)
+    try:
+        root = Path(__file__).resolve().parents[1]
+        tool = json.loads((root / 'configs/local/eco65_desktop/tool.json').read_text())
+        planner.source = dict(tool=tool)
+        manager.config['rejected_contact_check_processes'] = 0
+        face = dict(observed=True, center_m=[-0.6, 0., 0.3], normal=[1., 0., 0.], u=[0., 1., 0.], v=[0., 0., 1.], size_m=[0.15, 0.10])
+        manager.folder = tmp_path / 'task'; manager.folder.mkdir()
+        manager.rejected_contact_faces = [(3, face)]
+        thread = manager._rejected_contact_after_plan_ready()
+        thread.join(60)
+        record = json.loads((manager.folder / rt.REJECTED_CONTACT_FILE).read_text())
+        expected = json.loads(json.dumps(check(face, tool, manager.config['topology'], manager.config.get('contact_search'))))
+        assert record['records'] == [dict(detection_index=3, contact_candidate_check=expected)]
+        assert manager.rejected_contact_faces is None and manager._rejected_contact_after_plan_ready() is None
+    finally:
+        manager.closing.set()
+
+
+def test_rejected_contact_setting_is_explicit():
+    from unloading_sim.workbench.single_carton.runtime import rejected_contact_after_plan_ready
+    assert rejected_contact_after_plan_ready({}) is False
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        rejected_contact_after_plan_ready(dict(rejected_contact_evidence=dict(mode='AFTER_PLAN_READY_FILE')))

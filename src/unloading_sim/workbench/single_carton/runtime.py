@@ -120,6 +120,20 @@ def actual_seal_policy(config):
     value=(config or {}).get('actual_contact_seal') or {}
     return value.get('mode','REJECT')
 
+REJECTED_CONTACT_FILE='rejected-contact-evidence.json'
+
+
+def rejected_contact_after_plan_ready(config):
+    """rejected_contact_evidence (task 2026-12-03 step 4e; absent = JOINED_BEFORE_SCENE, unchanged)."""
+    value=(config or {}).get('rejected_contact_evidence')
+    if value is None:return False
+    if not isinstance(value,dict) or value.get('mode') not in ('JOINED_BEFORE_SCENE','AFTER_PLAN_READY_FILE'):
+        raise ValueError('REJECTED_CONTACT_EVIDENCE_INVALID: JOINED_BEFORE_SCENE|AFTER_PLAN_READY_FILE')
+    if value['mode']=='JOINED_BEFORE_SCENE':return False
+    if not str(value.get('basis','')).strip():raise ValueError('REJECTED_CONTACT_EVIDENCE_BASIS_REQUIRED')
+    return True
+
+
 def live_inference_paused(config):
     """live_inference_during_cycle (task 2026-12-03 step 4a; absent = RUNNING, unchanged)."""
     value=(config or {}).get('live_inference_during_cycle')
@@ -302,6 +316,7 @@ class TaskManager:
             build_s=s.build_s,refresh_s=settings['refresh_s'],basis=settings['basis'],forced=s.extra.get('forced',False),
             gate='perception.FreezeGate (same as the operator observe button)',physical_result='NOT_RUN')
         self.journal(kind='perception',duration_s=s.build_s,observation_id=s.observation.frame.observation_id,boxes=len(s.boxes),rejected=s.rejected)
+        self.rejected_contact_faces=s.extra.get('rejected_contact_faces')
         self.journal_camera_correction()
         timing.write_later(self.folder/'timing-observe.json','observe',dict(task_id=self.task_id,final_phase=s.phase,
             observation_mode='CONTINUOUS_STANDING'),since=s.started_timing_s)
@@ -423,6 +438,12 @@ class TaskManager:
             faces=[(item,(item.get('evidence') or {}).get('observed_face')) for item in rejected] if size_policy(geometry) in NO_PRIOR_POLICIES else []
             faces=[(item,face) for item,face in faces if face]
             contact_checks=None
+            deferred=rejected_contact_after_plan_ready(self.config)
+            if deferred and faces:
+                # rejected_contact_evidence AFTER_PLAN_READY_FILE (task 2026-12-03 step 4e): never a decision,
+                # computed after PLAN_READY into its own file; nothing joins it here.
+                target.rejected_contact_faces=[(int(item['detection_index']),dict(face)) for item,face in faces]
+                faces=[]
             if faces:
                 pool=None
                 try:pool=self._rejected_contact_pool()
@@ -478,6 +499,9 @@ class TaskManager:
                                 checked=check(face,self.planner.source['tool'],self.config['topology'],self.config.get('contact_search'))
                         else:checked=check(face,self.planner.source['tool'],self.config['topology'],self.config.get('contact_search'))
                         item['evidence']['contact_candidate_check']=checked
+            if deferred and getattr(target,'rejected_contact_faces',None):
+                target.scene['rejected_contact_evidence']=dict(status='PENDING_AFTER_PLAN_READY',file=REJECTED_CONTACT_FILE,
+                    detections=[i for i,_ in target.rejected_contact_faces],scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN')
             if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             record('site-scene.json',target.scene)
         record('geometry.json',dict(boxes=target.boxes,rejected=rejected,detections=result.detections),indent=2)
@@ -510,6 +534,7 @@ class TaskManager:
             return self.request_standing_refresh()
         self._enter();self.stop_event.clear();self.planner.authority.invalidate();self.plan=None;self.cycle=None
         self.observation=None;self.result=None;self.boxes=[];self.rejected=[];self.scene=None;self.reason=''
+        self.rejected_contact_faces=None
         entered=timing.now()
         try:
             self._new_task_records()
@@ -595,6 +620,7 @@ class TaskManager:
                 raise PlanningBudgetExhausted('PLAN_READY_PUBLICATION')
             self.cycle=prepared_cycle['cycle']
             self.phase='PLAN_READY'
+            self._rejected_contact_after_plan_ready()
             timing.add('prepare_plan.entry_to_plan_ready',entered,timing.now()-entered)
             self.journal(kind='planning',duration_s=time.monotonic()-start,full_path='PASS')
             self.notify('plan',self.plan)
@@ -833,6 +859,28 @@ class TaskManager:
             plan_age=time.monotonic()-self.plan_validity_origin_s
             return min(plan_validity(self.config)['seconds']-plan_age,self.batch_frame_limit_s-age)
         return plan_validity(self.config)['seconds']-age
+    def _rejected_contact_after_plan_ready(self):
+        """rejected_contact_evidence AFTER_PLAN_READY_FILE (step 4e): the same records as before, in their own file."""
+        faces,self.rejected_contact_faces=getattr(self,'rejected_contact_faces',None),None
+        if not faces or self.folder is None:return None
+        folder=self.folder;tool=self.planner.source['tool'];topology=self.config['topology'];search=self.config.get('contact_search')
+        def run():
+            from .rejected_contact import check
+            records=[];started=time.monotonic()
+            pool=None
+            try:pool=self._rejected_contact_pool()
+            except Exception:pool=None
+            for index,face in faces:
+                try:
+                    checked=pool.submit(face).result() if pool is not None else check(face,tool,topology,search)
+                except Exception:
+                    checked=check(face,tool,topology,search)
+                records.append(dict(detection_index=index,contact_candidate_check=checked))
+            timing.write_json(folder/REJECTED_CONTACT_FILE,dict(status='WRITTEN_AFTER_PLAN_READY',records=records,wall_s=time.monotonic()-started,
+                scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN'),REJECTED_CONTACT_FILE,ensure_ascii=False)
+        thread=threading.Thread(target=run,daemon=True,name='rejected-contact-evidence');thread.start()
+        self.rejected_contact_thread=thread
+        return thread
     # -- batch pick (task 2026-12-03 step 6) ------------------------------------
     def batch_begin(self,frame_limit_s):
         """Hold the standing observation (it would revoke the batch's permits) for the batch."""
