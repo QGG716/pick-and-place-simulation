@@ -408,6 +408,11 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
     except Exception as error:
         report['plan_cycle_entry_error'] = f'{type(error).__name__}: {error}'[:2000]
     returned = timing.now()
+    # record_only_audits AFTER_PLAN_READY_ASYNC (2026-12-03): wait (outside the measured entry) for the
+    # deferred record-only audits so their records are complete before teardown.
+    if hasattr(planner, 'wait_record_audits'):
+        waiting = time.monotonic(); planner.wait_record_audits(600.)
+        report['record_only_audits_after_return_s'] = time.monotonic() - waiting
     if reset_check and plan:
         checks = []
         points = lambda k: plan['segments'][k]['package']['prepared']['points']

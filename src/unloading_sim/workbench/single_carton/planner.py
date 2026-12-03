@@ -305,6 +305,17 @@ def detach_profile_policy(site):
     return value
 
 
+def record_audits_after_plan_ready(site):
+    """record_only_audits (user decision M 2026-12-03; absent = INLINE, unchanged)."""
+    value=(site or {}).get('record_only_audits')
+    if value is None:return False
+    if not isinstance(value,dict) or value.get('mode') not in ('INLINE','AFTER_PLAN_READY_ASYNC'):
+        raise ValueError('RECORD_ONLY_AUDITS_INVALID: INLINE|AFTER_PLAN_READY_ASYNC')
+    if value['mode']=='INLINE':return False
+    if not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_BASIS_REQUIRED')
+    return True
+
+
 # Stages that may run before the receiver gate opens (user decision L
 # 2026-12-03): planned and audited with the previous carton's drop envelope.
 # The detach is included in both cycle structures (with one loaded segment its
@@ -4091,6 +4102,13 @@ class SinglePlanner(EmptyPlanner):
         self.deadline=deadline;self.abandoned=set();self.search_counts={};self.search_thread=None;self.fallback_not_started={}
         self.authority.invalidate();self.cycle_binding=None
         self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
+        # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
+        # audits still hold its workers; they finish before this task takes them.
+        pending=getattr(self,'record_thread',None)
+        if pending is not None:
+            with timing.span('plan_cycle.wait_previous_record_audits'):pending.join(None if deadline is None else max(0.,deadline-time.monotonic()))
+            if pending.is_alive():raise PlanningBudgetExhausted('PREVIOUS_RECORD_ONLY_AUDITS')
+        self.record_thread=None
         if self.drop_obstacle is not None and self.native_planning():raise ValueError('RECEIVER_DROP_OBSTACLE_NEEDS_PYTHON_PLANNING_FLOW')
         from .size_policy import unmodeled_cartons
         if scene and unmodeled_cartons(scene):
@@ -4181,16 +4199,24 @@ class SinglePlanner(EmptyPlanner):
                     for segment in segments:segment['prepared']['execution_lock']=lock
                 # target_cup_approach_contact: record (never decide) where the
                 # approach cups come closer to the target than the clearance.
+                deferred=record_audits_after_plan_ready(self.site)
+                record_jobs=[]
                 for segment in segments:
                     if segment['stage']=='approach' and self.target_cup_links('approach'):
-                        with timing.span('plan_cycle.target_cup_record'):
-                            segment['evidence']['target_cup_approach_contact']=self.record_target_cup_contacts(segment,folder)
+                        if deferred:record_jobs.append(('target_cup_approach_contact',segment))
+                        else:
+                            with timing.span('plan_cycle.target_cup_record'):
+                                segment['evidence']['target_cup_approach_contact']=self.record_target_cup_contacts(segment,folder)
                 # mast_contact: record (never decide) where any segment comes
                 # closer to the vision mast than the clearance.
                 if self.mast_contact_setting():
                     for segment in segments:
-                        with timing.span('plan_cycle.mast_record',stage=segment['stage']):
-                            segment['evidence']['mast_contact']=self.record_mast_contacts(segment,folder)
+                        if deferred:record_jobs.append(('mast_contact',segment))
+                        else:
+                            with timing.span('plan_cycle.mast_record',stage=segment['stage']):
+                                segment['evidence']['mast_contact']=self.record_mast_contacts(segment,folder)
+                record_jobs=[(kind,dict(stage=s['stage'],record=s.get('record'),context=s.get('context'),audit_parts=s.get('audit_parts'),
+                                         prepared=s['prepared'],evidence=s['evidence'])) for kind,s in record_jobs]
                 for segment in segments:
                     with timing.span('plan_cycle.register',stage=segment['stage']):
                         segment['package']=self.authority.register(segment.pop('prepared'),binding,segment.pop('evidence'))
@@ -4209,6 +4235,13 @@ class SinglePlanner(EmptyPlanner):
                                                                                evidence=self.release_evidence),
                     duration_s=sum(s['package']['prepared']['send_duration_s'] for s in segments),hardware_execution='NOT_RUN')
                 if self.binding_evidence is not None:plan['binding_hash_evidence']=self.binding_evidence
+                if record_jobs:
+                    name='record-only-audits.json'
+                    plan['record_only_audits']=dict(mode='AFTER_PLAN_READY_ASYNC',basis=self.site['record_only_audits']['basis'],
+                        status='PENDING_AFTER_PLAN_READY',file=name,decision='RECORD_ONLY_NEVER_A_DECISION_NOT_IN_REGISTERED_PACKAGES',
+                        jobs=[dict(kind=k,stage=s['stage']) for k,s in record_jobs])
+                    self.start_record_audits(record_jobs,[(s['stage'],s['package'].get('plan_id'),getattr(self.authority,'_plans',{}).get(s['package'].get('plan_id')))
+                                                         for s in segments],folder,name)
                 if self.drop_obstacle is not None:
                     plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
                         stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in PRE_GATE_STAGES],
@@ -4271,9 +4304,40 @@ class SinglePlanner(EmptyPlanner):
                                           for t in error.evidence['targets']))
             raise
         finally:
-            with timing.span('plan_cycle.close_workers'):self.release_workers(folder)
+            # Deferred record-only audits release the workers themselves when done.
+            if getattr(self,'record_thread',None) is None or not self.record_thread.is_alive():
+                with timing.span('plan_cycle.close_workers'):self.release_workers(folder)
             # A released search thread keeps its (past) deadline until it ends.
             if self.search_thread is None or not self.search_thread.is_alive():self.deadline=None;self.deadline_reference=None
+    def start_record_audits(self,jobs,digests,folder,name):
+        """record_only_audits AFTER_PLAN_READY_ASYNC (user decision M 2026-12-03): the
+        record-only audits (target cup, mast) run after PLAN_READY on this task's
+        workers, write their usual per-segment files and one summary keyed by the
+        registered package digests, then release the workers. Never a decision;
+        nothing enters a registered package."""
+        def run():
+            results=[];started=time.monotonic()
+            try:
+                for kind,segment in jobs:
+                    with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage']):
+                        try:
+                            out=(self.record_target_cup_contacts if kind=='target_cup_approach_contact' else self.record_mast_contacts)(segment,folder)
+                        except Exception as e:
+                            out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
+                    results.append(dict(kind=kind,stage=segment['stage'],result=out))
+                self.write_evidence(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',
+                    packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=results,wall_s=time.monotonic()-started,
+                    decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+            finally:
+                with timing.span('plan_cycle.close_workers',deferred=True):self.release_workers(folder)
+        self.record_thread=threading.Thread(target=run,daemon=True,name='record-only-audits-'+folder.name[:8])
+        cleanup=getattr(self,'cleanup_threads',None)
+        if isinstance(cleanup,list):cleanup.append(self.record_thread)
+        self.record_thread.start()
+    def wait_record_audits(self,timeout=None):
+        thread=getattr(self,'record_thread',None)
+        if thread is not None:thread.join(timeout)
+        return thread is None or not thread.is_alive()
     # -- step 4: worker lifecycle per task -------------------------------------------------
     def start_task_services(self,world,folder):
         """Per-task evidence writer and scene registration (each only when enabled)."""

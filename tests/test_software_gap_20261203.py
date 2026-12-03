@@ -2,6 +2,7 @@
 
 No device, no motion and no valve command exist in these tests.
 """
+import json
 from collections import deque
 from types import SimpleNamespace
 
@@ -346,3 +347,49 @@ def test_seed_keeps_only_the_trailing_run_at_rest():
         assert gate2.poll(clock2) is None
     finally:
         perception.monotonic_ns = old
+
+
+# -- 5a: record-only audits after PLAN_READY (decision M) -----------------------------
+
+def _mast_case(case, mode):
+    p, obs, box, folder, calls, opts = case
+    p.site['cycle_structure'] = POLICY; p.cycle_policy = cs.settings(p.site)
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    p.limits = Limits((-4.,)*6, (4.,)*6, (.1,)*6, (.2,)*6)
+    long_moves(opts)
+    p.site['mast_contact'] = dict(mode='ROBOT_MAST_CONTACT_RECORD_ONLY', basis='test')
+    opts['capabilities'] = dict(opts.get('capabilities', {}), mast_contact_record_only_v1=True)
+    if mode:
+        p.site['record_only_audits'] = dict(mode=mode, basis='decision M test')
+    return p, obs, box, folder
+
+
+def test_record_only_audits_after_plan_ready_never_enter_packages(case):
+    p, obs, box, folder = _mast_case(case, 'AFTER_PLAN_READY_ASYNC')
+    plan = p.plan_cycle(obs, [box], folder)
+    assert all('mast_contact' not in s['package']['evidence'] for s in plan['segments'])
+    assert plan['record_only_audits']['status'] == 'PENDING_AFTER_PLAN_READY'
+    assert p.wait_record_audits(60)
+    if p.evidence is not None:
+        p.evidence.flush(timeout=60)
+    record = json.loads((folder / 'record-only-audits.json').read_text())
+    assert [r['stage'] for r in record['results']] == [s['stage'] for s in plan['segments']]
+    assert all(r['result'] is None or r['result']['status'].startswith('RECORD') for r in record['results'])
+    assert [x['plan_id'] for x in record['packages']] == [s['package']['plan_id'] for s in plan['segments']]
+
+
+def test_record_only_audits_inline_is_unchanged(case):
+    p, obs, box, folder = _mast_case(case, None)
+    plan = p.plan_cycle(obs, [box], folder)
+    assert 'record_only_audits' not in plan and getattr(p, 'record_thread', None) is None
+    assert all('mast_contact' in s['package']['evidence'] for s in plan['segments'])
+
+
+def test_record_only_audits_setting_is_validated():
+    from unloading_sim.workbench.single_carton.planner import record_audits_after_plan_ready
+    assert record_audits_after_plan_ready({}) is False
+    assert record_audits_after_plan_ready(dict(record_only_audits=dict(mode='INLINE'))) is False
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        record_audits_after_plan_ready(dict(record_only_audits=dict(mode='AFTER_PLAN_READY_ASYNC')))
+    with pytest.raises(ValueError, match='INVALID'):
+        record_audits_after_plan_ready(dict(record_only_audits=dict(mode='LATER')))

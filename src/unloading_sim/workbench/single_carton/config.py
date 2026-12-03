@@ -505,6 +505,11 @@ def issues(c):
         errors.append('mast_contact：mode 为 DISABLED 或 ROBOT_MAST_CONTACT_RECORD_ONLY，后者需非空 basis')
     if isinstance(mc,dict) and mc.get('mode')=='ROBOT_MAST_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('mast_contact 仅 PYTHON 规划流程支持')
+    # record_only_audits (user decision M 2026-12-03, absent = INLINE).
+    try:
+        from .planner import record_audits_after_plan_ready
+        record_audits_after_plan_ready(c)
+    except ValueError as e:errors.append('record_only_audits: '+str(e))
     from .passive_cups import policy as passive_cup_policy
     try:passive_cup_policy(c)
     except ValueError as e:errors.append('passive_cup_neighbour: '+str(e))
