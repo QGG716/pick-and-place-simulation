@@ -512,6 +512,10 @@ def issues(c):
     except ValueError as e:errors.append('live_inference_during_cycle / rejected_contact_evidence: '+str(e))
     if 'reuse_encoded_frame' in (c.get('detector') or {}) and type(c['detector']['reuse_encoded_frame']) is not bool:
         errors.append('detector.reuse_encoded_frame: true|false')
+    try:
+        from .planner import fast_planning
+        if fast_planning(c) is not None and c.get('planning_module')=='NATIVE':errors.append('fast_planning 仅 PYTHON 规划流程支持')
+    except ValueError as e:errors.append('fast_planning: '+str(e))
     # record_only_audits (user decision M 2026-12-03, absent = INLINE).
     try:
         from .planner import record_audits_after_plan_ready

@@ -305,6 +305,23 @@ def detach_profile_policy(site):
     return value
 
 
+FAST_TIER_NO_OMPL='FAST_TIER_OMPL_NOT_STARTED'
+FAST_TIER_TIME_BOX='FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION'
+
+
+def fast_planning(site):
+    """fast_planning (user decision N 2026-12-03; absent = off, unchanged): FAST_THEN_FULL with
+    per_target_budget_s (0.5-10 s, the user's 2.0 s) and a basis."""
+    value=(site or {}).get('fast_planning')
+    if value is None:return None
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF','FAST_THEN_FULL'):raise ValueError('FAST_PLANNING_INVALID: OFF|FAST_THEN_FULL')
+    if value['mode']=='OFF':return None
+    budget=value.get('per_target_budget_s',2.)
+    if type(budget) not in (int,float) or not .5<=budget<=10:raise ValueError('FAST_PLANNING_BUDGET_INVALID: 0.5-10 s')
+    if not str(value.get('basis','')).strip():raise ValueError('FAST_PLANNING_BASIS_REQUIRED')
+    return dict(mode=value['mode'],per_target_budget_s=float(budget),basis=str(value['basis']))
+
+
 def record_audits_after_plan_ready(site):
     """record_only_audits (user decision M 2026-12-03; absent = INLINE, unchanged)."""
     value=(site or {}).get('record_only_audits')
@@ -952,6 +969,30 @@ class SinglePlanner(EmptyPlanner):
             with self.pool_lock:self.abandoned.add(id(client))
             if cancelled is not None and cancelled():raise RuntimeError('CANCELLED')
             raise PlanningBudgetExhausted('NO_REPLY_BY_DEADLINE',name) from None
+    def fast_search(self,q,world,box,folder,progress,cancelled,failures,fast):
+        """fast_planning (decision N): this target in the fast tier (no OMPL) within its own
+        time box. A time box that runs out leaves the target "not searched to
+        completion" (never infeasible); the next target follows. The task's own
+        deadline, when set and earlier, still ends the whole task."""
+        started=time.monotonic();saved=self.deadline;box_deadline=started+fast['per_target_budget_s']
+        self.deadline=box_deadline if saved is None else min(saved,box_deadline)
+        row=dict(target=box['id'],budget_s=fast['per_target_budget_s'])
+        try:
+            found=self.bounded_search(q,world,box,folder,progress,cancelled,failures)
+            row.update(result='FOUND' if found is not None else 'NO_FAST_PLAN',elapsed_s=time.monotonic()-started)
+            return found
+        except PlanningBudgetExhausted as error:
+            if saved is not None and time.monotonic()>=saved:raise
+            row.update(result=FAST_TIER_TIME_BOX,elapsed_s=time.monotonic()-started,where=str(error)[:200])
+            failures.append(dict(target=box['id'],reason=FAST_TIER_TIME_BOX,unsearched=True))
+            progress(f"{box['id']}：快速档 {fast['per_target_budget_s']:g} s 内未搜索完（不算不可行），换下一个目标")
+            # The released search ends at its expired deadline; it frees the workers before the next target.
+            thread=self.search_thread
+            if thread is not None:thread.join(60)
+            return None
+        finally:
+            self.deadline=saved
+            if self.fast_record is not None:self.fast_record['targets'].append(row)
     def bounded_search(self,q,world,box,folder,progress,cancelled,failures,candidate_filter=None):
         """``search_box`` on a helper thread; the caller is released at the deadline.
 
@@ -2102,6 +2143,10 @@ class SinglePlanner(EmptyPlanner):
             if 'final_velocity_scale' in ladder:
                 req.update(velocity_scale=float(ladder['final_velocity_scale']),acceleration_scale=float(ladder['final_acceleration_scale']))
         elif ompl_only:
+            if getattr(self,'fast_tier',False):
+                # fast_planning (decision N): no OMPL in the fast tier; this goal is
+                # not searched to completion (never infeasible).
+                raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:{FAST_TIER_NO_OMPL}',dict(status=FAST_TIER_NO_OMPL,record=record))
             result=dict(status='PILZ_SENT_PATH_REJECTED_BY_AUDIT')
             record=record+'-after-pilz-audit'
         elif via is not None:
@@ -2119,6 +2164,10 @@ class SinglePlanner(EmptyPlanner):
                 progress(f'{stage} 直线规划未通过（{result.get("status")}），以 {factor:g} 倍速度/加速度重新原生规划')
                 result=self.native_call(req,folder,f'{record}-pilz-s{factor:g}',120,cancelled,client)
                 if result.get('status')=='SUCCESS':break
+        if (result.get('status')!='SUCCESS' and not linear and not str(result.get('status','')).startswith('INVALID_START')
+                and getattr(self,'fast_tier',False)):
+            self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=result,fast_tier=FAST_TIER_NO_OMPL),'segment-native.json')
+            raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:{FAST_TIER_NO_OMPL}',dict(status=FAST_TIER_NO_OMPL,pilz_status=result.get('status'),record=record))
         if result.get('status')!='SUCCESS' and not linear and not str(result.get('status','')).startswith('INVALID_START'):
             # A new native search, with the identical loaded scene, never reverse playback.
             # Optional OMPL-only budget (user decision 2026-11-21, 5 s in the field);
@@ -4091,11 +4140,13 @@ class SinglePlanner(EmptyPlanner):
     def plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None):
         from .lifecycle import run_task
         return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize)
-    def plan_cycle_isolated(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None):
+    def plan_cycle_isolated(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None,
+                            fast_only=False):
         """Task 2026-12-03 step 6a: the same planning task in its own context while
         another plan may execute; returns a lifecycle.PrePlan (promote/discard)."""
         from .lifecycle import run_task
-        return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=True)
+        return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=True,
+                        options=dict(fast_only=bool(fast_only)))
     def _plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None):
         """Full search and permit registration; ``deadline`` is the optional absolute
         time.monotonic() planning deadline (None keeps the original behaviour)."""
@@ -4155,13 +4206,28 @@ class SinglePlanner(EmptyPlanner):
             from .site_layout import check_layout_start
             check_layout_start(self,q,world,boxes,folder,cancelled)
             shared_world=world
-            for box in selected_targets(boxes,selected):
+            fast=fast_planning(self.site);self.fast_record=None
+            targets=selected_targets(boxes,selected)
+            if fast is None:tiers=[(None,b) for b in targets]
+            else:
+                tiers=[('FAST',b) for b in targets]+([] if getattr(self,'fast_only',False) else [('FULL',b) for b in targets])
+                self.fast_record=dict(policy=fast,fast_only=bool(getattr(self,'fast_only',False)),targets=[])
+            for tier,box in tiers:
+                self.fast_tier=tier=='FAST'
+                if tier=='FULL' and not self.fast_record.get('full_chain_fallback'):
+                    self.fast_record['full_chain_fallback']='FULL_CHAIN_FALLBACK'
+                    progress('快速档整帧无解：同一帧改走完整规划链（慢档）')
                 # Measured touching neighbours (user decision 2026-11-26): this
                 # target's own world, the neighbour clipped to its contact plane.
                 world=self.target_world(shared_world,box,boxes,scene,folder)
-                with timing.span('plan_cycle.search_box',target=box['id']):
-                    if self.deadline is None:found=self.search_box(q,world,box,folder,progress,cancelled,failures)
-                    else:found=self.bounded_search(q,world,box,folder,progress,cancelled,failures)
+                # The full-chain fallback searches the same targets again: its records go to their own folder.
+                search_folder=folder
+                if tier=='FULL':
+                    search_folder=folder/'full-chain-fallback';search_folder.mkdir(exist_ok=True)
+                with timing.span('plan_cycle.search_box',target=box['id'],tier=tier):
+                    if tier=='FAST':found=self.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
+                    elif self.deadline is None:found=self.search_box(q,world,box,search_folder,progress,cancelled,failures)
+                    else:found=self.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
                 if box['id'] in self.search_counts:
                     self.search_counts[box['id']].update(phase='DONE' if found is None else 'SEARCH_SUCCEEDED',
                                                        accepted=None if found is None else found['index'])
@@ -4247,6 +4313,8 @@ class SinglePlanner(EmptyPlanner):
                         jobs=[dict(kind=k,stage=s['stage']) for k,s in record_jobs])
                     self.start_record_audits(record_jobs,[(s['stage'],s['package'].get('plan_id'),getattr(self.authority,'_plans',{}).get(s['package'].get('plan_id')))
                                                          for s in segments],folder,name)
+                if self.fast_record is not None:
+                    plan['fast_planning']=dict(self.fast_record,tier='FAST' if self.fast_tier else 'FULL_CHAIN_FALLBACK')
                 if self.drop_obstacle is not None:
                     plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
                         stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in PRE_GATE_STAGES],
@@ -4309,6 +4377,7 @@ class SinglePlanner(EmptyPlanner):
                                           for t in error.evidence['targets']))
             raise
         finally:
+            self.fast_tier=False   # a later reset / move plan is never in the fast tier
             # Deferred record-only audits release the workers themselves when done.
             if getattr(self,'record_thread',None) is None or not self.record_thread.is_alive():
                 with timing.span('plan_cycle.close_workers'):self.release_workers(folder)

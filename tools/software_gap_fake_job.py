@@ -279,7 +279,8 @@ def build(args, folder):
         log('plan_end')
         return plan
 
-    def plan_cycle_isolated(observation, boxes_, folder_, progress=None, selected=None, cancelled=None, scene=None, finalize=None, deadline=None):
+    def plan_cycle_isolated(observation, boxes_, folder_, progress=None, selected=None, cancelled=None, scene=None, finalize=None, deadline=None,
+                            fast_only=False):
         log('preplan_start', selected=list(selected)); time.sleep(args.preplan_s if args.preplan_s is not None else args.plan_s)
         plan = make_plan(observation, policy, RELEASE)
         plan['target'] = next(b for b in boxes_ if b['detection_index'] == selected[0])

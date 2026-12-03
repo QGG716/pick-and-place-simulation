@@ -780,3 +780,61 @@ def test_left_right_labels_must_match_facing_the_stack():
     swapped = V.load(_table(('中', 'MIDDLE', 90.), ('左', 'LEFT', 80.), ('右', 'RIGHT', 100.)), BOUNDS)
     with pytest.raises(ValueError, match='LEFT_RIGHT_MISMATCH'):
         V.left_right_check(swapped, camera_at, facing)
+
+
+# -- 5b: fast tier and time box -----------------------------------------------------------------
+
+def _fast_case(case, approach_pilz_fails, budget=2.0, slow_s=0.):
+    p, obs, box, folder, calls, opts = case
+    p.site['cycle_structure'] = POLICY; p.cycle_policy = cs.settings(p.site)
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    p.limits = Limits((-4.,)*6, (4.,)*6, (.1,)*6, (.2,)*6)
+    def override(r):
+        if slow_s:
+            time.sleep(slow_s)
+        if approach_pilz_fails and r['stage'] == 'approach' and r.get('pipeline_id') != 'ompl':
+            return dict(status='PLANNING_FAILED', native_output_status='FAIL')
+        return None
+    long_moves(opts, override)
+    p.site['fast_planning'] = dict(mode='FAST_THEN_FULL', per_target_budget_s=budget, basis='decision N test')
+    return p, obs, box, folder, calls
+
+
+def test_fast_tier_success_uses_no_ompl(case):
+    p, obs, box, folder, calls = _fast_case(case, False)
+    plan = p.plan_cycle(obs, [box], folder)
+    assert plan['fast_planning']['tier'] == 'FAST' and not any(c.get('pipeline_id') == 'ompl' for c in calls)
+    assert p.fast_tier is False
+
+
+def test_no_fast_plan_falls_back_to_the_full_chain_on_the_same_frame(case):
+    p, obs, box, folder, calls = _fast_case(case, True)
+    plan = p.plan_cycle(obs, [box], folder)
+    assert plan['fast_planning']['tier'] == 'FULL_CHAIN_FALLBACK'
+    assert plan['fast_planning']['full_chain_fallback'] == 'FULL_CHAIN_FALLBACK'
+    assert any(c.get('pipeline_id') == 'ompl' for c in calls)          # OMPL only in the full chain
+    assert plan['fast_planning']['targets'][0]['result'] == 'NO_FAST_PLAN'
+
+
+def test_in_batch_plans_use_the_fast_tier_only(case):
+    p, obs, box, folder, calls = _fast_case(case, True)
+    with pytest.raises(Exception, match='NO_COMPLETE_FEASIBLE'):
+        p.plan_cycle_isolated(obs, [box], folder, fast_only=True)
+    assert not any(c.get('pipeline_id') == 'ompl' for c in calls)
+
+
+def test_time_box_marks_the_target_unsearched_and_moves_on(case):
+    p, obs, box, folder, calls = _fast_case(case, False, budget=0.5, slow_s=0.3)
+    plan = p.plan_cycle(obs, [box], folder)
+    first = plan['fast_planning']['targets'][0]
+    assert first['result'] == 'FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION'
+    assert plan['fast_planning']['tier'] == 'FULL_CHAIN_FALLBACK'
+
+
+def test_fast_planning_setting_is_validated():
+    from unloading_sim.workbench.single_carton.planner import fast_planning
+    assert fast_planning({}) is None
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        fast_planning(dict(fast_planning=dict(mode='FAST_THEN_FULL')))
+    with pytest.raises(ValueError, match='BUDGET_INVALID'):
+        fast_planning(dict(fast_planning=dict(mode='FAST_THEN_FULL', per_target_budget_s=30, basis='b')))

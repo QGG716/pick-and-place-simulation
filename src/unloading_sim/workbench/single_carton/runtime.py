@@ -910,7 +910,10 @@ class TaskManager:
                 q_start=list(map(float,q_start)),selected=list(selected),boxes=[b['id'] for b in boxes],
                 predicted_scene=scene.get('batch_prediction'),physical_result='NOT_RUN')
         try:
-            pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene)
+            from .planner import fast_planning
+            # In-batch plans use the fast tier only (decision N): no slow fallback inside a batch.
+            pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
+                                                 fast_only=fast_planning(self.config) is not None)
         except Exception as e:
             journal(kind='rejected',reason=str(e),evidence=getattr(e,'evidence',None),physical_result='NOT_RUN');journal.close()
             raise
