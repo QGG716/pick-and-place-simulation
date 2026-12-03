@@ -1,0 +1,358 @@
+{
+ "schema": "eco65_0d_fake_io_v1",
+ "scope": "FAKE_IO_REAL_SCHEDULING_CODE_NOT_EXECUTABLE_PHYSICAL_NOT_RUN",
+ "variants": {
+  "base-instant-field": {
+   "args": {
+    "motion_scale": 0.0,
+    "wait_position": "BEFORE_NEXT_ROUND",
+    "after_cycle": "AFTER_COMPLETE",
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    16.3526,
+    16.3522,
+    16.3609,
+    16.3675
+   ],
+   "frame_received_after_complete_s": [
+    0.4165,
+    0.4133,
+    0.3848,
+    0.424
+   ],
+   "standing_installed_s": [
+    3.9218,
+    3.9248,
+    3.9192,
+    3.9284
+   ],
+   "prepare_plan_enter_s": [
+    7.8423,
+    7.8451,
+    7.8425,
+    7.8542
+   ],
+   "stationary_window_s": [
+    0.403,
+    0.404,
+    0.408,
+    0.406
+   ]
+  },
+  "base-instant": {
+   "args": {
+    "motion_scale": 0.0,
+    "wait_position": "BEFORE_NEXT_ROUND",
+    "after_cycle": "AFTER_COMPLETE",
+    "detect_s": 0.0,
+    "scene_s": 0.0,
+    "plan_s": 0.0,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    3.445,
+    3.4202,
+    3.4124,
+    3.4144
+   ],
+   "frame_received_after_complete_s": [
+    0.4289,
+    0.4131,
+    0.4078,
+    0.3919
+   ],
+   "standing_installed_s": [
+    0.4398,
+    0.4217,
+    0.4218,
+    0.4192
+   ],
+   "prepare_plan_enter_s": [
+    3.4175,
+    3.4175,
+    3.4078,
+    3.4103
+   ],
+   "stationary_window_s": [
+    0.41,
+    0.409,
+    0.408,
+    0.407
+   ]
+  },
+  "base-target-field": {
+   "args": {
+    "motion_scale": 0.053,
+    "wait_position": "BEFORE_NEXT_ROUND",
+    "after_cycle": "AFTER_COMPLETE",
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    16.3459,
+    16.3507,
+    16.349,
+    16.3827
+   ],
+   "frame_received_after_complete_s": [
+    0.4041,
+    0.4121,
+    0.4085,
+    0.4021
+   ],
+   "standing_installed_s": [
+    3.9174,
+    3.9214,
+    3.9205,
+    3.9302
+   ],
+   "prepare_plan_enter_s": [
+    7.8334,
+    7.8409,
+    7.838,
+    7.8578
+   ],
+   "stationary_window_s": [
+    0.402,
+    0.403,
+    0.404,
+    0.405
+   ]
+  },
+  "base-target": {
+   "args": {
+    "motion_scale": 0.053,
+    "wait_position": "BEFORE_NEXT_ROUND",
+    "after_cycle": "AFTER_COMPLETE",
+    "detect_s": 0.0,
+    "scene_s": 0.0,
+    "plan_s": 0.0,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    3.4181,
+    3.4186,
+    3.4177,
+    3.4129
+   ],
+   "frame_received_after_complete_s": [
+    0.404,
+    0.4018,
+    0.4174,
+    0.4094
+   ],
+   "standing_installed_s": [
+    0.4244,
+    0.4229,
+    0.4189,
+    0.4206
+   ],
+   "prepare_plan_enter_s": [
+    3.4147,
+    3.4157,
+    3.4144,
+    3.4089
+   ],
+   "stationary_window_s": [
+    0.403,
+    0.405,
+    0.402,
+    0.404
+   ]
+  },
+  "new-instant-field": {
+   "args": {
+    "motion_scale": 0.0,
+    "wait_position": "BEFORE_TRANSFER",
+    "after_cycle": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    12.0408,
+    12.0306,
+    12.0365,
+    12.035
+   ],
+   "frame_received_after_complete_s": [
+    0.017,
+    0.0207,
+    -0.0116,
+    0.0103
+   ],
+   "standing_installed_s": [
+    3.5287,
+    3.5266,
+    3.5244,
+    3.5202
+   ],
+   "prepare_plan_enter_s": [
+    3.5287,
+    3.5264,
+    3.5245,
+    3.5203
+   ],
+   "stationary_window_s": [
+    0.408,
+    0.408,
+    0.409,
+    0.402
+   ]
+  },
+  "new-instant": {
+   "args": {
+    "motion_scale": 0.0,
+    "wait_position": "BEFORE_TRANSFER",
+    "after_cycle": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+    "detect_s": 0.0,
+    "scene_s": 0.0,
+    "plan_s": 0.0,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    0.0374,
+    0.0319,
+    0.0285,
+    0.027
+   ],
+   "frame_received_after_complete_s": [
+    0.0031,
+    0.0177,
+    0.0173,
+    0.0161
+   ],
+   "standing_installed_s": [
+    0.0301,
+    0.0271,
+    0.0256,
+    0.0234
+   ],
+   "prepare_plan_enter_s": [
+    0.0286,
+    0.0268,
+    0.0258,
+    0.0236
+   ],
+   "stationary_window_s": [
+    0.416,
+    0.409,
+    0.408,
+    0.404
+   ]
+  },
+  "new-target-field": {
+   "args": {
+    "motion_scale": 0.053,
+    "wait_position": "BEFORE_TRANSFER",
+    "after_cycle": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    12.0443,
+    12.0126,
+    12.0245,
+    12.0208
+   ],
+   "frame_received_after_complete_s": [
+    0.0216,
+    -0.0006,
+    0.0023,
+    0.005
+   ],
+   "standing_installed_s": [
+    3.5328,
+    3.5073,
+    3.514,
+    3.5097
+   ],
+   "prepare_plan_enter_s": [
+    3.5331,
+    3.507,
+    3.514,
+    3.5098
+   ],
+   "stationary_window_s": [
+    0.409,
+    0.407,
+    0.411,
+    0.414
+   ]
+  },
+  "new-target": {
+   "args": {
+    "motion_scale": 0.053,
+    "wait_position": "BEFORE_TRANSFER",
+    "after_cycle": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+    "detect_s": 0.0,
+    "scene_s": 0.0,
+    "plan_s": 0.0,
+    "clearing_s": 3.0,
+    "boxes": 5
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "G_s": [
+    0.0095,
+    0.0066,
+    0.0111,
+    0.0112
+   ],
+   "frame_received_after_complete_s": [
+    -0.0195,
+    -0.0184,
+    -0.0207,
+    -0.019
+   ],
+   "standing_installed_s": [
+    0.0076,
+    0.0038,
+    0.0082,
+    0.0092
+   ],
+   "prepare_plan_enter_s": [
+    0.0072,
+    0.004,
+    0.0082,
+    0.0089
+   ],
+   "stationary_window_s": [
+    0.409,
+    0.404,
+    0.409,
+    0.411
+   ]
+  }
+ }
+}

@@ -17,4 +17,10 @@ run base-instant-field $FIELD
 run new-instant-field $NEW $FIELD
 run base-target-field --motion-scale 0.053 $FIELD
 run new-target-field --motion-scale 0.053 $NEW $FIELD
-echo ALL_DONE
+echo ALL_DONE_SINGLE
+# batch mode (6c-6e), 2026-12-03 afternoon
+BATCH="$NEW --batch"
+run batch-target-field --motion-scale 0.053 $BATCH $FIELD --preplan-s 8.5
+run batch-target-goal --motion-scale 0.053 $BATCH --detect-s 0.5 --scene-s 0.5 --plan-s 2.4 --preplan-s 2.4
+run batch-current-field --motion-scale 1.0 $BATCH $FIELD --preplan-s 8.5
+echo ALL_DONE_BATCH

@@ -1,0 +1,131 @@
+"""Offline batch feasibility on saved field frames (task 2026-12-03, step 0f).
+
+For one saved record (frozen scene, saved geometry and masks): the layer order
+(TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT, facing the stack along ``--facing``), the
+batch queue (measured boxes of the first layer up to the first carton the frame
+cannot measure), then carton 1 planned on the frame's scene from the record's
+start, carton k > 1 on the predicted scene (batch.predicted_scene with cartons
+1..k-1 taken) from carton k-1's end pose, with carton k-1's drop envelope as an
+obstacle of its approach/contact/detach (as the job does). Later cartons use the
+fast tier only when ``--fast`` (decision N: no slow fallback inside a batch).
+Stops at the first carton without a plan. Reports per carton the planning time
+and outcome, the batch size and why it stopped. Planning only: no device, no
+permit outlives the call, nothing executable.
+
+Usage: python tools/batch_feasibility.py RECORD --config CFG --output DIR [--start-arm-deg 5 x deg] [--fast]
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+
+from unloading_sim.workbench import timing  # noqa: E402
+from unloading_sim.workbench.contracts import Stamp  # noqa: E402
+from unloading_sim.workbench.controlled.trajectory import Authority  # noqa: E402
+from unloading_sim.workbench.coordinates import Installation, CoordinateModel  # noqa: E402
+from unloading_sim.workbench.ui import load_mapping, URDF, URDF_SHA  # noqa: E402
+from unloading_sim.workbench.single_carton.config import load  # noqa: E402
+from unloading_sim.workbench.single_carton.planner import SinglePlanner  # noqa: E402
+from unloading_sim.workbench.single_carton import batch as B  # noqa: E402
+from unloading_sim.workbench.single_carton.runtime import released_drop_object  # noqa: E402
+from unloading_sim.workbench.continuous import job as J  # noqa: E402
+
+
+def observation(q, model, scene, obs):
+    return SimpleNamespace(q_start=tuple(map(float, q)), world_tcp_start=model.tcp(np.asarray(q, float)).tolist(),
+                           frame=SimpleNamespace(stamp=Stamp.receive(), observation_id=scene['observation_id']),
+                           robot_sample={'source': 'LIVE'}, world_camera=obs['T_world_camera'],
+                           metadata=lambda: dict(observation_id=scene['observation_id'], source='OFFLINE_BATCH_FEASIBILITY_NOT_EXECUTABLE',
+                                                 q_start=list(map(float, q))))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('record'); ap.add_argument('--config', required=True); ap.add_argument('--output', required=True)
+    ap.add_argument('--start-arm-deg', type=float, nargs=5)
+    ap.add_argument('--facing', type=float, nargs=2, default=[-1., 0.], help='base -> stack (B8 facing)')
+    ap.add_argument('--fast', action='store_true', help='decision N: fast tier, later cartons fast only')
+    ap.add_argument('--max-cartons', type=int, default=6)
+    a = ap.parse_args()
+    record = Path(a.record).resolve(); out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
+    config = load(Path(a.config)); config['record_root'] = str(out / 'workers')
+    if a.fast:
+        config['fast_planning'] = dict(mode='FAST_THEN_FULL', per_target_budget_s=2.0, basis='decision N 2026-12-03 (offline 0f)')
+    obs = json.loads((record / 'observation.json').read_text())
+    q = list(obs['q_start'])
+    if a.start_arm_deg is not None:
+        q = [float(q[0]), *np.deg2rad(a.start_arm_deg).tolist()]
+    geometry = json.loads((record / 'geometry.json').read_text())
+    boxes, rejected = geometry['boxes'], geometry.get('rejected', [])
+    scene = json.loads((record / 'site-scene.json').read_text())
+    camera = np.asarray(obs['T_world_camera'], float)[:3, 3]
+    order_settings = dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', layer_tolerance_m=0.05, basis='B7 (offline 0f)',
+                          facing_base_xy=list(a.facing), facing_basis='offline 0f: stack at base -X')
+    order = J.target_order(boxes, rejected, order_settings, camera)
+    queue, membership = J.ContinuousJob._batch_queue(None, order, boxes, rejected, camera)
+    installation = Installation.load(config['execution']['installation'])
+    model = CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
+    planner = SinglePlanner(config, load_mapping(config['execution']['mapping']), Authority('eco65_single_carton_segment_v1'), model)
+    planner.build()
+    if config.get('resident_workers'):
+        planner.resident_pool().wait_ready(240.)
+    rows = []; taken = []; prev = None; stop = None; remaining = list(queue)
+    report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q,
+                  order=order, queue=queue, membership=membership, fast=a.fast, scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
+    try:
+        while remaining and len(taken) < a.max_cartons:
+            k = len(taken) + 1
+            folder = out / f'carton-{k}'; folder.mkdir()
+            if prev is None:
+                world_scene, world_boxes, prediction = scene, boxes, None
+                start = q
+            else:
+                world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera)
+                start = prev['plan'].get('q_return') or prev['plan']['q_start']
+                planner.next_drop_obstacle = released_drop_object(prev['plan'], prev['task'])
+            started = time.monotonic(); error = None; plan = None
+            try:
+                if prev is None:
+                    plan = planner.plan_cycle(observation(start, model, world_scene, obs), world_boxes, folder, lambda _: None, list(remaining),
+                                              lambda: False, scene=world_scene)
+                else:
+                    pre = planner.plan_cycle_isolated(observation(start, model, world_scene, obs), world_boxes, folder, lambda _: None,
+                                                      list(remaining), lambda: False, scene=world_scene, fast_only=a.fast)
+                    pre.wait_cleanup(120); plan = pre.promote()
+            except Exception as e:
+                error = f'{type(e).__name__}: {e}'[:600]
+            finally:
+                planner.next_drop_obstacle = None
+            elapsed = time.monotonic() - started
+            row = dict(carton=k, start=list(map(float, start)), remaining=list(remaining), planning_s=elapsed,
+                       outcome='PLAN_READY' if plan else 'NO_PLAN', error=error, predicted_scene=prediction)
+            if plan:
+                target = plan['target']; row.update(target=target['id'], detection_index=target['detection_index'],
+                                                      fast_planning=plan.get('fast_planning'),
+                                                      skipped_before=[i for i in remaining[:remaining.index(target['detection_index'])]])
+                taken.append(target); prev = dict(plan=plan, task=folder.name)
+                remaining = remaining[remaining.index(target['detection_index']) + 1:]
+            rows.append(row)
+            print(json.dumps({x: row[x] for x in ('carton', 'outcome', 'planning_s', 'remaining')} | dict(target=row.get('target'))), flush=True)
+            if not plan:
+                stop = 'NO_PLAN_FOR_REMAINING_QUEUE'; break
+        if stop is None:
+            stop = 'QUEUE_DONE' if not remaining else 'MAX_CARTONS'
+        if membership.get('stopped_at_unresolved') is not None:
+            stop += '_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW'
+    finally:
+        planner.authority.invalidate(); planner.close()
+    report.update(cartons=rows, batch_size=len(taken), stop=stop)
+    (out / 'batch-feasibility.json').write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str))
+    print(json.dumps(dict(batch_size=len(taken), stop=stop, planning_s=[round(r['planning_s'], 2) for r in rows])))
+
+
+if __name__ == '__main__':
+    main()

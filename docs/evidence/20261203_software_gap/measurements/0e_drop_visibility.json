@@ -1,0 +1,1687 @@
+{
+ "schema": "eco65_drop_visibility_0e_v1",
+ "results": [
+  {
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/4503c9b936c34d35b3068364a915a0fd",
+   "observation_id": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5",
+   "camera_position_m": [
+    -0.1526,
+    -0.0327,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.60300000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0955,
+     -0.2875,
+     -0.0051
+    ],
+    "size_m": [
+     0.15310064469989432,
+     0.19096712642232158,
+     0.20593285364612834
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.050260288532481184,
+      0.34763023816991784
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.046139794044061044,
+     0.14806420070844867
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19086,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.052415272167721724,
+      0.4201482956217971
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/98dc1d9d8ca64b7a8a42c14da98b782b",
+   "observation_id": "62e5646f-96e4-48a6-b9d3-27e37b442690",
+   "camera_position_m": [
+    -0.1525,
+    -0.0333,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.84100000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0974,
+     -0.2861,
+     -0.0051
+    ],
+    "size_m": [
+     0.15018315750114825,
+     0.1925982244469894,
+     0.20591993184413096
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.05260784100062228,
+      0.3508578642491261
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.04615537781571233,
+     0.14807969483879935
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19191,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.04993146898631168,
+      0.4233814639518254
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/c7a9002f4a224ed5bf7a38be8d847914",
+   "observation_id": "a37f2147-d354-4bcd-a4ec-c06f1e2c9805",
+   "camera_position_m": [
+    -0.1526,
+    -0.0327,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.596,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1035,
+     -0.3026,
+     -0.0051
+    ],
+    "size_m": [
+     0.186210939194861,
+     0.14603400508577546,
+     0.20586072464683292
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06764904372085684,
+      0.343729939311053
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.0462069073492384,
+     0.14813383489750045
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19437,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.03459725810256241,
+      0.4167112875979854
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/ca7a7716186b4464bd87e4e631fcec4b",
+   "observation_id": "34e749f0-1804-449d-83dc-db2f257a3d28",
+   "camera_position_m": [
+    -0.1525,
+    -0.0333,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.857,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1024,
+     -0.3024,
+     -0.015
+    ],
+    "size_m": [
+     0.1907192770010731,
+     0.14156367317910268,
+     0.18613376532321046
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.08023101693051338,
+      0.3406719246540922
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.12588504657588218,
+     0.1678573588939593
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19609,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.030931698249160852,
+      0.413578874877582
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/0289b141",
+   "observation_id": "c3b479a1-418f-4958-baf7-f8ce0ffe24be",
+   "camera_position_m": [
+    -0.1518,
+    -0.0362,
+    0.5138
+   ],
+   "q_start_j1_deg": 93.95100000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0853,
+     -0.3032,
+     -0.0056
+    ],
+    "size_m": [
+     0.19070685042966667,
+     0.14819201759590966,
+     0.2048724524872716
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 481,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.04340441476784937,
+      0.31056124184911776
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.08,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.10615483934915654,
+     0.1481268685241895
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19204,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.04063547824060755,
+      0.40094141163965363
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/16729295",
+   "observation_id": "7af5ecd3-e072-4483-ac4b-4e12159fe78b",
+   "camera_position_m": [
+    -0.1538,
+    -0.0266,
+    0.5138
+   ],
+   "q_start_j1_deg": 90.348,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1033,
+     -0.3023,
+     -0.0237
+    ],
+    "size_m": [
+     0.19083567956877706,
+     0.14450102287615024,
+     0.16871815719876287
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06135014748160714,
+      0.3069378886212608
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.14295947148753751,
+     0.18493144605410494
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18507,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.05827243737679791,
+      0.3805213361849271
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/21610fb9",
+   "observation_id": "e94dded9-666c-4c9e-855d-44b9b64b3e64",
+   "camera_position_m": [
+    -0.1542,
+    -0.0245,
+    0.5138
+   ],
+   "q_start_j1_deg": 89.542,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0916,
+     -0.2824,
+     -0.0466
+    ],
+    "size_m": [
+     0.12394437523944915,
+     0.14818807919735744,
+     0.20685214904452653
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.05909053900518189,
+      0.30436590446650585
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.10495031230670661,
+     0.1469195144391615
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 17943,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.06253009696764668,
+      0.35901464119610077
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/351f1175",
+   "observation_id": "a0b0dbab-0762-42f0-9eb2-05532c3f0def",
+   "camera_position_m": [
+    -0.1539,
+    -0.026,
+    0.5138
+   ],
+   "q_start_j1_deg": 90.09700000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1042,
+     -0.3034,
+     -0.024
+    ],
+    "size_m": [
+     0.1861517741799773,
+     0.1449419201690824,
+     0.16807889127716238
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06108692724638269,
+      0.30654007861828203
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.14329565035075753,
+     0.18526707912217552
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18491,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.058750897840937275,
+      0.38018527359556836
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/3709759c",
+   "observation_id": "ea46f015-0e3a-4881-9632-72895f981e5f",
+   "camera_position_m": [
+    -0.1527,
+    -0.0322,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.44500000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1193,
+     -0.3034,
+     -0.0089
+    ],
+    "size_m": [
+     0.1880224847731741,
+     0.1417071796532713,
+     0.19826510414877582
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.07688117001825412,
+      0.36452740383734183
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.12,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.05380795799190412,
+     0.15573320265223134
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19281,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.046666245094463196,
+      0.41975893314896817
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/3ce03836",
+   "observation_id": "06dd7c4e-8da0-433a-a73d-1e1946730d2f",
+   "camera_position_m": [
+    -0.1522,
+    -0.0346,
+    0.5138
+   ],
+   "q_start_j1_deg": 93.34100000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1172,
+     -0.2869,
+     -0.0154
+    ],
+    "size_m": [
+     0.18791210859349594,
+     0.15052718240247503,
+     0.18527802943036337
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06175352454208729,
+      0.3525016234043965
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.12,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.06679067197962446,
+     0.16871491028390817
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18536,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.06769167727430937,
+      0.4072332180219247
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/3d6ec7b8",
+   "observation_id": "4f569d3d-11d0-411f-9980-ef6eb12d0c50",
+   "camera_position_m": [
+    -0.1527,
+    -0.0322,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.444,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1046,
+     -0.3034,
+     -0.0218
+    ],
+    "size_m": [
+     0.1881677043346458,
+     0.14946789409756095,
+     0.17242993909801937
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.0806943354812924,
+      0.3463929869905991
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.07964028889795931,
+     0.181566632537179
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19408,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.03683549280268571,
+      0.4194180327613222
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/420ff275",
+   "observation_id": "d1507f2e-3658-43a8-b8bc-bc207517b010",
+   "camera_position_m": [
+    -0.1522,
+    -0.0346,
+    0.5138
+   ],
+   "q_start_j1_deg": 93.345,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1054,
+     -0.3012,
+     -0.0215
+    ],
+    "size_m": [
+     0.18608155226720335,
+     0.14758854234720745,
+     0.1730673442362127
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.07011939826794754,
+      0.3282742956662156
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.13895056786315113,
+     0.1809225119746645
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19095,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.046855435628790035,
+      0.401037399954663
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/4503c9b9",
+   "observation_id": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5",
+   "camera_position_m": [
+    -0.1526,
+    -0.0327,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.60300000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0955,
+     -0.2875,
+     -0.0051
+    ],
+    "size_m": [
+     0.15310064469989432,
+     0.19096712642232158,
+     0.20593285364612834
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.050260288532481184,
+      0.34763023816991784
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.046139794044061044,
+     0.14806420070844867
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19086,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.052415272167721724,
+      0.4201482956217971
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/605c05c3",
+   "observation_id": "cd057726-1f9a-4fb8-8265-168a9e6ce721",
+   "camera_position_m": [
+    -0.1538,
+    -0.0266,
+    0.5138
+   ],
+   "q_start_j1_deg": 90.348,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1048,
+     -0.3035,
+     -0.0245
+    ],
+    "size_m": [
+     0.18765222347728988,
+     0.14451197295029355,
+     0.1670061419206841
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06406927322650274,
+      0.30748476777012773
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.14502155447265372,
+     0.1869928944387974
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18561,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.05649329305259765,
+      0.3810679260570713
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/8e3bee4a",
+   "observation_id": "776ac737-0f0a-415e-87ad-4d19290cdc75",
+   "camera_position_m": [
+    -0.1539,
+    -0.026,
+    0.5138
+   ],
+   "q_start_j1_deg": 90.09400000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1147,
+     -0.2863,
+     -0.0051
+    ],
+    "size_m": [
+     0.15059974288995157,
+     0.1872250794998352,
+     0.2058787158126564
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 479,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.03739161399264014,
+      0.33364375295533355
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.12,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.046186335323293984,
+     0.1481108655292473
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 17647,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.08450655335979874,
+      0.3882917798156937
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/98dc1d9d",
+   "observation_id": "62e5646f-96e4-48a6-b9d3-27e37b442690",
+   "camera_position_m": [
+    -0.1525,
+    -0.0333,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.84100000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0974,
+     -0.2861,
+     -0.0051
+    ],
+    "size_m": [
+     0.15018315750114825,
+     0.1925982244469894,
+     0.20591993184413096
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.05260784100062228,
+      0.3508578642491261
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.04615537781571233,
+     0.14807969483879935
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19191,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.04993146898631168,
+      0.4233814639518254
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/a4fd78b6",
+   "observation_id": "d8cf5424-0878-40a3-b748-85f0d3fc386d",
+   "camera_position_m": [
+    -0.1502,
+    -0.0248,
+    0.5138
+   ],
+   "q_start_j1_deg": 89.537,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0302,
+     -0.2617,
+     -0.0048
+    ],
+    "size_m": [
+     0.12358090199904155,
+     0.14674172599946056,
+     0.206404745490395
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 386,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.0004883561230776129,
+      0.22585683075425245
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.04,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.10559483318833947,
+     0.14756233307943034
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18090,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.05047787642030617,
+      0.3514562926176906
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/bf0ab8b6",
+   "observation_id": "938de9a3-1a2c-402b-bf33-560a9fbdc26d",
+   "camera_position_m": [
+    -0.1542,
+    -0.0245,
+    0.5138
+   ],
+   "q_start_j1_deg": 89.538,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0331,
+     -0.2817,
+     -0.047
+    ],
+    "size_m": [
+     0.12316501242549777,
+     0.14633057737734687,
+     0.20599863401603474
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 428,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.017150728576336843,
+      0.24286324684437144
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.04,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.10603108120817886,
+     0.14799853436139554
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18021,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.05172738652491156,
+      0.35074730835461576
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/c2d4e64c",
+   "observation_id": "e10907cb-0e2f-4902-b604-b3206f7793a2",
+   "camera_position_m": [
+    -0.1527,
+    -0.0323,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.447,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0992,
+     -0.3022,
+     -0.0251
+    ],
+    "size_m": [
+     0.19022273034579676,
+     0.14252863580519873,
+     0.16590129042410812
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.07661605034262242,
+      0.34383695034350664
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.08595022860642804,
+     0.18787610767597246
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19293,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.043787847486216294,
+      0.4168612050481775
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/c3752a7c",
+   "observation_id": "ddc89e14-0833-472b-91d2-89522d106696",
+   "camera_position_m": [
+    -0.1527,
+    -0.0323,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.45,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0954,
+     -0.2854,
+     -0.0051
+    ],
+    "size_m": [
+     0.15340338966870223,
+     0.1889339958058892,
+     0.20587157802320735
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 483,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.048032209179016516,
+      0.34835075251435293
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.046197311135521384,
+     0.1481218702319484
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19060,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.05475929048075452,
+      0.42086523706966356
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/ca7a7716",
+   "observation_id": "34e749f0-1804-449d-83dc-db2f257a3d28",
+   "camera_position_m": [
+    -0.1525,
+    -0.0333,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.857,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1024,
+     -0.3024,
+     -0.015
+    ],
+    "size_m": [
+     0.1907192770010731,
+     0.14156367317910268,
+     0.18613376532321046
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.08023101693051338,
+      0.3406719246540922
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.12588504657588218,
+     0.1678573588939593
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19609,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.030931698249160852,
+      0.413578874877582
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/ca7aee32",
+   "observation_id": "059a23c8-23c4-4b2f-8197-ff24677ef8e0",
+   "camera_position_m": [
+    -0.1542,
+    -0.0245,
+    0.5138
+   ],
+   "q_start_j1_deg": 89.541,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1049,
+     -0.2837,
+     -0.046
+    ],
+    "size_m": [
+     0.12353967850009945,
+     0.14656947483305696,
+     0.20806502260246768
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.0691979220924383,
+      0.31713658042040105
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.12,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.10396104100901082,
+     0.14593084460359804
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 17630,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.06971724940457853,
+      0.35404057699738606
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/cbf75e19",
+   "observation_id": "d5ca1d32-741b-48a7-b783-92f25b4af22d",
+   "camera_position_m": [
+    -0.1542,
+    -0.0245,
+    0.5558
+   ],
+   "q_start_j1_deg": 89.546,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1181,
+     -0.3053,
+     -0.0162
+    ],
+    "size_m": [
+     0.18573978288279275,
+     0.14148364256741924,
+     0.18376361533724742
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06999057159121447,
+      0.34780159585497916
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.12,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.06768801602472521,
+     0.16961303730520969
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18749,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.06058794429144855,
+      0.4038342559586704
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/cd9da9ce",
+   "observation_id": "d65d4cff-e799-4fe2-8e77-f893fcdc169e",
+   "camera_position_m": [
+    -0.1539,
+    -0.026,
+    0.5138
+   ],
+   "q_start_j1_deg": 90.09700000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1063,
+     -0.302,
+     -0.0239
+    ],
+    "size_m": [
+     0.18705371340045246,
+     0.14699299990303144,
+     0.1683151957730994
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.06130263624274225,
+      0.3099994366010603
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.143337766774635,
+     0.1853095707454102
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 18537,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.05855463213137367,
+      0.38364504751473544
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/ee697260",
+   "observation_id": "51f4489b-3402-4713-9a02-f88e92e2da4b",
+   "camera_position_m": [
+    -0.1527,
+    -0.0323,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.44800000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.107,
+     -0.3023,
+     -0.016
+    ],
+    "size_m": [
+     0.1879371514544531,
+     0.14860690056980908,
+     0.18413084821997758
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.07745587499470158,
+      0.3486049100935072
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.06793932811064061,
+     0.16986570082421107
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19494,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.03473871101717825,
+      0.4216285995432569
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/f11ee239",
+   "observation_id": "157a996f-d526-4e8a-897c-152434a5d54e",
+   "camera_position_m": [
+    -0.1518,
+    -0.0362,
+    0.5138
+   ],
+   "q_start_j1_deg": 93.95100000000001,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.1038,
+     -0.3036,
+     -0.0289
+    ],
+    "size_m": [
+     0.18489718128803648,
+     0.14213563901551152,
+     0.15822770342460413
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.08131230372834657,
+      0.3267156111346258
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.1533328026219925,
+     0.19530399534510168
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19163,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.042035012595388443,
+      0.399294846893241
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/f2482243",
+   "observation_id": "7b6c6130-1eda-4f82-95da-96bdea7a8bba",
+   "camera_position_m": [
+    -0.1542,
+    -0.0245,
+    0.5138
+   ],
+   "q_start_j1_deg": 89.538,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0889,
+     -0.2836,
+     -0.047
+    ],
+    "size_m": [
+     0.12332140696964684,
+     0.14643422378546211,
+     0.20600165919132835
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.05749755574937883,
+      0.3013376128442667
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.10602175759792605,
+     0.14799088726197324
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 17832,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.06461192693503799,
+      0.355986820911932
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/f3af28e1",
+   "observation_id": "4384a34e-b2cc-429e-8549-2369785ccc6f",
+   "camera_position_m": [
+    -0.1527,
+    -0.0323,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.452,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.098,
+     -0.2847,
+     -0.0051
+    ],
+    "size_m": [
+     0.14643038038246745,
+     0.18895583331139293,
+     0.20587785841728662
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.05272216846534107,
+      0.3483638706098002
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.28
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.04619649062755273,
+     0.14812125029171458
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19206,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.050069725309361365,
+      0.4208782460140979
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  },
+  {
+   "record": "outputs/single_carton_development/merge-20261202/merged/ffbc8032",
+   "observation_id": "e860144f-d9e0-4666-84c6-72427906743d",
+   "camera_position_m": [
+    -0.1527,
+    -0.0322,
+    0.5558
+   ],
+   "q_start_j1_deg": 92.44,
+   "planned_drop_envelope": {
+    "pose_xyz_m": [
+     -0.0975,
+     -0.3026,
+     -0.0288
+    ],
+    "size_m": [
+     0.19221019502876854,
+     0.14316724280767426,
+     0.15839767992323703
+    ],
+    "projection": {
+     "samples": 486,
+     "in_front": 486,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      0.0786567605345748,
+      0.34216051163174754
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   },
+   "release_point_used": [
+    -0.1,
+    -0.3
+   ],
+   "region_drop_union": {
+    "grid_points": 21,
+    "includes": "carton at the release pose and after the drop, every grid point",
+    "drop_m": [
+     0.0936756783260663,
+     0.19560148822590093
+    ],
+    "projection": {
+     "samples": 20412,
+     "in_front": 19211,
+     "in_image": 0,
+     "in_image_not_occluded": 0,
+     "pixel_bbox": null,
+     "camera_z_m": [
+      -0.045271498753205575,
+      0.415187621788169
+     ]
+    },
+    "visibility": "NOT_VISIBLE"
+   }
+  }
+ ]
+}
