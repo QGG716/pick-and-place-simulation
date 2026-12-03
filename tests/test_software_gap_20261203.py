@@ -584,3 +584,93 @@ def test_old_order_mode_is_unchanged():
     boxes = [job_box(0, (-0.5, 0.30, 0.05)), job_box(1, (-0.5, 0.15, 0.05)), job_box(2, (-0.5, 0.0, 0.05))]
     r = J.target_order(boxes, [], dict(mode='TOP_LAYER_FIRST_CENTRE_OUT', layer_tolerance_m=0.05, basis='t'))
     assert r['order'] == [1, 0, 2] and 'line' not in r['layers'][0]
+
+
+# -- 6c: predicted scene ----------------------------------------------------------------
+
+def test_predicted_scene_removes_taken_boxes_and_keeps_their_hidden_space():
+    from unloading_sim.workbench.single_carton import batch as B
+    T1 = np.eye(4); T1[:3, 3] = [-0.6, 0.0, 0.3]
+    T2 = np.eye(4); T2[:3, 3] = [-0.6, 0.2, 0.3]
+    boxes = [dict(id='a', pose=T1.tolist(), size_m=[0.2, 0.15, 0.1]), dict(id='b', pose=T2.tolist(), size_m=[0.2, 0.15, 0.1])]
+    inside = np.eye(4); inside[:3, 3] = [-0.6, 0.0, 0.3]
+    outside = np.eye(4); outside[:3, 3] = [-0.6, 0.5, 0.3]
+    support = dict(id='sup', category='confirmed_stack_support', pose=np.eye(4).tolist(), size=[1, 1, .1], supports_target_id='a')
+    scene = dict(observation_id='o', world=[dict(id='v-in', category='observed', pose=inside.tolist(), size=[.01] * 3),
+                                            dict(id='v-out', category='observed', pose=outside.tolist(), size=[.01] * 3), support])
+    out, left, ev = B.predicted_scene(scene, boxes, ['a'], camera_position=[0., 0., 0.5])
+    ids = [o['id'] for o in out['world']]
+    assert [b['id'] for b in left] == ['b'] and 'v-in' not in ids and 'v-out' in ids and 'sup' in ids
+    hidden = next(o for o in out['world'] if o['id'] == 'batch_hidden_behind_a')
+    assert hidden['category'] == 'neighbor_shadow'
+    # camera at x 0 -> away is -X: the hidden OBB starts at the envelope's far face x -0.7 and goes 0.40 m further
+    c = np.asarray(hidden['pose'])[:3, 3]
+    assert c[0] == pytest.approx(-0.7 - 0.2) and hidden['size'] == pytest.approx([0.4, 0.15, 0.1])
+    assert scene['world'][0]['id'] == 'v-in'                                   # input untouched
+    with pytest.raises(ValueError, match='UNKNOWN_TAKEN_BOX'):
+        B.predicted_scene(scene, boxes, ['zz'], camera_position=[0, 0, 0.5])
+
+
+# -- 6d: local depth recheck --------------------------------------------------------------
+
+def _obs(depth_m, q0=0., rgb=None, ident='f'):
+    from types import SimpleNamespace as NS
+    h, w = depth_m.shape
+    frame = NS(depth=np.round(depth_m / .001).astype(np.uint16), rgb=np.full((h, w, 3), 120, np.uint8) if rgb is None else rgb,
+               depth_scale_m=.001, intrinsics=dict(fx=100., fy=100., ppx=w / 2, ppy=h / 2), observation_id=ident)
+    return NS(frame=frame, q_start=(q0, 0, 0, 0, 0, 0))
+
+
+def _recheck(head, cur, *, removed=(), q_current=(0,) * 6, sweep_box=((-.3, -.3, .5), (.3, .3, .95))):
+    from unloading_sim.workbench.single_carton import batch as B
+    lo, hi = np.asarray(sweep_box[0]), np.asarray(sweep_box[1])
+    sweep = B.swept_voxels([(0,) * 6], lambda q: [dict(lower=lo, upper=hi)], inflate_m=0.)
+    h, w = head.frame.depth.shape
+    mask = np.zeros((h, w), bool); mask[20:40, 20:40] = True
+    return B.recheck(head, cur, T_head=np.eye(4), T_current=np.eye(4), cycle_ok=dict(ok=True), mask_next=mask, taken_masks=[],
+                     sweep=sweep, predicted_world=[], removed=list(removed), q_plan_start=(0,) * 6, q_current=q_current,
+                     start_tolerance_rad=np.deg2rad(.02), start_hard_cap_rad=np.deg2rad(.5))
+
+
+def test_recheck_passes_on_an_unchanged_view():
+    wall = np.full((60, 80), 1.0)
+    rec, images = _recheck(_obs(wall), _obs(wall.copy(), ident='g'))
+    assert rec['result'] == 'PASS' and rec['items']['camera_pose']['comparison'] == 'PIXEL_BY_PIXEL' and not images
+
+
+def test_new_object_in_seen_free_space_inside_the_sweep_fails():
+    wall = np.full((60, 80), 1.0); cur = wall.copy(); cur[5:15, 50:62] = .8     # 20 cm in front of the wall, in the sweep
+    rec, images = _recheck(_obs(wall), _obs(cur))
+    assert rec['items']['free_space']['status'] == 'FAIL' and rec['result'] == 'FAIL' and images['new_points'].sum() == 120
+    # the same object outside the sweep is not this check's business
+    rec2, _ = _recheck(_obs(wall), _obs(cur), sweep_box=((-.3, -.3, .5), (.3, .3, .7)))
+    assert rec2['items']['free_space']['status'] == 'PASS'
+    # isolated speckles are ignored
+    speck = wall.copy(); speck[5, 50] = .8; speck[30, 70] = .8
+    assert _recheck(_obs(wall), _obs(speck))[0]['items']['free_space']['status'] == 'PASS'
+
+
+def test_point_inside_a_taken_carton_fails_even_behind_the_old_surface():
+    wall = np.full((60, 80), 1.0); cur = wall.copy(); cur[40:55, 55:75] = .95
+    T = np.eye(4); T[:3, 3] = [.35, .15, .95]
+    rec, _ = _recheck(_obs(wall), _obs(cur), removed=[dict(id='x', pose=T.tolist(), size_m=[.4, .4, .2])],
+                      sweep_box=((-.5, -.5, .5), (.5, .5, 1.1)))
+    assert rec['items']['free_space']['status'] == 'FAIL'
+
+
+def test_target_change_and_start_offset_items():
+    wall = np.full((60, 80), 1.0); cur = wall.copy(); cur[20:40, 20:40] = 1.02
+    rec, images = _recheck(_obs(wall), _obs(cur))
+    assert rec['items']['target_unchanged']['status'] == 'FAIL' and 'target_mask' in images
+    rec, _ = _recheck(_obs(wall), _obs(wall.copy()), q_current=(np.deg2rad(.1),) + (0,) * 5)
+    assert rec['items']['start']['action'] == 'REPLAN_FROM_ACTUAL_JOINTS' and rec['result'] == 'PASS'
+    rec, _ = _recheck(_obs(wall), _obs(wall.copy()), q_current=(np.deg2rad(.6),) + (0,) * 5)
+    assert rec['items']['start']['status'] == 'FAIL'
+
+
+def test_other_view_reprojects_the_head_frame():
+    wall = np.full((60, 80), 1.0)
+    head = _obs(wall); cur = _obs(wall.copy(), q0=np.deg2rad(.5))
+    rec, _ = _recheck(head, cur)
+    assert rec['items']['camera_pose']['comparison'] == 'HEAD_DEPTH_REPROJECTED_TO_CURRENT_CAMERA'
+    assert rec['items']['target_unchanged']['status'] == 'PASS' and rec['elapsed_s'] < 1.
