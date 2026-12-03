@@ -159,6 +159,9 @@ class TaskManager:
         # The latest release pressure confirmation of this process (decision L):
         # monotonic time, task id and the drop envelope its empty return used.
         self.last_release=None
+        # Batch pick (task 2026-12-03 step 6): the plan validity origin of a promoted
+        # in-batch plan (B5: 120 s from its planning, the batch frame at most 300 s, B3).
+        self.plan_validity_origin_s=None;self.batch_frame_limit_s=None;self.batch_active=False
         self.evidence=None  # observation evidence writer (async_evidence only)
         self.thread=threading.Thread(target=self._monitor,daemon=True,name='single-carton-supervisor');self.thread.start()
         # resident_workers: start and initialise the native workers in the
@@ -261,7 +264,7 @@ class TaskManager:
             vision=self.vision()
             if vision is not None and hasattr(vision,'pause'):
                 if getattr(cycle,'active',False):vision.pause('运动中暂停实时检测')
-                else:vision.resume()
+                elif not self.batch_active:vision.resume()   # a batch resumes at its end (4a)
         if (state=='COMPLETE' and self.standing_observer is not None and
                 self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'):
             self.standing_observer.request_refresh()
@@ -547,7 +550,7 @@ class TaskManager:
             self.busy=False
             if self.folder:timing.write_later(self.folder/'timing-observe.json','observe',dict(task_id=self.task_id,final_phase=self.phase),since=entered)
     def prepare_plan(self,selected=None):
-        self._enter();entered=timing.now()
+        self._enter();entered=timing.now();self.plan_validity_origin_s=None
         try:
             if observation_mode(self.config or {})['mode']=='CONTINUOUS_STANDING':
                 with timing.span('prepare_plan.bind_standing'):self._bind_standing()
@@ -824,7 +827,86 @@ class TaskManager:
         if self.observation is None:return 0.
         age=time.monotonic()-self.observation.frame.stamp.received_monotonic_ns/1e9
         if not np.isfinite(age) or age<0:raise ValueError('PLAN_EXPOSURE_CLOCK_INVALID')
+        if getattr(self,'plan_validity_origin_s',None) is not None:
+            # A promoted in-batch plan (B5): 120 s from its own planning, and its
+            # batch frame no older than the batch limit (B3, 300 s).
+            plan_age=time.monotonic()-self.plan_validity_origin_s
+            return min(plan_validity(self.config)['seconds']-plan_age,self.batch_frame_limit_s-age)
         return plan_validity(self.config)['seconds']-age
+    # -- batch pick (task 2026-12-03 step 6) ------------------------------------
+    def batch_begin(self,frame_limit_s):
+        """Hold the standing observation (it would revoke the batch's permits) for the batch."""
+        with self.lock:
+            self.batch_active=True;self.standing_hold='批量抓放进行中';self.batch_frame_limit_s=float(frame_limit_s)
+    def batch_end(self):
+        with self.lock:
+            self.batch_active=False;self.standing_hold=None;self.plan_validity_origin_s=None
+        vision=self.vision()
+        if live_inference_paused(self.config) and vision is not None and hasattr(vision,'resume'):vision.resume()
+        self.notify_changed()
+    def preplan(self,selected,*,q_start,boxes,scene,head,batch,cancelled=lambda:False,progress=lambda _:None):
+        """Plan a later carton of the batch in its own task (folder, journal, permits,
+        planner context) while the current cycle may run. Nothing current is touched.
+        ``head`` = dict(observation, task_id); the observation is the batch frame with
+        q_start replaced by the start of this carton (the previous carton's q_return)."""
+        from dataclasses import replace
+        task_id=uuid.uuid4().hex;folder=Path(self.config['record_root'])/task_id;folder.mkdir(parents=True)
+        journal=Journal(folder,task_id);started=time.monotonic()
+        observation=replace(head['observation'],q_start=tuple(map(float,q_start)),
+                            world_tcp_start=tuple(map(tuple,np.asarray(self.model.tcp(np.asarray(q_start,float)),float))))
+        meta=dict(observation.metadata(),batch=batch,batch_head_task_id=head['task_id'],q_start_rule='PREVIOUS_CARTON_Q_RETURN')
+        timing.write_json(folder/'observation.json',meta,'observation.json',indent=2)
+        timing.write_json(folder/'result.json',dict(task_id=task_id,physical_result='NOT_RUN'),'result.json')
+        timing.write_json(folder/'site-scene.json',scene,'site-scene.json')
+        journal(kind='batch_preplan',batch=batch,batch_head_task_id=head['task_id'],observation_id=observation.frame.observation_id,
+                q_start=list(map(float,q_start)),selected=list(selected),boxes=[b['id'] for b in boxes],
+                predicted_scene=scene.get('batch_prediction'),physical_result='NOT_RUN')
+        try:
+            pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene)
+        except Exception as e:
+            journal(kind='rejected',reason=str(e),evidence=getattr(e,'evidence',None),physical_result='NOT_RUN');journal.close()
+            raise
+        journal(kind='planning',duration_s=time.monotonic()-started,full_path='PASS',scope='BATCH_PREPLAN_STAGED_NOT_PUBLISHED')
+        return dict(task_id=task_id,folder=folder,journal=journal,preplan=pre,observation=observation,boxes=boxes,scene=scene,
+                    plan_ready_s=time.monotonic(),batch=batch)
+    def discard_preplan(self,handle,reason):
+        try:handle['preplan'].discard(reason)
+        finally:
+            try:handle['journal'](kind='batch_preplan_discarded',reason=reason);handle['journal'].close()
+            except Exception:pass
+    def promote_preplan(self,handle):
+        """Make a staged in-batch plan the current task (after the previous cycle COMPLETE)."""
+        self._enter()
+        try:
+            c=self.cycle
+            if c is not None and c.state!='COMPLETE':raise ValueError('PREVIOUS_CYCLE_NOT_COMPLETE:'+str(c.state))
+            if handle['observation'].generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
+            pre=handle['preplan']
+            with timing.span('batch.promote'):plan=pre.promote()
+            journal=handle['journal']
+            from .cycle import dry_run_policy,grip_failure_policy
+            cycle=Cycle(self.service,self.vacuum,self.config['vacuum'],journal,self.check_contact,self.check_release,physical_io=True,
+                        dry_run=dry_run_policy(self.config),grip_failure=grip_failure_policy(self.config))
+            with timing.span('prepare_plan.cycle_ready'):cycle.ready(handle['task_id'],plan,digest_memo=getattr(self.planner,'digest_memo',lambda:None)())
+            cycle.on_transition=self._cycle_transition
+            if self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE':
+                from collections import deque
+                cycle.rest_samples=deque(maxlen=100)
+            old=self.journal
+            with self.lock:
+                self.task_id=handle['task_id'];self.folder=handle['folder'];self.journal=journal
+                self.observation=handle['observation'];self.boxes=list(handle['boxes']);self.scene=handle['scene']
+                self.plan=plan;self.cycle=cycle;self.phase='PLAN_READY';self.reason=''
+                self.plan_validity_origin_s=handle['plan_ready_s']
+            if old is not None and old is not journal:old.close()
+            journal(kind='batch_promoted',batch=handle['batch'],plan_age_s=time.monotonic()-handle['plan_ready_s'])
+            self.notify('plan',plan)
+            return plan
+        except Exception as e:
+            try:handle['journal'](kind='batch_promote_refused',reason=str(e))
+            except Exception:pass
+            raise
+        finally:self.busy=False
     def check_contact(self,q,plan):
         check=actual_contact_decision(self.model.tcp(q),plan['candidate'],getattr(self,'config',None))
         self.journal(kind='actual_contact_fk',q_actual=q.tolist(),seal=check)

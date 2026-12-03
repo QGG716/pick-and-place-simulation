@@ -674,3 +674,38 @@ def test_other_view_reprojects_the_head_frame():
     rec, _ = _recheck(head, cur)
     assert rec['items']['camera_pose']['comparison'] == 'HEAD_DEPTH_REPROJECTED_TO_CURRENT_CAMERA'
     assert rec['items']['target_unchanged']['status'] == 'PASS' and rec['elapsed_s'] < 1.
+
+
+# -- 6c-6e: the batch loop on the real TaskManager/Job/Cycle with fake IO ---------------------
+
+def _fake_job(tmp_path, *extra):
+    import subprocess, sys
+    root = Path(__file__).resolve().parents[1]
+    out = tmp_path / 'fake'
+    done = subprocess.run([sys.executable, str(root / 'tools/software_gap_fake_job.py'), '--output', str(out), '--boxes', '3',
+                           '--wait-position', 'BEFORE_TRANSFER', '--after-cycle', 'RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE',
+                           '--batch', *extra], capture_output=True, text=True, timeout=240)
+    assert done.returncode == 0, done.stderr[-2000:]
+    events = [json.loads(line) for f in (out / 'records' / 'jobs').glob('*/events.jsonl') for line in f.read_text().splitlines()]
+    return json.loads((out / 'fake-job-result.json').read_text()), events
+
+
+def test_batch_plans_the_next_carton_during_the_cycle_and_promotes_it(tmp_path):
+    result, events = _fake_job(tmp_path)
+    assert result['end']['reason'] == 'CARTON_COUNT_REACHED' and result['completed'] == 3
+    kinds = [e['kind'] for e in events]
+    assert kinds.count('box_recheck') == 2 and all(e['result'] == 'PASS' for e in events if e['kind'] == 'box_recheck')
+    sources = [e['plan_source'] for e in events if e['kind'] == 'round_plan_ready']
+    assert sources == ['BATCH_HEAD', 'BATCH_PREPLAN', 'BATCH_PREPLAN']
+    assert [e['batch'] for e in events if e['kind'] == 'round_plan_ready'] == [1, 1, 1]
+    assert max(b['G_s'] for b in result['boundaries']) < 1.0
+
+
+def test_failed_recheck_ends_the_batch_and_observes_again(tmp_path):
+    result, events = _fake_job(tmp_path, '--obstacle-after', '1')
+    first = next(e for e in events if e['kind'] == 'box_recheck')
+    assert first['result'] == 'FAIL' and first['failed'] == ['free_space']
+    ended = [e for e in events if e['kind'] == 'batch_ended']
+    assert ended[0]['reason'] == 'RECHECK_FAILED' and ended[0]['cartons'] == 1
+    heads = [e for e in events if e['kind'] == 'round_plan_ready' and e['plan_source'] == 'BATCH_HEAD']
+    assert len(heads) >= 2 and result['completed'] == 3

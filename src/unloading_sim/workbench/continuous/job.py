@@ -77,6 +77,16 @@ END_REASONS = {
     'GRIP_FAILED_REPEATEDLY': '连续多轮吸附未成功',
     'JOB_ERROR': '作业线程异常',
 }
+BATCH_END_REASONS = {
+    'LAST_CARTON_OF_BATCH': '本批箱子已取完',
+    'NEXT_NOT_PLANNED': '下一箱没有计划（规划失败或超时，留到下一次观测）',
+    'RECHECK_FAILED': '箱间本地深度复核未通过',
+    'FRAME_EXPIRED': '批首帧超过有效期',
+    'CYCLE_GRIP_FAILED': '本箱吸附未确认',
+    'START_REPLAN_FAILED': '起点偏差重规划失败',
+    'PLAN_EXPIRED_REPLAN_FAILED': '计划过期后重规划失败',
+    'PROMOTE_REFUSED': '批内计划提升被拒',
+}
 
 
 MAX_CONSECUTIVE_GRIP_FAILURES = 3
@@ -87,7 +97,7 @@ def settings(config):
     value = (config or {}).get('continuous_job')
     if not isinstance(value, dict):
         raise ValueError('CONTINUOUS_JOB_REQUIRED: 配置缺少 continuous_job（receiver_clearing 及依据为必填）')
-    unknown = set(value) - {'max_cartons', 'receiver_clearing', 'plan_validity_s', 'plan_validity_basis',
+    unknown = set(value) - {'max_cartons', 'receiver_clearing', 'plan_validity_s', 'plan_validity_basis', 'batch',
                             'target_order', 'max_plan_expiries', 'observation_timeout_s'}
     if unknown:
         raise ValueError('CONTINUOUS_JOB_UNKNOWN_KEYS:' + ','.join(sorted(unknown)))
@@ -138,6 +148,16 @@ def settings(config):
     expiries = value.get('max_plan_expiries', 2)
     if type(expiries) is not int or not 0 <= expiries <= 5:
         raise ValueError('CONTINUOUS_MAX_PLAN_EXPIRIES_INVALID: 0-5')
+    batch = value.get('batch')
+    if batch is not None:
+        # Batch pick from one observation (user decisions B1-B8 2026-12-03); absent = one observation per carton.
+        if (not isinstance(batch, dict) or batch.get('mode') not in ('OFF', 'SINGLE_VIEW_BATCH')
+                or (batch['mode'] != 'OFF' and not str(batch.get('basis', '')).strip())):
+            raise ValueError('CONTINUOUS_BATCH_INVALID: batch={mode: SINGLE_VIEW_BATCH, basis, frame_validity_s<=300}')
+        limit = batch.get('frame_validity_s', 300.)
+        if type(limit) not in (int, float) or not 0 < limit <= 300:
+            raise ValueError('CONTINUOUS_BATCH_FRAME_VALIDITY_INVALID: 0-300 s (B3)')
+        batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit))
     timeout = value.get('observation_timeout_s', 90.)
     if type(timeout) not in (int, float) or not 10 <= timeout <= 600:
         raise ValueError('CONTINUOUS_OBSERVATION_TIMEOUT_INVALID: 10-600 s')
@@ -154,7 +174,7 @@ def settings(config):
                                                                      channel_basis=str(order['channel_basis']))),
                                   **({} if facing is None else dict(facing_base_xy=[float(x) for x in facing],
                                                                     facing_basis=str(order['facing_basis'])))),
-                max_plan_expiries=expiries, observation_timeout_s=float(timeout))
+                max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)))
 
 
 def apply_to_config(config):
@@ -452,7 +472,8 @@ class ContinuousJob:
 
     def status(self):
         with self.lock:
-            return dict(job_id=self.job_id, state=self.state, detail=self.detail,
+            return dict(job_id=self.job_id, state=self.state, detail=self.detail, batch=getattr(self, 'batch_no', None),
+                        batch_position=(self.rounds[-1].get('batch_position') if self.rounds else None),
                         completed=sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed')),
                         grip_failed_rounds=sum(1 for r in self.rounds if r.get('grip_failed')),
                         max_cartons=self.settings['max_cartons'], rounds=[dict(r) for r in self.rounds],
@@ -497,6 +518,8 @@ class ContinuousJob:
 
     # -- the loop -------------------------------------------------------------
     def _run(self):
+        if self.settings.get('batch'):
+            return self._run_batches()
         try:
             self._write_job()
             expiries = 0
@@ -787,6 +810,316 @@ class ContinuousJob:
         self._event(kind='round_cycle_terminal', round=round_record['round'], task_id=m.task_id, cycle=status)
         if c.state != 'COMPLETE':
             raise JobEnded('CYCLE_NOT_COMPLETE', f'{c.state} {c.reason}')
+
+    # -- batch pick from one observation (task 2026-12-03 step 6, decisions B1-B8) ------
+    def _run_batches(self):
+        """Batch mode: one observation (the batch head) plans the first carton; each
+        later carton of the same frame is planned while the previous one executes,
+        checked by the local depth recheck and promoted at its COMPLETE (6c-6e)."""
+        try:
+            self._write_job()
+            self.batch_no = 0
+            while True:
+                self._check_stop()
+                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed'))
+                if done >= self.settings['max_cartons']:
+                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱')
+                streak = 0
+                for r in reversed(self.rounds):
+                    if not r.get('grip_failed'):
+                        break
+                    streak += 1
+                if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
+                    raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
+                if self.rounds:
+                    self._between_rounds()
+                self.batch_no += 1
+                self._batch()
+                self._write_job()
+        except JobEnded as e:
+            self._finish(e.reason, e.detail)
+        except Exception as e:
+            self._finish('JOB_ERROR', f'{type(e).__name__}: {e}')
+
+    def _new_round(self, **fields):
+        record = dict(round=len(self.rounds) + 1, **fields)
+        with self.lock:
+            self.rounds.append(record)
+        return record
+
+    def _batch_queue(self, order, boxes, rejected, camera):
+        """The batch: measured boxes of the first layer in order, up to the first carton of that
+        layer this frame cannot measure (it belongs to another view, 6c)."""
+        if not order['order']:
+            return [], dict(reason='NO_ELIGIBLE_TARGET')
+        layer = order['layers'][0]
+        members = list(layer['order'])
+        unresolved = [o for o in (_item_from_rejected(r, camera, DEFAULT_HIDDEN_EXTENT_M) for r in rejected or ()) if o]
+        band = [o for o in unresolved if abs(o['top'] - layer['top_m']) <= order['layer_tolerance_m']]
+        stop = None
+        if band and layer.get('line'):
+            axis = np.asarray(layer['line']['left_axis_base_xy'], float); middle = layer['line']['middle_m']
+            items = [_item_from_box(b) for b in boxes if b['detection_index'] in members] + band
+            offset = lambda x: float(np.dot(x['centre'], axis)) - middle
+            ranked = middle_left_right_order(items, offset)
+            queue = []
+            for x in ranked:
+                if not x['resolved']:
+                    stop = x['detection_index']; break
+                queue.append(x['detection_index'])
+            return queue, dict(stopped_at_unresolved=stop, layer_top_m=layer['top_m'])
+        return members, dict(stopped_at_unresolved=None, layer_top_m=layer['top_m'])
+
+    def _gate_only(self, record):
+        """The receiver gate of an already planned in-batch carton (decision L)."""
+        receiver = self.settings['receiver_clearing']
+        last = getattr(self.manager, 'last_release', None)
+        if receiver.get('wait_position') != 'BEFORE_TRANSFER' or not last:
+            return None
+        opens = last['monotonic_s'] + receiver['clearing_time_s']
+        evidence = dict(t_release_monotonic_s=last['monotonic_s'], clearing_time_s=receiver['clearing_time_s'], opens_monotonic_s=opens,
+                        source_task_id=last['task_id'], basis=receiver['wait_position_basis'])
+        record['receiver_gate'] = {k: v for k, v in evidence.items() if k != 'basis'}
+        return dict(remaining_s=lambda: opens - self.clock(), evidence=evidence)
+
+    def _execute(self, record, gate):
+        m = self.manager
+        self._check_stop(); self._check_session()
+        blockers = list(self.execute_gate() or ())
+        if blockers:
+            record.update(execution='REFUSED', reason='、'.join(blockers))
+            self._event(kind='round_execution_refused', round=record['round'], task_id=m.task_id, blockers=blockers)
+            raise JobEnded('EXECUTION_REFUSED', '、'.join(blockers))
+        self._set('EXECUTING', f'第 {self.batch_no} 批第 {record["batch_position"]} 箱：执行 {m.plan["target"]["id"]}')
+        if gate is not None:
+            m.cycle.transfer_gate = gate
+        try:
+            m.execute()
+        except Exception as e:
+            record.update(execution='REFUSED', reason=str(e)[:500])
+            self._event(kind='round_execution_refused', round=record['round'], task_id=m.task_id, reason=str(e)[:2000])
+            raise JobEnded('EXECUTION_REFUSED', str(e)[:300]) from e
+
+    def _start_preplan(self, queue, head, taken, current_plan, current_task, q_start=None):
+        """Plan the next carton(s) of ``queue`` (in order; the first that plans is taken) in a
+        background thread, on the predicted scene, from the current carton's end pose."""
+        from ..single_carton import batch as B
+        from ..single_carton.runtime import released_drop_object
+        m = self.manager
+        camera = np.asarray(head['observation'].world_camera, float)[:3, 3]
+        scene, boxes, prediction = B.predicted_scene(head['scene'], head['boxes'], [b['id'] for b in taken], camera)
+        if q_start is None:
+            q_start = current_plan.get('q_return') or current_plan['q_start']
+        drop = released_drop_object(current_plan, current_task)
+        state = dict(cancel=threading.Event(), handle=None, error=None, started=self.clock(), queue=list(queue),
+                     prediction=prediction, q_start=list(q_start))
+        def run():
+            try:
+                planner = getattr(m, 'planner', None)
+                if planner is not None and self.settings['receiver_clearing'].get('wait_position') == 'BEFORE_TRANSFER':
+                    planner.next_drop_obstacle = drop
+                state['handle'] = m.preplan(list(queue), q_start=q_start, boxes=boxes, scene=scene, head=head,
+                                            batch=dict(batch=self.batch_no, head_task_id=head['task_id'], taken=[b['id'] for b in taken]),
+                                            cancelled=state['cancel'].is_set)
+            except Exception as e:
+                state['error'] = f'{type(e).__name__}: {e}'
+            finally:
+                state['finished'] = self.clock()
+                self._wake()
+        state['thread'] = threading.Thread(target=run, daemon=True, name='batch-preplan')
+        state['thread'].start()
+        self._event(kind='batch_preplan_started', batch=self.batch_no, queue=list(queue), taken=[b['id'] for b in taken],
+                    q_start=list(map(float, q_start)), predicted_scene=prediction)
+        return state
+
+    def _drop_preplan(self, state, reason):
+        if state is None:
+            return
+        state['cancel'].set()
+        state['thread'].join(120)
+        if state.get('handle') is not None:
+            self.manager.discard_preplan(state['handle'], reason)
+            state['handle'] = None
+
+    def _capture_rest_frame(self, not_before_s, timeout_s=4.):
+        """A stationary RGB-D frame after the release (FreezeGate, unchanged criteria; seeded with
+        the cycle's post-release samples when it kept them)."""
+        from ..single_carton.perception import FreezeGate
+        m = self.manager
+        gate = FreezeGate(m.backend, m.service, m.model, m.calibration, not_before_ns=int(not_before_s * 1e9))
+        samples = getattr(m.cycle, 'rest_samples', None)
+        if samples:
+            gate.seed(list(samples))
+        deadline = self.clock() + timeout_s
+        while True:
+            self._check_stop()
+            observation = gate.poll()
+            if observation is not None:
+                return observation
+            if self.clock() > deadline:
+                raise JobEnded('OBSERVATION_TIMEOUT', '箱间复核取帧：' + str(gate.diagnostic.get('waiting')))
+            time.sleep(.01)
+
+    def _recheck(self, head, current, plan, taken, cycle_status):
+        from ..single_carton import batch as B
+        from ..single_carton.config import start_joint_check
+        from ..controlled.start_policy import start_limits
+        m = self.manager
+        masks = getattr(head['result'], 'masks', None) or ()
+        index = plan['target']['detection_index']
+        mask = np.asarray(masks[index], bool) if index < len(masks) else np.zeros(current.frame.depth.shape, bool)
+        taken_masks = [np.asarray(masks[b['detection_index']], bool) for b in taken if b['detection_index'] < len(masks)]
+        stages = [s['stage'] for s in plan['segments']]
+        from ..single_carton import cycle_structure as cs
+        policy = cs.from_plan(plan.get('cycle_structure'))
+        release = cs.release_index(stages) if policy is not None else len(stages) - 1
+        states, loaded_from = [], None
+        for k, s in enumerate(plan['segments'][:release + 1]):
+            pts = [p['q'] for p in s['package']['prepared']['points']]
+            step = max(1, len(pts) // 40)
+            if s['stage'] in ('detach', 'detach_transfer') and loaded_from is None:
+                loaded_from = len(states)
+            states += pts[::step] + [pts[-1]]
+        f = getattr(m, 'self_filter', None)
+        model = m.model
+        if f is None:
+            sweep = None
+        else:
+            attachment = ((plan.get('binding') or {}).get('physical_cycle') or {}).get('attachment')
+            sweep = B.swept_voxels(states, f.world_solids, attachment=attachment, payload_size=plan['target']['size_m'],
+                                   loaded_from=loaded_from, tcp_at=lambda q: model.world_from_base @ model.frames(q)['link_6'])
+        world = list(plan.get('binding', {}).get('physical_cycle', {}).get('site_scene', {}).get('world') or head['scene']['world'])
+        removed = [b for b in head['boxes'] if b['id'] in {t['id'] for t in taken}]
+        world += [dict(id=b['id'], pose=b['pose'], size=b['size_m']) for b in head['boxes'] if b['id'] not in {r['id'] for r in removed}]
+        tolerance, hard_cap = start_limits(start_joint_check(self.config))
+        cycle_ok = dict(ok=cycle_status.get('state') == 'COMPLETE' and bool(cycle_status.get('release_confirmed')) and not cycle_status.get('grip_failed'),
+                        state=cycle_status.get('state'), release_confirmed=cycle_status.get('release_confirmed'), grip_failed=cycle_status.get('grip_failed'))
+        if sweep is None:
+            return dict(result='FAIL', failed=['free_space'], items=dict(free_space=dict(status='FAIL', reason='SELF_FILTER_UNAVAILABLE'))), {}
+        return B.recheck(head['observation'], current, T_head=head['observation'].world_camera, T_current=current.world_camera,
+                         cycle_ok=cycle_ok, mask_next=mask, taken_masks=taken_masks, sweep=sweep, predicted_world=world,
+                         removed=removed, q_plan_start=plan['q_start'], q_current=current.q_start,
+                         start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f)
+
+    def _batch(self):
+        m = self.manager
+        batch = self.settings['batch']
+        record = self._new_round(batch=self.batch_no, batch_position=1, plan_source='BATCH_HEAD')
+        observation = self._observe(record)
+        camera = np.asarray(observation.world_camera, float)[:3, 3]
+        order = target_order(m.boxes, m.rejected, self.settings['target_order'], camera, layers_state=self.layers_state)
+        queue, membership = self._batch_queue(order, m.boxes, m.rejected, camera)
+        record.update(target_order=order, batch_queue=queue, batch_membership=membership)
+        self._event(kind='round_observed', round=record['round'], observation_id=record['observation_id'], detections=record['detections'],
+                    target_order=order, batch=self.batch_no, batch_position=1, batch_queue=queue, batch_membership=membership)
+        if not queue:
+            raise JobEnded('NO_ELIGIBLE_TARGET', json.dumps(order['skipped'], ensure_ascii=False))
+        self._set('PLANNING', f'第 {self.batch_no} 批：批首规划，顺序 {queue}')
+        gate = self._receiver_gate(record)
+        try:
+            m.prepare_plan(list(queue))
+        except Exception as e:
+            record.update(task_id=m.task_id, planning='FAILED', reason=str(e)[:500])
+            self._event(kind='round_planning_failed', round=record['round'], task_id=m.task_id, reason=str(e)[:2000],
+                        evidence=getattr(e, 'evidence', None))
+            if self.stop_requested.is_set():
+                raise JobEnded('OPERATOR_STOP')
+            raise JobEnded('NO_COMPLETE_PLAN', str(e)[:300]) from e
+        finally:
+            if getattr(m, 'planner', None) is not None:
+                m.planner.next_drop_obstacle = None
+        head = dict(observation=m.observation, task_id=m.task_id, result=m.result, boxes=list(m.boxes), scene=m.scene,
+                    frame_s=m.observation.frame.stamp.received_monotonic_ns / 1e9)
+        plan = m.plan
+        record.update(task_id=m.task_id, planning='PLAN_READY', target=plan['target']['id'], target_detection_index=plan['target']['detection_index'])
+        self._event(kind='round_plan_ready', round=record['round'], task_id=m.task_id, target=plan['target']['id'],
+                    target_detection_index=plan['target']['detection_index'], plan_remaining_s=m.plan_remaining_s(),
+                    batch=self.batch_no, batch_position=1, plan_source='BATCH_HEAD')
+        taken, pre, end = [], None, None
+        m.batch_begin(batch['frame_validity_s'])
+        try:
+            while True:
+                current_box = plan['target']
+                taken_ids = {b['detection_index'] for b in taken} | {current_box['detection_index']}
+                after = queue[queue.index(current_box['detection_index']) + 1:] if current_box['detection_index'] in queue else []
+                remaining = [i for i in after if i not in taken_ids]
+                self._execute(record, gate)
+                taken.append(current_box)
+                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed')) + 1
+                pre = None
+                if remaining and done < self.settings['max_cartons']:
+                    pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
+                self._wait_cycle(record)            # raises JobEnded on anything but COMPLETE (preplan dropped in finally)
+                status = m.cycle.status()
+                if pre is None:
+                    end = 'LAST_CARTON_OF_BATCH'; break
+                if status.get('grip_failed'):
+                    end = 'CYCLE_GRIP_FAILED'; break
+                # 6d: local recheck frame, then the next plan
+                self._set('RECHECK', f'第 {self.batch_no} 批：箱间本地深度复核')
+                current = self._capture_rest_frame(m.cycle.release_s or self.clock())
+                captured = self.clock()
+                while pre['thread'].is_alive():
+                    self._check_stop()
+                    self._sleep()
+                handle = pre['handle']
+                if handle is None:
+                    self._event(kind='batch_next_not_planned', batch=self.batch_no, queue=pre['queue'], error=pre['error'])
+                    end = 'NEXT_NOT_PLANNED'; break
+                next_plan = handle['preplan'].plan
+                rec, images = self._recheck(head, current, next_plan, taken, status)
+                rec.update(batch=self.batch_no, next_target=next_plan['target']['id'], preplan_task_id=handle['task_id'],
+                           capture_after_terminal_s=captured - (self.release_s or captured))
+                if images:
+                    try:
+                        np.savez_compressed(handle['folder'] / 'batch-recheck-failure.npz', **{k: np.asarray(v) for k, v in images.items()},
+                                            depth=current.frame.depth)
+                    except Exception as e:
+                        rec['image_write_error'] = str(e)
+                self._event(kind='box_recheck', **rec)
+                if rec['result'] != 'PASS':
+                    self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
+                    end = 'RECHECK_FAILED'; break
+                source = 'BATCH_PREPLAN'
+                frame_age = self.clock() - head['frame_s']
+                if frame_age > batch['frame_validity_s']:
+                    self.manager.discard_preplan(handle, 'FRAME_EXPIRED'); pre['handle'] = None
+                    end = 'FRAME_EXPIRED'; break
+                replan = None
+                if self.clock() - handle['plan_ready_s'] > self.settings['plan_validity_s']:
+                    replan, source = 'PLAN_EXPIRED_REPLANNED', 'PLAN_EXPIRED_REPLANNED'
+                elif rec['items']['start']['action'] == 'REPLAN_FROM_ACTUAL_JOINTS':
+                    replan, source = 'START_OFFSET_REPLANNED', 'START_OFFSET_REPLANNED'
+                if replan is not None:
+                    self.manager.discard_preplan(handle, replan); pre['handle'] = None
+                    q_start = list(map(float, current.q_start)) if replan == 'START_OFFSET_REPLANNED' else pre['q_start']
+                    again = self._start_preplan([next_plan['target']['detection_index']], head, taken, plan, m.task_id, q_start=q_start)
+                    again['thread'].join()
+                    if again.get('handle') is None:
+                        end = 'START_REPLAN_FAILED' if replan == 'START_OFFSET_REPLANNED' else 'PLAN_EXPIRED_REPLAN_FAILED'; break
+                    self._event(kind='plan_expired_replanned' if replan == 'PLAN_EXPIRED_REPLANNED' else 'start_offset_replanned',
+                                batch=self.batch_no, target=next_plan['target']['id'])
+                    handle = again['handle']; pre = again
+                try:
+                    plan = m.promote_preplan(handle); pre['handle'] = None
+                except Exception as e:
+                    self._event(kind='batch_promote_refused', batch=self.batch_no, reason=str(e)[:500])
+                    end = 'PROMOTE_REFUSED'; break
+                position = record['batch_position'] + 1
+                record = self._new_round(batch=self.batch_no, batch_position=position, plan_source=source,
+                                         observation_id=current.frame.observation_id, task_id=m.task_id,
+                                         planning='PLAN_READY', target=plan['target']['id'], target_detection_index=plan['target']['detection_index'])
+                self._event(kind='round_observed', round=record['round'], observation_id=current.frame.observation_id,
+                            batch=self.batch_no, batch_position=position, recheck='PASS')
+                self._event(kind='round_plan_ready', round=record['round'], task_id=m.task_id, target=plan['target']['id'],
+                            target_detection_index=plan['target']['detection_index'], plan_remaining_s=m.plan_remaining_s(),
+                            batch=self.batch_no, batch_position=position, plan_source=source)
+                gate = self._gate_only(record)
+        finally:
+            self._drop_preplan(pre, 'BATCH_ENDED')
+            m.batch_end()
+        self._event(kind='batch_ended', batch=self.batch_no, reason=end, label=BATCH_END_REASONS.get(end, end),
+                    cartons=len(taken), taken=[b['id'] for b in taken])
 
 
 def _json_default(value):

@@ -95,6 +95,9 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         if not isolated:owner.authority.invalidate()
         session=owner.authority.session
         task=copy.copy(owner)
+        # A drop obstacle handed to this task (planner.next_drop_obstacle, decision L)
+        # is consumed by it, never left on the owner for a later task.
+        if hasattr(owner,'next_drop_obstacle'):owner.next_drop_obstacle=None
         # Transfer pool ownership. No subsequent task can take it until cleanup
         # completed and this task was successfully adopted by the owner
         # (isolated: until the task's cleanup hands it back).

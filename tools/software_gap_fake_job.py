@@ -157,7 +157,7 @@ class SimCamera:
     """30 fps stream: the frame of the latest 1/30 s tick."""
 
     def __init__(self):
-        self.base = Stamp.receive(Source.LIVE)
+        self.base = Stamp.receive(Source.LIVE); self.obstacle = False
 
     @property
     def frame(self):
@@ -165,14 +165,30 @@ class SimCamera:
         stamp = replace(self.base, received_monotonic_ns=int(tick))
         return RGBDFrame(f'frame-{n}', 'sim-serial', dict(fps=30), int(n), int(n), DeviceTime(n / 30 * 1000, 'camera'),
                          DeviceTime(n / 30 * 1000, 'camera'), stamp,
-                         dict(width=32, height=24, fx=30, fy=30, ppx=16, ppy=12, model='SYNTHETIC_PINHOLE', coeffs=[0] * 5), .001,
-                         np.zeros((24, 32, 3), np.uint8), np.full((24, 32), 600, np.uint16))
+                         dict(width=W, height=H, fx=150, fy=150, ppx=W / 2, ppy=H / 2, model='SYNTHETIC_PINHOLE', coeffs=[0] * 5), .001,
+                         np.full((H, W, 3), 120, np.uint8), self.depth())
+
+    def depth(self):
+        d = np.full((H, W), 1500, np.uint16)
+        if self.obstacle:
+            d[55:65, 75:85] = 1450          # a new object 5 cm in front of the seen surface, inside the recheck sweep
+        return d
+
+
+W, H = 160, 120
+
+
+def mask_of(index):
+    m = np.zeros((H, W), bool); m[40:80, 5 + 25 * index:25 + 25 * index] = True
+    return m
 
 
 def box(index, y):
     c = np.array([-0.70, y, 0.30]); h = np.array([0.08, 0.075, 0.05])
     corners = [list(c + np.array([sx, sy, sz]) * h) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
-    return dict(detection_index=index, id=f'carton-{index}', corners_m=corners, measured_box=dict(corners_m=corners))
+    T = np.eye(4); T[:3, 3] = c
+    return dict(detection_index=index, id=f'carton-{index}', corners_m=corners, measured_box=dict(corners_m=corners),
+                pose=T.tolist(), size_m=list(2 * h))
 
 
 def make_plan(observation, policy, release):
@@ -188,7 +204,7 @@ def make_plan(observation, policy, release):
         id='released', size=[0.15, 0.19, 0.21], pose=np.eye(4).tolist(), category='released_carton')))
     return dict(full_path_validated=True, segments=segments, q_start=q0, q_release=qr, cycle_structure=policy,
                 release_pose=dict(release, q_release=qr, evidence=dict(check=dict(valid=True))),
-                target=None, binding='sim-binding', candidate=dict())
+                target=None, binding=dict(physical_cycle=dict(attachment=np.eye(4).tolist(), site_scene=dict(world=[]))), candidate=dict())
 
 
 class Probe(runtime.TaskManager):
@@ -234,7 +250,10 @@ def build(args, folder):
         receiver.update(wait_position=args.wait_position, wait_position_basis='decision L 2026-12-03 (fake-io measurement)')
     c.update(record_root=str(folder / 'records'), scene_build='SEQUENTIAL', observation_mode='CONTINUOUS_STANDING',
              standing_observation=standing, resident_workers=False, start_joint_check='ENABLED',
-             continuous_job=dict(max_cartons=args.boxes, receiver_clearing=receiver))
+             continuous_job=dict(max_cartons=args.boxes, receiver_clearing=receiver,
+                                 **(dict(batch=dict(mode='SINGLE_VIEW_BATCH', basis='B1-B8 fake-io measurement')) if args.batch else {})))
+    if args.live_pause:
+        c['live_inference_during_cycle'] = dict(mode='PAUSED', basis='4a fake-io measurement')
     c['vacuum'] = dict(c['vacuum'], grip_dwell_s=args.grip_dwell_s, release_dwell_s=args.release_dwell_s)
     # Fake devices only: the example's execution lock (2026-11-14 incident) is dropped from this
     # in-memory copy so the simulated robot runs; no file is changed and nothing reaches a device.
@@ -245,7 +264,7 @@ def build(args, folder):
 
     def infer_standing(frame, generation, cancelled):
         log('detect_start', frame=frame.observation_id); time.sleep(args.detect_s); log('detect_end')
-        return SimpleNamespace(detections=[{}] * len(boxes), masks=[], observation_id=frame.observation_id)
+        return SimpleNamespace(detections=[{}] * len(boxes), masks=[mask_of(b['detection_index']) for b in boxes], observation_id=frame.observation_id)
 
     vision = SimpleNamespace(infer_standing=infer_standing)
     backend = _Backend(vision, camera)
@@ -260,10 +279,19 @@ def build(args, folder):
         log('plan_end')
         return plan
 
+    def plan_cycle_isolated(observation, boxes_, folder_, progress=None, selected=None, cancelled=None, scene=None, finalize=None, deadline=None):
+        log('preplan_start', selected=list(selected)); time.sleep(args.preplan_s if args.preplan_s is not None else args.plan_s)
+        plan = make_plan(observation, policy, RELEASE)
+        plan['target'] = next(b for b in boxes_ if b['detection_index'] == selected[0])
+        plan['binding']['physical_cycle']['site_scene'] = scene
+        log('preplan_end')
+        return SimpleNamespace(plan=plan, promote=lambda: plan, discard=lambda reason='': None)
+
     planner = SimpleNamespace(authority=authority, build=lambda: None, init=dict(parameters=dict(robot_description='fake')),
-                              track=lambda path: None, plan_cycle=plan_cycle, binding=lambda: 'sim-binding', close=lambda: None,
-                              next_drop_obstacle=None)
-    model = SimpleNamespace(camera=lambda q, cal: {'T_world_camera': np.eye(4)}, tcp=lambda q: np.eye(4))
+                              track=lambda path: None, plan_cycle=plan_cycle, plan_cycle_isolated=plan_cycle_isolated,
+                              binding=lambda: 'sim-binding', close=lambda: None, next_drop_obstacle=None)
+    model = SimpleNamespace(camera=lambda q, cal: {'T_world_camera': np.eye(4)}, tcp=lambda q: np.eye(4),
+                            frames=lambda q: {'link_6': np.eye(4)}, world_from_base=np.eye(4))
     calibration = SimpleNamespace(parent_frame='link_1', raw={})
     manager = Probe(backend, robot, vacuum, planner, model, calibration, c)
     remaining = list(boxes)
@@ -279,11 +307,19 @@ def build(args, folder):
     manager.submit_scene_precompute = lambda observation: None
     manager.check_contact = lambda q, plan: None
     manager.check_release = lambda q, plan: None
+    # Recheck sweep stand-in: one solid around the optical axis at 1.4-1.6 m (sees the flat 1.5 m scene, unchanged).
+    manager.self_filter = SimpleNamespace(world_solids=lambda q: [dict(lower=np.array([-.1, -.1, 1.4]), upper=np.array([.1, .1, 1.6]))],
+                                          contains=lambda pts, q, group_size=1: np.zeros(len(pts), bool))
     original_ready = manager._cycle_transition
+
+    completes = []
 
     def on_cycle(cycle, state, _orig=original_ready):
         if state == 'COMPLETE' and cycle.plan and cycle.plan.get('target') in remaining:
             remaining.remove(cycle.plan['target'])
+        if state == 'COMPLETE':
+            completes.append(1)
+            camera.obstacle = args.obstacle_after is not None and len(completes) == args.obstacle_after
         _orig(cycle, state)
     manager._cycle_transition = on_cycle
     return manager, robot, c
@@ -344,6 +380,10 @@ def main():
     ap.add_argument('--grip-dwell-s', type=float, default=1.)
     ap.add_argument('--release-dwell-s', type=float, default=1.)
     ap.add_argument('--timeout-s', type=float, default=600.)
+    ap.add_argument('--batch', action='store_true')
+    ap.add_argument('--preplan-s', type=float, default=None)
+    ap.add_argument('--live-pause', action='store_true')
+    ap.add_argument('--obstacle-after', type=int, default=None, help='an object appears in the recheck sweep after this COMPLETE only')
     args = ap.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     manager, robot, config = build(args, args.output)
