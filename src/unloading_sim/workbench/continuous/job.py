@@ -40,7 +40,9 @@ RECEIVER_MODES = ('USER_CONFIRMED_SELF_CLEARING', 'OPERATOR_CONFIRM_EACH', 'SENS
 # round observe, plan, approach, contact and detach at once (planned with the previous drop
 # envelope) and gates only the transfer at t_release + clearing_time_s (Cycle.transfer_gate).
 WAIT_POSITIONS = ('BEFORE_NEXT_ROUND', 'BEFORE_TRANSFER')
-ORDER_MODES = ('TOP_LAYER_FIRST_CENTRE_OUT',)
+ORDER_MODES = ('TOP_LAYER_FIRST_CENTRE_OUT', 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT')
+MIDDLE_LEFT_RIGHT_BASIS = ('User decision B7 2026-12-03 "每一层的抓放顺序都是先中间，再左侧，最后右侧"; '
+                           'B8 left/right "以面向箱堆时的左右手为准"')
 DEFAULT_ORDER_BASIS = 'User decision 2026-11-26 "先高后低，同一层里先中间后两边"'
 DEFAULT_VALIDITY_BASIS = ('User decision 2026-11-30 "作业也放宽" (was 2026-11-26 "30 s"): continuous job, '
                           'frozen exposure receipt to motion start, at most the single-carton 120 s')
@@ -122,6 +124,17 @@ def settings(config):
     tolerance = order.get('layer_tolerance_m', DEFAULT_LAYER_TOLERANCE_M)
     if type(tolerance) not in (int, float) or not 0.01 <= tolerance <= 0.1:
         raise ValueError('TARGET_ORDER_LAYER_TOLERANCE_INVALID: 0.01-0.1 m')
+    channel = order.get('channel_lateral_bounds_m')
+    if channel is not None:
+        # Lateral (left-positive) bounds of the stack channel between the STEP side panels,
+        # in metres along the layer's left axis through the base; an explicit site value.
+        if (not isinstance(channel, (list, tuple)) or len(channel) != 2 or not all(type(x) in (int, float) for x in channel)
+                or not channel[0] < channel[1] or not str(order.get('channel_basis', '')).strip()):
+            raise ValueError('TARGET_ORDER_CHANNEL_INVALID: channel_lateral_bounds_m=[right, left] (right < left) with channel_basis')
+    facing = order.get('facing_base_xy')
+    if facing is not None and (not isinstance(facing, (list, tuple)) or len(facing) != 2 or not all(type(x) in (int, float) for x in facing)
+                               or abs(math.hypot(*facing) - 1) > 1e-3 or not str(order.get('facing_basis', '')).strip()):
+        raise ValueError('TARGET_ORDER_FACING_INVALID: facing_base_xy unit [x, y] (base -> stack) with facing_basis')
     expiries = value.get('max_plan_expiries', 2)
     if type(expiries) is not int or not 0 <= expiries <= 5:
         raise ValueError('CONTINUOUS_MAX_PLAN_EXPIRIES_INVALID: 0-5')
@@ -135,7 +148,12 @@ def settings(config):
                                            wait_position=position, wait_position_basis=str(receiver['wait_position_basis'])))),
                 plan_validity_s=float(validity), plan_validity_basis=str(validity_basis),
                 target_order=dict(mode=order['mode'], layer_tolerance_m=float(tolerance),
-                                  basis=str(order.get('basis') or DEFAULT_ORDER_BASIS)),
+                                  basis=str(order.get('basis') or (MIDDLE_LEFT_RIGHT_BASIS if order['mode'] == 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT'
+                                                                   else DEFAULT_ORDER_BASIS)),
+                                  **({} if channel is None else dict(channel_lateral_bounds_m=[float(x) for x in channel],
+                                                                     channel_basis=str(order['channel_basis']))),
+                                  **({} if facing is None else dict(facing_base_xy=[float(x) for x in facing],
+                                                                    facing_basis=str(order['facing_basis'])))),
                 max_plan_expiries=expiries, observation_timeout_s=float(timeout))
 
 
@@ -203,7 +221,7 @@ def _overlap(a, b):
     return bool(np.all(hi - lo > FOOTPRINT_OVERLAP_MIN_M))
 
 
-def target_order(boxes, rejected, order_settings, camera_position=None, hidden_extent_m=DEFAULT_HIDDEN_EXTENT_M):
+def target_order(boxes, rejected, order_settings, camera_position=None, hidden_extent_m=DEFAULT_HIDDEN_EXTENT_M, layers_state=None):
     """Deterministic search order of the measured boxes, and the ones not searched.
 
     TOP_LAYER_FIRST_CENTRE_OUT: boxes are grouped into layers by their top
@@ -242,8 +260,22 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
             layers.append(dict(top=item['top'], items=[item]))
     order = []
     layer_records = []
+    middle_left_right = order_settings['mode'] == 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT'
     for layer in layers:
         band = [o for o in every if o['top'] >= layer['top'] - tolerance and o['top'] <= layer['top'] + tolerance]
+        if middle_left_right:
+            line = layer_line(layer['top'], band, order_settings, layers_state)
+            lateral_axis = np.asarray(line['left_axis_base_xy'], float); middle = line['middle_m']
+            offset = lambda x: float(np.dot(x['centre'], lateral_axis)) - middle
+            ranked = middle_left_right_order(layer['items'], offset)
+            layer_records.append(dict(top_m=round(layer['top'], 4), lateral_middle_m=round(middle, 4), line=line,
+                                      band_detections=sorted(o['detection_index'] for o in band),
+                                      order=[x['detection_index'] for x in ranked],
+                                      side={x['detection_index']: 'MIDDLE' if i == 0 else ('LEFT' if offset(x) >= 0 else 'RIGHT')
+                                            for i, x in enumerate(ranked)},
+                                      lateral_offset_m={x['detection_index']: round(offset(x), 4) for x in ranked}))
+            order += [x['detection_index'] for x in ranked]
+            continue
         centre = np.mean([o['centre'] for o in band], axis=0)
         radial = centre / np.linalg.norm(centre) if np.linalg.norm(centre) > 1e-6 else np.array([1., 0.])
         lateral_axis = np.array([-radial[1], radial[0]])
@@ -260,6 +292,62 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
     return dict(mode=order_settings['mode'], basis=order_settings['basis'], layer_tolerance_m=tolerance,
                 order=order, skipped=skipped, layers=layer_records,
                 unresolved_counted=sorted(o['detection_index'] for o in others))
+
+
+def layer_line(top, band, order_settings, layers_state=None):
+    """The layer's middle line (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT, decision B7/B8).
+
+    Facing the stack means looking along the horizontal direction from the base
+    to the layer's detections; the left hand is z x that direction (for a stack
+    at base -X: left = base -Y). The middle is the midpoint of the lateral span
+    of every detection of this layer in this frame (cut-off and unresolved
+    faces included), clipped to the configured stack channel between the side
+    panels when one is configured. It is fixed for the layer at its first frame:
+    ``layers_state`` (a list kept by the job) returns the stored line for a
+    layer top within the tolerance.
+    """
+    tolerance = order_settings['layer_tolerance_m']
+    if layers_state is not None:
+        for line in layers_state:
+            if abs(line['top_m'] - top) <= tolerance:
+                return dict(line, reused=True)
+    if order_settings.get('facing_base_xy') is not None:
+        facing = np.asarray(order_settings['facing_base_xy'], float); facing_source = 'CONFIGURED'
+    else:
+        centre = np.mean([o['centre'] for o in band], axis=0)
+        facing = centre / np.linalg.norm(centre) if np.linalg.norm(centre) > 1e-6 else np.array([1., 0.])
+        facing_source = 'BASE_TO_FIRST_FRAME_LAYER_DETECTIONS'
+    left = np.array([-facing[1], facing[0]])
+    spans = [float(np.dot(c, left)) for o in band for c in np.asarray(o['xy'], float)]
+    lo, hi = min(spans), max(spans)
+    channel = order_settings.get('channel_lateral_bounds_m')
+    if channel is not None:
+        lo, hi = max(lo, channel[0]), min(hi, channel[1])
+        if lo >= hi:
+            lo, hi = channel
+    line = dict(top_m=round(float(top), 4), facing_base_xy=facing.round(6).tolist(), facing_source=facing_source,
+                left_axis_base_xy=left.round(6).tolist(),
+                left_label='面向箱堆时的左手（B8）', right_axis_base_xy=(-left).round(6).tolist(),
+                middle_m=round((lo + hi) / 2, 4), span_m=[round(lo, 4), round(hi, 4)],
+                channel=None if channel is None else dict(bounds_m=channel, basis=order_settings.get('channel_basis')),
+                detections=sorted(o['detection_index'] for o in band), reused=False)
+    if layers_state is not None:
+        layers_state.append({k: v for k, v in line.items() if k != 'reused'})
+    return line
+
+
+def middle_left_right_order(items, offset):
+    """Middle (nearest the line; equal distances: the left one) first, then the
+    left side near to far, then the right side near to far (implementer's
+    reading of B7, user may change). Ties go to the lower detection index."""
+    if not items:
+        return []
+    key = lambda x: (round(abs(offset(x)), 4), 0 if offset(x) >= 0 else 1, x['detection_index'])
+    middle = min(items, key=key)
+    rest = [x for x in items if x is not middle]
+    left = sorted([x for x in rest if offset(x) >= 0], key=lambda x: (round(offset(x), 4), x['detection_index']))
+    right = sorted([x for x in rest if offset(x) < 0], key=lambda x: (round(-offset(x), 4), x['detection_index']))
+    return [middle] + left + right
 
 
 # -- the job --------------------------------------------------------------------
@@ -304,6 +392,8 @@ class ContinuousJob:
         self.expected_start = None
         self.generation = None
         self.release_s = None
+        # TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT: each layer's middle line, fixed at its first frame (B7).
+        self.layers_state = []
         self.lock = threading.Lock()
 
     # -- public -------------------------------------------------------------
@@ -387,7 +477,7 @@ class ContinuousJob:
             physical_result = 'NOT_COMPLETE'
         else:
             physical_result = 'NOT_RUN'
-        record = dict(status, schema='eco65_continuous_job_v1', task_ids=[r['task_id'] for r in status['rounds'] if r.get('task_id')],
+        record = dict(status, schema='eco65_continuous_job_v1', layer_lines=list(self.layers_state), task_ids=[r['task_id'] for r in status['rounds'] if r.get('task_id')],
                       settings=self.settings, config_path=self.config.get('config_path'), physical_result=physical_result)
         try:
             path = self.folder / 'job.json'
@@ -595,7 +685,7 @@ class ContinuousJob:
         m = self.manager
         observation = self._observe(round_record)
         camera = np.asarray(observation.world_camera, float)[:3, 3]
-        order = target_order(m.boxes, m.rejected, self.settings['target_order'], camera)
+        order = target_order(m.boxes, m.rejected, self.settings['target_order'], camera, layers_state=self.layers_state)
         round_record['target_order'] = order
         self._event(kind='round_observed', round=round_record['round'], observation_id=round_record['observation_id'],
                     detections=round_record['detections'], target_order=order)

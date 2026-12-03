@@ -119,7 +119,14 @@ class ContinuousWorkbench(SingleWorkbench):
             clearing = {'USER_CONFIRMED_SELF_CLEARING': f'落箱自动清空 {r["clearing_time_s"]:.0f} s'
                         + ('（在下一箱转运段前等待）' if r.get('wait_position') == 'BEFORE_TRANSFER' else ''),
                         'OPERATOR_CONFIRM_EACH': '每轮确认落箱位已清空'}.get(r['mode'], r['mode'])
-            policy = f'{clearing} · 先高后低、同层先中间 · 计划有效期 {job["plan_validity_s"]:.0f} s'
+            order = job['target_order']
+            if order['mode'] == 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT':
+                facing = order.get('facing_base_xy')
+                left = '' if facing is None else '（左 = 面向箱堆左手 = 基座 (%+.2f, %+.2f)）' % (-facing[1], facing[0])
+                order_text = '先高后低、同层先中间→左→右' + (left or '（左 = 面向箱堆左手，本层首帧确定）')
+            else:
+                order_text = '先高后低、同层先中间'
+            policy = f'{clearing} · {order_text} · 计划有效期 {job["plan_validity_s"]:.0f} s'
         self.job_policy = StableStringVar(value=policy + ('\n不能开始：' + '；'.join(problems) if problems else ''))
         ttk.Label(row, textvariable=self.job_policy, width=1).pack(side='left', fill='x', expand=True, padx=(10, 0))
         self.job_text = StableStringVar(value='连续作业未开始 · 实机执行 NOT_RUN')

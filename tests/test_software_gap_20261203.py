@@ -533,3 +533,54 @@ def test_isolated_plan_never_closes_the_executing_evidence_writer(case):
     assert p.evidence is pre.task.evidence
     time.sleep(.2)
     assert not writer.alive                                  # the finished task's writer is closed at promotion
+
+
+# -- 6b: middle, then left, then right ---------------------------------------------------
+
+from test_continuous_job import box as job_box  # noqa: E402
+
+MLR = dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', layer_tolerance_m=0.05, basis='B7')
+
+
+def test_middle_then_left_then_right_with_left_hand_facing_the_stack():
+    # Stack at base -X: facing -X, the left hand is base -Y.
+    boxes = [job_box(i, (-0.6, y, 0.05)) for i, y in enumerate((0.30, 0.15, 0.0, -0.15, -0.30, -0.45))]
+    r = J.target_order(boxes, [], dict(MLR, facing_base_xy=[-1., 0.], facing_basis='site: stack at base -X'))
+    line = r['layers'][0]['line']
+    assert line['left_axis_base_xy'] == pytest.approx([0., -1.], abs=1e-6)
+    # span y -0.525 .. 0.375 -> middle at y -0.075: boxes 2 (y 0) and 3 (y -0.15) are equidistant -> the left one (3)
+    assert r['order'][0] == 3
+    assert r['order'] == [3, 4, 5, 2, 1, 0]
+    side = r['layers'][0]['side']
+    assert side[3] == 'MIDDLE' and side[4] == side[5] == 'LEFT' and side[2] == side[1] == side[0] == 'RIGHT'
+
+
+def test_layer_line_is_fixed_at_the_first_frame_of_the_layer_and_new_layer_gets_its_own():
+    state = []
+    first = [job_box(i, (-0.6, y, 0.05)) for i, y in enumerate((0.15, 0.0, -0.15))]
+    a = J.target_order(first, [], MLR, layers_state=state)
+    assert a['layers'][0]['line']['middle_m'] == pytest.approx(0.) and len(state) == 1
+    # Later frame of the same layer: only the right part is left; the line stays.
+    b = J.target_order([job_box(5, (-0.6, 0.15, 0.05))], [], MLR, layers_state=state)
+    assert b['layers'][0]['line']['reused'] and b['layers'][0]['line']['middle_m'] == pytest.approx(0.)
+    c = J.target_order([job_box(7, (-0.6, 0.3, -0.06))], [], MLR, layers_state=state)
+    assert not c['layers'][0]['line']['reused'] and len(state) == 2
+
+
+def test_channel_bounds_clip_the_middle():
+    boxes = [job_box(i, (-0.6, y, 0.05)) for i, y in enumerate((0.0, -0.15))]
+    s = J.settings(dict(record_root='x', continuous_job=dict(receiver_clearing=dict(mode='OPERATOR_CONFIRM_EACH', basis='b'),
+                        target_order=dict(MLR, channel_lateral_bounds_m=[0., 0.4], channel_basis='STEP panels test',
+                                          facing_base_xy=[-1., 0.], facing_basis='test'))))
+    r = J.target_order(boxes, [], s['target_order'])
+    # left = base -Y; detections span lateral -0.05 .. 0.2 (y half width 0.05), clipped by the channel to 0 .. 0.2
+    assert r['layers'][0]['line']['span_m'] == [0., 0.2] and r['layers'][0]['line']['middle_m'] == pytest.approx(0.1)
+    with pytest.raises(ValueError, match='TARGET_ORDER_CHANNEL_INVALID'):
+        J.settings(dict(record_root='x', continuous_job=dict(receiver_clearing=dict(mode='OPERATOR_CONFIRM_EACH', basis='b'),
+                        target_order=dict(MLR, channel_lateral_bounds_m=[0.4, -0.2], channel_basis='x'))))
+
+
+def test_old_order_mode_is_unchanged():
+    boxes = [job_box(0, (-0.5, 0.30, 0.05)), job_box(1, (-0.5, 0.15, 0.05)), job_box(2, (-0.5, 0.0, 0.05))]
+    r = J.target_order(boxes, [], dict(mode='TOP_LAYER_FIRST_CENTRE_OUT', layer_tolerance_m=0.05, basis='t'))
+    assert r['order'] == [1, 0, 2] and 'line' not in r['layers'][0]
