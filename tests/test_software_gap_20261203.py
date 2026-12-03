@@ -1,0 +1,348 @@
+"""Software gap per carton (task 2026-12-03, user decisions L/Q and batch B1-B8): fakes only.
+
+No device, no motion and no valve command exist in these tests.
+"""
+from collections import deque
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from unloading_sim.workbench.single_carton import cycle_structure as cs
+from unloading_sim.workbench.single_carton.cycle import Cycle, WAIT_RECEIVER
+from test_single_carton_cycle import Clock, Robot, Vacuum
+from test_single_carton_start_release_cycle import separate_plan
+from test_detach_transfer_one_segment_20261202 import CONFIG, merged_plan, grip
+
+
+class Gate:
+    def __init__(self, clock, opens_at):
+        self.clock, self.opens_at = clock, opens_at
+
+    def __call__(self):
+        return dict(remaining_s=lambda: self.opens_at - self.clock(), evidence=dict(t_release_s=0., clearing_time_s=3.))
+
+
+def merged_cycle(gate=None, records=None):
+    clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock)
+    c = Cycle(robot, vacuum, CONFIG, (lambda **e: records.append(e)) if records is not None else (lambda **e: None),
+              lambda *a: None, lambda *a: None, clock)
+    c.ready('t', merged_plan())
+    if gate is not None:
+        c.transfer_gate = gate(clock)
+    return c, clock, robot, vacuum
+
+
+# -- 3a: the receiver gate before the transfer ----------------------------------------
+
+def test_open_gate_submits_the_transfer_at_once():
+    records = []
+    c, clock, robot, vacuum = merged_cycle(lambda clock: Gate(clock, opens_at=0.)(), records)
+    grip(c, clock, robot, vacuum)
+    assert c.state == 'DETACH_TRANSFER_LOADED' and len(robot.calls) == 3
+    assert [e for e in records if e.get('kind') == 'receiver_gate_open'][0]['waited_s'] == 0.
+
+
+def test_closed_gate_waits_at_rest_holding_then_opens():
+    records = []
+    c, clock, robot, vacuum = merged_cycle(lambda clock: Gate(clock, opens_at=clock() + 5.)(), records)
+    grip(c, clock, robot, vacuum)
+    assert c.state == WAIT_RECEIVER and len(robot.calls) == 2 and c.gate_index == 2
+    assert 0 < c.status()['receiver_gate_remaining_s'] <= 5.
+    clock.step(1.); vacuum.stamp = clock(); c.tick()
+    assert c.state == WAIT_RECEIVER and len(robot.calls) == 2
+    clock.step(3.); vacuum.stamp = clock(); c.tick()
+    assert c.state == 'DETACH_TRANSFER_LOADED' and len(robot.calls) == 3
+    opened = [e for e in records if e.get('kind') == 'receiver_gate_open']
+    assert len(opened) == 1 and opened[0]['waited_s'] >= 4.
+
+
+def test_pressure_loss_while_waiting_stops_and_never_releases():
+    c, clock, robot, vacuum = merged_cycle(lambda clock: Gate(clock, opens_at=clock() + 5.)())
+    grip(c, clock, robot, vacuum)
+    assert c.state == WAIT_RECEIVER
+    vacuum.kpa = -20.; clock.step(); vacuum.stamp = clock(); c.tick()
+    assert c.state == 'STOPPING' and 'GRIPPER_PRESSURE_LOST' in c.reason and 'release' not in vacuum.commands
+
+
+def test_moving_while_waiting_stops():
+    c, clock, robot, vacuum = merged_cycle(lambda clock: Gate(clock, opens_at=clock() + 5.)())
+    grip(c, clock, robot, vacuum)
+    robot.q = [x + 0.02 for x in robot.q]; clock.step(); vacuum.stamp = clock(); c.tick()
+    assert c.state == 'STOPPING' and 'ROBOT_MOVED_WHILE_WAITING_FOR_RECEIVER' in c.reason
+
+
+def test_separate_segments_wait_at_the_detach_end():
+    clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock)
+    c = Cycle(robot, vacuum, CONFIG, lambda **e: None, lambda *a: None, lambda *a: None, clock)
+    c.ready('t', separate_plan()); c.transfer_gate = Gate(clock, opens_at=clock() + 10.)()
+    grip(c, clock, robot, vacuum)
+    assert c.state == 'DETACH'                       # approach, contact, detach never wait
+    robot.finish(); vacuum.stamp = clock(); c.tick()
+    assert c.state == WAIT_RECEIVER and c.gate_index == c.movements.index('TRANSFER_LOADED')
+    clock.step(10.); vacuum.stamp = clock(); c.tick()
+    assert c.state == 'TRANSFER_LOADED'
+
+
+def test_without_a_gate_nothing_changes():
+    records = []
+    c, clock, robot, vacuum = merged_cycle(None, records)
+    grip(c, clock, robot, vacuum)
+    assert c.state == 'DETACH_TRANSFER_LOADED' and not [e for e in records if 'receiver' in str(e.get('kind'))]
+    assert c.status()['receiver_gate_remaining_s'] is None
+
+
+def test_plan_assuming_the_previous_drop_needs_the_gate():
+    clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock)
+    c = Cycle(robot, vacuum, CONFIG, lambda **e: None, lambda *a: None, lambda *a: None, clock)
+    plan = merged_plan(); plan['receiver_drop_assumption'] = dict(stages_with_previous_drop=['approach', 'contact', 'detach'])
+    c.ready('t', plan)
+    with pytest.raises(ValueError, match='RECEIVER_GATE_REQUIRED'):
+        c.start()
+    assert robot.calls == [] and vacuum.commands == []
+
+
+def test_release_time_and_rest_samples_after_the_release_only():
+    c, clock, robot, vacuum = merged_cycle()
+    c.rest_samples = deque(maxlen=100)
+    grip(c, clock, robot, vacuum)
+    assert c.rest_samples == deque() and c.release_s is None
+    robot.finish(); vacuum.stamp = None; c.tick(); assert c.state == 'RELEASE'
+    vacuum.kpa = 0; clock.step(); c.tick(); clock.step(1.01); c.tick()
+    assert c.state == 'RETURN_EMPTY' and c.release_s == clock()
+    clock.step(); c.tick()
+    assert len(c.rest_samples) >= 1 and all(s['received_s'] >= c.release_s for s in c.rest_samples)
+    assert c.status()['release_confirmed_monotonic_s'] == c.release_s
+
+
+def test_transition_listener_sees_every_state():
+    seen = []
+    c, clock, robot, vacuum = merged_cycle()
+    c.on_transition = lambda cycle, state: seen.append(state)
+    grip(c, clock, robot, vacuum)
+    assert seen[:3] == ['APPROACH', 'CONTACT', 'ESTABLISH_VACUUM'] and seen[-1] == 'DETACH_TRANSFER_LOADED'
+
+
+# -- 3a: the continuous job with wait_position BEFORE_TRANSFER ------------------------
+
+import threading
+import time
+from types import SimpleNamespace
+
+from unloading_sim.workbench.continuous import job as J
+from test_continuous_job import FakeManager, FakeCycle, frame, events
+
+
+def gate_config(tmp_path, clearing=3., **job):
+    value = dict(max_cartons=2, receiver_clearing=dict(mode='USER_CONFIRMED_SELF_CLEARING', clearing_time_s=clearing, basis='t',
+                                                       wait_position='BEFORE_TRANSFER', wait_position_basis='decision L'))
+    value.update(job)
+    return dict(record_root=str(tmp_path), start_joint_check='ENABLED', continuous_job=value)
+
+
+def test_wait_position_is_validated(tmp_path):
+    c = gate_config(tmp_path)
+    assert J.settings(c)['receiver_clearing']['wait_position'] == 'BEFORE_TRANSFER'
+    del c['continuous_job']['receiver_clearing']['wait_position_basis']
+    with pytest.raises(ValueError, match='RECEIVER_WAIT_POSITION_BASIS_REQUIRED'):
+        J.settings(c)
+    c = gate_config(tmp_path); c['continuous_job']['receiver_clearing'].update(mode='OPERATOR_CONFIRM_EACH')
+    with pytest.raises(ValueError, match='ONLY_FOR_USER_CONFIRMED_SELF_CLEARING'):
+        J.settings(c)
+    c = gate_config(tmp_path); c['continuous_job']['receiver_clearing']['wait_position'] = 'LATER'
+    with pytest.raises(ValueError, match='RECEIVER_WAIT_POSITION_INVALID'):
+        J.settings(c)
+    # absent: unchanged settings record (no new keys)
+    plain = dict(record_root=str(tmp_path), start_joint_check='ENABLED',
+                 continuous_job=dict(receiver_clearing=dict(mode='USER_CONFIRMED_SELF_CLEARING', clearing_time_s=3, basis='t')))
+    assert 'wait_position' not in J.settings(plain)['receiver_clearing']
+
+
+class GateManager(FakeManager):
+    """FakeManager whose cycles record a release time and carry the job's gate."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.planner = SimpleNamespace(next_drop_obstacle=None)
+        self.last_release = None
+        self.seen_drop = []
+        self.gates = []
+        self.changed = threading.Condition()
+
+    def prepare_plan(self, selected):
+        self.seen_drop.append(self.planner.next_drop_obstacle)
+        super().prepare_plan(selected)
+        self.cycle = FakeCycle()          # as TaskManager: the cycle exists at PLAN_READY
+        self.cycle.state = 'PLAN_READY'
+        self.cycle.transfer_gate = None
+
+    def execute(self):
+        self.executed += 1
+        cycle = self.cycle
+        cycle.state = 'APPROACH'
+        threading.Timer(0.01, cycle.tick).start()
+        self.gates.append(cycle.transfer_gate)
+        cycle.release_s = time.monotonic()
+        self.last_release = dict(monotonic_s=cycle.release_s, task_id=self.task_id,
+                                 drop=dict(object=dict(id='previous-release-' + self.task_id, size=[.1] * 3, pose=np.eye(4).tolist(),
+                                                       category='released_carton')))
+
+
+def test_before_transfer_skips_the_round_wait_and_gates_the_next_transfer(tmp_path):
+    m = GateManager([frame(0, 1), frame(1)])
+    job = J.ContinuousJob(m, gate_config(tmp_path, clearing=30.))
+    J.ContinuousJob.POLL_S = 0.002
+    started = time.monotonic()
+    job.start(); job.thread.join(5)
+    assert job.status()['end']['reason'] == 'CARTON_COUNT_REACHED' and time.monotonic() - started < 5   # no 30 s round wait
+    assert m.gates[0] is None and m.seen_drop[0] is None                                              # first carton: no gate
+    gate = m.gates[1]
+    assert gate is not None and 25 < gate['remaining_s']() <= 30
+    assert m.seen_drop[1]['object']['id'] == 'previous-release-task-1' and m.planner.next_drop_obstacle is None
+    kinds = [e['kind'] for e in events(job)]
+    assert 'receiver_gate' in kinds and [e for e in events(job) if e['kind'] == 'receiver_clearing'][0]['wait_position'] == 'BEFORE_TRANSFER'
+
+
+def test_a_new_job_counts_from_the_last_release_of_this_process(tmp_path):
+    m = GateManager([frame(0)])
+    m.last_release = dict(monotonic_s=time.monotonic(), task_id='old', drop=dict(object=dict(id='previous-release-old')))
+    job = J.ContinuousJob(m, gate_config(tmp_path, max_cartons=1))
+    J.ContinuousJob.POLL_S = 0.002
+    job.start(); job.thread.join(5)
+    assert m.gates[0] is not None and m.seen_drop[0]['object']['id'] == 'previous-release-old'
+    assert job.status()['rounds'][0]['receiver_gate']['source_task_id'] == 'old'
+
+
+def test_unknown_drop_envelope_waits_in_full_before_planning(tmp_path):
+    m = GateManager([frame(0)])
+    m.last_release = dict(monotonic_s=time.monotonic(), task_id='old', drop=None)
+    job = J.ContinuousJob(m, gate_config(tmp_path, clearing=0.2, max_cartons=1))
+    J.ContinuousJob.POLL_S = 0.002
+    started = time.monotonic()
+    job.start(); job.thread.join(5)
+    assert time.monotonic() - started >= 0.2 and m.seen_drop[0] is None
+    assert job.status()['rounds'][0]['receiver_gate']['waited_before_planning'] == 'DROP_ENVELOPE_UNKNOWN'
+
+
+def test_expired_window_plans_without_the_previous_drop(tmp_path):
+    m = GateManager([frame(0)])
+    m.last_release = dict(monotonic_s=time.monotonic() - 10, task_id='old', drop=dict(object=dict(id='x')))
+    job = J.ContinuousJob(m, gate_config(tmp_path, max_cartons=1))
+    J.ContinuousJob.POLL_S = 0.002
+    job.start(); job.thread.join(5)
+    assert m.seen_drop[0] is None and m.gates[0]['remaining_s']() < 0
+
+
+# -- 3a: the planning world of the segments before the gate ----------------------------
+
+from test_single_carton_planner import case  # noqa: F401,E402
+from test_single_carton_start_release_cycle import POLICY, long_moves  # noqa: E402
+
+
+def test_previous_drop_is_an_obstacle_before_the_gate_only(case):
+    p, obs, box, folder, calls, opts = case
+    p.site['cycle_structure'] = POLICY; p.cycle_policy = cs.settings(p.site)
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    p.limits = Limits((-4.,)*6, (4.,)*6, (.1,)*6, (.2,)*6)
+    long_moves(opts)
+    drop = dict(object=dict(id='previous-release-t0', size=[.1, .1, .1], pose=np.eye(4).tolist(), category='released_carton'),
+                source_task_id='t0', basis='test')
+    p.next_drop_obstacle = drop
+    plan = p.plan_cycle(obs, [box], folder)
+    assert p.next_drop_obstacle is None
+    motions = {c['stage']: c for c in calls if c.get('op') == 'plan'}
+    has = {stage: any(o['id'] == 'previous-release-t0' for o in m['world']) for stage, m in motions.items()}
+    assert has['approach'] and has['contact'] and has['detach']
+    assert not has['transfer'] and not has['return_empty'] and not has['withdraw']
+    a = plan['receiver_drop_assumption']
+    assert a['stages_with_previous_drop'] == ['approach', 'contact', 'detach'] and 'transfer' in a['stages_previous_drop_cleared']
+    assert plan['binding']['physical_cycle']['previous_drop_obstacle']['object']['id'] == 'previous-release-t0'
+
+
+def test_without_a_previous_drop_requests_are_unchanged(case):
+    p, obs, box, folder, calls, opts = case
+    p.site['cycle_structure'] = POLICY; p.cycle_policy = cs.settings(p.site)
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    p.limits = Limits((-4.,)*6, (4.,)*6, (.1,)*6, (.2,)*6)
+    long_moves(opts)
+    plan = p.plan_cycle(obs, [box], folder)
+    assert 'receiver_drop_assumption' not in plan and 'previous_drop_obstacle' not in plan['binding']['physical_cycle']
+
+
+# -- 3b: rest proven with samples received after the release confirmation -------------
+
+from test_single_carton_standing_observation import gate_case  # noqa: E402
+from unloading_sim.workbench.single_carton.config import observation_mode  # noqa: E402
+
+
+def test_seeded_gate_locks_without_a_new_window_but_never_before_the_release():
+    from unloading_sim.workbench.single_carton import perception
+    gate, clock = gate_case(cutoff_s=10.0)
+    old = perception.monotonic_ns
+    perception.monotonic_ns = lambda: int(clock()*1e9)
+    try:
+        before = [dict(source='LIVE', q=[0.]*6, received_s=9.9 + .02*k, sequence=-k-1, alarm=False, enabled=True) for k in range(3)]
+        rest = [dict(source='LIVE', q=[0.]*6, received_s=10.0 + .02*k, sequence=1000+k, alarm=False, enabled=True) for k in range(25)]
+        clock.t = rest[-1]['received_s']
+        gate.seed(before + rest)
+        assert min(h['received_s'] for h in gate.history) >= 10.0      # nothing before the release confirmation
+        found = gate.poll(clock)
+        assert found is not None and found.capture_checks['window_s'] >= .4 and gate.polls == 1
+        assert found.frame.stamp.received_monotonic_ns >= 10.0e9
+    finally:
+        perception.monotonic_ns = old
+
+
+def test_after_cycle_setting_is_explicit():
+    base = dict(observation_mode='CONTINUOUS_STANDING', standing_observation=dict(refresh_s=30, basis='b'))
+    assert observation_mode(base)['after_cycle']['mode'] == 'AFTER_COMPLETE'
+    c = dict(base, standing_observation=dict(refresh_s=30, basis='b', after_cycle=dict(mode='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE')))
+    with pytest.raises(ValueError, match='AFTER_CYCLE_BASIS_REQUIRED'):
+        observation_mode(c)
+    c['standing_observation']['after_cycle']['basis'] = 'decision Q'
+    assert observation_mode(c)['after_cycle']['mode'] == 'RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'
+
+
+def test_manager_records_the_release_and_captures_at_complete(monkeypatch, tmp_path):
+    from test_single_carton_standing_observation import standing_manager
+    from unloading_sim.workbench.single_carton import runtime as rt
+    manager, obs, _ = standing_manager(monkeypatch, tmp_path)
+    try:
+        manager.config['standing_observation'] = dict(manager.config['standing_observation'],
+                                                      after_cycle=dict(mode='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE', basis='Q'))
+        carton = dict(id='carton-a', size=[.1, .2, .3], pose=np.eye(4).tolist(), category='released_carton')
+        plan = dict(segments=[dict(package=dict(evidence=dict(released_carton=dict(released_carton=carton))))])
+        cycle = SimpleNamespace(task_id='task-a', plan=plan, release_s=None, state='RELEASE', rest_samples=deque([dict(received_s=5.)]))
+        manager._cycle_transition(cycle, 'RELEASE')
+        assert manager.last_release is None
+        cycle.release_s = 4.5; manager._cycle_transition(cycle, 'RETURN_EMPTY')
+        assert manager.last_release['monotonic_s'] == 4.5 and manager.last_release['drop']['object']['id'] == 'previous-release-task-a'
+        assert manager.last_release['drop']['object']['size'] == [.1, .2, .3]
+        manager.standing_observer.force.clear()
+        cycle.state = 'COMPLETE'; manager.cycle = cycle; manager._cycle_transition(cycle, 'COMPLETE')
+        assert manager.standing_observer.force.is_set()
+        assert manager.rest_since_release() == (int(4.5e9), [dict(received_s=5.)])
+        assert rt.released_drop_object(dict(segments=[]), 'x') is None
+    finally:
+        manager.closing.set()
+
+
+def test_seed_keeps_only_the_trailing_run_at_rest():
+    from unloading_sim.workbench.single_carton import perception
+    gate, clock = gate_case(cutoff_s=10.0)
+    old = perception.monotonic_ns
+    perception.monotonic_ns = lambda: int(clock()*1e9)
+    try:
+        moving = [dict(source='LIVE', q=[0.01*(20-k)]+[0.]*5, received_s=10.0 + .02*k, sequence=k, alarm=False, enabled=True) for k in range(20)]
+        rest = [dict(source='LIVE', q=[0.]*6, received_s=10.4 + .02*k, sequence=100+k, alarm=False, enabled=True) for k in range(22)]
+        clock.t = rest[-1]['received_s']
+        gate.seed(moving + rest)
+        assert gate.seeded == len(rest) and gate.history[0]['received_s'] == rest[0]['received_s']
+        found = gate.poll(clock)
+        assert found is not None and gate.polls == 1 and found.capture_checks['range_deg'] <= .02
+        gate2, clock2 = gate_case(cutoff_s=10.0)
+        clock2.t = 10.5
+        gate2.seed(moving + rest[:5])          # only 0.08 s at rest: the window is not yet 0.4 s
+        assert gate2.poll(clock2) is None
+    finally:
+        perception.monotonic_ns = old

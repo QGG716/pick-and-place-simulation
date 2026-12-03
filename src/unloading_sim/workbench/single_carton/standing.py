@@ -75,7 +75,7 @@ class StandingObserver:
         self.closing = threading.Event(); self.force = threading.Event()
         self.status = '常驻观测：等待启动'; self.gate = None; self.cutoff_ns = None
         self.failure = None; self.failure_at = None; self.last_diagnostic = (None, -1e9)
-        self.thread = None; self.count = 0; self.drift_checked = -1e9
+        self.thread = None; self.count = 0; self.drift_checked = -1e9; self.seed = None
     def start(self):
         if self.thread is None:
             self.thread = threading.Thread(target=self._run, daemon=True, name='standing-observation')
@@ -124,7 +124,11 @@ class StandingObserver:
         if self.cutoff_ns is None:
             # Frames and joint samples older than this (re)start are never used:
             # after a completed cycle the next standing observation is a new exposure.
-            self.cutoff_ns = time.monotonic_ns()
+            self.cutoff_ns = time.monotonic_ns(); self.seed = None
+            # after_cycle (decision Q): from the release confirmation of the
+            # cycle that just completed, with the samples it already received.
+            rest = m.rest_since_release() if hasattr(m, 'rest_since_release') else None
+            if rest is not None: self.cutoff_ns, self.seed = rest
         now = time.monotonic()
         why = self._needs_refresh(now)
         if why is None:
@@ -137,6 +141,7 @@ class StandingObserver:
             self.status = '常驻观测：缺少现场参数'; return
         if self.gate is None or self.gate.generation != m.backend.observation_generation:
             self.gate = FreezeGate(m.backend, m.service, m.model, m.calibration, not_before_ns=self.cutoff_ns)
+            if getattr(self, 'seed', None): self.gate.seed(self.seed); self.seed = None
         observation = self.gate.poll()
         if observation is None:
             waiting = self.gate.diagnostic.get('waiting', '')

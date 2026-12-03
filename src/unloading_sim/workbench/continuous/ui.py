@@ -116,7 +116,8 @@ class ContinuousWorkbench(SingleWorkbench):
             policy = '作业配置无效'
         else:
             r = job['receiver_clearing']
-            clearing = {'USER_CONFIRMED_SELF_CLEARING': f'落箱自动清空 {r["clearing_time_s"]:.0f} s',
+            clearing = {'USER_CONFIRMED_SELF_CLEARING': f'落箱自动清空 {r["clearing_time_s"]:.0f} s'
+                        + ('（在下一箱转运段前等待）' if r.get('wait_position') == 'BEFORE_TRANSFER' else ''),
                         'OPERATOR_CONFIRM_EACH': '每轮确认落箱位已清空'}.get(r['mode'], r['mode'])
             policy = f'{clearing} · 先高后低、同层先中间 · 计划有效期 {job["plan_validity_s"]:.0f} s'
         self.job_policy = StableStringVar(value=policy + ('\n不能开始：' + '；'.join(problems) if problems else ''))
@@ -223,8 +224,10 @@ class ContinuousWorkbench(SingleWorkbench):
         from tkinter import messagebox
         settings = job_settings(config)
         text = (f'开始作业：{count} 箱{"（单箱）" if count == 1 else ""}。每轮自动观测 → 规划 → 执行完整单箱循环，'
-                f'释放后{"等待 %.1f s 落箱自动清空" % settings["receiver_clearing"]["clearing_time_s"] if settings["receiver_clearing"]["mode"] == "USER_CONFIRMED_SELF_CLEARING" else "等待你确认落箱位已清空"}，再拍新帧开始下一轮。\n'
-                '任一轮未完成、设备或会话变化、没有可抓目标或没有完整计划时作业结束，不自动恢复。\n'
+                + (f'释放后立即拍新帧并规划下一箱；下一箱带着箱子停在转运段前，等满释放后 {settings["receiver_clearing"]["clearing_time_s"]:.1f} s 落箱自动清空再转运。\n'
+                   if settings["receiver_clearing"].get('wait_position') == 'BEFORE_TRANSFER' else
+                   f'释放后{"等待 %.1f s 落箱自动清空" % settings["receiver_clearing"]["clearing_time_s"] if settings["receiver_clearing"]["mode"] == "USER_CONFIRMED_SELF_CLEARING" else "等待你确认落箱位已清空"}，再拍新帧开始下一轮。\n')
+                + '任一轮未完成、设备或会话变化、没有可抓目标或没有完整计划时作业结束，不自动恢复。\n'
                 '请手持急停。确认现在开始？')
         if not messagebox.askokcancel('确认开始作业', text, parent=self.root):
             self.details.set('已取消，未开始作业。')

@@ -148,6 +148,25 @@ class FreezeGate:
         self.generation=backend.observation_generation;self.history=[];self.last=None
         self.not_before_ns=not_before_ns;self.diagnostic=dict(waiting='等待新反馈')
         self.first_stationary=None;self.polls=0
+    def seed(self,samples):
+        """Start the history with joint samples the cycle already received (after_cycle,
+        decision Q 2026-12-03); only samples at or after ``not_before_ns`` are kept, and of
+        those only the trailing run that is itself at rest by the unchanged position, speed
+        and gap bounds (as if this gate had been started when that run began: a gate that
+        sees motion is restarted, see StandingObserver). The 0.4 s window is still required."""
+        kept=[]
+        for sample in samples:
+            if self.not_before_ns is not None and sample['received_s']*1e9<self.not_before_ns:continue
+            if kept and sample['received_s']<=kept[-1]['received_s']:continue
+            kept.append(dict(sample))
+        start=len(kept)
+        while start>0:
+            d=stationary_checks(kept[start-1:])
+            if len(kept)-start+1>=2 and not (d['max_gap_s']<=.1 and d['range_deg']<=.02 and d['speed_deg_s']<=.5):break
+            start-=1
+        for sample in kept[start:]:
+            self.history.append(sample);self.last=sample['sequence']
+        self.seeded=len(self.history)
     def poll(self,clock=monotonic,start=None):
         self.polls+=1
         backend=self.backend

@@ -35,6 +35,11 @@ import numpy as np
 
 
 RECEIVER_MODES = ('USER_CONFIRMED_SELF_CLEARING', 'OPERATOR_CONFIRM_EACH', 'SENSOR_OBSERVED_CLEAR')
+# User decision L 2026-12-03 ("清空等待挪到'下一轮转运段开始前'"), USER_CONFIRMED_SELF_CLEARING only:
+# BEFORE_NEXT_ROUND (absent, unchanged) waits between rounds; BEFORE_TRANSFER lets the next
+# round observe, plan, approach, contact and detach at once (planned with the previous drop
+# envelope) and gates only the transfer at t_release + clearing_time_s (Cycle.transfer_gate).
+WAIT_POSITIONS = ('BEFORE_NEXT_ROUND', 'BEFORE_TRANSFER')
 ORDER_MODES = ('TOP_LAYER_FIRST_CENTRE_OUT',)
 DEFAULT_ORDER_BASIS = 'User decision 2026-11-26 "先高后低，同一层里先中间后两边"'
 DEFAULT_VALIDITY_BASIS = ('User decision 2026-11-30 "作业也放宽" (was 2026-11-26 "30 s"): continuous job, '
@@ -97,6 +102,14 @@ def settings(config):
     if receiver['mode'] == 'USER_CONFIRMED_SELF_CLEARING':
         if type(clearing) not in (int, float) or not math.isfinite(clearing) or not 0 <= clearing <= 120:
             raise ValueError('RECEIVER_CLEARING_TIME_INVALID: 0-120 s')
+    position = receiver.get('wait_position', 'BEFORE_NEXT_ROUND')
+    if position not in WAIT_POSITIONS:
+        raise ValueError('RECEIVER_WAIT_POSITION_INVALID: ' + '|'.join(WAIT_POSITIONS))
+    if position != 'BEFORE_NEXT_ROUND':
+        if receiver['mode'] != 'USER_CONFIRMED_SELF_CLEARING':
+            raise ValueError('RECEIVER_WAIT_POSITION_ONLY_FOR_USER_CONFIRMED_SELF_CLEARING')
+        if not str(receiver.get('wait_position_basis', '')).strip():
+            raise ValueError('RECEIVER_WAIT_POSITION_BASIS_REQUIRED')
     validity = value.get('plan_validity_s', MAX_PLAN_VALIDITY_S)
     validity_basis = value.get('plan_validity_basis', DEFAULT_VALIDITY_BASIS)
     if type(validity) not in (int, float) or not math.isfinite(validity) or not 0 < validity <= MAX_PLAN_VALIDITY_S:
@@ -117,7 +130,9 @@ def settings(config):
         raise ValueError('CONTINUOUS_OBSERVATION_TIMEOUT_INVALID: 10-600 s')
     return dict(max_cartons=count,
                 receiver_clearing=dict(mode=receiver['mode'], basis=str(receiver['basis']),
-                                       clearing_time_s=None if clearing is None else float(clearing)),
+                                       clearing_time_s=None if clearing is None else float(clearing),
+                                       **({} if position == 'BEFORE_NEXT_ROUND' else dict(
+                                           wait_position=position, wait_position_basis=str(receiver['wait_position_basis'])))),
                 plan_validity_s=float(validity), plan_validity_basis=str(validity_basis),
                 target_order=dict(mode=order['mode'], layer_tolerance_m=float(tolerance),
                                   basis=str(order.get('basis') or DEFAULT_ORDER_BASIS)),
@@ -322,6 +337,23 @@ class ContinuousJob:
         self.stop_reason = reason
         self.operator_clear.set()
         self.manager.stop()
+        self._wake()
+
+    def _wake(self):
+        changed = getattr(self.manager, 'changed', None)
+        if changed is not None:
+            with changed:
+                changed.notify_all()
+
+    def _sleep(self):
+        """One wait step: the manager's change notification (3c, 2026-12-03) when it
+        has one, with a 0.5 s safety timeout; else the fixed poll (unchanged)."""
+        changed = getattr(self.manager, 'changed', None)
+        if changed is None:
+            time.sleep(self.POLL_S)
+            return
+        with changed:
+            changed.wait(0.5)
 
     def confirm_receiver_clear(self):
         """OPERATOR_CONFIRM_EACH: the operator confirms the release region is clear."""
@@ -439,7 +471,7 @@ class ContinuousJob:
             self._check_stop()
             if self.clock() > deadline:
                 raise JobEnded('OBSERVATION_TIMEOUT', label)
-            time.sleep(self.POLL_S)
+            self._sleep()
 
     def _check_session(self):
         m = self.manager
@@ -480,13 +512,23 @@ class ContinuousJob:
             self.expected_start = None if release_q is None or separated else np.asarray(release_q(), float)
         self._check_session()
         receiver = self.settings['receiver_clearing']
+        release = getattr(c, 'release_s', None)
+        if receiver.get('wait_position') == 'BEFORE_TRANSFER':
+            # The wait moves to the next carton's transfer (Cycle.transfer_gate).
+            self._event(kind='receiver_clearing', mode=receiver['mode'], clearing_time_s=receiver['clearing_time_s'],
+                        basis=receiver['basis'], wait_position='BEFORE_TRANSFER', wait_position_basis=receiver['wait_position_basis'],
+                        t_release_monotonic_s=release, gate='MOVED_BEFORE_THE_NEXT_TRANSFER',
+                        evidence='USER_FIELD_CONFIRMATION_NOT_SENSOR_EVIDENCE')
+            # The next frame is received after this release confirmation.
+            self.clear_s = release if release is not None else self.clock()
+            return
         if receiver['mode'] == 'USER_CONFIRMED_SELF_CLEARING':
             wait = receiver['clearing_time_s']
             self._set('RECEIVER_CLEARING', f'等待落箱自动清空 {wait:.1f} s（用户确认，非传感器证据）')
             end = self.release_s + wait
             while self.clock() < end:
                 self._check_stop()
-                time.sleep(self.POLL_S)
+                time.sleep(min(self.POLL_S, max(0., end - self.clock())))
             self._event(kind='receiver_clearing', mode=receiver['mode'], clearing_time_s=wait, basis=receiver['basis'],
                         evidence='USER_FIELD_CONFIRMATION_NOT_SENSOR_EVIDENCE')
         elif receiver['mode'] == 'OPERATOR_CONFIRM_EACH':
@@ -503,9 +545,15 @@ class ContinuousJob:
         not_before = self.clear_s if self.rounds[:-1] else None
         self._set('OBSERVING', f'第 {round_record["round"]} 轮：停稳取景，检测 / 分割 / 测量')
         from ..single_carton.config import observation_mode
-        if observation_mode(self.config)['mode'] == 'CONTINUOUS_STANDING':
+        settings = observation_mode(self.config)
+        if settings['mode'] == 'CONTINUOUS_STANDING':
             requested = self.clock()
-            m.request_standing_refresh()
+            # after_cycle (decision Q): the capture already started at COMPLETE;
+            # wait for it instead of asking for another one.
+            immediate = ((settings.get('after_cycle') or {}).get('mode') == 'RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'
+                         and not_before is not None)
+            if not immediate:
+                m.request_standing_refresh()
             def ready():
                 s = m.standing
                 if s is None or m.observation is not s.observation:
@@ -555,6 +603,7 @@ class ContinuousJob:
             raise JobEnded('NO_ELIGIBLE_TARGET', json.dumps(order['skipped'], ensure_ascii=False))
         self._check_stop()
         self._set('PLANNING', f'第 {round_record["round"]} 轮：按顺序 {order["order"]} 规划')
+        gate = self._receiver_gate(round_record)
         try:
             m.prepare_plan(list(order['order']))
         except Exception as e:
@@ -564,6 +613,10 @@ class ContinuousJob:
             if self.stop_requested.is_set():
                 raise JobEnded('OPERATOR_STOP')
             raise JobEnded('NO_COMPLETE_PLAN', str(e)[:300]) from e
+        finally:
+            # Consumed at the planner's task start; never left for a later (manual) plan.
+            if getattr(m, 'planner', None) is not None:
+                m.planner.next_drop_obstacle = None
         plan = m.plan
         round_record.update(task_id=m.task_id, planning='PLAN_READY', target=plan['target']['id'],
                             target_detection_index=plan['target']['detection_index'])
@@ -577,6 +630,8 @@ class ContinuousJob:
             self._event(kind='round_execution_refused', round=round_record['round'], task_id=m.task_id, blockers=blockers)
             raise JobEnded('EXECUTION_REFUSED', '、'.join(blockers))
         self._set('EXECUTING', f'第 {round_record["round"]} 轮：执行 {plan["target"]["id"]}')
+        if gate is not None:
+            m.cycle.transfer_gate = gate
         try:
             m.execute()
         except Exception as e:
@@ -589,6 +644,42 @@ class ContinuousJob:
         self._wait_cycle(round_record)
         return 'COMPLETE'
 
+    def _receiver_gate(self, round_record):
+        """BEFORE_TRANSFER (decision L): the gate for this round's transfer, and the
+        previous drop envelope for its approach/contact/detach planning; None otherwise.
+
+        The gate counts from the latest release pressure confirmation of this
+        process (also across a stop and a new job). Without such a release there
+        is no gate (first carton). A release whose drop envelope is unknown is
+        waited for here in full before planning, as before.
+        """
+        receiver = self.settings['receiver_clearing']
+        planner = getattr(self.manager, 'planner', None)
+        if planner is not None:
+            planner.next_drop_obstacle = None
+        if receiver.get('wait_position') != 'BEFORE_TRANSFER':
+            return None
+        last = getattr(self.manager, 'last_release', None)
+        if not last:
+            round_record['receiver_gate'] = dict(status='NO_PREVIOUS_RELEASE_NO_GATE')
+            return None
+        clearing = receiver['clearing_time_s']
+        opens = last['monotonic_s'] + clearing
+        evidence = dict(t_release_monotonic_s=last['monotonic_s'], clearing_time_s=clearing, opens_monotonic_s=opens,
+                        source_task_id=last['task_id'], basis=receiver['wait_position_basis'])
+        if self.clock() < opens and last.get('drop') is None:
+            self._set('RECEIVER_CLEARING', f'上一箱落点包络未知：规划前等满 {clearing:.1f} s')
+            while self.clock() < opens:
+                self._check_stop()
+                time.sleep(min(self.POLL_S, max(0., opens - self.clock())))
+            evidence['waited_before_planning'] = 'DROP_ENVELOPE_UNKNOWN'
+        elif self.clock() < opens and planner is not None:
+            planner.next_drop_obstacle = last['drop']
+            evidence['previous_drop_planned_as_obstacle'] = last['drop']['object']['id']
+        round_record['receiver_gate'] = {k: v for k, v in evidence.items() if k != 'basis'}
+        self._event(kind='receiver_gate', round=round_record['round'], **evidence)
+        return dict(remaining_s=lambda: opens - self.clock(), evidence=evidence)
+
     def _wait_cycle(self, round_record):
         from ..single_carton.cycle import TERMINAL
         m = self.manager
@@ -598,7 +689,7 @@ class ContinuousJob:
             if c.state != last:
                 last = c.state
                 self._set('EXECUTING', f'第 {round_record["round"]} 轮：{c.state}')
-            time.sleep(self.POLL_S)
+            self._sleep()
         status = c.status()
         round_record.update(cycle_state=c.state, cycle_reason=c.reason, physical_result=status.get('physical_result'),
                             release_confirmed=status.get('release_confirmed'), grip_failed=bool(status.get('grip_failed')))

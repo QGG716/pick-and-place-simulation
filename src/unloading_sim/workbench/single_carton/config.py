@@ -134,8 +134,19 @@ def observation_mode(c):
     if (type(refresh) not in (int,float) or not math.isfinite(refresh) or not 1<=refresh<validity):
         raise ValueError('STANDING_OBSERVATION_REFRESH_INVALID')
     if not isinstance(basis,str) or not basis.strip():raise ValueError('STANDING_OBSERVATION_BASIS_REQUIRED')
+    # after_cycle (user decision Q 2026-12-03, absent = AFTER_COMPLETE, unchanged):
+    # RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE lets the unchanged FreezeGate
+    # prove rest with joint samples received after the release pressure
+    # confirmation (the return's arrival dwell included; the frame itself is
+    # still received after that confirmation) and starts the capture at COMPLETE.
+    after=standing.get('after_cycle') or dict(mode='AFTER_COMPLETE')
+    if not isinstance(after,dict) or after.get('mode') not in AFTER_CYCLE_MODES:
+        raise ValueError('STANDING_OBSERVATION_AFTER_CYCLE_INVALID: '+'|'.join(AFTER_CYCLE_MODES))
+    if after['mode']!='AFTER_COMPLETE' and not str(after.get('basis','')).strip():raise ValueError('STANDING_OBSERVATION_AFTER_CYCLE_BASIS_REQUIRED')
     return dict(mode=mode,refresh_s=float(refresh),basis=basis,
-                joint_drift_deg=.02,joint_drift_basis='EXISTING_STATIONARY_RANGE_0_02_DEG')
+                joint_drift_deg=.02,joint_drift_basis='EXISTING_STATIONARY_RANGE_0_02_DEG',
+                after_cycle=dict(mode=after['mode'],basis=after.get('basis')))
+AFTER_CYCLE_MODES=('AFTER_COMPLETE','RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE')
 
 
 def scene_build(c):

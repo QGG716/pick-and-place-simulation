@@ -120,6 +120,20 @@ def actual_seal_policy(config):
     value=(config or {}).get('actual_contact_seal') or {}
     return value.get('mode','REJECT')
 
+def released_drop_object(plan,task_id):
+    """The released carton the plan's empty return was planned with (its drop
+    envelope), as an obstacle record for the next plan; None when absent."""
+    for segment in (plan or {}).get('segments') or ():
+        evidence=(segment.get('package') or {}).get('evidence') or {}
+        carton=((evidence.get('released_carton') or {}).get('released_carton'))
+        if isinstance(carton,dict) and carton.get('size') is not None and carton.get('pose') is not None:
+            return dict(object=dict(id='previous-release-'+str(task_id)[:12],size=list(carton['size']),pose=carton['pose'],
+                                    category='released_carton'),
+                        source_task_id=task_id,source_object_id=carton.get('id'),
+                        basis='USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD')
+    return None
+
+
 class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
@@ -129,6 +143,12 @@ class TaskManager:
         self.scene=None;self.self_filter=None
         self.task_id=None;self.folder=None;self.journal=None;self.phase='IDLE';self.reason='';self.reset=None
         self.stop_event=threading.Event();self.closing=threading.Event();self.busy=False;self.lock=threading.Lock()
+        # Job wake-ups (decision 3c 2026-12-03): notified on every cycle transition
+        # and standing install/drop; waiters keep their own conditions.
+        self.changed=threading.Condition()
+        # The latest release pressure confirmation of this process (decision L):
+        # monotonic time, task id and the drop envelope its empty return used.
+        self.last_release=None
         self.evidence=None  # observation evidence writer (async_evidence only)
         self.thread=threading.Thread(target=self._monitor,daemon=True,name='single-carton-supervisor');self.thread.start()
         # resident_workers: start and initialise the native workers in the
@@ -200,6 +220,7 @@ class TaskManager:
             standing.installed_monotonic_s=time.monotonic()
             self.standing_count+=1;standing.standing_id=self.standing_count
             self.standing=standing
+        self.notify_changed()
         if old is not None:old.close()
         self.notify('capture',standing.observation)
         self.notify('observation',(standing.observation,standing.result,standing.boxes))
@@ -209,6 +230,26 @@ class TaskManager:
             if self.busy or self.standing is None or self.observation is not self.standing.observation:return
             self.standing=None;self.observation=None;self.result=None;self.boxes=[];self.scene=None
             self.phase='IDLE';self.reason=reason
+        self.notify_changed()
+    def notify_changed(self):
+        with self.changed:self.changed.notify_all()
+    def after_cycle_mode(self):
+        try:return (observation_mode(self.config or {}).get('after_cycle') or {}).get('mode','AFTER_COMPLETE')
+        except ValueError:return 'AFTER_COMPLETE'
+    def rest_since_release(self):
+        """(cutoff_ns, samples) for the standing gate after a completed cycle (after_cycle, decision Q), else None."""
+        if self.after_cycle_mode()!='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE':return None
+        c=self.cycle
+        if c is None or c.state!='COMPLETE' or getattr(c,'release_s',None) is None or getattr(c,'rest_samples',None) is None:return None
+        return int(c.release_s*1e9),list(c.rest_samples)
+    def _cycle_transition(self,cycle,state):
+        """Cycle listener: release bookkeeping (decision L), capture at COMPLETE (decision Q), job wake-up (3c)."""
+        if getattr(cycle,'release_s',None) is not None and (self.last_release or {}).get('task_id')!=cycle.task_id:
+            self.last_release=dict(monotonic_s=cycle.release_s,task_id=cycle.task_id,drop=released_drop_object(cycle.plan,cycle.task_id))
+        if (state=='COMPLETE' and self.standing_observer is not None and
+                self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'):
+            self.standing_observer.request_refresh()
+        self.notify_changed()
     def request_standing_refresh(self):
         """Operator: take a new standing observation now (never while a load may be held or a stop is unconfirmed)."""
         if self.standing_observer is None:raise ValueError('STANDING_OBSERVATION_NOT_CONFIGURED')
@@ -514,6 +555,10 @@ class TaskManager:
                 cycle=Cycle(self.service,self.vacuum,self.config['vacuum'],pending_record,self.check_contact,self.check_release,physical_io=True,
                             dry_run=dry_run_policy(self.config),grip_failure=grip_failure_policy(self.config))
                 with timing.span('prepare_plan.cycle_ready'):cycle.ready(task_id,plan,digest_memo=getattr(self.planner,'digest_memo',lambda:None)())
+                cycle.on_transition=self._cycle_transition
+                if self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE':
+                    from collections import deque
+                    cycle.rest_samples=deque(maxlen=100)
                 guard('TASK_EVIDENCE')
                 for writer in (getattr(self,'evidence',None),journal):
                     if writer is not None:

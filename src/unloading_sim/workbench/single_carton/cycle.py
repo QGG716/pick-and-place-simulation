@@ -47,6 +47,14 @@ def dry_run_policy(config):
 # pose is sent as planned and the round completes without a carried carton.
 # A release that is not confirmed still stops with load_may_be_held.
 GRIP_FAILURE_MODE='RECORD_RELEASE_AND_CONTINUE_EMPTY'
+# User decision L 2026-12-03 ("清空等待挪到'下一轮转运段开始前'"): with a
+# ``transfer_gate`` (set by the continuous job in USER_CONFIRMED_SELF_CLEARING
+# with wait_position BEFORE_TRANSFER) the segment that carries into the release
+# region is not submitted before the gate's remaining time reaches zero; the arm
+# waits at rest at the previous segment's end (the detach end, or the contact
+# pose when detach and transfer are one segment) with the holding monitor on.
+GATED_MOVEMENTS={'TRANSFER_LOADED','DETACH_TRANSFER_LOADED'}
+WAIT_RECEIVER='WAIT_RECEIVER_CLEAR'
 GRIP_FAILED_RESULT='CYCLE_COMPLETE_GRIP_NOT_CONFIRMED_NOTHING_CARRIED'
 
 
@@ -88,11 +96,18 @@ class Cycle:
         self.release_attempted=False;self.release_sent=False
         self.movements=MOVEMENTS;self.q_release=None;self.release_confirmed=False;self.legacy_release=None
         self.release_segment=cycle_structure.release_index(cycle_structure.LEGACY_STAGES)
+        # Receiver gate (decision L) and post-release rest samples (decision Q);
+        # None keeps every transition and RPC unchanged.
+        self.transfer_gate=None;self.gate_index=None;self.release_s=None
+        self.rest_samples=None;self.on_transition=None
     @property
     def active(self):return self.state not in TERMINAL|{'IDLE','PLAN_READY'}
     def transition(self,state,**details):
         now=self.clock();self.record(kind='stage',previous=self.state,state=state,elapsed_s=now-self.entered,**details)
         self.state=state;self.entered=now;self.stable_since=None;self.last_pressure=None
+        if self.on_transition is not None:
+            try:self.on_transition(self,state)
+            except Exception:pass
     def ready(self,task_id,plan,digest_memo=None):
         with self.lock:
             if self.active or self.vacuum.holding or self.state=='STOP_UNCONFIRMED':raise ValueError('TASK_ACTIVE_OR_LOAD_HELD')
@@ -158,11 +173,15 @@ class Cycle:
             self.physical_complete=False;self.grip_failed=False;self.grip_failure_evidence=None
             self.stop_requested.clear();self.hardware_motion='NOT_STARTED'
             self.release_attempted=False;self.release_sent=False
+            self.gate_index=None;self.release_s=None
             self.transition('PLAN_READY')
     def start(self):
         with self.lock:
             if self.state!='PLAN_READY':raise ValueError('PLAN_NOT_READY_OR_TASK_ACTIVE')
             if self.plan_digest(self.plan)!=self.plan_hash:raise ValueError('PLAN_CHANGED')
+            # A plan whose early segments assume the previous drop still occupied
+            # (receiver_drop_assumption) runs only behind the receiver gate.
+            if self.plan.get('receiver_drop_assumption') and self.transfer_gate is None:raise ValueError('RECEIVER_GATE_REQUIRED')
             q=validate_robot(self._rpc('snapshot',self.robot.snapshot),self.clock())
             start_error=float(np.rad2deg(np.max(abs(q-self.plan['q_start']))))
             policy=self.plan.get('start_joint_check') or dict(enabled=True)
@@ -198,6 +217,19 @@ class Cycle:
             raise
         self.hardware_motion='SUBMITTED'
         self.record(kind='motion_task',cycle_task_id=self.task_id,motion_task_id=self.motion_id,segment=index)
+    def _advance(self,index):
+        """Submit segment ``index``; the transfer waits for the receiver gate first (decision L)."""
+        if self.transfer_gate is not None and self.movements[index] in GATED_MOVEMENTS:
+            remaining=float(self.transfer_gate['remaining_s']())
+            if remaining>0:
+                self.gate_index=index
+                self.transition(WAIT_RECEIVER,next_segment=index,remaining_s=remaining,gate=self.transfer_gate.get('evidence'))
+                return
+            self.record(kind='receiver_gate_open',next_segment=index,remaining_s=remaining,waited_s=0.,gate=self.transfer_gate.get('evidence'))
+        self._motion(index)
+    def gate_remaining_s(self):
+        if self.state!=WAIT_RECEIVER or self.transfer_gate is None:return None
+        return max(0.,float(self.transfer_gate['remaining_s']()))
     def end_q(self):
         """Where the planned round ends: the observation arm (return_to), the
         tool-down release of the four-segment cycle, or q_start."""
@@ -257,7 +289,9 @@ class Cycle:
                 raise ValueError('REAL_FRESH_GRIPPER_PRESSURE_REQUIRED')
             if self.stop_requested.is_set():return
             if status['state'] in {'FAILED','CANCELLED','STOP_UNCONFIRMED'}:raise ValueError('ROBOT_'+status['state']+':'+str(status.get('reason')))
-            if pressure is not None and self.state in LOADED_MOVEMENTS and pressure['kpa']>self.config['hold_below_kpa'] and not self.grip_failed:raise ValueError('GRIPPER_PRESSURE_LOST')
+            if self.rest_samples is not None and self.release_s is not None:self.rest_samples.append(dict(sample))
+            if (pressure is not None and (self.state in LOADED_MOVEMENTS or (self.state==WAIT_RECEIVER and self.vacuum.monitor_holding))
+                    and pressure['kpa']>self.config['hold_below_kpa'] and not self.grip_failed):raise ValueError('GRIPPER_PRESSURE_LOST')
             if self.state in ALL_MOVEMENTS:
                 if status.get('task_id')!=self.motion_id:raise ValueError('ROBOT_TASK_ID_CHANGED')
                 if status.get('state')!='SUCCEEDED' or not status.get('arrival_confirmed'):return
@@ -265,11 +299,11 @@ class Cycle:
                 elif self.state=='CONTACT':
                     self.contact_check(q,self.plan)
                     if self.dry_run:
-                        self.record(kind='dry_run_vacuum_skipped',phase='grip',q_actual=q.tolist());self._motion(2)
+                        self.record(kind='dry_run_vacuum_skipped',phase='grip',q_actual=q.tolist());self._advance(2)
                     else:
                         self.transition('ESTABLISH_VACUUM');self.vacuum.establish(self.task_id)
                         self.vacuum_after_s=self.clock()
-                elif self.state in ('DETACH','WITHDRAW_EMPTY'):self._motion(self.movements.index(self.state)+1)
+                elif self.state in ('DETACH','WITHDRAW_EMPTY'):self._advance(self.movements.index(self.state)+1)
                 elif self.state=='RETURN_EMPTY':
                     # Separate cycle: back at the start (or the observation arm,
                     # return_to) after a confirmed release.
@@ -294,6 +328,15 @@ class Cycle:
                     self.vacuum.release(self.task_id);self.release_sent=True
                     self.record(kind='cycle_release_command_sent',cycle_task_id=self.task_id,q_actual=q.tolist())
                     self.vacuum_after_s=self.clock()
+            elif self.state==WAIT_RECEIVER:
+                # At rest at the previous segment's end until the receiver gate opens.
+                end=np.asarray(self.plan['segments'][self.gate_index-1]['package']['prepared']['points'][-1]['q'],float)
+                if np.max(abs(q-end))>AT_START_RAD:raise ValueError('ROBOT_MOVED_WHILE_WAITING_FOR_RECEIVER')
+                remaining=float(self.transfer_gate['remaining_s']())
+                if remaining>0:return
+                self.record(kind='receiver_gate_open',next_segment=self.gate_index,remaining_s=remaining,
+                            waited_s=now-self.entered,gate=self.transfer_gate.get('evidence'))
+                self._motion(self.gate_index)
             elif self.state=='GRIP_FAILED_RELEASE':
                 # Grip not confirmed (record-and-continue): the release rule must
                 # hold at the contact pose before anything moves.
@@ -309,7 +352,7 @@ class Cycle:
                                                     release_first_qualifying_s=self.stable_since)
                     self.record(kind='grip_failed_release_confirmed',cycle_task_id=self.task_id,release_pressure=pressure,
                                 q_actual=q.tolist(),continues_with='DETACH_EMPTY_TOOL_NOTHING_CARRIED')
-                    self._motion(2)
+                    self._advance(2)
             elif self.state in {'ESTABLISH_VACUUM','RELEASE'}:
                 gripping=self.state=='ESTABLISH_VACUUM';prefix='grip' if gripping else 'release'
                 if gripping:self.contact_check(q,self.plan)
@@ -338,15 +381,15 @@ class Cycle:
                                 rule_dwell_s=self.config[prefix+'_dwell_s'])
                     if gripping:
                         self.transition('ATTACHMENT_CONFIRMED',pressure=pressure)
-                        self.vacuum.monitor_holding=True;self._motion(2)
+                        self.vacuum.monitor_holding=True;self._advance(2)
                     elif self.q_release is not None:
                         # Separate cycle: the carton is released at q_release;
                         # withdraw and return empty before the round completes.
-                        self.vacuum.unclaim(released=True);self.release_confirmed=True
+                        self.vacuum.unclaim(released=True);self.release_confirmed=True;self.release_s=self.clock()
                         self.record(kind='release_confirmed_at_release_pose',cycle_task_id=self.task_id,release_pressure=pressure,q_actual=q.tolist())
                         self._motion(self.release_segment+1)
                     else:
-                        self.vacuum.unclaim(released=True)
+                        self.vacuum.unclaim(released=True);self.release_s=self.clock()
                         if self.grip_failed:
                             self.transition('COMPLETE',result=GRIP_FAILED_RESULT,release_pressure=pressure,grip_failure=self.grip_failure_evidence);return
                         self.physical_complete=self.physical_io
@@ -361,7 +404,8 @@ class Cycle:
                     grip_failed=self.grip_failed,grip_failure_policy=None if self.grip_failure is None else self.grip_failure['mode'],
                     hardware_motion=self.hardware_motion,cycle_release_command_attempted=self.release_attempted,
                     cycle_structure=((self.plan or {}).get('cycle_structure') or {}).get('mode'),
-                    release_confirmed=self.release_confirmed,
+                    release_confirmed=self.release_confirmed,release_confirmed_monotonic_s=self.release_s,
+                    receiver_gate_remaining_s=self.gate_remaining_s(),
                     cycle_release_command_sent=self.release_sent,
                     physical_result='PHYSICAL_CYCLE_COMPLETE' if self.physical_complete else 'NOT_COMPLETE',
                     receiver_qualification=(self.plan or {}).get('release',{}).get('status'),support_confirmed=False,

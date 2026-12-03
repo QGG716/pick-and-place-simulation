@@ -44,7 +44,8 @@ LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED=
     PLAN_READY='计划就绪',APPROACH='接近',CONTACT='接触',ESTABLISH_VACUUM='建立真空',GRIP_FAILED_RELEASE='吸附未成功：已记录，释放后空载走完流程',ATTACHMENT_CONFIRMED='吸附已确认',
     DETACH='脱离原位置',RETURN_LOADED='带载返回本次 q_start',RELEASE='释放并等待压力确认',COMPLETE='完成',
     TRANSFER_LOADED='带载转运到释放点',DETACH_TRANSFER_LOADED='直线脱垛并带载转运到释放点（一段，不停车）',WITHDRAW_EMPTY='空载退离已释放箱',RETURN_EMPTY='空载返回观测起点',
-    STOPPING='正在停止，等待实测确认',FAILED='失败',CANCELLED='已取消',STOP_UNCONFIRMED='停止未确认')
+    STOPPING='正在停止，等待实测确认',FAILED='失败',CANCELLED='已取消',STOP_UNCONFIRMED='停止未确认',
+    WAIT_RECEIVER_CLEAR='等待落箱位清空（静止持箱，持箱监视照常）')
 
 
 class SingleWorkbench(Workbench):
@@ -670,6 +671,8 @@ class SingleWorkbench(Workbench):
         self.observe_button.configure(state='disabled' if self.job_pending or m.active or m.vacuum.holding or
                                       (m.cycle and m.cycle.state=='STOP_UNCONFIRMED') else 'normal')
         state_text='观测会话已失效，请重新准备任务' if stale and not m.active else LABELS.get(state,state)
+        remaining=m.cycle.gate_remaining_s() if m.cycle is not None and hasattr(m.cycle,'gate_remaining_s') else None
+        if remaining is not None:state_text=f'等待落箱位清空，剩 {remaining:.1f} s（静止持箱，持箱监视照常）'
         elapsed=f' · {self.job_label} 已用 {time.monotonic()-self.job_started:.1f} s' if self.job_pending else ''
         standing=m.standing_status()
         self.task_status.set(f'实机单箱模式 · {state_text}{elapsed} · task_id {m.task_id or "—"}'+(f' · {standing}' if standing else '')+

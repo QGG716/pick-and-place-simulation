@@ -305,6 +305,12 @@ def detach_profile_policy(site):
     return value
 
 
+# Stages that may run before the receiver gate opens (user decision L
+# 2026-12-03): planned and audited with the previous carton's drop envelope.
+# The detach is included in both cycle structures (with one loaded segment its
+# straight part is audited under the detach context; the gate is before it).
+PRE_GATE_STAGES=('approach','contact','detach')
+
 class DetachAuditRejected(ValueError):
     """OBSERVATION_RELEASE_SEPARATE: the detach segment's queued sent-path
     audit already failed while its release point was being chosen."""
@@ -579,6 +585,11 @@ class SinglePlanner(EmptyPlanner):
         self.hash_cache={};self.binding_evidence=None
         self.inherited=[];self.inheritance_evidence=None
         self.debug_obstacles=None;self.task_world=None;self.scene_world=None;self.scene_fingerprint=None;self.scene_handles={};self.scene_lock=threading.Lock()
+        # Receiver gate (user decision L 2026-12-03): the previous carton's drop
+        # envelope stays an obstacle of the segments that may run before the
+        # transfer gate opens. next_drop_obstacle is set by the task manager for
+        # one task; None keeps every context unchanged.
+        self.next_drop_obstacle=None;self.drop_obstacle=None
         self.wrist_limits=None;self.wrist_reference=None;self.posture_policy=None
         # cycle_structure START_RELEASE_SEPARATE (user decision 2026-11-22):
         # the loaded segment ends at q_release, then withdraw + empty return.
@@ -1670,6 +1681,8 @@ class SinglePlanner(EmptyPlanner):
         self.write_evidence(folder/(record+'-target-cup-contact.json'),out,'target-cup-contact.json')
         return out
     def context(self,q,world,box,candidate,stage,attachment=None,supports=()):
+        drop=self.drop_obstacle
+        if drop is not None and stage in PRE_GATE_STAGES:world=list(world)+[drop['object']]
         # The withdraw LIN off a released carton (START_RELEASE_SEPARATE) is the
         # contact stage reversed and keeps exactly its permissions and guards.
         loaded=attachment is not None;contact=stage in ('contact','withdraw')
@@ -4077,6 +4090,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('PHYSICAL_PLANNER_REQUIRES_CURRENT_SESSION_LIVE_CAPTURE')
         self.deadline=deadline;self.abandoned=set();self.search_counts={};self.search_thread=None;self.fallback_not_started={}
         self.authority.invalidate();self.cycle_binding=None
+        self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
+        if self.drop_obstacle is not None and self.native_planning():raise ValueError('RECEIVER_DROP_OBSTACLE_NEEDS_PYTHON_PLANNING_FLOW')
         from .size_policy import unmodeled_cartons
         if scene and unmodeled_cartons(scene):
             raise ValueError('UNBOUNDED_INSTANCE_GEOMETRY: 未知箱体缺少保守现场障碍表示；未开始路径搜索')
@@ -4134,6 +4149,7 @@ class SinglePlanner(EmptyPlanner):
                     attachment=attachment.tolist(),release=release,expected_attachment='PLANNED_NOT_PHYSICALLY_CONFIRMED',
                     debug_near_target_obstacles=None if self.debug_obstacles is None else dict(policy=self.debug_obstacles['policy'],removed=[o['id'] for o in self.debug_obstacles['removed']]))
                 self.cycle_binding['site_scene']=scene
+                if self.drop_obstacle is not None:self.cycle_binding['previous_drop_obstacle']=self.drop_obstacle
                 self.cycle_binding['release_world']=world
                 self.task_world=world  # plan_reset plans in the accepted target's scene
                 from .measured_envelope import payload_mass_properties
@@ -4193,6 +4209,10 @@ class SinglePlanner(EmptyPlanner):
                                                                                evidence=self.release_evidence),
                     duration_s=sum(s['package']['prepared']['send_duration_s'] for s in segments),hardware_execution='NOT_RUN')
                 if self.binding_evidence is not None:plan['binding_hash_evidence']=self.binding_evidence
+                if self.drop_obstacle is not None:
+                    plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
+                        stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in PRE_GATE_STAGES],
+                        gate='TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME',basis=self.drop_obstacle.get('basis'))
                 if inheritance is not None:
                     plan['cross_cycle_inheritance']=dict(input=self.inheritance_evidence,recorded=self.record_inheritance(inheritance,folder,q,i,candidate,segments))
                 if self.task_start is not None:plan['resident_task_start']=self.task_start
