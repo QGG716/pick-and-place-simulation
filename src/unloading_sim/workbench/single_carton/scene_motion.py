@@ -25,17 +25,17 @@ import time
 import numpy as np
 
 STAGE_NAMES = {'approach': '接近', 'contact': '接触', 'detach': '脱离', 'return': '带载返回', 'transfer': '带载转运',
-               'withdraw': '空载退离', 'return_empty': '空载返回'}
+               'detach_transfer': '脱垛并带载转运', 'withdraw': '空载退离', 'return_empty': '空载返回'}
 STAGE_COLOURS = {'approach': '#ffbf69', 'contact': '#66dce6', 'detach': '#9be564', 'return': '#ff7080', 'transfer': '#ff7080',
-                 'withdraw': '#c39bff', 'return_empty': '#f5f5a0'}
-LOADED_STAGES = ('detach', 'return', 'transfer')
+                 'detach_transfer': '#ff7080', 'withdraw': '#c39bff', 'return_empty': '#f5f5a0'}
+LOADED_STAGES = ('detach', 'return', 'transfer', 'detach_transfer')
 # Cycle state -> stage of the plan being executed (single_carton.cycle).
 MOVEMENT_STAGE = {'APPROACH': 'approach', 'CONTACT': 'contact', 'ESTABLISH_VACUUM': 'contact', 'ATTACHMENT_CONFIRMED': 'detach',
                   'DETACH': 'detach', 'RETURN_LOADED': 'return', 'TRANSFER_LOADED': 'transfer', 'WITHDRAW_EMPTY': 'withdraw',
-                  'RETURN_EMPTY': 'return_empty'}
-CARRY_STATES = ('ATTACHMENT_CONFIRMED', 'DETACH', 'RETURN_LOADED', 'TRANSFER_LOADED', 'RELEASE')
+                  'RETURN_EMPTY': 'return_empty', 'DETACH_TRANSFER_LOADED': 'detach_transfer'}
+CARRY_STATES = ('ATTACHMENT_CONFIRMED', 'DETACH', 'RETURN_LOADED', 'TRANSFER_LOADED', 'DETACH_TRANSFER_LOADED', 'RELEASE')
 STATE_NAMES = {'APPROACH': '接近', 'CONTACT': '接触', 'ESTABLISH_VACUUM': '建立真空', 'ATTACHMENT_CONFIRMED': '吸附已确认', 'DETACH': '脱离',
-               'RETURN_LOADED': '带载返回', 'TRANSFER_LOADED': '带载转运', 'RELEASE': '释放', 'WITHDRAW_EMPTY': '空载退离',
+               'RETURN_LOADED': '带载返回', 'TRANSFER_LOADED': '带载转运', 'DETACH_TRANSFER_LOADED': '脱垛并带载转运', 'RELEASE': '释放', 'WITHDRAW_EMPTY': '空载退离',
                'RETURN_EMPTY': '空载返回', 'COMPLETE': '完成', 'STOPPING': '正在停止', 'FAILED': '失败', 'CANCELLED': '已取消',
                'STOP_UNCONFIRMED': '停止未确认', 'PLAN_READY': '计划就绪'}
 DISPLAY_PAUSE_S = 1.0          # vacuum / release dwell in playback: display only
@@ -355,6 +355,8 @@ class MotionDisplay:
             if mine and getattr(cycle, 'active', False):
                 stage = MOVEMENT_STAGE.get(cycle.state)
                 current = next((e['index'] for e in tl.entries if e['kind'] == 'move' and e['stage'] == stage), None)
+                if current is None and stage == 'detach':    # detach_transfer (one loaded segment)
+                    current = next((e['index'] for e in tl.entries if e['kind'] == 'move' and e['stage'] == 'detach_transfer'), None)
                 feedback = getattr(cycle, 'last_feedback', None) or {}
                 text = f"● 真机同步 · {STATE_NAMES.get(cycle.state, cycle.state)}"
                 total = feedback.get('total_points') or 0

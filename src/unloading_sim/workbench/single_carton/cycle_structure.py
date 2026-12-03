@@ -54,6 +54,19 @@ under its footprint (``landing_pose``; RELEASED_CARTON_DROPPED_STRAIGHT_DOWN, a
 field premise of the user's decision, not sensor evidence). Every other
 object and rule stays.
 
+``loaded_motion`` (OBSERVATION_RELEASE_SEPARATE only; user decision 2026-12-02
+"合成一段", after "持箱转运还是分了两段" on two field cycles: the arm stopped about
+1.5-2 s between the straight pull and the transfer): SEPARATE_SEGMENTS
+(default) or DETACH_TRANSFER_ONE_SEGMENT with ``loaded_motion_basis``: the
+detach and the transfer become one loaded segment ``detach_transfer``. The
+pull stays a straight line until a few centimetres before its end (it still
+ends past the carton's largest extent; loaded_merge.BLEND_BACK_M), then turns
+into the direct joint line to the release point without stopping; the whole
+segment gets one time parametrisation, and its sent path is audited in two
+parts: the straight part under the detach rules, from the turn on under the
+transfer rules. When no turn passes its checks the two parts are joined at
+rest inside the one segment (recorded).
+
 ``return_to`` (OBSERVATION_RELEASE_SEPARATE only; user decision 2026-12-02
 "启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行"):
 Q_START (default: the empty return ends at this round's frozen q_start) or
@@ -74,8 +87,16 @@ MODES=(MODE,OBSERVATION_MODE)
 WITHDRAW_MODES=('LIN_OFF_RELEASED_CARTON','NONE')
 RETURN_TARGETS=('Q_START','OBSERVATION_START_KEEP_J1')
 NO_WITHDRAW_STAGES=('approach','contact','detach','transfer','return_empty')
+# loaded_motion (OBSERVATION_RELEASE_SEPARATE only; user decision 2026-12-02
+# "合成一段"): the straight detach and the direct loaded transfer as ONE sent
+# segment that passes from the straight pull into the direct line without
+# stopping (planner.plan_detach_transfer, loaded_merge.py).
+LOADED_MOTIONS=('SEPARATE_SEGMENTS','DETACH_TRANSFER_ONE_SEGMENT')
+MERGED_STAGE='detach_transfer'
 STAGE_MOVEMENTS=dict(approach='APPROACH',contact='CONTACT',detach='DETACH',transfer='TRANSFER_LOADED',
-                     withdraw='WITHDRAW_EMPTY',return_empty='RETURN_EMPTY')
+                     detach_transfer='DETACH_TRANSFER_LOADED',withdraw='WITHDRAW_EMPTY',return_empty='RETURN_EMPTY')
+# The loaded segment that ends at the release (q_release / q_start).
+RELEASE_STAGES=('return','transfer',MERGED_STAGE)
 # Where R comes from in OBSERVATION_RELEASE_SEPARATE (recorded in the policy).
 RELEASE_FROM_RELEASE_POSE='RELEASE_POSE_POLICY_REGION_PER_CANDIDATE'
 LEGACY_STAGES=('approach','contact','detach','return')
@@ -114,7 +135,8 @@ def settings(c):
 
 
 def _observation_settings(value):
-    allowed={'mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis','return_to','return_to_basis'}
+    allowed={'mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis','return_to','return_to_basis',
+             'loaded_motion','loaded_motion_basis'}
     extra=sorted(set(value)-allowed)
     if extra:raise ValueError('CYCLE_STRUCTURE_UNKNOWN_FIELDS:'+','.join(extra))
     for key in ('transfer_j1','return_j1'):
@@ -132,7 +154,27 @@ def _observation_settings(value):
     if target not in RETURN_TARGETS:raise ValueError('CYCLE_STRUCTURE_RETURN_TO: '+'|'.join(RETURN_TARGETS))
     if target!='Q_START' and not str(value.get('return_to_basis','')).strip():raise ValueError('CYCLE_STRUCTURE_RETURN_TO_BASIS_REQUIRED')
     if 'return_to' in value:out.update(return_to=target,return_to_basis=value.get('return_to_basis'))
+    loaded=value.get('loaded_motion','SEPARATE_SEGMENTS')
+    if loaded not in LOADED_MOTIONS:raise ValueError('CYCLE_STRUCTURE_LOADED_MOTION: '+'|'.join(LOADED_MOTIONS))
+    if loaded!='SEPARATE_SEGMENTS' and not str(value.get('loaded_motion_basis','')).strip():
+        raise ValueError('CYCLE_STRUCTURE_LOADED_MOTION_BASIS_REQUIRED')
+    if 'loaded_motion' in value:out.update(loaded_motion=loaded,loaded_motion_basis=value.get('loaded_motion_basis'))
+    if loaded=='DETACH_TRANSFER_ONE_SEGMENT':
+        stages=out['stages'];k=stages.index('detach')
+        out['stages']=stages[:k]+[MERGED_STAGE]+stages[k+2:]
     return out
+
+
+def merged_loaded(policy):
+    """True when detach and transfer are one sent segment (loaded_motion DETACH_TRANSFER_ONE_SEGMENT)."""
+    return bool(policy) and policy.get('loaded_motion','SEPARATE_SEGMENTS')=='DETACH_TRANSFER_ONE_SEGMENT'
+
+
+def release_index(stage_names):
+    """Index of the loaded segment that ends at the release."""
+    found=[k for k,s in enumerate(stage_names) if s in RELEASE_STAGES]
+    if len(found)!=1:raise ValueError('CYCLE_STRUCTURE_RELEASE_SEGMENT_NOT_UNIQUE')
+    return found[0]
 
 
 def returns_to_observation(policy):
@@ -163,7 +205,8 @@ def release_from_pose(policy):
 def from_plan(value):
     """Re-validate the policy bound into a plan (its configured fields), or None."""
     if not value:return None
-    keys=(('mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis','return_to','return_to_basis') if value.get('mode')==OBSERVATION_MODE else
+    keys=(('mode','transfer_j1','return_j1','basis','withdraw','withdraw_basis','return_to','return_to_basis',
+           'loaded_motion','loaded_motion_basis') if value.get('mode')==OBSERVATION_MODE else
           ('mode','release_j1_offset_deg','transfer_j1','return_j1','basis'))
     configured={k:value.get(k) for k in keys}
     if value.get('mode')==OBSERVATION_MODE:configured={k:v for k,v in configured.items() if v is not None}

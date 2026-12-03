@@ -1,3 +1,31 @@
+# December 2 detach and loaded transfer as one segment (current active override)
+
+User decision 2026-12-02 "合成一段", after two field cycles of 2dceba8 ("持箱转运
+还是分了两段"; the arm stopped 1.5-2 s between the straight detach and the
+transfer, docs/evidence/20261202_detach_transfer_one_segment).
+
+- `cycle_structure.loaded_motion=DETACH_TRANSFER_ONE_SEGMENT` with
+  `loaded_motion_basis` (OBSERVATION_RELEASE_SEPARATE only; field
+  configuration, absent = SEPARATE_SEGMENTS): one loaded segment
+  `detach_transfer` (movement DETACH_TRANSFER_LOADED). The detach stays the
+  planned straight LIN until a turn 2 / 1 / 0.5 cm before its end (never
+  before the carton's largest extent; implementer's values pending user
+  review), then a tangent joint-space turn into the direct joint line to the
+  screened region point, one time-optimal parametrisation (joint limits x0.95,
+  the LIN's Cartesian limits on the straight part, acceleration fraction
+  lowered until the sent interpolation stays inside the limits). The turn is
+  screened under the transfer rules; none passing joins the two at rest
+  inside the segment. The sent path is audited in two parts: up to the turn
+  under the detach context, from the turn under the transfer context (failure
+  there: next region point; before it: next detach profile). The profile's own
+  detach LIN is still audited (not executed) and still decides the profile.
+- The turn rounds only the junction of the straight pull and the direct line
+  (no via point; the proposal the user accepted with "合成一段" said "不停车，
+  平滑转进直连释放点的路线"); the December 2 `via_blend` off default is unchanged.
+
+All thresholds, checks, clearances and motion limits are unchanged. Physical
+acceptance stays NOT_RUN.
+
 # December 2 observation start separate from a release region, direct segments (current active override)
 
 User decisions 2026-12-02, after the diagnosis that every direct approach and

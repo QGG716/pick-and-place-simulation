@@ -1605,13 +1605,12 @@ class SinglePlanner(EmptyPlanner):
         diag=dict(context,clearance_policy={k:v for k,v in context['clearance_policy'].items() if k!='mast_contact_record_only'})
         started=time.monotonic()
         try:
-            audit,chunks=self.sent_check_chunks(dict(segment,context=diag,record=record+'-mast-record'),folder,
+            strip=lambda c:dict(c,clearance_policy={k:v for k,v in c['clearance_policy'].items() if k!='mast_contact_record_only'})
+            parts=segment.get('audit_parts')
+            parts=None if not parts else [dict(x,context=strip(x['context'])) for x in parts]
+            audit,chunks=self.sent_check_chunks(dict(segment,context=diag,record=record+'-mast-record',audit_parts=parts),folder,
                                                 max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
-            workers=self.checkers()
-            def run(k):
-                a,b,name,check,extra=chunks[k]
-                return a,b,self.native_call(check,folder,name,120,cancelled,workers[k],**extra)
-            with ThreadPoolExecutor(max_workers=len(chunks)) as executor:parts=list(executor.map(run,range(len(chunks))))
+            parts=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
             rows=[]
             for a,b,r in parts:
                 f=r.get('path_failure') or r.get('failure')
@@ -1654,13 +1653,9 @@ class SinglePlanner(EmptyPlanner):
                   allowed_pairs=[p for p in context['allowed_pairs'] if not (p[0]==target and p[1] in cups)])
         started=time.monotonic()
         try:
-            audit,chunks=self.sent_check_chunks(dict(segment,context=diag,record=record+'-target-cup-record'),folder,
+            audit,chunks=self.sent_check_chunks(dict(segment,context=diag,record=record+'-target-cup-record',audit_parts=None),folder,
                                                 max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
-            workers=self.checkers()
-            def run(k):
-                a,b,name,check,extra=chunks[k]
-                return a,b,self.native_call(check,folder,name,120,cancelled,workers[k],**extra)
-            with ThreadPoolExecutor(max_workers=len(chunks)) as executor:parts=list(executor.map(run,range(len(chunks))))
+            parts=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
             rows=[]
             for a,b,r in parts:
                 f=r.get('path_failure') or r.get('failure')
@@ -2017,15 +2012,8 @@ class SinglePlanner(EmptyPlanner):
         if np.asarray(goal).shape==(4,4):req.update(goal_pose=np.asarray(goal).tolist(),flange_from_task_tcp=self.init['identity']['flange_from_task_tcp'])
         else:req['q_goal']=list(goal)
         return req
-    def plan_segment(self,context,goal,stage,scale,folder,progress,linear=False,cancelled=None,record=None,client=None,ompl_only=False,via=None):
-        """Native plan and send-grid preparation, without the final dense check.
-
-        ``ompl_only`` (pilz_sent_path_ompl_fallback, 2026-11-25): the Pilz PTP
-        of this joint goal was planned and its sent path rejected by the audit
-        (decision B); the same goal goes straight to the unchanged OMPL fallback."""
-        record=record or stage;progress('原生规划 '+record)
-        req=self.plan_request(context,goal,linear)
-        if ompl_only and linear:raise ValueError('OMPL_ONLY_REQUIRES_JOINT_SEGMENT')
+    def send_preparers(self,client=None):
+        """(prepare_segment, search_segment): the send-grid preparation plan_segment uses for this client and site."""
         # planning_module NATIVE: the replay client serves the worker's own prepare results.
         prepare_segment=getattr(client,'prepare_segment',None) or prepare
         search_segment=None
@@ -2052,6 +2040,33 @@ class SinglePlanner(EmptyPlanner):
                 elif self.site.get('prepare_processes'):
                     pool=self.prepare_pool();search_segment=lambda *a,grid=grid:pool.search(*a,probe_grid=grid)
                 else:search_segment=lambda *a,grid=grid:slowdown_search(*a,probe_grid=grid)
+        return prepare_segment,search_segment
+    def prepare_send(self,points,stage,record,folder,progress,scale,reach,preparers):
+        """prepare() of timed knots at ``scale``, slowed down by SEND_SLOWDOWN_STEPS only as needed."""
+        prepare_segment,search_segment=preparers
+        if search_segment is not None:
+            with timing.span('plan.prepare_send_search',stage=stage,record=record,source_points=len(points),candidate=getattr(folder,'name',None)):
+                prepared,factor,attempts=search_segment(points,self.limits,scale,SEND_SLOWDOWN_STEPS,self.config['period_s'],reach)
+            if factor!=SEND_SLOWDOWN_STEPS[0]:
+                progress(f'{record} 插值后超出关节限值（'+'；'.join(f"×{a['factor']:g} {a['result']}" for a in attempts)+f'），发送时间放大到 ×{scale*factor:g}')
+            return prepared
+        for factor in SEND_SLOWDOWN_STEPS:
+            try:
+                with timing.span('plan.prepare_send_grid',stage=stage,record=record,factor=factor,source_points=len(points),candidate=getattr(folder,'name',None)):
+                    return prepare_segment(points,self.limits,scale*factor,self.config['period_s'],reach)
+            except ValueError as error:
+                if not str(error).startswith(('INTERPOLATION_LIMIT','DISCRETE_COMMAND_LIMIT')) or factor==SEND_SLOWDOWN_STEPS[-1]:raise
+                progress(f'{record} 插值后超出关节限值（{error}），发送时间放大到 ×{scale*SEND_SLOWDOWN_STEPS[SEND_SLOWDOWN_STEPS.index(factor)+1]:g}')
+    def plan_segment(self,context,goal,stage,scale,folder,progress,linear=False,cancelled=None,record=None,client=None,ompl_only=False,via=None):
+        """Native plan and send-grid preparation, without the final dense check.
+
+        ``ompl_only`` (pilz_sent_path_ompl_fallback, 2026-11-25): the Pilz PTP
+        of this joint goal was planned and its sent path rejected by the audit
+        (decision B); the same goal goes straight to the unchanged OMPL fallback."""
+        record=record or stage;progress('原生规划 '+record)
+        req=self.plan_request(context,goal,linear)
+        if ompl_only and linear:raise ValueError('OMPL_ONLY_REQUIRES_JOINT_SEGMENT')
+        preparers=self.send_preparers(client)
         if linear and self.site.get('native_lin_ladder'):
             # native_lin_ladder (2026-11-22): the same profiles in the same order
             # in one request (one scene, ACM, attachment and Clearance); the
@@ -2124,19 +2139,7 @@ class SinglePlanner(EmptyPlanner):
         def prepare_sent(result):
             points,merged=merge_coincident_knots(result['points'])
             if merged:result['coincident_knots_merged']=merged
-            if search_segment is not None:
-                with timing.span('plan.prepare_send_search',stage=stage,record=record,source_points=len(points),candidate=getattr(folder,'name',None)):
-                    prepared,factor,attempts=search_segment(points,self.limits,scale,SEND_SLOWDOWN_STEPS,self.config['period_s'],self.reach_bound+payload_reach)
-                if factor!=SEND_SLOWDOWN_STEPS[0]:
-                    progress(f'{record} 插值后超出关节限值（'+'；'.join(f"×{a['factor']:g} {a['result']}" for a in attempts)+f'），发送时间放大到 ×{scale*factor:g}')
-                return prepared
-            for factor in SEND_SLOWDOWN_STEPS:
-                try:
-                    with timing.span('plan.prepare_send_grid',stage=stage,record=record,factor=factor,source_points=len(points),candidate=getattr(folder,'name',None)):
-                        return prepare_segment(points,self.limits,scale*factor,self.config['period_s'],self.reach_bound+payload_reach)
-                except ValueError as error:
-                    if not str(error).startswith(('INTERPOLATION_LIMIT','DISCRETE_COMMAND_LIMIT')) or factor==SEND_SLOWDOWN_STEPS[-1]:raise
-                    progress(f'{record} 插值后超出关节限值（{error}），发送时间放大到 ×{scale*SEND_SLOWDOWN_STEPS[SEND_SLOWDOWN_STEPS.index(factor)+1]:g}')
+            return self.prepare_send(points,stage,record,folder,progress,scale,self.reach_bound+payload_reach,preparers)
         prepared=None;lin_timing=None
         if linear and (self.site.get('lin_time_parametrization') or {}).get('mode')=='PATH_TOPP':
             # Decision D (2026-11-23): the Pilz LIN waypoints retimed along the
@@ -2474,6 +2477,15 @@ class SinglePlanner(EmptyPlanner):
         self._last_blend=dict(mode=rule['mode'],tries=tries,conclusion='JOINED_AT_REST_NO_BLEND_PASSED')
         progress(f'{record} 过中间点圆滑过渡未通过检查，保留在中间点停顿')
         return None
+    def lin_cartesian_limits(self):
+        """The Cartesian limits the worker's Pilz planner is configured with (model parameters)."""
+        from .lin_retiming import RetimingUnavailable
+        params=(getattr(self,'init',None) or {}).get('parameters') or {}
+        key='robot_description_planning.cartesian_limits.'
+        if not all(key+k in params for k in ('max_trans_vel','max_trans_acc','max_rot_vel')):
+            raise RetimingUnavailable('LIN_RETIME_CARTESIAN_LIMITS_UNKNOWN')
+        return dict(velocity_m_s=float(params[key+'max_trans_vel']),acceleration_m_s2=float(params[key+'max_trans_acc']),
+                    rotation_rad_s=float(params[key+'max_rot_vel']))
     def retime_line(self,points):
         """Decision D: knots of the time-optimal parametrisation of a Pilz LIN path (lin_retiming.retime).
 
@@ -2481,12 +2493,8 @@ class SinglePlanner(EmptyPlanner):
         fraction; TCP limits: the Cartesian limits the worker's Pilz planner is
         configured with (model parameters), never other values."""
         from .lin_retiming import retime,RetimingUnavailable
-        policy=self.site['lin_time_parametrization'];params=(getattr(self,'init',None) or {}).get('parameters') or {}
-        key='robot_description_planning.cartesian_limits.'
-        if not all(key+k in params for k in ('max_trans_vel','max_trans_acc','max_rot_vel')):
-            raise RetimingUnavailable('LIN_RETIME_CARTESIAN_LIMITS_UNKNOWN')
-        cartesian=dict(velocity_m_s=float(params[key+'max_trans_vel']),acceleration_m_s2=float(params[key+'max_trans_acc']),
-                       rotation_rad_s=float(params[key+'max_rot_vel']))
+        policy=self.site['lin_time_parametrization']
+        cartesian=self.lin_cartesian_limits()
         _,_,vmax,amax=self.limits.arrays()
         with timing.span('plan.lin_retime',waypoints=len(points)):
             return retime([p['q'] for p in points],self.coordinate_model.tcp,vmax,amax,cartesian,
@@ -2519,12 +2527,34 @@ class SinglePlanner(EmptyPlanner):
                                            format='NUMPY_FLOAT64_LITTLE_ENDIAN_STATES_X_JOINTS')
                 out.pop('_chunk',None);return out
         chunks=[]
-        for k in range(count):
-            a,b=int(edges[k]),int(edges[k+1]);name=record+'-sent'+('' if count==1 else f'-p{k}')
-            check=dict(context,op='validate',probe_path=path[a:b+1])
+        # audit_parts (detach_transfer, loaded_motion 2026-12-02): contiguous parts of
+        # one probe path, each checked in its own context (stage rules); every
+        # part gets at least one chunk, the chunks share the part boundary state.
+        parts=segment.get('audit_parts')
+        if parts:
+            spans=[(int(x['start_state']),int(x['end_state'])) for x in parts]
+            if spans[0][0]!=0 or spans[-1][1]!=len(path)-1 or any(spans[k][1]!=spans[k+1][0] or spans[k][0]>=spans[k][1] for k in range(len(spans)-1)):
+                raise ValueError('AUDIT_PARTS_DO_NOT_COVER_THE_PROBE_PATH')
+            # max(count, parts) chunks: one per part, the rest by part length.
+            shares=[1]*len(parts);lengths=[b0-a0 for a0,b0 in spans]
+            for _ in range(max(count,len(parts))-len(parts)):
+                k=max(range(len(parts)),key=lambda j:(lengths[j]/shares[j] if shares[j]<lengths[j] else -1))
+                if shares[k]>=lengths[k]:break
+                shares[k]+=1
+            plan=[];methods=[]
+            for part,(a0,b0),n in zip(parts,spans,shares):
+                cuts=np.linspace(a0,b0,n+1).round().astype(int)
+                method=self.audit_method(part['context']);methods.append(method)
+                plan+=[(int(cuts[k]),int(cuts[k+1]),part,method,n,k) for k in range(n)]
+            audit='SAMPLED' if 'SAMPLED' in methods else 'ADAPTIVE_CONTACT' if 'ADAPTIVE_CONTACT' in methods else 'ADAPTIVE'
+        else:
+            plan=[(int(edges[k]),int(edges[k+1]),None,audit,count,k) for k in range(count)]
+        for a,b,part,method,n,k in plan:
+            name=record+'-sent'+('' if part is None else '-'+part['stage'])+('' if n==1 else f'-p{k}')
+            check=dict(context if part is None else part['context'],op='validate',probe_path=path[a:b+1])
             if self.enabled('path_endpoint_reuse'):check['path_endpoint_reuse']=True
-            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
-                check['sent_path_audit']=audit
+            if method in ('ADAPTIVE','ADAPTIVE_CONTACT'):
+                check['sent_path_audit']=method
                 # adaptive_constraints PER_BODY (2026-11-23): per-body skip constraints, same lemma.
                 if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
                 # adaptive_rule_transforms (2026-11-23): skipped samples update link transforms only (same rule inputs).
@@ -2537,15 +2567,24 @@ class SinglePlanner(EmptyPlanner):
         stage,record,context=segment['stage'],segment['record'],segment['context']
         path=segment['prepared']['collision_path']
         valid=all(r.get('native_valid') and r.get('legacy_intersection_valid') and r.get('path_failure') is None for _,_,r in parts)
-        path_failure=failure=None
-        for a,b,r in parts:
+        path_failure=failure=None;failed_at=None
+        for a,b,r in sorted(parts,key=lambda x:x[0]):
             if r.get('path_failure') is not None and path_failure is None:
                 path_failure=dict(r['path_failure'],chunk_start_state=a,edge_in_path=a+int(r['path_failure'].get('edge',0)))
-            if r.get('failure') is not None and failure is None:failure=r['failure']
+                failed_at=a if failed_at is None else failed_at
+            if r.get('failure') is not None and failure is None:failure=r['failure'];failed_at=a if failed_at is None else failed_at
+            if not (r.get('native_valid') and r.get('legacy_intersection_valid')) and failed_at is None:failed_at=a
+        spec=segment.get('audit_parts')
+        if spec and not valid and failed_at is not None:
+            # detach_transfer: the rejection belongs to the part whose chunk failed
+            # (detach: the profile; transfer: the release point, replan_after).
+            stage=next(x['stage'] for x in spec if int(x['start_state'])<=failed_at<int(x['end_state']))
         checked=dict(native_valid=all(r.get('native_valid') for _,_,r in parts),
                      legacy_intersection_valid=all(r.get('legacy_intersection_valid') for _,_,r in parts),
                      path_failure=path_failure,failure=failure,probe_states=len(path),parallel_checkers=len(parts),
                      wall_s=time.monotonic()-started,chunks=[dict(states=[a,b],result=r) for a,b,r in parts])
+        if spec:checked['audit_parts']=[dict(stage=x['stage'],states=[int(x['start_state']),int(x['end_state'])],
+                                             audit_method=self.audit_method(x['context'])) for x in spec]
         checked['sent_path_audit']=self.audit_summary(audit,[r for _,_,r in parts],segment['prepared'],valid)
         self.write_evidence(folder/(record+'-sent-check.json'),checked,'sent-check.json')
         recorded=None
@@ -2557,6 +2596,7 @@ class SinglePlanner(EmptyPlanner):
                           basis=self.site['loaded_return_collision']['basis'])
             self.write_evidence(folder/(record+'-collision-recorded.json'),dict(recorded,checked=checked),'collision-recorded.json')
         elif not valid:raise SegmentRejected(stage,stage+':SENT_PATH_REJECTED:'+str(path_failure or failure),checked)
+        if spec:segment.pop('audit_parts',None);segment['audit_parts_checked']=checked['audit_parts']
         segment['evidence']=dict(native_plan='PASS',sent_path_collision='PASS' if recorded is None else 'COLLISION_RECORDED_NOT_VETOED',
                                  **({} if recorded is None else dict(collision_recorded=recorded)),planner=segment['planner'],
                                  native_result=segment['native_result'],collision_result=checked,context=context,hardware_execution='NOT_RUN')
@@ -2569,13 +2609,24 @@ class SinglePlanner(EmptyPlanner):
         audit,chunks=self.sent_check_chunks(segment,folder,count)
         progress(f"检查 {stage} 最终发送轨迹：{len(segment['prepared']['points'])} 点，{len(path)} 个检查状态，{count} 个进程并行"
                  +('（自适应审计）' if audit=='ADAPTIVE' else '（自适应审计，接触/支撑规则逐点精确）' if audit=='ADAPTIVE_CONTACT' else ''))
-        def run(k):
-            a,b,name,check,extra=chunks[k]
-            return a,b,self.native_call(check,folder,name,600,cancelled,workers[k],**extra)
         started=time.monotonic()
         with timing.span('sent_check',stage=stage,record=record,states=len(path),checkers=count):
-            with ThreadPoolExecutor(max_workers=count) as executor:parts=list(executor.map(run,range(count)))
+            parts=self.run_chunks(chunks,folder,600,cancelled,workers[:max(count,1)])
         return self.sent_check_finish(segment,folder,audit,parts,started)
+    def run_chunks(self,chunks,folder,timeout,cancelled,workers):
+        """[(start, end, reply)] of sent_check_chunks requests in chunk order; one
+        thread per worker runs its chunks (k, k+W, ...) one after another, so a
+        worker never serves two requests at once (audit_parts may give one
+        chunk more than workers)."""
+        W=max(1,min(len(workers),len(chunks)))
+        def group(j):
+            out=[]
+            for k in range(j,len(chunks),W):
+                a,b,name,check,extra=chunks[k]
+                out.append((k,(a,b,self.native_call(check,folder,name,timeout,cancelled,workers[j],**extra))))
+            return out
+        with ThreadPoolExecutor(max_workers=W) as executor:done=[x for g in executor.map(group,range(W)) for x in g]
+        return [part for _,part in sorted(done,key=lambda x:x[0])]
     def concurrent_sent_checks(self,pending,sub,progress,cancelled,pool):
         """concurrent_audits: every pending segment's unchanged sent-path check at once.
 
@@ -2642,6 +2693,7 @@ class SinglePlanner(EmptyPlanner):
         audits={};queue=[]
         for k,segment in enumerate(pending):
             audits[k],chunks=self.sent_check_chunks(segment,sub,counts[k])
+            counts[k]=len(chunks)    # audit_parts may add one
             for c,chunk in enumerate(chunks):queue.append((cost[k]/counts[k],k,c,chunk))
         queue.sort(key=lambda item:(-item[0],item[1],item[2]))
         progress(f'并发检查 {len(pending)} 段最终发送轨迹：{len(queue)} 块，{len(pool)} 个进程按队列取块')
@@ -3332,9 +3384,14 @@ class SinglePlanner(EmptyPlanner):
                     k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'])
                     detach_failed()
                     try:
-                        returning=plan(transfer_context,found['qR'].tolist(),'transfer',scale,sub,progress,False,cancelled,
-                                       'transfer' if k==0 else f'transfer-region-{k}')
-                        self.check_j1_direction(returning,'transfer_j1')
+                        if cycle_structure.merged_loaded(self.cycle_policy):
+                            # loaded_motion DETACH_TRANSFER_ONE_SEGMENT: detach + transfer as one segment.
+                            returning=self.plan_detach_transfer(extraction,option_r,found['qR'],world,box,candidate,release_supports,sub,progress,
+                                                                cancelled,primary,'detach-transfer' if k==0 else f'detach-transfer-region-{k}')
+                        else:
+                            returning=plan(transfer_context,found['qR'].tolist(),'transfer',scale,sub,progress,False,cancelled,
+                                           'transfer' if k==0 else f'transfer-region-{k}')
+                            self.check_j1_direction(returning,'transfer_j1')
                         status=(returning['planner'].get('loaded_payload_layout_clearance') or {}).get('status')
                         if status=='MINIMUM_ONLY':
                             if fallback is None:fallback=dict(row=row,returning=returning,option=option_r,goal=found['goal'])
@@ -3369,6 +3426,127 @@ class SinglePlanner(EmptyPlanner):
         r.update(q_release=option_r['q_release'],release=option_r['release'],empty=empty,release_region=region)
         returning['planner']['release_region']=dict(point=row['point'],order=row['order'],screened=len(rows))
         return returning
+    def plan_detach_transfer(self,extraction,r,qR,world,box,candidate,release_supports,sub,progress,cancelled=None,client=None,
+                             record='detach-transfer'):
+        """cycle_structure.loaded_motion DETACH_TRANSFER_ONE_SEGMENT (user decision
+        2026-12-02 "合成一段"): the planned detach LIN and the direct joint line to
+        q_release (the region point region_transfer screened) as ONE loaded
+        segment ``detach_transfer`` (loaded_merge.py).
+
+        The straight pull is the planned LIN up to the turn; the turn leaves it
+        tangentially BLEND_BACK_M before its end (never before the carton's
+        largest extent) and joins the screened joint line, without stopping.
+        Each turn is screened first (native validate of its dense states under
+        the transfer rules, as the via blend is screened); the first that passes
+        is timed (one time-optimal parametrisation, joint limits everywhere,
+        the LIN's Cartesian limits on the straight part, acceleration fraction
+        lowered until the sent interpolation stays inside the limits). None
+        passing: the straight detach and the line joined at rest in the segment.
+        Then the unchanged prepare(), the posture, layout-clearance and J1
+        checks of a loaded transfer on the part after the turn, and the full
+        sent-path audit in two parts: up to the turn under the detach rules
+        (the detach context), from the turn on under the transfer rules.
+        A rejection here raises SegmentRejected('transfer', ...): the next
+        region point (the straight part is the detach profile's own LIN, whose
+        separate audit still decides the profile)."""
+        from . import loaded_merge as lm
+        qR=np.asarray(qR,float);tcp=self.coordinate_model.tcp
+        waypoints,_=merge_coincident_knots(extraction['native_result']['points'])
+        lin=[list(map(float,p['q'])) for p in waypoints]
+        if np.max(abs(np.asarray(lin[-1])-np.asarray(extraction['prepared']['points'][-1]['q'])))>1e-7:
+            raise ValueError('DETACH_TRANSFER_LIN_END_NOT_THE_DETACH_END')
+        _,_,vmax,amax=self.limits.arrays()
+        fraction=float((self.site.get('lin_time_parametrization') or {}).get('joint_limit_fraction',.95))
+        try:cartesian=self.lin_cartesian_limits()
+        except ValueError as error:raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_'+str(error)) from error
+        transfer=lambda q:self.context(list(map(float,q)),world,box,candidate,'transfer',r['attachment'],release_supports)
+        straight_min=float(max(box['size_m']));tries=[];chosen=None;knots=None
+        tcp_many=None
+        if self.posture_policy is not None:
+            # Batched source-URDF FK (the payload clearance's chain; equal to coordinate_model.tcp, tested there).
+            W=np.asarray(getattr(self.coordinate_model,'world_from_base',np.eye(4)),float);tool=np.asarray(self.coordinate_model.tool.matrix,float)
+            def tcp_many(Q):
+                frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
+                return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
+        for back in lm.BLEND_BACK_M:
+            row=dict(back_m=back)
+            try:path=lm.blended_path(lin,tcp,qR,back,straight_min)
+            except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
+            row.update({k:path[k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
+            states=[list(map(float,x)) for x in path['samples'][path['split']:path['turn_end']+1]]
+            context=transfer(states[0]);check=dict(context,op='validate',probe_path=states)
+            audit=self.audit_method(context)
+            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
+                check['sent_path_audit']=audit
+                if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
+                if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+            with timing.span('plan.detach_transfer_turn_screen',states=len(states)):
+                result=self.native_call(check,sub,f'{record}-turn-{int(round(back*1000)):02d}mm',120,cancelled,client)
+            clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
+            failure=result.get('path_failure') or (None if clear else result.get('failure'))
+            if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
+            row.update(screen='PASS' if clear else 'REJECTED',screen_states=len(states),failure=failure)
+            if not clear:tries.append(dict(row,conclusion='TURN_REJECTED_BY_THE_TRANSFER_RULES'));continue
+            try:knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=tcp_many)
+            except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));knots=None;continue
+            chosen=dict(row,conclusion='USED');tries.append(chosen);break
+        if chosen is None:
+            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many)
+            except lm.MergeUnavailable as error:
+                raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_NOT_TIMED:'+str(error),
+                                      dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error
+            progress(f'{record} 转弯都未通过检查，直线脱垛与转运在同一段内停一下再走（{timed["duration_s"]:.1f} s）')
+        else:
+            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（转弯 {chosen["back_m"]*100:.1f} cm，'
+                     f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
+        a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
+        scale=self.site['time_scale']
+        prepared=self.prepare_send(knots,'detach_transfer',record,sub,progress,scale,self.reach_bound+payload_reach,self.send_preparers(client))
+        q_split=knots[timed['split_knot']]['q']
+        try:k=lm.split_state(prepared['collision_path'],q_split)
+        except lm.MergeUnavailable as error:raise ValueError(str(error)) from error
+        t_split=float(timed['split_time_s'])*float(prepared['time_scale'])
+        after=dict(collision_path=prepared['collision_path'][k:],points=[p for p in prepared['points'] if p['t']>=t_split-1e-12])
+        reject=lambda status,failure:SegmentRejected('transfer',f'transfer:{status}:'+json.dumps(failure,ensure_ascii=False,default=str)[:300],
+                                                     dict(status=status,failure=failure))
+        if self.wrist_limits and self.wrist_reference is not None:
+            violation=wrist_branch_violation(self.wrist_limits,self.wrist_reference,prepared['collision_path'])
+            if violation:raise reject('WRIST_BRANCH_REJECTED',violation)
+        if posture.front_only(self.posture_policy):
+            violation=posture.reach_over_violation(self.posture_policy,np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
+                                                                              np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
+            if violation:raise reject('ARM_FACING_REACH_OVER_STATE',violation)
+        context=transfer(q_split)
+        planner=dict(pipeline_id='DETACH_LIN_THEN_DIRECT_JOINT_LINE_ONE_SEGMENT',planner_id=timed.get('method'),
+                     velocity_scale=float(timed.get('velocity_fraction',fraction)),acceleration_scale=float(timed.get('acceleration_fraction',fraction)),
+                     goal='JOINT',configured_time_scale=scale,send_time_scale=prepared['time_scale'],
+                     native_output_check=extraction['planner'].get('native_output_check'),
+                     loaded_motion=dict(mode=lm.MODE,basis=(self.cycle_policy or {}).get('loaded_motion_basis'),
+                                        turn=chosen,joined_at_rest=chosen is None,tries=tries,
+                                        timing={k:v for k,v in timed.items() if k not in ('detach_timing','transfer_timing')},
+                                        straight_part_probe_states=[0,k],transfer_part_probe_states=[k,len(prepared['collision_path'])-1],
+                                        detach_record=extraction['record'],q_release=qR.tolist(),
+                                        rule='STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT'))
+        if chosen is None:planner['loaded_motion']['at_rest_timing']={k:timed[k] for k in ('detach_timing','transfer_timing')}
+        verdict=self.payload_layout_verdict(after,context)
+        if verdict is not None:
+            planner['loaded_payload_layout_clearance']=dict(verdict,judged_states='FROM_THE_TURN')
+            if verdict['status']=='BELOW_MINIMUM':
+                progress(f'{record} 携箱离布局 {self.layout_text(verdict)}，不足 {verdict["minimum_m"]*100:.0f} cm，放弃这条')
+                raise reject('PAYLOAD_LAYOUT_CLEARANCE',verdict)
+            if verdict['status']=='MINIMUM_ONLY':
+                progress(f'{record} 携箱离布局 {self.layout_text(verdict)}，未到 {verdict["preferred_m"]*100:.0f} cm，先作备用，继续找')
+        native=dict(status='SUCCESS',native_output_status=extraction['native_result'].get('native_output_status'),
+                    rule='COMPOSED_FROM_THE_PLANNED_DETACH_LIN_AND_THE_SCREENED_TRANSFER_JOINT_LINE',
+                    detach_native_status=extraction['native_result'].get('status'),points=knots)
+        segment=dict(stage=cycle_structure.MERGED_STAGE,record=record,prepared=prepared,context=context,native_result=native,planner=planner,
+                     audit_parts=[dict(stage='detach',context=extraction['context'],start_state=0,end_state=k),
+                                  dict(stage='transfer',context=context,start_state=k,end_state=len(prepared['collision_path'])-1)])
+        if self.cycle_policy.get('transfer_j1') is not None:
+            view=dict(segment,prepared=after);self.check_j1_direction(view,'transfer_j1');segment['j1_direction']=view['j1_direction']
+        hook=getattr(self,'segment_ready_hook',None)
+        if hook is not None:hook(sub,segment)
+        return segment
     def loaded_return_record_only(self,stage):
         """loaded_return_collision=RECORD_ONLY covers the loaded return
         (``return``; ``transfer`` in START_RELEASE_SEPARATE) only."""
@@ -3378,9 +3556,29 @@ class SinglePlanner(EmptyPlanner):
         return (stage in ('return','transfer') and loaded_return_policy(self.site) is not None
                 and dry_run_policy(self.site) is not None)
     def segment_keys(self):
+        """The planned segments that are executed, in order."""
         keys=['approach','contact','extraction','returning']
         if self.cycle_policy is None:return keys
+        # loaded_motion DETACH_TRANSFER_ONE_SEGMENT: 'returning' is the one detach_transfer segment.
+        if cycle_structure.merged_loaded(self.cycle_policy):keys=['approach','contact','returning']
         return keys+(['withdrawal','empty_return'] if cycle_structure.withdraws(self.cycle_policy) else ['empty_return'])
+    def audit_keys(self):
+        """The planned segments whose sent paths are audited: the executed ones,
+        and with loaded_motion DETACH_TRANSFER_ONE_SEGMENT also the detach
+        profile's own LIN ('extraction', not executed): its audit decides the
+        profile as before (and rejects it early through detach_failed); the
+        executed detach_transfer segment is audited in full besides."""
+        keys=self.segment_keys()
+        return keys+(['extraction'] if 'extraction' not in keys else [])
+    def loaded_evidence(self,planned,segments):
+        """Detach profile and rejected profiles on the segment that carries the detach."""
+        planned['extraction']['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'])
+        merged=planned['returning'] if planned['returning'].get('stage')==cycle_structure.MERGED_STAGE else None
+        if merged is not None:
+            ev=planned['extraction']['evidence']
+            merged['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'],
+                straight_detach_lin=dict(record=planned['extraction']['record'],executed=False,sent_path_collision=ev.get('sent_path_collision'),
+                                         rule='THE_PROFILE_LIN_AUDITED_AS_PLANNED_ITS_STRAIGHT_PART_EXECUTED_INSIDE_DETACH_TRANSFER'))
     def holding_evaluate(self,planned):
         """The holding-capacity post-check result of a planned candidate (no record, no decision)."""
         from .holding_capacity import evaluate,sent_poses
@@ -3425,7 +3623,8 @@ class SinglePlanner(EmptyPlanner):
         contact) keeps its evidence. Raises SegmentRejected on any failure.
         """
         segments=[planned[k] for k in self.segment_keys()]
-        pending=[s for s in sorted(segments,key=lambda s:len(s['prepared']['collision_path'])) if s.get('evidence') is None]
+        audited=[planned[k] for k in self.audit_keys()]
+        pending=[s for s in sorted(audited,key=lambda s:len(s['prepared']['collision_path'])) if s.get('evidence') is None]
         pool=workers if workers is not None else self.checkers()
         # early_holding_postcheck: computed during the audits, applied after them.
         started=self.holding_start(planned) if self.site.get('early_holding_postcheck') else None
@@ -3444,7 +3643,7 @@ class SinglePlanner(EmptyPlanner):
             if prewarm is not None:prewarm.join()
         capacity=self.holding_postcheck(planned,sub) if started is None else self.holding_postcheck(planned,sub,started)
         for segment in segments:segment['evidence']['holding_capacity']=capacity
-        planned['extraction']['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'])
+        self.loaded_evidence(planned,segments)
         for segment in segments:
             if segment.get('j1_direction') is not None:segment['evidence']['j1_direction']=segment['j1_direction']
         if self.cycle_policy is not None:

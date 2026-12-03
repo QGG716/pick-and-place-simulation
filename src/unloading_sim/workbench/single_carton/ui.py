@@ -43,7 +43,7 @@ def project_camera(points,intrinsics):
 LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED='接触面已保留，带载范围未定',TARGET_READY='观测已冻结，选择目标后规划',PLANNING='规划与完整路径检查',
     PLAN_READY='计划就绪',APPROACH='接近',CONTACT='接触',ESTABLISH_VACUUM='建立真空',GRIP_FAILED_RELEASE='吸附未成功：已记录，释放后空载走完流程',ATTACHMENT_CONFIRMED='吸附已确认',
     DETACH='脱离原位置',RETURN_LOADED='带载返回本次 q_start',RELEASE='释放并等待压力确认',COMPLETE='完成',
-    TRANSFER_LOADED='带载转运到释放点',WITHDRAW_EMPTY='空载退离已释放箱',RETURN_EMPTY='空载返回观测起点',
+    TRANSFER_LOADED='带载转运到释放点',DETACH_TRANSFER_LOADED='直线脱垛并带载转运到释放点（一段，不停车）',WITHDRAW_EMPTY='空载退离已释放箱',RETURN_EMPTY='空载返回观测起点',
     STOPPING='正在停止，等待实测确认',FAILED='失败',CANCELLED='已取消',STOP_UNCONFIRMED='停止未确认')
 
 

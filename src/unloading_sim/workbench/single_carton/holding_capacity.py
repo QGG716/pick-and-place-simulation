@@ -191,7 +191,9 @@ def tcp_batch(model,qs):
 
 def sent_poses(planned,model):
     states=[];times=[];offset=0.
-    for key in ('extraction','returning'):
+    # loaded_motion DETACH_TRANSFER_ONE_SEGMENT: 'returning' is the one executed loaded segment.
+    merged=planned['returning'].get('stage')=='detach_transfer'
+    for key in (('returning',) if merged else ('extraction','returning')):
         points=planned[key]['prepared']['points']
         for point in points:
             t=offset+point['t']

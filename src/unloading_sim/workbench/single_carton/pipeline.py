@@ -70,7 +70,8 @@ class SegmentAudit:
         most = max(1, min(len(pool.workers), (len(path)-1)//CHECK_CHUNK_MIN_STATES))
         count = max(1, min(most, math.ceil(estimate/TARGET_CHUNK_S)))
         self.method, self.chunks = planner.sent_check_chunks(segment, sub, count)
-        self.parts = [None]*count; self.remaining = count; self.running = 0
+        # audit_parts (detach_transfer) may give one chunk more than ``count``.
+        self.parts = [None]*len(self.chunks); self.remaining = len(self.chunks); self.running = 0
         self.lock = threading.Lock(); self.done = threading.Event(); self.idle = threading.Event(); self.idle.set()
         self.cancelled = False; self.error = None; self.exception = None; self.started = time.monotonic()
         self.key = (len(path), segment['stage'])
@@ -365,7 +366,9 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
     def verify(planned, rank):
         """verify_candidate on pipelined audit results: same order, same first rejection, same post-check."""
         segments = [planned[k] for k in planner.segment_keys()]
-        pending = [s for s in sorted(segments, key=lambda s: len(s['prepared']['collision_path'])) if s.get('evidence') is None]
+        keys = planner.audit_keys() if hasattr(planner, 'audit_keys') else planner.segment_keys()    # test doubles
+        audited = [planned[k] for k in keys]
+        pending = [s for s in sorted(audited, key=lambda s: len(s['prepared']['collision_path'])) if s.get('evidence') is None]
         # early_holding_postcheck: computed while the audits run, applied after them.
         started = planner.holding_start(planned) if planner.site.get('early_holding_postcheck') else None
         for segment in pending:
@@ -398,7 +401,10 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
                     planner.holding_postcheck(planned, order[rank][2], started))
         for segment in segments:
             segment['evidence']['holding_capacity'] = capacity
-        planned['extraction']['evidence'].update(detach_profile=planned['profile'], rejected_detach_profiles=planned['rejected'])
+        if hasattr(planner, 'loaded_evidence'):
+            planner.loaded_evidence(planned, segments)
+        else:    # test doubles
+            planned['extraction']['evidence'].update(detach_profile=planned['profile'], rejected_detach_profiles=planned['rejected'])
         for segment in segments:
             if segment.get('j1_direction') is not None:
                 segment['evidence']['j1_direction'] = segment['j1_direction']

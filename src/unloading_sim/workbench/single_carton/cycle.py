@@ -14,8 +14,9 @@ TERMINAL={'COMPLETE','FAILED','CANCELLED','STOP_UNCONFIRMED'}
 MOVEMENTS=cycle_structure.LEGACY_MOVEMENTS
 # START_RELEASE_SEPARATE (user decision 2026-11-22) adds a loaded transfer to
 # q_release, the release there, an empty withdraw and the empty return.
-ALL_MOVEMENTS=set(cycle_structure.LEGACY_MOVEMENTS)|set(cycle_structure.SEPARATE_MOVEMENTS)
-LOADED_MOVEMENTS={'DETACH','RETURN_LOADED','TRANSFER_LOADED'}
+ALL_MOVEMENTS=set(cycle_structure.LEGACY_MOVEMENTS)|set(cycle_structure.SEPARATE_MOVEMENTS)|set(cycle_structure.STAGE_MOVEMENTS.values())
+# DETACH_TRANSFER_LOADED: detach and transfer as one segment (loaded_motion, 2026-12-02).
+LOADED_MOVEMENTS={'DETACH','RETURN_LOADED','TRANSFER_LOADED','DETACH_TRANSFER_LOADED'}
 # The motion supervisor already proved arrival within this bound (field files
 # may only tighten it). The loaded rest error at q_start is judged by the same
 # bound; 0.01 degree applies only to the measured stationary first start.
@@ -86,6 +87,7 @@ class Cycle:
         # Operator-cycle release at the returned start, kept apart from any stop.
         self.release_attempted=False;self.release_sent=False
         self.movements=MOVEMENTS;self.q_release=None;self.release_confirmed=False;self.legacy_release=None
+        self.release_segment=cycle_structure.release_index(cycle_structure.LEGACY_STAGES)
     @property
     def active(self):return self.state not in TERMINAL|{'IDLE','PLAN_READY'}
     def transition(self,state,**details):
@@ -99,6 +101,8 @@ class Cycle:
             if plan.get('full_path_validated') is not True or len(plan.get('segments',[]))!=len(stages):raise ValueError('FULL_PATH_REQUIRED')
             if [s['stage'] for s in plan['segments']]!=list(stages):raise ValueError('INVALID_STAGE_CHAIN')
             end=lambda k:np.asarray(plan['segments'][k]['package']['prepared']['points'][-1]['q'])
+            # The loaded segment ending at the release: transfer, or detach_transfer (loaded_motion).
+            loaded=cycle_structure.release_index(stages)
             # release_pose TOOL_DOWN_SAME_POSITION (user decision 2026-11-26):
             # the four-segment loaded return ends at the planned q_release; the
             # carton is released there and the round ends there.
@@ -130,18 +134,19 @@ class Cycle:
                     raise ValueError('RELEASE_POSE_Q_RELEASE_MISMATCH')
                 if not ((rp.get('evidence') or {}).get('check') or {}).get('valid'):raise ValueError('RELEASE_POSE_FK_NOT_VERIFIED')
                 q_release=np.asarray(plan['q_release'],float)
-                if np.max(abs(end(3)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')
+                if np.max(abs(end(loaded)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')
                 for k in range(len(stages)-1):
                     nxt=np.asarray(plan['segments'][k+1]['package']['prepared']['points'][0]['q'])
                     if np.max(abs(end(k)-nxt))>1e-7:raise ValueError('SEGMENT_CHAIN_DISCONTINUOUS')
             elif policy is not None:
                 q_release=cycle_structure.release_q(policy,plan['q_start'])
                 if plan.get('q_release') is None or np.max(abs(np.asarray(plan['q_release'])-q_release))>1e-7:raise ValueError('Q_RELEASE_NOT_DERIVED_FROM_Q_START')
-                if np.max(abs(end(3)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')
+                if np.max(abs(end(loaded)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')
                 for k in range(len(stages)-1):
                     nxt=np.asarray(plan['segments'][k+1]['package']['prepared']['points'][0]['q'])
                     if np.max(abs(end(k)-nxt))>1e-7:raise ValueError('SEGMENT_CHAIN_DISCONTINUOUS')
             self.movements=cycle_structure.movements(policy);self.q_release=q_release;self.release_confirmed=False
+            self.release_segment=loaded
             self.legacy_release=None if down is None else np.asarray(plan['q_release'],float)
             # structured_plan_digest: the plan names its digest method; the method
             # read here is the one start() uses again (never re-read from the plan).
@@ -264,8 +269,7 @@ class Cycle:
                     else:
                         self.transition('ESTABLISH_VACUUM');self.vacuum.establish(self.task_id)
                         self.vacuum_after_s=self.clock()
-                elif self.state=='DETACH':self._motion(3)
-                elif self.state=='WITHDRAW_EMPTY':self._motion(5)
+                elif self.state in ('DETACH','WITHDRAW_EMPTY'):self._motion(self.movements.index(self.state)+1)
                 elif self.state=='RETURN_EMPTY':
                     # Separate cycle: back at the start (or the observation arm,
                     # return_to) after a confirmed release.
@@ -283,7 +287,7 @@ class Cycle:
                     self.release_check(q,self.plan)
                     if self.dry_run:
                         self.record(kind='dry_run_vacuum_skipped',phase='release',q_actual=q.tolist())
-                        if self.q_release is not None:self.release_confirmed=True;self._motion(4)
+                        if self.q_release is not None:self.release_confirmed=True;self._motion(self.release_segment+1)
                         else:self.transition('COMPLETE',result=DRY_RUN_RESULT,q_returned=q.tolist())
                         return
                     self.transition('RELEASE');self.release_attempted=True
@@ -340,7 +344,7 @@ class Cycle:
                         # withdraw and return empty before the round completes.
                         self.vacuum.unclaim(released=True);self.release_confirmed=True
                         self.record(kind='release_confirmed_at_release_pose',cycle_task_id=self.task_id,release_pressure=pressure,q_actual=q.tolist())
-                        self._motion(4)
+                        self._motion(self.release_segment+1)
                     else:
                         self.vacuum.unclaim(released=True)
                         if self.grip_failed:

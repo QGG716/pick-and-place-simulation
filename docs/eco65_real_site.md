@@ -3286,3 +3286,17 @@ physical acceptance NOT_RUN.
 - **手动起点不准也能用**（用户 2026-12-02 "启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行"，"不止是J1,J2–J6我也搞不到那么准"；`cycle_structure.return_to: OBSERVATION_START_KEEP_J1` + `return_to_basis`）：每一轮的空载返回终点不再是本轮冻结的 q_start，而是 `observation_start` 的 J2–J6 加本轮自己的 J1（相机视角保持操作员摆的方向）。手动起点只影响第一轮的接近：从手动姿态直连能过就直连；被挡时（`OBSERVATION_START_VIA`）接近段经过这个观测姿态再到预接触位（两段 Pilz PTP 在观测姿态处接起来，完整审计）。第二轮起点就是观测姿态。计划里记 `q_return` 和 `observation_return`；`Cycle.ready` 重新推导并核对，回到位按 `q_return` 判断；连续作业下一轮起点期待值改为上一轮计划的终点（`Cycle.end_q`）。
   - 离线重放 8 条记录、各用记录里操作员 12-01 实际手动摆的起点（8 个不同姿态，J1 89.5–94.0°，J2 24–44.5°，J4 −7.8–94.1°）：全部出计划，规划中位 8.8 s、最长 19.5 s；6 条直连接近，2 条（cbf75e19、ffbc8032，后者是旧的吸具朝下起点）经观测姿态接近，接近段 28–33 s；回观测姿态 8.6–9.8 s（`results-manual-starts.txt`）。
 - 未做：现场目录未同步，现场界面未运行新代码；落箱点前移后的实际落差和箱子落稳情况、观测起点下相机实际画面、`observation_start` 的"移到观测起点"运动都未在现场验证。物理验收 **NOT_RUN**。
+
+## 2026-12-02 脱垛与带载转运合成一段（用户"合成一段"）
+
+用户在 2dceba8 两次真机循环后说"持箱转运还是分了两段"。诊断（`docs/evidence/20261202_detach_transfer_one_segment/README.md`）：转运本身是一段匀速 PTP，看到的"两段"是脱垛直线段结束后的停顿（减速、停稳判定 0.4 s、约 0.7 s 后提交下一段、再加速，约 1.5–2 s）；另外五段全部按 ×1.25 发送（五次插值在加速度切换处超限）。用户选择"合成一段"。
+
+- `cycle_structure.loaded_motion: DETACH_TRANSFER_ONE_SEGMENT` + `loaded_motion_basis`（只用于 OBSERVATION_RELEASE_SEPARATE，现场配置；不设 = SEPARATE_SEGMENTS，原来的分段）：阶段变为 接近 / 接触 / `detach_transfer` / （退离）/ 空载返回，执行状态 `DETACH_TRANSFER_LOADED`。
+- 规划（`planner.plan_detach_transfer`，`loaded_merge.py`）：本档脱垛 LIN 照常规划和单独审计（不执行，仍决定这一档）；释放区域筛出释放点后，不再规划单独的转运 PTP，而是把脱垛直线在终点前 2 cm（不行 1 cm、0.5 cm；实现者取值，待确认）平滑转入"脱垛终点 → 释放位"的关节直线，转弯先按转运规则原生筛查；整段一次时间最优参数化（关节限值 0.95，直线部分加 Pilz 笛卡尔限值），降低加速度分数直到插值后不超限，按 ×1.0 发送。都不过时同一段里在脱垛终点停一下再走。发送路径审计分两部分：转弯前按脱垛规则，转弯起按转运规则；前者不过放弃这一档脱垛，后者不过换下一个释放点。
+- 其余检查不变：越肩/姿态、携箱离布局（从转弯起）、J1 方向（配置了才查）、保持能力（用执行的这一段）、`Cycle.ready` 核对终点 = q_release、带载压力保持与停止语义。
+- 审计分块：一段可以按多个部分、各自的上下文分块（`audit_parts`）；块数可能比进程数多一个，`run_chunks` 让每个进程依次执行自己的块；排队审计、流水线审计按实际块数计。发送准备抽成 `send_preparers` / `prepare_send`（`plan_segment` 行为不变）。
+- 现场配置变体（主目录）`single_carton.field_step_layout_v2_calib20261130_obsR_20261202.json` 已加 `loaded_motion`。
+- 离线重放（真实规划进程，现场界面关闭后；`docs/evidence/20261202_detach_transfer_one_segment/results-merged-vs-separate.txt`）：25 条记录（12-01 的 22 条 + 12-02 的 3 条），合成一段 25/25 出计划，全部用 2 cm 转弯；规划耗时中位 10.2 s 与分段相同；带载段中位 44.1 → 35.7 s（逐条省 7.6–10.2 s，另外省掉现场两段之间 1.5–2 s 的停顿），整圈运动中位 80.7 → 72.4 s；25 条选的箱、脱垛档、释放点与分段完全相同。主要的省时来自这一段按 ×1.0 发送（其余各段仍是 ×1.25）。
+- 测试：`tests/test_detach_transfer_one_segment_20261202.py` 14 项。引用单箱/连续作业的全部测试文件：非界面 1562 通过，69 失败 + 15 错误全部在历史 FANUC/M710/仿真文件（test_eco65_native、test_eco65_evaluation、test_m710_*、test_poc_*、test_layout_single_carton 等），在干净的 2dceba8 上同样失败；仅 `test_review_lifecycle.py` 两个截止时间用例在满负载下失败，空闲重跑 19 项全过。界面测试 8 个文件逐个在 xvfb 下 39 项通过。
+- 现场目录 `/home/jd/eco65-field/20261202-2dceba8-wip`（2dceba8 + 本次未提交改动，`start-field.sh`）：配置 = 20261202-2dceba8 的同名配置 + `loaded_motion`（外参指向本目录的同一份标定文件）；配置检查、`--ui-smoke` 通过，用它重放 98dc1d9d 6.7 s 出计划（接近 18.0 / 接触 4.7 / 脱垛并转运 34.1（×1.0）/ 回观测姿态 9.3 s）。
+- 未做：原生检查（原生代码未改）、真机。物理验收 **NOT_RUN**。
