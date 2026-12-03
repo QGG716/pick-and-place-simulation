@@ -1085,26 +1085,32 @@ class ContinuousJob:
                 if frame_age > batch['frame_validity_s']:
                     self.manager.discard_preplan(handle, 'FRAME_EXPIRED'); pre['handle'] = None
                     end = 'FRAME_EXPIRED'; break
-                replan = None
                 if self.clock() - handle['plan_ready_s'] > self.settings['plan_validity_s']:
-                    replan, source = 'PLAN_EXPIRED_REPLANNED', 'PLAN_EXPIRED_REPLANNED'
-                elif rec['items']['start']['action'] == 'REPLAN_FROM_ACTUAL_JOINTS':
-                    replan, source = 'START_OFFSET_REPLANNED', 'START_OFFSET_REPLANNED'
-                if replan is not None:
-                    self.manager.discard_preplan(handle, replan); pre['handle'] = None
-                    q_start = list(map(float, current.q_start)) if replan == 'START_OFFSET_REPLANNED' else pre['q_start']
-                    again = self._start_preplan([next_plan['target']['detection_index']], head, taken, plan, m.task_id, q_start=q_start)
+                    # 6e: the plan expired before use: plan this carton again on the batch frame.
+                    source = 'PLAN_EXPIRED_REPLANNED'
+                    self.manager.discard_preplan(handle, source); pre['handle'] = None
+                    again = self._start_preplan([next_plan['target']['detection_index']], head, taken, plan, m.task_id, q_start=pre['q_start'])
                     again['thread'].join()
                     if again.get('handle') is None:
-                        end = 'START_REPLAN_FAILED' if replan == 'START_OFFSET_REPLANNED' else 'PLAN_EXPIRED_REPLAN_FAILED'; break
-                    self._event(kind='plan_expired_replanned' if replan == 'PLAN_EXPIRED_REPLANNED' else 'start_offset_replanned',
-                                batch=self.batch_no, target=next_plan['target']['id'])
+                        end = 'PLAN_EXPIRED_REPLAN_FAILED'; break
+                    self._event(kind='plan_expired_replanned', batch=self.batch_no, target=next_plan['target']['id'])
                     handle = again['handle']; pre = again
                 try:
                     plan = m.promote_preplan(handle); pre['handle'] = None
                 except Exception as e:
                     self._event(kind='batch_promote_refused', batch=self.batch_no, reason=str(e)[:500])
                     end = 'PROMOTE_REFUSED'; break
+                if rec['items']['start']['action'] == 'REPLAN_FROM_ACTUAL_JOINTS':
+                    # 6d item 6: only the approach again, from the actual joints (goal, planner, scene unchanged).
+                    started_replan = self.clock()
+                    try:
+                        plan = m.replan_approach(current.q_start)
+                    except Exception as e:
+                        self._event(kind='start_offset_replan_failed', batch=self.batch_no, reason=str(e)[:500])
+                        end = 'START_REPLAN_FAILED'; break
+                    source = 'START_OFFSET_APPROACH_REPLANNED'
+                    self._event(kind='start_offset_replanned', batch=self.batch_no, target=plan['target']['id'],
+                                approach_replan_s=self.clock() - started_replan)
                 position = record['batch_position'] + 1
                 record = self._new_round(batch=self.batch_no, batch_position=position, plan_source=source,
                                          observation_id=current.frame.observation_id, task_id=m.task_id,

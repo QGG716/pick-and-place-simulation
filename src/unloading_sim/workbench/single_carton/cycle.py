@@ -116,6 +116,9 @@ class Cycle:
             if plan.get('full_path_validated') is not True or len(plan.get('segments',[]))!=len(stages):raise ValueError('FULL_PATH_REQUIRED')
             if [s['stage'] for s in plan['segments']]!=list(stages):raise ValueError('INVALID_STAGE_CHAIN')
             end=lambda k:np.asarray(plan['segments'][k]['package']['prepared']['points'][-1]['q'])
+            # An approach planned again from the actual joints (batch recheck, task 2026-12-03 6d)
+            # keeps the round's return: it is checked against the originally planned start.
+            q_round=np.asarray((plan.get('approach_replanned') or {}).get('q_planned_start',plan['q_start']),float)
             # The loaded segment ending at the release: transfer, or detach_transfer (loaded_motion).
             loaded=cycle_structure.release_index(stages)
             # release_pose TOOL_DOWN_SAME_POSITION (user decision 2026-11-26):
@@ -134,10 +137,10 @@ class Cycle:
                 # observation arm with q_start's J1 (re-derived here).
                 spec=plan.get('observation_return') or {}
                 if spec.get('observation_start_q_deg') is None or plan.get('q_return') is None:raise ValueError('OBSERVATION_RETURN_NOT_RECORDED')
-                expected=cycle_structure.observation_return(plan['q_start'],spec['observation_start_q_deg'])
+                expected=cycle_structure.observation_return(q_round,spec['observation_start_q_deg'])
                 if np.max(abs(np.asarray(plan['q_return'],float)-expected))>1e-9:raise ValueError('Q_RETURN_NOT_OBSERVATION_ARM_WITH_START_J1')
                 if np.max(abs(end(-1)-expected))>1e-7:raise ValueError('RETURN_NOT_Q_RETURN')
-            elif np.max(abs(end(-1)-plan['q_start']))>1e-7:raise ValueError('RETURN_NOT_Q_START')
+            elif np.max(abs(end(-1)-q_round))>1e-7:raise ValueError('RETURN_NOT_Q_START')
             q_release=None
             if policy is not None and cycle_structure.release_from_pose(policy):
                 # OBSERVATION_RELEASE_SEPARATE: R is the planned tool-down release
@@ -154,7 +157,7 @@ class Cycle:
                     nxt=np.asarray(plan['segments'][k+1]['package']['prepared']['points'][0]['q'])
                     if np.max(abs(end(k)-nxt))>1e-7:raise ValueError('SEGMENT_CHAIN_DISCONTINUOUS')
             elif policy is not None:
-                q_release=cycle_structure.release_q(policy,plan['q_start'])
+                q_release=cycle_structure.release_q(policy,q_round)
                 if plan.get('q_release') is None or np.max(abs(np.asarray(plan['q_release'])-q_release))>1e-7:raise ValueError('Q_RELEASE_NOT_DERIVED_FROM_Q_START')
                 if np.max(abs(end(loaded)-q_release))>1e-7:raise ValueError('TRANSFER_NOT_AT_Q_RELEASE')
                 for k in range(len(stages)-1):
@@ -236,11 +239,11 @@ class Cycle:
         plan=self.plan or {}
         if plan.get('q_return') is not None:return np.asarray(plan['q_return'],float)
         if self.q_release is None and getattr(self,'legacy_release',None) is not None:return self.legacy_release
-        return np.asarray(plan['q_start'],float)
+        return np.asarray((plan.get('approach_replanned') or {}).get('q_planned_start',plan['q_start']),float)
     def release_q(self):
         if self.q_release is not None:return self.q_release
         down=getattr(self,'legacy_release',None)
-        return self.plan['q_start'] if down is None else down
+        return (self.plan.get('approach_replanned') or {}).get('q_planned_start',self.plan['q_start']) if down is None else down
     def stop(self,reason='OPERATOR_SOFTWARE_STOP',cancelled=False):
         # Signal first, without waiting for a status RPC or the coordinator lock.
         self.stop_requested.set();self.vacuum.inhibit();self.robot.request_stop()

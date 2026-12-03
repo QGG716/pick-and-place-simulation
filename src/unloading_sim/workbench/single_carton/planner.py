@@ -1381,6 +1381,51 @@ class SinglePlanner(EmptyPlanner):
         finally:
             timing.write_json(folder/'reset-plan.json',record,'reset-plan.json',ensure_ascii=False)
             self.release_workers(folder)
+    def plan_approach_from(self,q_now,plan,folder,progress=lambda _:None,cancelled=None):
+        """Batch recheck (task 2026-12-03 step 6d item 6): the actual joints are off the planned
+        start beyond the start tolerance but inside the hard cap. Only the approach is planned
+        again from the actual joints: same goal, same planner (OMPL when the planned approach
+        was OMPL), same scene (this task's predicted scene and drop obstacle), the full sent-path
+        audit; the later segments are kept. Returns the updated plan; nothing is sent here."""
+        world=self.task_world
+        if world is None or self.cycle_binding is None or self.cycle_binding.get('task_id')!=folder.name:
+            raise ValueError('APPROACH_REPLAN_REQUIRES_THIS_TASK_PLAN_AND_SCENE')
+        old=plan['segments'][0]
+        if old['stage']!='approach':raise ValueError('APPROACH_REPLAN_FIRST_SEGMENT_NOT_APPROACH')
+        planner=(old['package'].get('evidence') or {}).get('planner') or {}
+        if planner.get('approach_via'):raise ValueError('APPROACH_REPLAN_VIA_NOT_SUPPORTED')
+        q_now=np.asarray(q_now,float);goal=list(old['package']['prepared']['points'][-1]['q'])
+        box,candidate=plan['target'],plan['candidate'];scale=self.site['time_scale']
+        self.deadline=None;self.deadline_reference=None;self.wrist_reference=list(q_now)
+        started=time.monotonic();record=dict(q_now=q_now.tolist(),q_planned_start=list(plan['q_start']),goal=goal,status='PLANNING')
+        self.start_task_services(world,folder);self.start_main_worker(folder)
+        try:
+            self.acquire_workers(folder,[box])
+            segment=self.plan_segment(self.context(q_now,world,box,candidate,'approach'),goal,'approach',scale,folder,progress,False,cancelled,
+                                      'approach-from-actual',ompl_only=planner.get('pipeline_id')=='ompl')
+            self.sent_check(segment,folder,progress,cancelled)
+            if segment['evidence'].get('sent_path_collision')!='PASS':raise ValueError('SENT_PATH_CHECK_MISSING')
+            if np.max(abs(np.asarray(segment['prepared']['points'][-1]['q'])-np.asarray(goal)))>1e-7:raise ValueError('APPROACH_REPLAN_GOAL_CHANGED')
+            violation=wrist_branch_violation(self.wrist_limits,q_now,segment['prepared']['collision_path'])
+            if violation:raise ValueError('WRIST_BRANCH_REJECTED_AT_AUDIT:approach:'+json.dumps(violation))
+            segment['prepared']['start_joint_check']=start_joint_check(self.site)
+            lock=execution_lock(self.site)
+            if lock:segment['prepared']['execution_lock']=lock
+            binding=self.binding()
+            if binding!=plan['binding']:raise ValueError('APPROACH_REPLAN_BINDING_CHANGED')
+            package=self.authority.register(segment['prepared'],binding,segment['evidence'])
+            out=dict(plan,segments=[dict(old,package=package)]+list(plan['segments'][1:]),q_start=q_now.tolist(),
+                     T_world_tcp_start=self.coordinate_model.tcp(q_now).tolist(),
+                     approach_replanned=dict(rule='START_OFFSET_WITHIN_HARD_CAP_APPROACH_REPLANNED_FROM_ACTUAL_JOINTS',
+                                             q_planned_start=list(plan['q_start']),planning_s=time.monotonic()-started))
+            out['duration_s']=sum(s['package']['prepared']['send_duration_s'] for s in out['segments'])
+            record.update(status='PLAN_READY',planning_s=time.monotonic()-started)
+            return out
+        except Exception as e:
+            record.update(status='FAILED',error=f'{type(e).__name__}:{e}');raise
+        finally:
+            timing.write_json(folder/'approach-replan.json',record,'approach-replan.json',ensure_ascii=False)
+            self.release_workers(folder)
     def plan_move_to(self,q_now,goal,box,folder,progress=lambda _:None,cancelled=None):
         """Operator move to the configured observation start (user decision
         2026-11-25, "你来把机械臂挪到J1 68.7°、J2 8.6°、J3 −93.4°、J4 78.3°、

@@ -920,6 +920,26 @@ class TaskManager:
         journal(kind='planning',duration_s=time.monotonic()-started,full_path='PASS',scope='BATCH_PREPLAN_STAGED_NOT_PUBLISHED')
         return dict(task_id=task_id,folder=folder,journal=journal,preplan=pre,observation=observation,boxes=boxes,scene=scene,
                     plan_ready_s=time.monotonic(),batch=batch)
+    def replan_approach(self,q_now):
+        """6d item 6: the promoted plan's approach again from the actual joints (planner.plan_approach_from)."""
+        self._enter()
+        try:
+            c=self.cycle
+            if c is None or c.state!='PLAN_READY':raise ValueError('APPROACH_REPLAN_NEEDS_A_READY_PLAN')
+            plan=self.planner.plan_approach_from(q_now,self.plan,self.folder,self.progress,self.stop_event.is_set)
+            from .cycle import dry_run_policy,grip_failure_policy
+            cycle=Cycle(self.service,self.vacuum,self.config['vacuum'],self.journal,self.check_contact,self.check_release,physical_io=True,
+                        dry_run=dry_run_policy(self.config),grip_failure=grip_failure_policy(self.config))
+            with timing.span('prepare_plan.cycle_ready'):cycle.ready(self.task_id,plan,digest_memo=getattr(self.planner,'digest_memo',lambda:None)())
+            cycle.on_transition=self._cycle_transition
+            if self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE':
+                from collections import deque
+                cycle.rest_samples=deque(maxlen=100)
+            with self.lock:self.plan=plan;self.cycle=cycle
+            self.journal(kind='approach_replanned_from_actual_joints',q_now=list(map(float,q_now)),
+                         evidence=plan.get('approach_replanned'))
+            return plan
+        finally:self.busy=False
     def discard_preplan(self,handle,reason):
         try:handle['preplan'].discard(reason)
         finally:

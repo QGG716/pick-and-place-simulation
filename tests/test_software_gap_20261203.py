@@ -838,3 +838,38 @@ def test_fast_planning_setting_is_validated():
         fast_planning(dict(fast_planning=dict(mode='FAST_THEN_FULL')))
     with pytest.raises(ValueError, match='BUDGET_INVALID'):
         fast_planning(dict(fast_planning=dict(mode='FAST_THEN_FULL', per_target_budget_s=30, basis='b')))
+
+
+# -- 6d item 6: approach replanned from the actual joints ---------------------------------------
+
+def test_only_the_approach_is_planned_again_from_the_actual_joints(case):
+    p, obs, box, folder, calls, opts = case
+    p.site['cycle_structure'] = POLICY; p.cycle_policy = cs.settings(p.site)
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    p.limits = Limits((-4.,)*6, (4.,)*6, (.1,)*6, (.2,)*6)
+    long_moves(opts)
+    plan = p.plan_cycle(obs, [box], folder)
+    q_now = [0.002, 0., 0., 0., 0., 0.]
+    out = p.plan_approach_from(q_now, plan, folder)
+    assert out['q_start'] == q_now and out['segments'][0]['package']['prepared']['points'][0]['q'] == pytest.approx(q_now)
+    assert out['segments'][0]['package']['prepared']['points'][-1]['q'] == pytest.approx(plan['segments'][0]['package']['prepared']['points'][-1]['q'], abs=1e-12)
+    assert [s['package'] for s in out['segments'][1:]] == [s['package'] for s in plan['segments'][1:]]
+    for s in out['segments']:
+        p.authority.verify(s['package'], out['binding'])
+    assert out['approach_replanned']['rule'] == 'START_OFFSET_WITHIN_HARD_CAP_APPROACH_REPLANNED_FROM_ACTUAL_JOINTS'
+    from test_single_carton_cycle import Clock, Robot, Vacuum
+    c = Cycle(Robot(Clock()), Vacuum(Clock()), {}, lambda **e: None, lambda *a: None, lambda *a: None, Clock())
+    c.ready('t', out)                                                            # the chain is still continuous
+
+
+def test_cycle_ready_keeps_the_observation_return_after_an_approach_replan():
+    from test_observation_release_separate_20261202 import observation_return_plan, make_cycle
+    plan = observation_return_plan()
+    moved = [plan['q_start'][0] + np.deg2rad(.3)] + list(plan['q_start'][1:])
+    replanned = dict(plan, q_start=moved, approach_replanned=dict(q_planned_start=list(plan['q_start'])))
+    replanned['segments'] = [dict(plan['segments'][0], package=dict(prepared=dict(points=[dict(q=moved)] + plan['segments'][0]['package']['prepared']['points'][1:])))] \
+        + list(plan['segments'][1:])
+    c = make_cycle(); c.ready('t', replanned)
+    assert np.allclose(c.end_q(), plan['q_return'])
+    with pytest.raises(ValueError, match='Q_RETURN_NOT_OBSERVATION_ARM_WITH_START_J1'):
+        make_cycle().ready('t', dict(replanned, approach_replanned=None))
