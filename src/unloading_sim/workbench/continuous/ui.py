@@ -38,7 +38,7 @@ MANUAL_ONLY_BLOCKERS = ('无有效计划', '未查看完整轨迹预览', '操�
 JOB_COUNT_MAX = 20
 
 JOB_STATES = dict(IDLE='未开始', STARTING='启动中', RECEIVER_CLEARING='等待落箱清空', WAIT_OPERATOR_CLEAR='等待确认落箱位已清空',
-                  OBSERVING='观测中', PLANNING='规划中', EXECUTING='执行中', ENDED='已结束')
+                  OBSERVING='观测中', PLANNING='规划中', EXECUTING='执行中', ENDED='已结束', RECHECK='箱间本地复核')
 
 
 class ContinuousWorkbench(SingleWorkbench):
@@ -295,6 +295,9 @@ class ContinuousWorkbench(SingleWorkbench):
             self.job_clear_button.configure(state='normal' if status['state'] == 'WAIT_OPERATOR_CLEAR' else 'disabled')
         head = (f'作业 {status["job_id"][:8]} · {JOB_STATES.get(status["state"], status["state"])} · '
                 f'已完成 {status["completed"]}/{status["max_cartons"]} 箱')
+        if status.get('batch'):
+            # Batch pick (6h): batch and position; one view until the user's view table (6f).
+            head += f' · 第 {status["batch"]} 批第 {status.get("batch_position") or 1} 箱 · 下一视角：同一视角（视角表未提供）'
         if status['end']:
             head += f' · 结束原因：{status["end"]["label"]}'
         self.job_text.set(head + '\n' + (status['detail'] or '') + f' · 记录 {status["folder"]}')
