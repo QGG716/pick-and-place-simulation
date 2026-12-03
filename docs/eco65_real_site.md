@@ -3313,3 +3313,16 @@ physical acceptance NOT_RUN.
 测量（`docs/evidence/20261203_software_gap/`）：0d 假 IO 调度开销从 3.42 s 降到 0.01–0.03 s；0e 落箱位在观测位相机画面中完全不可见（29/29）；0a 进行中（阶段中位 11.5 s，其中只记录审计 2.8 s、释放区域筛点 4.0 s）；0c 因 GPU 服务器 SSH 拒绝连接未能测（ICMP 往返约 46 ms）。
 
 未做：0a 终值、0b、0c、0f、0g，4c–4f，5b–5f，批量抓放 6a–6h；未跑原生检查（原生未改）；开关未打开在现场变体；物理验收 NOT_RUN。
+
+## 2026-12-03 软件间隙压缩（阶段二：批量抓放）
+
+在阶段一之后又完成并提交（全部为显式开关，缺省不变；详见 `docs/evidence/20261203_software_gap/README.md`）：
+
+- 隔离规划上下文（`plan_cycle_isolated`/`PrePlan`），执行中预规划不碰当前计划的许可、证据写入器和场景。
+- `continuous_job.target_order: TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT`（先中间→左→右，左 = 面向箱堆左手）、`continuous_job.batch: SINGLE_VIEW_BATCH`（一帧成批、边执行边规划、箱间本地深度复核、帧 300 s / 计划 120 s、起点偏差只重规划接近段）。
+- `fast_planning`（快速档 2.0 s/目标、不启 OMPL、整帧无解走完整链；批内只用快速档）、`rejected_contact_evidence: AFTER_PLAN_READY_FILE`。
+- 视角表格式、加载与左右核对（`single_carton/view_table.py`）及离线验证工具 `tools/validate_view_table.py`；视角表未到，换视角未打开。
+- 工具：`tools/batch_feasibility.py`（0f）。0g：规划负载下发送迟发 0 次。
+- 开关全开的现场变体：`outputs/workbench/single_carton.field_obsR_software_gap_20261203.json`（本地，未用于现场）。
+
+测量：第一次 0a 因在改动中的主目录上运行而作废，已改在固定工作树 `/home/jd/eco65-measure/20261203-381e8c2` 上重跑；0b、0f、开关全开的对照排在其后自动运行。0c 等 GPU 服务器开机。物理验收 NOT_RUN。
