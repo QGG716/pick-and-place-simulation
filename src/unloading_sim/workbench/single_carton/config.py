@@ -521,6 +521,16 @@ def issues(c):
         from .planner import fast_planning
         if fast_planning(c) is not None and c.get('planning_module')=='NATIVE':errors.append('fast_planning 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('fast_planning: '+str(e))
+    # detach_end_precheck (task 2026-12-03 step 5f, absent = off).
+    try:
+        from .planner import detach_end_precheck
+        if detach_end_precheck(c) is not None and c.get('planning_module')=='NATIVE':errors.append('detach_end_precheck 仅 PYTHON 规划流程支持')
+    except ValueError as e:errors.append('detach_end_precheck: '+str(e))
+    # job_cache (task 2026-12-03 step 5d, user decision P; absent = off).
+    try:
+        from .job_cache import policy as job_cache_policy
+        if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
+    except ValueError as e:errors.append('job_cache: '+str(e))
     # record_only_audits (user decision M 2026-12-03, absent = INLINE).
     try:
         from .planner import record_audits_after_plan_ready

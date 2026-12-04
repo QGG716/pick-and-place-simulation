@@ -56,6 +56,13 @@ Batch pick (user's flow 2026-12-03: "在初始位置用相机拍摄，然后尽�
   poses after the job start come from the user's view table instead of the
   operator (until the table arrives, the job has one view: the operator's
   manual start, view switching off).
+- User decision 2026-12-04 "可以，按建议裁" (0f: 14 of 25 second cartons
+  rejected by the taken carton's resting support body, 1.64 m wide on that
+  carton's own plane): in the batch predicted scene a support body bound to a
+  taken carton is clipped along its own lateral axis to that carton's
+  envelope footprint (envelope with its pad) and kept; depth, height, measured
+  beside/interface pieces and every other object are unchanged. Batch mode
+  only; the single-frame scene is unchanged.
 - Every new mechanism is an explicit switch, compared on saved records before
   it is turned on in a dated `outputs/workbench/` variant; batch off is
   bit-identical to before. Still ask: drop region visible to the camera;

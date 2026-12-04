@@ -1,0 +1,576 @@
+{
+ "schema": "eco65_0b_first_target_failures_v1",
+ "roots": [
+  "0a-base"
+ ],
+ "failed_targets": 30,
+ "runs_with_failures": 30,
+ "summary": [
+  {
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "count": 25,
+   "records": [
+    "0289b141",
+    "3d6ec7b8",
+    "420ff275",
+    "ee697260",
+    "f3af28e1"
+   ],
+   "search_box_s": {
+    "median": 4.548,
+    "max": 8.742
+   }
+  },
+  {
+   "stage": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "rejection": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "count": 5,
+   "records": [
+    "ca7a7716"
+   ],
+   "search_box_s": {
+    "median": 0.031,
+    "max": 0.035
+   }
+  }
+ ],
+ "rows": [
+  {
+   "run": "rep1/0289b141",
+   "target": "carton-0",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 8.378476811980363,
+   "spans": {
+    "pipeline.audit_chunk": 24.296,
+    "search.pipelined_candidates": 7.413,
+    "lane.plan_candidate": 7.411,
+    "search.release_region_point": 4.72,
+    "search.approach_line_check": 3.019,
+    "plan.prepare_send_search": 0.824,
+    "plan.lin_retime": 0.704,
+    "search.screen_candidate": 0.572
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 993, 'fraction': 0.5, 'q_rad': [0.30759391865382285, 0.004510789719407061, -1.3783324113125575, -1.7469223380104433, -1.2251911464032905, 1.5658507661096452], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_adj_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0', 'chunk_sta\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 481, 'fraction': 0.5, 'q_rad': [0.3220641330091518, 0.049"
+  },
+  {
+   "run": "rep1/3d6ec7b8",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 4.148520090006059,
+   "spans": {
+    "pipeline.audit_chunk": 8.895,
+    "search.pipelined_candidates": 2.974,
+    "lane.plan_candidate": 2.972,
+    "search.release_region_point": 1.222,
+    "search.approach_line_check": 0.725,
+    "search.screen_candidate": 0.626,
+    "plan.prepare_send_search": 0.333,
+    "search.contact_candidates": 0.297
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 91, 'fraction': 0.5, 'q_rad': [0.19654530372141374, -0.6418870550255282, -1.2573868712959282, 1.883796805484721, 1.2928917183727366, -1.5644249196596713], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_rest_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_2', 'chunk_start_state': 0, 'edge\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 99, 'fraction': 0.5, 'q_rad': [0.19654500828313343, -0.64"
+  },
+  {
+   "run": "rep1/420ff275",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 6.627751150983386,
+   "spans": {
+    "pipeline.audit_chunk": 20.238,
+    "search.pipelined_candidates": 5.727,
+    "lane.plan_candidate": 5.725,
+    "search.release_region_point": 2.825,
+    "search.approach_line_check": 1.833,
+    "plan.lin_retime": 0.601,
+    "plan.prepare_send_search": 0.591,
+    "search.screen_candidate": 0.551
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 119, 'fraction': 0.5, 'q_rad': [0.3372189177934349, 0.07917560786794663, -1.4306265162204561, -1.7956113730229912, -1.2017714780979791, 1.57488714959876], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_adj_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1', 'chunk_start_s\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 116, 'fraction': 0.5, 'q_rad': [0.3786549610859168, 0.178"
+  },
+  {
+   "run": "rep1/ca7a7716",
+   "target": "carton-1",
+   "candidate": null,
+   "stage": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "rejection": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "search_box_s": 0.035159580991603434,
+   "spans": {
+    "search.payload_rest_check": 0.035
+   },
+   "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 34e749f0-1804-449d-83dc-db2f257a3d28-carton-2 的模型包络重叠 26.712 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+  },
+  {
+   "run": "rep1/ee697260",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.9454661729978397,
+   "spans": {
+    "pipeline.audit_chunk": 8.774,
+    "search.pipelined_candidates": 2.943,
+    "lane.plan_candidate": 2.941,
+    "search.release_region_point": 1.208,
+    "search.approach_line_check": 0.729,
+    "search.screen_candidate": 0.579,
+    "plan.prepare_send_search": 0.331,
+    "plan.lin_retime": 0.302
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 94, 'fraction': 1.0, 'q_rad': [0.19755513176130382, -0.6374741036252842, -1.2532936162343735, 1.8712774901219753, 1.2896805158299136, -1.5632634980631992], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_rest_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_1', 'chunk_start_state': 0, 'edg\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 102, 'fraction': 1.0, 'q_rad': [0.19755584290760195, -0.6"
+  },
+  {
+   "run": "rep1/f3af28e1",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 5.391433814977063,
+   "spans": {
+    "pipeline.audit_chunk": 10.846,
+    "search.pipelined_candidates": 4.394,
+    "lane.plan_candidate": 4.392,
+    "search.release_region_point": 2.824,
+    "search.approach_line_check": 1.333,
+    "search.payload_layout_clearance": 0.967,
+    "search.screen_candidate": 0.594,
+    "plan.prepare_send_search": 0.322
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 98, 'fraction': 0.5, 'q_rad': [-0.053328882050335175, 0.0339910078931043, -2.178085210509103, 2.1596240579830477, 1.5062540726876694, -1.5696721177598494], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_adj_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1', 'chunk_start_\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 873, 'fraction': 1.0, 'q_rad': [-0.04904316622773845, 0.1"
+  },
+  {
+   "run": "rep2/0289b141",
+   "target": "carton-0",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 8.096344006014988,
+   "spans": {
+    "pipeline.audit_chunk": 23.236,
+    "search.pipelined_candidates": 7.167,
+    "lane.plan_candidate": 7.165,
+    "search.release_region_point": 4.451,
+    "search.approach_line_check": 3.08,
+    "plan.prepare_send_search": 0.96,
+    "plan.lin_retime": 0.698,
+    "search.screen_candidate": 0.55
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 993, 'fraction': 0.5, 'q_rad': [0.30759391865382285, 0.004510789719407061, -1.3783324113125575, -1.7469223380104433, -1.2251911464032905, 1.5658507661096452], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_adj_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0', 'chunk_sta\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 481, 'fraction': 0.5, 'q_rad': [0.3220641330091518, 0.049"
+  },
+  {
+   "run": "rep2/3d6ec7b8",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.924925011000596,
+   "spans": {
+    "pipeline.audit_chunk": 8.112,
+    "search.pipelined_candidates": 2.935,
+    "lane.plan_candidate": 2.933,
+    "search.release_region_point": 1.167,
+    "search.approach_line_check": 0.774,
+    "search.screen_candidate": 0.57,
+    "plan.prepare_send_search": 0.33,
+    "search.contact_candidates": 0.234
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 91, 'fraction': 0.5, 'q_rad': [0.19654530372141374, -0.6418870550255282, -1.2573868712959282, 1.883796805484721, 1.2928917183727366, -1.5644249196596713], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_rest_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_2', 'chunk_start_state': 0, 'edge\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 99, 'fraction': 0.5, 'q_rad': [0.19654500828313343, -0.64"
+  },
+  {
+   "run": "rep2/420ff275",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 7.583453523024218,
+   "spans": {
+    "pipeline.audit_chunk": 24.599,
+    "search.pipelined_candidates": 6.589,
+    "lane.plan_candidate": 6.587,
+    "search.release_region_point": 2.485,
+    "search.approach_line_check": 1.909,
+    "plan.lin_retime": 0.793,
+    "plan.prepare_send_search": 0.708,
+    "search.screen_candidate": 0.589
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 119, 'fraction': 0.5, 'q_rad': [0.3372189177934349, 0.07917560786794663, -1.4306265162204561, -1.7956113730229912, -1.2017714780979791, 1.57488714959876], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_adj_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1', 'chunk_start_s\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 116, 'fraction': 0.5, 'q_rad': [0.3786549610859168, 0.178"
+  },
+  {
+   "run": "rep2/ca7a7716",
+   "target": "carton-1",
+   "candidate": null,
+   "stage": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "rejection": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "search_box_s": 0.031215786992106587,
+   "spans": {
+    "search.payload_rest_check": 0.031
+   },
+   "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 34e749f0-1804-449d-83dc-db2f257a3d28-carton-2 的模型包络重叠 26.712 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+  },
+  {
+   "run": "rep2/ee697260",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.972576317988569,
+   "spans": {
+    "pipeline.audit_chunk": 9.059,
+    "search.pipelined_candidates": 2.966,
+    "lane.plan_candidate": 2.964,
+    "search.release_region_point": 1.193,
+    "search.approach_line_check": 0.742,
+    "search.screen_candidate": 0.574,
+    "plan.prepare_send_search": 0.359,
+    "plan.lin_retime": 0.245
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 94, 'fraction': 1.0, 'q_rad': [0.19755513176130382, -0.6374741036252842, -1.2532936162343735, 1.8712774901219753, 1.2896805158299136, -1.5632634980631992], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_rest_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_1', 'chunk_start_state': 0, 'edg\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 102, 'fraction': 1.0, 'q_rad': [0.19755584290760195, -0.6"
+  },
+  {
+   "run": "rep2/f3af28e1",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 4.438902867026627,
+   "spans": {
+    "pipeline.audit_chunk": 9.751,
+    "search.pipelined_candidates": 3.547,
+    "lane.plan_candidate": 3.545,
+    "search.release_region_point": 2.32,
+    "search.approach_line_check": 1.053,
+    "search.payload_layout_clearance": 0.928,
+    "search.screen_candidate": 0.541,
+    "plan.prepare_send_search": 0.302
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 98, 'fraction': 0.5, 'q_rad': [-0.053328882050335175, 0.0339910078931043, -2.178085210509103, 2.1596240579830477, 1.5062540726876694, -1.5696721177598494], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_adj_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1', 'chunk_start_\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 873, 'fraction': 1.0, 'q_rad': [-0.04904316622773845, 0.1"
+  },
+  {
+   "run": "rep3/0289b141",
+   "target": "carton-0",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 8.075658608984668,
+   "spans": {
+    "pipeline.audit_chunk": 23.176,
+    "search.pipelined_candidates": 7.142,
+    "lane.plan_candidate": 7.14,
+    "search.release_region_point": 4.511,
+    "search.approach_line_check": 3.063,
+    "plan.prepare_send_search": 0.84,
+    "plan.lin_retime": 0.689,
+    "search.screen_candidate": 0.547
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 993, 'fraction': 0.5, 'q_rad': [0.30759391865382285, 0.004510789719407061, -1.3783324113125575, -1.7469223380104433, -1.2251911464032905, 1.5658507661096452], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_adj_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0', 'chunk_sta\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 481, 'fraction': 0.5, 'q_rad': [0.3220641330091518, 0.049"
+  },
+  {
+   "run": "rep3/3d6ec7b8",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.9000002139946446,
+   "spans": {
+    "pipeline.audit_chunk": 8.691,
+    "search.pipelined_candidates": 2.905,
+    "lane.plan_candidate": 2.904,
+    "search.release_region_point": 1.176,
+    "search.approach_line_check": 0.723,
+    "search.screen_candidate": 0.574,
+    "plan.prepare_send_search": 0.353,
+    "search.contact_candidates": 0.244
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 91, 'fraction': 0.5, 'q_rad': [0.19654530372141374, -0.6418870550255282, -1.2573868712959282, 1.883796805484721, 1.2928917183727366, -1.5644249196596713], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_rest_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_2', 'chunk_start_state': 0, 'edge\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 99, 'fraction': 0.5, 'q_rad': [0.19654500828313343, -0.64"
+  },
+  {
+   "run": "rep3/420ff275",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 6.5783784379891586,
+   "spans": {
+    "pipeline.audit_chunk": 20.004,
+    "search.pipelined_candidates": 5.661,
+    "lane.plan_candidate": 5.659,
+    "search.release_region_point": 2.799,
+    "search.approach_line_check": 1.908,
+    "plan.lin_retime": 0.682,
+    "plan.prepare_send_search": 0.574,
+    "search.screen_candidate": 0.55
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 119, 'fraction': 0.5, 'q_rad': [0.3372189177934349, 0.07917560786794663, -1.4306265162204561, -1.7956113730229912, -1.2017714780979791, 1.57488714959876], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_adj_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1', 'chunk_start_s\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 116, 'fraction': 0.5, 'q_rad': [0.3786549610859168, 0.178"
+  },
+  {
+   "run": "rep3/ca7a7716",
+   "target": "carton-1",
+   "candidate": null,
+   "stage": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "rejection": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "search_box_s": 0.03084195198607631,
+   "spans": {
+    "search.payload_rest_check": 0.031
+   },
+   "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 34e749f0-1804-449d-83dc-db2f257a3d28-carton-2 的模型包络重叠 26.712 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+  },
+  {
+   "run": "rep3/ee697260",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.9272691850201227,
+   "spans": {
+    "pipeline.audit_chunk": 7.755,
+    "search.pipelined_candidates": 2.938,
+    "lane.plan_candidate": 2.935,
+    "search.release_region_point": 1.14,
+    "search.approach_line_check": 0.706,
+    "search.screen_candidate": 0.569,
+    "plan.prepare_send_search": 0.321,
+    "plan.lin_retime": 0.307
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 94, 'fraction': 1.0, 'q_rad': [0.19755513176130382, -0.6374741036252842, -1.2532936162343735, 1.8712774901219753, 1.2896805158299136, -1.5632634980631992], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_rest_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_1', 'chunk_start_state': 0, 'edg\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 102, 'fraction': 1.0, 'q_rad': [0.19755584290760195, -0.6"
+  },
+  {
+   "run": "rep3/f3af28e1",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 4.547687441983726,
+   "spans": {
+    "pipeline.audit_chunk": 9.63,
+    "search.pipelined_candidates": 3.674,
+    "lane.plan_candidate": 3.672,
+    "search.release_region_point": 2.294,
+    "search.approach_line_check": 1.128,
+    "search.payload_layout_clearance": 0.863,
+    "search.screen_candidate": 0.535,
+    "plan.prepare_send_search": 0.287
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 98, 'fraction': 0.5, 'q_rad': [-0.053328882050335175, 0.0339910078931043, -2.178085210509103, 2.1596240579830477, 1.5062540726876694, -1.5696721177598494], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_adj_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1', 'chunk_start_\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 873, 'fraction': 1.0, 'q_rad': [-0.04904316622773845, 0.1"
+  },
+  {
+   "run": "rep4/0289b141",
+   "target": "carton-0",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 8.741518903989345,
+   "spans": {
+    "pipeline.audit_chunk": 19.116,
+    "search.release_region_point": 8.198,
+    "search.pipelined_candidates": 7.893,
+    "lane.plan_candidate": 7.892,
+    "search.approach_line_check": 4.214,
+    "search.payload_layout_clearance": 1.857,
+    "plan.prepare_send_search": 0.585,
+    "plan.lin_retime": 0.579
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 993, 'fraction': 0.5, 'q_rad': [0.30759391865382285, 0.004510789719407061, -1.3783324113125575, -1.7469223380104433, -1.2251911464032905, 1.5658507661096452], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_adj_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0', 'chunk_sta\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 481, 'fraction': 0.5, 'q_rad': [0.3220641330091518, 0.049"
+  },
+  {
+   "run": "rep4/3d6ec7b8",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.2345624350127764,
+   "spans": {
+    "pipeline.audit_chunk": 6.854,
+    "search.pipelined_candidates": 2.375,
+    "lane.plan_candidate": 2.373,
+    "search.release_region_point": 0.892,
+    "search.approach_line_check": 0.537,
+    "search.screen_candidate": 0.526,
+    "plan.prepare_send_search": 0.29,
+    "plan.lin_retime": 0.191
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 91, 'fraction': 0.5, 'q_rad': [0.19654530372141374, -0.6418870550255282, -1.2573868712959282, 1.883796805484721, 1.2928917183727366, -1.5644249196596713], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_rest_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_2', 'chunk_start_state': 0, 'edge\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 99, 'fraction': 0.5, 'q_rad': [0.19654500828313343, -0.64"
+  },
+  {
+   "run": "rep4/420ff275",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 8.073212773015257,
+   "spans": {
+    "pipeline.audit_chunk": 25.325,
+    "search.pipelined_candidates": 7.077,
+    "lane.plan_candidate": 7.075,
+    "search.release_region_point": 3.66,
+    "search.approach_line_check": 2.362,
+    "plan.prepare_send_search": 0.853,
+    "plan.lin_retime": 0.75,
+    "search.screen_candidate": 0.57
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 119, 'fraction': 0.5, 'q_rad': [0.3372189177934349, 0.07917560786794663, -1.4306265162204561, -1.7956113730229912, -1.2017714780979791, 1.57488714959876], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_adj_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1', 'chunk_start_s\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 116, 'fraction': 0.5, 'q_rad': [0.3786549610859168, 0.178"
+  },
+  {
+   "run": "rep4/ca7a7716",
+   "target": "carton-1",
+   "candidate": null,
+   "stage": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "rejection": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "search_box_s": 0.034216094005387276,
+   "spans": {
+    "search.payload_rest_check": 0.034
+   },
+   "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 34e749f0-1804-449d-83dc-db2f257a3d28-carton-2 的模型包络重叠 26.712 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+  },
+  {
+   "run": "rep4/ee697260",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.9386437500070315,
+   "spans": {
+    "pipeline.audit_chunk": 8.621,
+    "search.pipelined_candidates": 2.923,
+    "lane.plan_candidate": 2.92,
+    "search.release_region_point": 1.235,
+    "search.approach_line_check": 0.715,
+    "search.screen_candidate": 0.58,
+    "plan.prepare_send_search": 0.322,
+    "search.contact_candidates": 0.249
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 94, 'fraction': 1.0, 'q_rad': [0.19755513176130382, -0.6374741036252842, -1.2532936162343735, 1.8712774901219753, 1.2896805158299136, -1.5632634980631992], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_rest_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_1', 'chunk_start_state': 0, 'edg\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 102, 'fraction': 1.0, 'q_rad': [0.19755584290760195, -0.6"
+  },
+  {
+   "run": "rep4/f3af28e1",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 5.400989997986471,
+   "spans": {
+    "pipeline.audit_chunk": 10.926,
+    "search.pipelined_candidates": 4.425,
+    "lane.plan_candidate": 4.423,
+    "search.release_region_point": 2.805,
+    "search.approach_line_check": 1.305,
+    "search.payload_layout_clearance": 1.018,
+    "search.screen_candidate": 0.576,
+    "plan.prepare_send_search": 0.348
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 98, 'fraction': 0.5, 'q_rad': [-0.053328882050335175, 0.0339910078931043, -2.178085210509103, 2.1596240579830477, 1.5062540726876694, -1.5696721177598494], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_adj_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1', 'chunk_start_\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 873, 'fraction': 1.0, 'q_rad': [-0.04904316622773845, 0.1"
+  },
+  {
+   "run": "rep5/0289b141",
+   "target": "carton-0",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 8.082656940008746,
+   "spans": {
+    "pipeline.audit_chunk": 23.75,
+    "search.pipelined_candidates": 7.132,
+    "lane.plan_candidate": 7.129,
+    "search.release_region_point": 4.544,
+    "search.approach_line_check": 3.014,
+    "plan.prepare_send_search": 0.811,
+    "plan.lin_retime": 0.655,
+    "search.screen_candidate": 0.554
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 993, 'fraction': 0.5, 'q_rad': [0.30759391865382285, 0.004510789719407061, -1.3783324113125575, -1.7469223380104433, -1.2251911464032905, 1.5658507661096452], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_adj_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0', 'chunk_sta\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 481, 'fraction': 0.5, 'q_rad': [0.3220641330091518, 0.049"
+  },
+  {
+   "run": "rep5/3d6ec7b8",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.956090988998767,
+   "spans": {
+    "pipeline.audit_chunk": 8.669,
+    "search.pipelined_candidates": 2.962,
+    "lane.plan_candidate": 2.959,
+    "search.release_region_point": 1.198,
+    "search.approach_line_check": 0.718,
+    "search.screen_candidate": 0.565,
+    "plan.prepare_send_search": 0.344,
+    "plan.lin_retime": 0.262
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 91, 'fraction': 0.5, 'q_rad': [0.19654530372141374, -0.6418870550255282, -1.2573868712959282, 1.883796805484721, 1.2928917183727366, -1.5644249196596713], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_rest_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_2', 'chunk_start_state': 0, 'edge\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 99, 'fraction': 0.5, 'q_rad': [0.19654500828313343, -0.64"
+  },
+  {
+   "run": "rep5/420ff275",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 7.9313237789901905,
+   "spans": {
+    "pipeline.audit_chunk": 25.031,
+    "search.pipelined_candidates": 6.941,
+    "lane.plan_candidate": 6.938,
+    "search.release_region_point": 3.622,
+    "search.approach_line_check": 2.346,
+    "plan.prepare_send_search": 0.784,
+    "plan.lin_retime": 0.748,
+    "search.screen_candidate": 0.576
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 119, 'fraction': 0.5, 'q_rad': [0.3372189177934349, 0.07917560786794663, -1.4306265162204561, -1.7956113730229912, -1.2017714780979791, 1.57488714959876], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_adj_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1', 'chunk_start_s\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 116, 'fraction': 0.5, 'q_rad': [0.3786549610859168, 0.178"
+  },
+  {
+   "run": "rep5/ca7a7716",
+   "target": "carton-1",
+   "candidate": null,
+   "stage": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "rejection": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+   "search_box_s": 0.0305648920184467,
+   "spans": {
+    "search.payload_rest_check": 0.03
+   },
+   "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 34e749f0-1804-449d-83dc-db2f257a3d28-carton-2 的模型包络重叠 26.712 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+  },
+  {
+   "run": "rep5/ee697260",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 3.3619417140143923,
+   "spans": {
+    "pipeline.audit_chunk": 7.522,
+    "search.pipelined_candidates": 2.464,
+    "lane.plan_candidate": 2.463,
+    "search.release_region_point": 1.006,
+    "search.approach_line_check": 0.539,
+    "search.screen_candidate": 0.538,
+    "plan.prepare_send_search": 0.29,
+    "search.contact_candidates": 0.203
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 94, 'fraction': 1.0, 'q_rad': [0.19755513176130382, -0.6374741036252842, -1.2532936162343735, 1.8712774901219753, 1.2896805158299136, -1.5632634980631992], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_rest_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_1', 'chunk_start_state': 0, 'edg\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 102, 'fraction': 1.0, 'q_rad': [0.19755584290760195, -0.6"
+  },
+  {
+   "run": "rep5/f3af28e1",
+   "target": "carton-1",
+   "candidate": 0,
+   "stage": "detach",
+   "rejection": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+   "search_box_s": 4.431369282014202,
+   "spans": {
+    "pipeline.audit_chunk": 9.529,
+    "search.pipelined_candidates": 3.536,
+    "lane.plan_candidate": 3.535,
+    "search.release_region_point": 2.246,
+    "search.approach_line_check": 0.983,
+    "search.payload_layout_clearance": 0.81,
+    "search.screen_candidate": 0.542,
+    "plan.prepare_send_search": 0.293
+   },
+   "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 98, 'fraction': 0.5, 'q_rad': [-0.053328882050335175, 0.0339910078931043, -2.178085210509103, 2.1596240579830477, 1.5062540726876694, -1.5696721177598494], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_adj_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1', 'chunk_start_\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 873, 'fraction': 1.0, 'q_rad': [-0.04904316622773845, 0.1"
+  }
+ ],
+ "scope": "MEASUREMENT_ONLY_SAVED_RECORDS_NO_DEVICE"
+}

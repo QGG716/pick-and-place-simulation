@@ -12,7 +12,10 @@ Stops at the first carton without a plan. Reports per carton the planning time
 and outcome, the batch size and why it stopped. Planning only: no device, no
 permit outlives the call, nothing executable.
 
+``--job-cache`` runs the frame's cartons as one job of the 5d cache (decision P; ECO65_VERIFY_JOB_CACHE=1
+recomputes every hit); ``--detach-end-precheck`` turns on 5f.
 Usage: python tools/batch_feasibility.py RECORD --config CFG --output DIR [--start-arm-deg 5 x deg] [--fast]
+       [--job-cache] [--detach-end-precheck]
 """
 import argparse
 import json
@@ -53,11 +56,17 @@ def main():
     ap.add_argument('--facing', type=float, nargs=2, default=[-1., 0.], help='base -> stack (B8 facing)')
     ap.add_argument('--fast', action='store_true', help='decision N: fast tier, later cartons fast only')
     ap.add_argument('--max-cartons', type=int, default=6)
+    ap.add_argument('--job-cache', action='store_true', help='5d: one job cache for the frame (decision P)')
+    ap.add_argument('--detach-end-precheck', action='store_true', help='5f: detach end before the release region')
     a = ap.parse_args()
     record = Path(a.record).resolve(); out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
     config = load(Path(a.config)); config['record_root'] = str(out / 'workers')
     if a.fast:
         config['fast_planning'] = dict(mode='FAST_THEN_FULL', per_target_budget_s=2.0, basis='decision N 2026-12-03 (offline 0f)')
+    if a.job_cache:
+        config['job_cache'] = dict(mode='PURE_FUNCTION_BYTE_IDENTICAL', basis='decision P 2026-12-03 (offline 0f)')
+    if a.detach_end_precheck:
+        config['detach_end_precheck'] = dict(mode='BEFORE_RELEASE_REGION', basis='task 2026-12-03 step 5f (offline 0f)')
     obs = json.loads((record / 'observation.json').read_text())
     q = list(obs['q_start'])
     if a.start_arm_deg is not None:
@@ -76,6 +85,7 @@ def main():
     planner.build()
     if config.get('resident_workers'):
         planner.resident_pool().wait_ready(240.)
+    cache = planner.job_cache_begin('offline-0f-' + record.name[:8]) if a.job_cache else None
     rows = []; taken = []; prev = None; stop = None; remaining = list(queue)
     report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q,
                   order=order, queue=queue, membership=membership, fast=a.fast, scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
@@ -121,8 +131,10 @@ def main():
         if membership.get('stopped_at_unresolved') is not None:
             stop += '_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW'
     finally:
+        if cache is not None:
+            report['job_cache'] = dict(cache, **planner.job_cache_end('OFFLINE_FRAME_DONE'))
         planner.authority.invalidate(); planner.close()
-    report.update(cartons=rows, batch_size=len(taken), stop=stop)
+    report.update(cartons=rows, batch_size=len(taken), stop=stop, detach_end_precheck=a.detach_end_precheck)
     (out / 'batch-feasibility.json').write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str))
     print(json.dumps(dict(batch_size=len(taken), stop=stop, planning_s=[round(r['planning_s'], 2) for r in rows])))
 

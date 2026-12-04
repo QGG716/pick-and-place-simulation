@@ -4,6 +4,7 @@ from contextlib import nullcontext
 from copy import deepcopy
 from collections import Counter
 from pathlib import Path
+import hashlib
 import json
 import queue
 import threading
@@ -320,6 +321,25 @@ def fast_planning(site):
     if type(budget) not in (int,float) or not .5<=budget<=10:raise ValueError('FAST_PLANNING_BUDGET_INVALID: 0.5-10 s')
     if not str(value.get('basis','')).strip():raise ValueError('FAST_PLANNING_BASIS_REQUIRED')
     return dict(mode=value['mode'],per_target_budget_s=float(budget),basis=str(value['basis']))
+
+
+def detach_end_precheck(site):
+    """detach_end_precheck (task 2026-12-03 step 5f; absent = off, unchanged): BEFORE_RELEASE_REGION with a basis.
+
+    Before the release region points of a detach profile are screened, the
+    last edge of that detach segment's exact sent probe path (its end state
+    included) is checked alone, as one more chunk of the same sent-path audit:
+    same scene, context, policy and audit method. A rejection there is a
+    rejection of the full audit (which covers that edge with the same rules),
+    so the profile is rejected as before, only earlier; a pass changes nothing.
+    PYTHON planning flow, OBSERVATION_RELEASE_SEPARATE only."""
+    value=(site or {}).get('detach_end_precheck')
+    if value is None:return None
+    if not isinstance(value,dict) or set(value)-{'mode','basis'} or value.get('mode') not in ('OFF','BEFORE_RELEASE_REGION'):
+        raise ValueError('DETACH_END_PRECHECK_INVALID: OFF|BEFORE_RELEASE_REGION')
+    if value['mode']=='OFF':return None
+    if not str(value.get('basis','')).strip():raise ValueError('DETACH_END_PRECHECK_BASIS_REQUIRED')
+    return dict(value)
 
 
 def record_audits_after_plan_ready(site):
@@ -1952,8 +1972,48 @@ class SinglePlanner(EmptyPlanner):
                 request.get('scene_fingerprint')!=self.scene_fingerprint):return request
         handle=self.scene_handle(client,folder,cancelled)
         return {**{k:v for k,v in request.items() if k!='world'},'scene_handle':handle}
+    # -- 5d: job cache (user decision P) -------------------------------------------
+    def config_digest(self):
+        site=getattr(self,'site',None) or {}
+        cached=getattr(self,'_config_digest',None)
+        if cached is None or cached[0] is not site:
+            from .job_cache import canonical
+            cached=(site,hashlib.sha256(canonical(site).encode()).hexdigest());self._config_digest=cached
+        return cached[1]
+    def job_cache_begin(self,scope):
+        """Start the job cache for one continuous job (None when job_cache is off)."""
+        from . import job_cache
+        setting=job_cache.policy(getattr(self,'site',None))
+        if setting is None:return None
+        if getattr(self,'job_cache',None) is None:self.job_cache=job_cache.JobCache()
+        self.job_cache.begin(scope,self.config_digest())
+        return dict(scope=str(scope),mode=setting['mode'],basis=setting['basis'],verify=job_cache.JobCache.verify(),
+                    config_digest=self.config_digest())
+    def job_cache_end(self,reason='JOB_ENDED'):
+        cache=getattr(self,'job_cache',None)
+        return None if cache is None or cache.scope is None else cache.end(reason)
     def native_call(self,request,folder,name,timeout,cancelled=None,client=None,record_view=None):
         if self.enabled('scene_handles'):request=self.with_scene_handle(request,client or self.client,folder,cancelled)
+        cache=getattr(self,'job_cache',None)
+        if cache is not None:
+            from . import job_cache
+            if job_cache.cacheable(name) and cache.active(self.config_digest()):
+                k=job_cache.key(request,self.config_digest());hit=cache.lookup(k)
+                if hit is None:
+                    reply=self.native_dispatch(request,folder,name,timeout,cancelled,client,record_view)
+                    cache.store(k,reply,str(folder/(name+'-native.json')))
+                    return reply
+                reply,source=hit;verified=None
+                if job_cache.JobCache.verify():
+                    fresh=self.native_dispatch(request,folder,name+'-job-cache-verify',timeout,cancelled,client,record_view)
+                    cache.check(reply,fresh,name);verified='IDENTICAL_TO_RECOMPUTED'
+                with timing.span('native.job_cache_hit',record=name):
+                    self.write_evidence(folder/(name+'-native.json'),dict(request=request if record_view is None else record_view(request),
+                        status='REUSED_FROM_JOB_CACHE',cache_key=k,source_record=source,verification=verified,result=reply,
+                        rule='TASK_2026_12_03_5D_BYTE_IDENTICAL_REQUEST_IN_THE_SAME_JOB'),'native-record:final')
+                return reply
+        return self.native_dispatch(request,folder,name,timeout,cancelled,client,record_view)
+    def native_dispatch(self,request,folder,name,timeout,cancelled=None,client=None,record_view=None):
         if self.deadline is not None:return self.deadline_native_call(request,folder,name,timeout,cancelled,client,record_view)
         # Persist before dispatch: a timed-out worker cannot return its request
         # or profiling data. Keep every Pilz/OMPL attempt instead of overwriting.
@@ -3499,6 +3559,10 @@ class SinglePlanner(EmptyPlanner):
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
         pending=[(k,(round(p[0],6),round(p[1],6))) for k,p in enumerate(points) if (round(p[0],6),round(p[1],6)) not in done]
+        if pending and extraction is not None and detach_end_precheck(getattr(self,'site',None)) is not None:
+            # 5f: the detach end before any region point (same rules as its audit).
+            error=self.detach_end_check(extraction,sub,cancelled,primary)
+            if error is not None:raise DetachAuditRejected(error)
         chosen=None;i=0
         with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
             while i<len(pending) and chosen is None:
@@ -3565,6 +3629,30 @@ class SinglePlanner(EmptyPlanner):
         r.update(q_release=option_r['q_release'],release=option_r['release'],empty=empty,release_region=region)
         returning['planner']['release_region']=dict(point=row['point'],order=row['order'],screened=len(rows))
         return returning
+    def detach_end_check(self,extraction,folder,cancelled,client):
+        """detach_end_precheck: the last edge of the detach sent probe path as one chunk of its audit.
+
+        Built by sent_check_chunks itself (same context, policy, audit method
+        and request options), restricted to the final edge. Returns the
+        SegmentRejected of that chunk, or None when it passes."""
+        path=extraction['prepared']['collision_path']
+        if len(path)<2:return None
+        tail=dict(extraction,record=extraction['record']+'-end-precheck',
+                  prepared=dict(extraction['prepared'],collision_path=path[-2:]))
+        tail.pop('audit_parts',None)
+        with timing.span('search.detach_end_precheck',record=extraction['record']):
+            audit,chunks=self.sent_check_chunks(tail,folder,1)
+            a,b,name,check,extra=chunks[0]
+            reply=self.native_call(check,folder,name,120,cancelled,client,**extra)
+        valid=bool(reply.get('native_valid') and reply.get('legacy_intersection_valid') and reply.get('path_failure') is None)
+        record=dict(rule='DETACH_END_PRECHECK_BEFORE_RELEASE_REGION',segment=extraction['record'],probe_states=[len(path)-2,len(path)-1],
+                    audit_method=audit,result='PASS' if valid else 'REJECTED',path_failure=reply.get('path_failure'),failure=reply.get('failure'),
+                    basis=detach_end_precheck(self.site)['basis'])
+        self.write_evidence(folder/(extraction['record']+'-end-precheck.json'),record,'detach-end-precheck.json')
+        if valid:return None
+        failure=reply.get('path_failure') or reply.get('failure')
+        if isinstance(failure,dict):failure=dict(failure,precheck='DETACH_END_EDGE_BEFORE_RELEASE_REGION',edge_in_path=len(path)-2+int(failure.get('edge',0)))
+        return SegmentRejected('detach','detach:SENT_PATH_REJECTED:'+str(failure),record)
     def plan_detach_transfer(self,extraction,r,qR,world,box,candidate,release_supports,sub,progress,cancelled=None,client=None,
                              record='detach-transfer'):
         """cycle_structure.loaded_motion DETACH_TRANSFER_ONE_SEGMENT (user decision

@@ -297,6 +297,72 @@ def test_a_failed_detach_audit_ends_the_profile_before_any_point_is_planned(tmp_
     assert seg is not None
 
 
+PRECHECK = dict(mode='BEFORE_RELEASE_REGION', basis='task 2026-12-03 step 5f test')
+
+
+def test_detach_end_precheck_rejects_the_profile_before_any_point_and_a_pass_changes_nothing(tmp_path):
+    """5f: off by default; on, a failing last detach edge ends the profile before the region screen."""
+    from unloading_sim.workbench.single_carton.planner import DetachAuditRejected, detach_end_precheck
+    assert detach_end_precheck({}) is None and detach_end_precheck(dict(detach_end_precheck=dict(mode='OFF'))) is None
+    for bad in (dict(mode='BEFORE_RELEASE_REGION'), dict(mode='EARLY', basis='b'), dict(PRECHECK, extra=1)):
+        with pytest.raises(ValueError, match='DETACH_END_PRECHECK'):
+            detach_end_precheck(dict(detach_end_precheck=bad))
+    extraction = dict(stage='detach', record='detach')
+    candidate = dict(tcp_pose=np.eye(4).tolist(), precontact_pose=np.eye(4).tolist(),
+                     face=dict(normal=[1., 0, 0], center_m=[0., 0, 0], u=[0., 1, 0], v=[0., 0, 1]))
+    failed = SegmentRejected('detach', 'detach:SENT_PATH_REJECTED:support')
+    calls = []
+
+    def run(site, verdict):
+        fake = FakeRegionPlanner(); fake.site = site
+        fake.detach_end_check = lambda seg, folder, cancelled, client: (calls.append(seg), verdict)[1]
+        fake.segment_audit_rejection = lambda segment: None
+        r = dict(attachment=np.eye(4), actual=np.eye(4), rejected=[], region_tried=[])
+        box = dict(id='b', pose=np.eye(4).tolist(), size_m=[.1, .1, .1], corners_m=[[0., 0, 0]] * 8)
+        floor = np.eye(4); floor[2, 3] = -1.
+        world = [dict(id='b', pose=np.eye(4).tolist(), size=[.1, .1, .1], category='carton'),
+                 dict(id='floor', pose=floor.tolist(), size=[4., 4., .02], category='workspace_boundary')]
+        return fake, (lambda: SinglePlanner.region_transfer(fake, [0.] * 6, [0.] * 6, r, 'OUTWARD', world, box,
+                                                            candidate, tmp_path, lambda text: None, None, fake.plan, 1., None, [],
+                                                            extraction=extraction))
+    fake, go = run(dict(detach_end_precheck=PRECHECK), failed)
+    with pytest.raises(DetachAuditRejected) as raised:
+        go()
+    assert raised.value.error is failed and calls == [extraction] and fake.planned == [] and fake.lines == []
+    fake, go = run(dict(detach_end_precheck=PRECHECK), None)                  # pass: the screen goes on as before
+    assert go() is not None and fake.planned
+    calls.clear(); fake, go = run({}, failed)                                  # off: never called
+    assert go() is not None and calls == []
+
+
+def test_detach_end_check_is_the_last_chunk_of_the_same_audit(tmp_path):
+    """The request is sent_check_chunks' own request for the final edge (same context and audit options)."""
+    path = [[0.] * 6, [.1] * 6, [.2] * 6, [.3] * 6]
+    context = dict(stage='detach', world=[], single_carton_contact=dict(supports=[dict(id='s')]))
+    segment = dict(stage='detach', record='detach', context=context, prepared=dict(collision_path=path, points=[]))
+    sent = []
+    fake = SimpleNamespace(site=dict(detach_end_precheck=PRECHECK), audit_method=lambda c: 'SAMPLED',
+                           enabled=lambda name: False, evidence={})
+    fake.sent_check_chunks = lambda seg, folder, count: SinglePlanner.sent_check_chunks(fake, seg, folder, count)
+    fake.write_evidence = lambda path, data, kind: fake.evidence.__setitem__(path.name, data)
+
+    def native(reply):
+        def call(request, folder, name, timeout, cancelled=None, client=None, **extra):
+            sent.append((name, request)); return reply
+        return call
+    fake.native_call = native(dict(native_valid=True, legacy_intersection_valid=True, path_failure=None))
+    assert SinglePlanner.detach_end_check(fake, segment, tmp_path, None, 'w') is None
+    _, full = SinglePlanner.sent_check_chunks(fake, segment, tmp_path, 3)
+    name, request = sent[0]
+    assert request == dict(full[-1][3], probe_path=path[-2:]) and request['probe_path'] == full[-1][3]['probe_path'][-2:]
+    assert name == 'detach-end-precheck-sent' and fake.evidence['detach-end-precheck.json']['result'] == 'PASS'
+    fake.native_call = native(dict(native_valid=True, legacy_intersection_valid=True,
+                                   path_failure=dict(edge=0, reason='SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', support='s')))
+    error = SinglePlanner.detach_end_check(fake, segment, tmp_path, None, 'w')
+    assert error.stage == 'detach' and 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION' in str(error)
+    assert "'edge_in_path': 2" in str(error) and fake.evidence['detach-end-precheck.json']['result'] == 'REJECTED'
+
+
 NO_WITHDRAW = dict(POLICY, withdraw='NONE', withdraw_basis='USER_DECISION_2026_12_02 "去掉退离6cm" test')
 
 

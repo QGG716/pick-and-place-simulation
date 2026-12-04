@@ -646,6 +646,43 @@ def test_predicted_scene_removes_taken_boxes_and_keeps_their_hidden_space():
         B.predicted_scene(scene, boxes, ['zz'], camera_position=[0, 0, 0.5])
 
 
+def test_taken_cartons_support_body_is_clipped_laterally_to_its_footprint_only():
+    """User decision 2026-12-04 "可以，按建议裁": lateral axis only, depth/height kept, pieces and others unchanged."""
+    from unloading_sim.workbench.single_carton import batch as B
+    Ta = np.eye(4); Ta[:3, 3] = [-0.6, 0.0, 0.3]
+    Tb = np.eye(4); Tb[:3, 3] = [-0.6, 0.3, 0.3]
+    boxes = [dict(id='a', pose=Ta.tolist(), size_m=[0.2, 0.15, 0.1]), dict(id='b', pose=Tb.tolist(), size_m=[0.2, 0.15, 0.1])]
+    # body frame (front, lateral, normal): rotated 90 deg about z so its lateral axis is world -X... use a tilt-free
+    # frame whose lateral column is world +Y, centred off the carton, 1.6 m wide like field 16729295
+    F = np.eye(4); F[:3, 3] = [-0.7, 0.1, 0.2]
+    body = dict(id='rgbd_resting_support_0_for_a', category='confirmed_stack_support', pose=F.tolist(), size=[0.4, 1.6, 0.2],
+                supports_target_id='a', detection_index=0, support_plane=dict(normal_world=[0, 0, 1], offset_m=.25))
+    piece = dict(body, id='rgbd_resting_support_0_for_a_beside_0', beside_piece_of=body['id'], size=[.01, .01, .005])
+    other = dict(body, id='rgbd_resting_support_0_for_b', supports_target_id='b')
+    rest = dict(body, id='rest_piece', rule='UNRESOLVED_REST_OVERLAP_IGNORED_2026_11_26')
+    scene = dict(observation_id='o', world=[body, piece, other, rest])
+    out, left, ev = B.predicted_scene(scene, boxes, ['a'], camera_position=[0., 0., 0.5])
+    got = {o['id']: o for o in out['world']}
+    clipped = got['rgbd_resting_support_0_for_a']
+    c = np.asarray(clipped['pose'])[:3, 3]
+    assert clipped['size'] == pytest.approx([0.4, 0.15, 0.2])                   # lateral = envelope y -0.075..0.075
+    assert c == pytest.approx([-0.7, 0.0, 0.2])                                  # depth and height centre unchanged
+    assert np.asarray(clipped['pose'])[:3, :3] == pytest.approx(np.eye(3))
+    assert clipped['batch_footprint_clip']['result'] == 'CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT'
+    assert got['rgbd_resting_support_0_for_a_beside_0'] == piece and got['rgbd_resting_support_0_for_b'] == other
+    assert got['rest_piece'] == rest
+    assert [r['result'] for r in ev['taken_support_bodies']] == ['CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT']
+    assert '可以，按建议裁' in ev['taken_support_bodies'][0]['basis']
+    assert scene['world'][0] is body and body['size'] == [0.4, 1.6, 0.2]        # input untouched
+    # a body that does not reach the taken envelope laterally is removed; one inside it is unchanged
+    far = dict(body, pose=(lambda T: (T.__setitem__((1, 3), 2.0), T)[1])(np.eye(4)).tolist())
+    o, r = B.clip_support_to_footprint(far, boxes[0])
+    assert o is None and r['result'] == 'REMOVED_NO_LATERAL_OVERLAP_WITH_TAKEN_ENVELOPE'
+    narrow = dict(body, pose=Ta.tolist(), size=[0.4, 0.1, 0.2])
+    o, r = B.clip_support_to_footprint(narrow, boxes[0])
+    assert o is narrow and r['result'] == 'UNCHANGED_WITHIN_TAKEN_ENVELOPE'
+
+
 # -- 6d: local depth recheck --------------------------------------------------------------
 
 def _obs(depth_m, q0=0., rgb=None, ident='f'):
@@ -932,3 +969,113 @@ def test_fast_time_box_readmits_only_idle_live_workers():
     finally:
         gate.set()
         for _, ex in executors.values(): ex.shutdown(wait=True)
+
+
+# -- 5d: job cache (user decision P) -----------------------------------------------------
+
+def _cache_planner(tmp_path, site, replies):
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    p = SimpleNamespace(site=site, job_cache=None, evidence={}, dispatched=[])
+    for name in ('native_call', 'config_digest', 'job_cache_begin', 'job_cache_end'):
+        setattr(p, name, getattr(SinglePlanner, name).__get__(p))
+    p.enabled = lambda name: False
+
+    def dispatch(request, folder, name, timeout, cancelled=None, client=None, record_view=None):
+        p.dispatched.append(name)
+        return json.loads(json.dumps(replies(request, name)))
+    p.native_dispatch = dispatch
+    p.write_evidence = lambda path, data, kind: p.evidence.__setitem__(path.name, data)
+    return p
+
+
+JOB_CACHE = dict(mode='PURE_FUNCTION_BYTE_IDENTICAL', basis='user decision P 2026-12-03 test')
+
+
+def test_job_cache_is_off_unless_configured_and_outside_a_job(tmp_path):
+    from unloading_sim.workbench.single_carton import job_cache as C
+    assert C.policy({}) is None and C.policy(dict(job_cache=dict(mode='OFF'))) is None
+    for bad in (dict(mode=C.MODE), dict(mode='ON', basis='b'), dict(JOB_CACHE, x=1)):
+        with pytest.raises(ValueError, match='JOB_CACHE'):
+            C.policy(dict(job_cache=bad))
+    p = _cache_planner(tmp_path, {}, lambda r, n: dict(solutions=[[0.] * 6]))
+    assert p.job_cache_begin('job') is None
+    for _ in range(2):
+        p.native_call(dict(op='ik', goal_pose=[1]), tmp_path, 'release-region-ik-outward-0', 120)
+    assert p.dispatched == ['release-region-ik-outward-0'] * 2
+    p = _cache_planner(tmp_path, dict(job_cache=JOB_CACHE), lambda r, n: dict(solutions=[[0.] * 6]))
+    for _ in range(2):                                                        # configured, but no job running
+        p.native_call(dict(op='ik', goal_pose=[1]), tmp_path, 'release-region-ik-outward-0', 120)
+    assert len(p.dispatched) == 2
+
+
+def test_job_cache_reuses_only_byte_identical_listed_requests_inside_one_job(tmp_path, monkeypatch):
+    monkeypatch.delenv('ECO65_VERIFY_JOB_CACHE', raising=False)
+    from unloading_sim.workbench.single_carton import job_cache as C
+    p = _cache_planner(tmp_path, dict(job_cache=JOB_CACHE), lambda r, n: dict(solutions=[r.get('goal_pose')], status='OK'))
+    started = p.job_cache_begin('job-1')
+    assert started['scope'] == 'job-1' and started['verify'] is False
+    ik = dict(op='ik', goal_pose=[1, 2], request_budget_s=3., scene_fingerprint='f', scene_handle='scene-2')
+    first = p.native_call(dict(ik), tmp_path, 'release-region-ik-outward-0', 120)
+    again = p.native_call(dict(ik, request_budget_s=9., scene_handle='scene-7'), tmp_path, 'release-region-ik-outward_100mm-3', 120)
+    with pytest.raises(ValueError, match='SCENE_HANDLE_WITHOUT_FINGERPRINT'):
+        p.native_call(dict(op='ik', scene_handle='scene-2'), tmp_path, 'release-region-ik-outward-0', 120)
+    assert first == again and p.dispatched == ['release-region-ik-outward-0']           # budget/handle name are not inputs
+    record = p.evidence['release-region-ik-outward_100mm-3-native.json']
+    assert record['status'] == 'REUSED_FROM_JOB_CACHE' and record['source_record'].endswith('release-region-ik-outward-0-native.json')
+    p.native_call(dict(ik, goal_pose=[1, 3]), tmp_path, 'release-region-ik-outward-1', 120)  # other input: recomputed
+    world = [dict(id='w')]
+    p.native_call(dict(op='validate', world=world, scene_fingerprint='f'), tmp_path, 'release-region-loaded-outward-0', 120)
+    p.native_call(dict(op='validate', world=world + [dict(id='x')], scene_fingerprint='f'), tmp_path, 'release-region-loaded-outward-0', 120)
+    assert p.dispatched.count('release-region-loaded-outward-0') == 2                  # world content is in the key
+    for name in ('return_empty-sent-p0', 'detach', 'approach-pilz', 'return_empty-retry-ompl'):   # never cached
+        for _ in range(2):
+            p.native_call(dict(ik), tmp_path, name, 120)
+        assert p.dispatched.count(name) == 2
+    for _ in range(2):
+        p.native_call(dict(op='plan', q=[0]), tmp_path, 'return_empty-pilz', 120)
+    assert p.dispatched.count('return_empty-pilz') == 1
+    ended = p.job_cache_end('JOB_ENDED')
+    assert ended['hits'] == 2 and ended['reason'] == 'JOB_ENDED'
+    p.native_call(dict(ik), tmp_path, 'release-region-ik-outward-0', 120)             # after the job: recomputed
+    assert p.dispatched.count('release-region-ik-outward-0') == 2
+    p.job_cache_begin('job-2')                                                         # a new job starts empty
+    p.native_call(dict(ik), tmp_path, 'release-region-ik-outward-0', 120)
+    assert p.dispatched.count('release-region-ik-outward-0') == 3
+    p.site = dict(p.site, other=1)                                                     # configuration change: cache off
+    p.native_call(dict(ik), tmp_path, 'release-region-ik-outward-0', 120)
+    p.native_call(dict(ik), tmp_path, 'release-region-ik-outward-0', 120)
+    assert p.dispatched.count('release-region-ik-outward-0') == 5 and p.job_cache.scope is None
+    assert C.storable(dict(status='NATIVE_SOLVER_BUDGET_EXHAUSTED')) is False and C.storable(dict(pipeline_id='ompl')) is False
+
+
+def test_job_cache_verification_recomputes_every_hit_and_fails_on_a_difference(tmp_path, monkeypatch):
+    monkeypatch.setenv('ECO65_VERIFY_JOB_CACHE', '1')
+    calls = []
+
+    def replies(r, n):
+        calls.append(n)
+        return dict(solutions=[[0.] * 6], request_wall_s=len(calls) * .1, clearance=dict(prepare_s=len(calls)))
+    p = _cache_planner(tmp_path, dict(job_cache=JOB_CACHE), replies)
+    p.job_cache_begin('job')
+    ik = dict(op='ik', goal_pose=[1])
+    p.native_call(dict(ik), tmp_path, 'release-grasp-reference-ik', 120)
+    p.native_call(dict(ik), tmp_path, 'release-grasp-reference-ik', 120)              # timing fields differ only
+    assert calls == ['release-grasp-reference-ik', 'release-grasp-reference-ik-job-cache-verify']
+    assert p.evidence['release-grasp-reference-ik-native.json']['verification'] == 'IDENTICAL_TO_RECOMPUTED'
+    p.native_dispatch = lambda *a, **k: dict(solutions=[[1.] * 6])
+    with pytest.raises(ValueError, match='JOB_CACHE_MISMATCH'):
+        p.native_call(dict(ik), tmp_path, 'release-grasp-reference-ik', 120)
+
+
+def test_continuous_job_opens_and_closes_the_planner_job_cache(tmp_path):
+    from test_continuous_job import FakeManager as M, frame as f, config as cfg, run as go, events as ev
+    m = M([f(0, 1), f(1)])
+    opened = []
+    m.planner = SimpleNamespace(next_drop_obstacle=None,
+                                job_cache_begin=lambda scope: (opened.append(scope), dict(scope=scope, mode='X'))[1],
+                                job_cache_end=lambda reason: dict(scope=opened[-1], reason=reason, hits=4))
+    job = J.ContinuousJob(m, cfg(tmp_path, max_cartons=1))
+    go(job)
+    kinds = [e['kind'] for e in ev(job)]
+    assert opened == [job.folder.name] and kinds.index('job_cache_started') < kinds.index('job_cache_ended') < kinds.index('job_ended')
+    assert next(e for e in ev(job) if e['kind'] == 'job_cache_ended')['hits'] == 4

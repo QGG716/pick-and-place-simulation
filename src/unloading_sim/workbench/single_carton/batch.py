@@ -52,6 +52,43 @@ def hidden_volume(box, camera_position, extent_m=HIDDEN_EXTENT_M):
                 basis=HIDDEN_BASIS, behind_taken_carton=box['id'], axis=axis, direction=sign)
 
 
+SUPPORT_CLIP_BASIS = ('User decision 2026-12-04 "可以，按建议裁" (0f: 14/25 second cartons rejected by the taken '
+                      "carton's resting support body): a support body bound to a taken carton is clipped laterally to "
+                      "that carton's envelope footprint (envelope incl. its pad) and kept; depth and height unchanged; "
+                      'measured beside/interface pieces unchanged; the rest of the lower is represented by the remaining '
+                      "cartons' own supports")
+
+
+def _support_body(o):
+    """A complete support body (not a measured beside/interface piece, not a rest-overlap piece)."""
+    return (o.get('category') == 'confirmed_stack_support' and 'pose' in o and 'size' in o and o.get('supports_target_id')
+            and not o.get('beside_piece_of') and not o.get('interface_piece_of') and not o.get('rule'))
+
+
+def clip_support_to_footprint(o, box):
+    """(object or None, record): ``o`` cut along its own lateral axis (pose column 1) to ``box``'s envelope.
+
+    The body frame is (front, lateral, plane normal); only the lateral extent
+    changes, to its intersection with the envelope corners' lateral range.
+    None when the intersection is empty.
+    """
+    T = np.asarray(o['pose'], float); size = np.asarray(o['size'], float); y = T[:3, 1]
+    lo, hi = -size[1] / 2, size[1] / 2
+    e = (_obb_corners(box['pose'], box['size_m']) - T[:3, 3]) @ y
+    new_lo, new_hi = max(lo, float(e.min())), min(hi, float(e.max()))
+    record = dict(object_id=o['id'], bound_to=o['supports_target_id'], lateral_axis_world=y.tolist(),
+                  original_lateral_m=[lo, hi], envelope_lateral_m=[float(e.min()), float(e.max())], basis=SUPPORT_CLIP_BASIS)
+    if new_hi <= new_lo:
+        return None, dict(record, result='REMOVED_NO_LATERAL_OVERLAP_WITH_TAKEN_ENVELOPE')
+    if new_lo <= lo and new_hi >= hi:
+        return o, dict(record, result='UNCHANGED_WITHIN_TAKEN_ENVELOPE')
+    out = deepcopy(o); pose = T.copy(); pose[:3, 3] = T[:3, 3] + y * (new_lo + new_hi) / 2
+    out['pose'] = pose.tolist(); out['size'] = [float(size[0]), new_hi - new_lo, float(size[2])]
+    record = dict(record, result='CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT', lateral_m=[new_lo, new_hi])
+    out['batch_footprint_clip'] = record
+    return out, record
+
+
 def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EXTENT_M):
     """(scene, boxes, evidence) of the batch-head frame after ``taken_ids`` were picked.
 
@@ -61,17 +98,27 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
       removed (normally none: the scene claimed those returns for the box);
     - the space behind each taken envelope, which this frame did not see, is
       added as a ``neighbor_shadow`` obstacle (``hidden_volume``);
-    - every other object (supports, adjacent pieces, layout, boundaries,
-      shadows, unknown policy) is kept unchanged.
+    - a support body bound to a taken carton is clipped laterally to that
+      carton's envelope footprint and kept (``clip_support_to_footprint``;
+      user decision 2026-12-04);
+    - every other object (measured support pieces, adjacent pieces, layout,
+      boundaries, shadows, unknown policy) is kept unchanged.
     """
     taken = set(taken_ids)
     gone = [b for b in boxes if b['id'] in taken]
     if len(gone) != len(taken):
         raise ValueError('PREDICTED_SCENE_UNKNOWN_TAKEN_BOX:' + ','.join(sorted(taken - {b['id'] for b in gone})))
     left = [b for b in boxes if b['id'] not in taken]
+    by_id = {b['id']: b for b in gone}
     world = []
     removed = []
+    clipped = []
     for o in scene['world']:
+        if _support_body(o) and o['supports_target_id'] in by_id:
+            o, record = clip_support_to_footprint(o, by_id[o['supports_target_id']])
+            clipped.append(record)
+            if o is None:
+                continue
         if o.get('category') in GEOMETRY_ONLY and 'size' in o and 'pose' in o:
             corners = _obb_corners(o['pose'], o['size'])
             if any(_inside(corners, b['pose'], b['size_m']) for b in gone):
@@ -82,7 +129,8 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
     out = deepcopy({k: v for k, v in scene.items() if k != 'world'})
     out['world'] = world + hidden
     out['batch_prediction'] = dict(taken=sorted(taken), removed_geometry_only=removed, hidden_volumes=[h['id'] for h in hidden],
-                                   basis=HIDDEN_BASIS, rule='TAKEN_ENVELOPES_REMOVED_HIDDEN_SPACE_KEPT_AS_OBSTACLE')
+                                   basis=HIDDEN_BASIS, rule='TAKEN_ENVELOPES_REMOVED_HIDDEN_SPACE_KEPT_AS_OBSTACLE',
+                                   taken_support_bodies=clipped, taken_support_rule='CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT')
     return out, left, out['batch_prediction']
 
 

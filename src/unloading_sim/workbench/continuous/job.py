@@ -438,6 +438,12 @@ class ContinuousJob:
         self._event(kind='job_started', settings=self.settings, generation=self.generation,
                     physical_result='NOT_RUN')
         self._set('STARTING', '连续作业已开始')
+        # 5d (user decision P): pure-function native replies reused inside this job only.
+        planner = getattr(m, 'planner', None)
+        if planner is not None and hasattr(planner, 'job_cache_begin'):
+            cache = planner.job_cache_begin(self.folder.name)
+            if cache is not None:
+                self._event(kind='job_cache_started', **cache)
         self.thread = threading.Thread(target=self._run, daemon=True, name='continuous-job')
         self.thread.start()
 
@@ -566,7 +572,11 @@ class ContinuousJob:
             reason = 'OPERATOR_STOP'
         with self.lock:
             self.end = dict(reason=reason, label=END_REASONS.get(reason, reason), detail=detail, utc_ns=time.time_ns())
+        planner = getattr(self.manager, 'planner', None)
+        cache = planner.job_cache_end(reason) if planner is not None and hasattr(planner, 'job_cache_end') else None
         try:
+            if cache is not None:
+                self._event(kind='job_cache_ended', **cache)
             self._event(kind='job_ended', reason=reason, detail=detail, physical_result='NOT_RUN')
             self._write_job()
         except JobEnded as e:
