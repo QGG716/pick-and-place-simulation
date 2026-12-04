@@ -353,6 +353,693 @@
     0.409,
     0.411
    ]
+  },
+  "batch-target-field": {
+   "args": {
+    "motion_scale": 0.053,
+    "boxes": 5,
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "preplan_s": 8.5,
+    "batch": true
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "job_wall_s": 53.88,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": null,
+      "complete_to_observed_s": null,
+      "observed_to_plan_ready_s": null,
+      "plan_ready_to_approach_s": null,
+      "approach_to_submit_s": null
+     },
+     "G_box": {
+      "G_s": {
+       "n": 4,
+       "median": 1.189,
+       "p95": 1.228,
+       "max": 1.228,
+       "mean": 1.195
+      },
+      "complete_to_observed_s": {
+       "n": 4,
+       "median": 1.188,
+       "p95": 1.224,
+       "max": 1.224,
+       "mean": 1.193
+      },
+      "observed_to_plan_ready_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 4,
+       "median": 0.001,
+       "p95": 0.003,
+       "max": 0.003,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 0.956,
+     "p95": 0.956,
+     "max": 0.956,
+     "mean": 0.956
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 5
+    }
+   ]
+  },
+  "batch-target-goal": {
+   "args": {
+    "motion_scale": 0.053,
+    "boxes": 5,
+    "detect_s": 0.5,
+    "scene_s": 0.5,
+    "plan_s": 2.4,
+    "preplan_s": 2.4,
+    "batch": true
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "job_wall_s": 40.52,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": null,
+      "complete_to_observed_s": null,
+      "observed_to_plan_ready_s": null,
+      "plan_ready_to_approach_s": null,
+      "approach_to_submit_s": null
+     },
+     "G_box": {
+      "G_s": {
+       "n": 4,
+       "median": 0.007,
+       "p95": 0.008,
+       "max": 0.008,
+       "mean": 0.007
+      },
+      "complete_to_observed_s": {
+       "n": 4,
+       "median": 0.006,
+       "p95": 0.007,
+       "max": 0.007,
+       "mean": 0.006
+      },
+      "observed_to_plan_ready_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 4,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 0.006,
+     "p95": 0.006,
+     "max": 0.006,
+     "mean": 0.006
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 5
+    }
+   ]
+  },
+  "batch-current-field": {
+   "args": {
+    "motion_scale": 1.0,
+    "boxes": 5,
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "preplan_s": 8.5,
+    "batch": true
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 5,
+   "job_wall_s": 361.99,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": null,
+      "complete_to_observed_s": null,
+      "observed_to_plan_ready_s": null,
+      "plan_ready_to_approach_s": null,
+      "approach_to_submit_s": null
+     },
+     "G_box": {
+      "G_s": {
+       "n": 4,
+       "median": 0.009,
+       "p95": 0.026,
+       "max": 0.026,
+       "mean": 0.012
+      },
+      "complete_to_observed_s": {
+       "n": 4,
+       "median": 0.008,
+       "p95": 0.025,
+       "max": 0.025,
+       "mean": 0.012
+      },
+      "observed_to_plan_ready_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 4,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 0.01,
+     "p95": 0.01,
+     "max": 0.01,
+     "mean": 0.01
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 5
+    }
+   ]
+  },
+  "batch2-target-goal": {
+   "args": {
+    "motion_scale": 0.053,
+    "boxes": 6,
+    "detect_s": 0.5,
+    "scene_s": 0.5,
+    "plan_s": 2.4,
+    "preplan_s": 2.4,
+    "batch": true,
+    "per_frame": 2
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 6,
+   "job_wall_s": 54.83,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": {
+       "n": 2,
+       "median": 3.413,
+       "p95": 3.416,
+       "max": 3.416,
+       "mean": 3.413
+      },
+      "complete_to_observed_s": {
+       "n": 2,
+       "median": 1.008,
+       "p95": 1.01,
+       "max": 1.01,
+       "mean": 1.008
+      },
+      "observed_to_plan_ready_s": {
+       "n": 2,
+       "median": 2.404,
+       "p95": 2.405,
+       "max": 2.405,
+       "mean": 2.404
+      },
+      "plan_ready_to_approach_s": {
+       "n": 2,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 2,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     },
+     "G_box": {
+      "G_s": {
+       "n": 3,
+       "median": 0.006,
+       "p95": 0.041,
+       "max": 0.041,
+       "mean": 0.017
+      },
+      "complete_to_observed_s": {
+       "n": 3,
+       "median": 0.005,
+       "p95": 0.037,
+       "max": 0.037,
+       "mean": 0.016
+      },
+      "observed_to_plan_ready_s": {
+       "n": 3,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 3,
+       "median": 0.0,
+       "p95": 0.003,
+       "max": 0.003,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 3,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 1.146,
+     "p95": 1.146,
+     "max": 1.146,
+     "mean": 1.146
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    },
+    {
+     "batch": 2,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    },
+    {
+     "batch": 3,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    }
+   ]
+  },
+  "batch2-target-field": {
+   "args": {
+    "motion_scale": 0.053,
+    "boxes": 6,
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "preplan_s": 8.5,
+    "batch": true,
+    "per_frame": 2
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 6,
+   "job_wall_s": 84.11,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": {
+       "n": 2,
+       "median": 12.022,
+       "p95": 12.026,
+       "max": 12.026,
+       "mean": 12.022
+      },
+      "complete_to_observed_s": {
+       "n": 2,
+       "median": 3.511,
+       "p95": 3.515,
+       "max": 3.515,
+       "mean": 3.511
+      },
+      "observed_to_plan_ready_s": {
+       "n": 2,
+       "median": 8.51,
+       "p95": 8.511,
+       "max": 8.511,
+       "mean": 8.51
+      },
+      "plan_ready_to_approach_s": {
+       "n": 2,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "approach_to_submit_s": {
+       "n": 2,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     },
+     "G_box": {
+      "G_s": {
+       "n": 3,
+       "median": 1.156,
+       "p95": 1.157,
+       "max": 1.157,
+       "mean": 1.147
+      },
+      "complete_to_observed_s": {
+       "n": 3,
+       "median": 1.154,
+       "p95": 1.156,
+       "max": 1.156,
+       "mean": 1.146
+      },
+      "observed_to_plan_ready_s": {
+       "n": 3,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 3,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 3,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 4.581,
+     "p95": 4.581,
+     "max": 4.581,
+     "mean": 4.581
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    },
+    {
+     "batch": 2,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    },
+    {
+     "batch": 3,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    }
+   ]
+  },
+  "batch2-current-field": {
+   "args": {
+    "motion_scale": 1.0,
+    "boxes": 4,
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "preplan_s": 8.5,
+    "batch": true,
+    "per_frame": 2
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 4,
+   "job_wall_s": 304.24,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": {
+       "n": 1,
+       "median": 12.018,
+       "p95": 12.018,
+       "max": 12.018,
+       "mean": 12.018
+      },
+      "complete_to_observed_s": {
+       "n": 1,
+       "median": 3.507,
+       "p95": 3.507,
+       "max": 3.507,
+       "mean": 3.507
+      },
+      "observed_to_plan_ready_s": {
+       "n": 1,
+       "median": 8.51,
+       "p95": 8.51,
+       "max": 8.51,
+       "mean": 8.51
+      },
+      "plan_ready_to_approach_s": {
+       "n": 1,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 1,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     },
+     "G_box": {
+      "G_s": {
+       "n": 2,
+       "median": 0.027,
+       "p95": 0.028,
+       "max": 0.028,
+       "mean": 0.027
+      },
+      "complete_to_observed_s": {
+       "n": 2,
+       "median": 0.027,
+       "p95": 0.027,
+       "max": 0.027,
+       "mean": 0.027
+      },
+      "observed_to_plan_ready_s": {
+       "n": 2,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 2,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 2,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 3.018,
+     "p95": 3.018,
+     "max": 3.018,
+     "mean": 3.018
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    },
+    {
+     "batch": 2,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 2
+    }
+   ]
+  },
+  "batch6-current-field": {
+   "args": {
+    "motion_scale": 1.0,
+    "boxes": 6,
+    "detect_s": 2.8,
+    "scene_s": 0.7,
+    "plan_s": 8.5,
+    "preplan_s": 8.5,
+    "batch": true,
+    "per_frame": null
+   },
+   "end": "CARTON_COUNT_REACHED",
+   "completed": 6,
+   "job_wall_s": 444.0,
+   "report": {
+    "summary": {
+     "G_batch": {
+      "G_s": {
+       "n": 1,
+       "median": 12.057,
+       "p95": 12.057,
+       "max": 12.057,
+       "mean": 12.057
+      },
+      "complete_to_observed_s": {
+       "n": 1,
+       "median": 3.542,
+       "p95": 3.542,
+       "max": 3.542,
+       "mean": 3.542
+      },
+      "observed_to_plan_ready_s": {
+       "n": 1,
+       "median": 8.513,
+       "p95": 8.513,
+       "max": 8.513,
+       "mean": 8.513
+      },
+      "plan_ready_to_approach_s": {
+       "n": 1,
+       "median": 0.002,
+       "p95": 0.002,
+       "max": 0.002,
+       "mean": 0.002
+      },
+      "approach_to_submit_s": {
+       "n": 1,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     },
+     "G_box": {
+      "G_s": {
+       "n": 4,
+       "median": 0.007,
+       "p95": 0.026,
+       "max": 0.026,
+       "mean": 0.011
+      },
+      "complete_to_observed_s": {
+       "n": 4,
+       "median": 0.006,
+       "p95": 0.025,
+       "max": 0.025,
+       "mean": 0.011
+      },
+      "observed_to_plan_ready_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      },
+      "plan_ready_to_approach_s": {
+       "n": 4,
+       "median": 0.001,
+       "p95": 0.001,
+       "max": 0.001,
+       "mean": 0.001
+      },
+      "approach_to_submit_s": {
+       "n": 4,
+       "median": 0.0,
+       "p95": 0.0,
+       "max": 0.0,
+       "mean": 0.0
+      }
+     }
+    },
+    "mean_software_s_per_carton": {
+     "n": 1,
+     "median": 2.017,
+     "p95": 2.017,
+     "max": 2.017,
+     "mean": 2.017
+    }
+   },
+   "batch_ends": [
+    {
+     "batch": 1,
+     "reason": "FRAME_EXPIRED",
+     "cartons": 5
+    },
+    {
+     "batch": 2,
+     "reason": "LAST_CARTON_OF_BATCH",
+     "cartons": 1
+    }
+   ]
   }
- }
+ },
+ "batch_variants_added": "2026-12-04: batch2-* (2 measurable cartons per frame, field 0f), batch6-current-field (current motion over the 300 s frame limit)"
 }

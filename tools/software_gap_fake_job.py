@@ -16,7 +16,7 @@ Every device is fake; nothing is sent anywhere and nothing is executable. The
 software gap G of each round boundary is the previous COMPLETE to the next
 approach submit; it is broken down at every junction from the logged times.
 
-Usage: python tools/software_gap_fake_job.py --output DIR [--boxes 4] [--motion-scale 0]
+Usage: python tools/software_gap_fake_job.py --output DIR [--boxes 4] [--motion-scale 0] [--batch [--per-frame N]]
        [--clearing-s 3] [--wait-position BEFORE_NEXT_ROUND|BEFORE_TRANSFER] [--after-cycle AFTER_COMPLETE|...]
 """
 from __future__ import annotations
@@ -299,7 +299,9 @@ def build(args, folder):
 
     def perceive(observation, result, target, record, record_npz, track, cancelled, progress, precomputed=None):
         log('perceive_start'); time.sleep(args.scene_s)
-        target.boxes = [b for b in remaining]; target.scene = dict(world=[], observation_id=observation.frame.observation_id)
+        # --per-frame N: only the first N remaining cartons are measurable in this frame (field 0f: 2 per view), so
+        # a batch ends after them and the next batch starts with a new observation (G_batch boundaries).
+        target.boxes = [b for b in remaining][:args.per_frame or None]; target.scene = dict(world=[], observation_id=observation.frame.observation_id)
         log('perceive_end')
         return []
 
@@ -382,6 +384,7 @@ def main():
     ap.add_argument('--release-dwell-s', type=float, default=1.)
     ap.add_argument('--timeout-s', type=float, default=600.)
     ap.add_argument('--batch', action='store_true')
+    ap.add_argument('--per-frame', type=int, default=None, help='measurable cartons per frame (default all)')
     ap.add_argument('--preplan-s', type=float, default=None)
     ap.add_argument('--live-pause', action='store_true')
     ap.add_argument('--obstacle-after', type=int, default=None, help='an object appears in the recheck sweep after this COMPLETE only')

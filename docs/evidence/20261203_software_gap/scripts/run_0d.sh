@@ -24,3 +24,9 @@ run batch-target-field --motion-scale 0.053 $BATCH $FIELD --preplan-s 8.5
 run batch-target-goal --motion-scale 0.053 $BATCH --detect-s 0.5 --scene-s 0.5 --plan-s 2.4 --preplan-s 2.4
 run batch-current-field --motion-scale 1.0 $BATCH $FIELD --preplan-s 8.5
 echo ALL_DONE_BATCH
+# 2026-12-04: batches of 2 per frame (field 0f) for G_batch, and the current motion over the 300 s frame limit
+run batch2-target-goal --motion-scale 0.053 $BATCH --per-frame 2 --boxes 6 --detect-s 0.5 --scene-s 0.5 --plan-s 2.4 --preplan-s 2.4
+run batch2-target-field --motion-scale 0.053 $BATCH --per-frame 2 --boxes 6 $FIELD --preplan-s 8.5
+run batch2-current-field --motion-scale 1.0 $BATCH --per-frame 2 --boxes 4 $FIELD --preplan-s 8.5 --timeout-s 900
+run batch6-current-field --motion-scale 1.0 $BATCH --boxes 6 $FIELD --preplan-s 8.5 --timeout-s 900
+echo ALL_DONE_BATCH2
