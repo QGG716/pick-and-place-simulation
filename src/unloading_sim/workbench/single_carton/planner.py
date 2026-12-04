@@ -1989,6 +1989,10 @@ class SinglePlanner(EmptyPlanner):
         self.job_cache.begin(scope,self.config_digest())
         return dict(scope=str(scope),mode=setting['mode'],basis=setting['basis'],verify=job_cache.JobCache.verify(),
                     config_digest=self.config_digest())
+    def job_cache_check(self):
+        """A verification mismatch anywhere in this job refuses the plan (never a silent candidate failure)."""
+        cache=getattr(self,'job_cache',None)
+        if cache is not None and cache.failed:raise ValueError(cache.failed)
     def job_cache_end(self,reason='JOB_ENDED'):
         cache=getattr(self,'job_cache',None)
         return None if cache is None or cache.scope is None else cache.end(reason)
@@ -2006,7 +2010,12 @@ class SinglePlanner(EmptyPlanner):
                 reply,source=hit;verified=None
                 if job_cache.JobCache.verify():
                     fresh=self.native_dispatch(request,folder,name+'-job-cache-verify',timeout,cancelled,client,record_view)
-                    cache.check(reply,fresh,name);verified='IDENTICAL_TO_RECOMPUTED'
+                    try:cache.check(reply,fresh,name)
+                    except ValueError:
+                        self.write_evidence(folder/(name+'-job-cache-mismatch.json'),dict(cache_key=k,source_record=source,
+                            cached=job_cache.decision(reply),recomputed=job_cache.decision(fresh),result='JOB_CACHE_MISMATCH'),'job-cache-mismatch.json')
+                        raise
+                    verified='IDENTICAL_TO_RECOMPUTED'
                 with timing.span('native.job_cache_hit',record=name):
                     self.write_evidence(folder/(name+'-native.json'),dict(request=request if record_view is None else record_view(request),
                         status='REUSED_FROM_JOB_CACHE',cache_key=k,source_record=source,verification=verified,result=reply,
@@ -4385,6 +4394,7 @@ class SinglePlanner(EmptyPlanner):
                 if box['id'] in self.search_counts:
                     self.search_counts[box['id']].update(phase='DONE' if found is None else 'SEARCH_SUCCEEDED',
                                                        accepted=None if found is None else found['index'])
+                self.job_cache_check()
                 if found is None:continue
                 i,candidate,screen,result=found['index'],found['candidate'],found['screen'],found
                 attachment,release=result['attachment'],result['release']

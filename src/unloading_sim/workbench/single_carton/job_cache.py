@@ -40,8 +40,11 @@ CACHED = re.compile(r'^(release-region-(ik|loaded|return-line)-|release-grasp-re
 NEVER = re.compile(r'(sent|ompl|mast|cup|retry)')
 REQUEST_VOLATILE = ('request_budget_s', 'absolute_deadline_monotonic_s', 'deadline_clock_reference_monotonic_s', 'scene_handle',
                     'allowed_planning_time_s')
+# Timing/profiling fields and the worker's own bookkeeping (request id, its cumulative pipeline call and MTC
+# attempt counters, whether it had to import the scene for this request) - not part of a decision.
 REPLY_VOLATILE = re.compile(r'(_s$|^budget$|^evaluation_profile$|^counts$|^profile$|^phases$|seed$|^absolute_solver_deadline$|'
-                            r'^request_wall_s$|^transport_and_worker_s$|^exact_repeated_path_states_reused$)')
+                            r'^request_wall_s$|^transport_and_worker_s$|^exact_repeated_path_states_reused$|'
+                            r'^request_id$|^pipeline_calls$|^mtc_attempt_index$|^scene_updated$)')
 
 
 def policy(site):
@@ -98,6 +101,7 @@ class JobCache:
         self.scope = None
         self.entries = {}
         self.stats = dict(hits=0, misses=0, stored=0, verified=0)
+        self.failed = None
 
     @staticmethod
     def verify():
@@ -108,10 +112,11 @@ class JobCache:
             self.scope = dict(id=str(scope), config_digest=config_digest)
             self.entries = {}
             self.stats = dict(hits=0, misses=0, stored=0, verified=0)
+            self.failed = None
 
     def end(self, reason='JOB_ENDED'):
         with self.lock:
-            out = dict(scope=self.scope, reason=reason, entries=len(self.entries), **self.stats)
+            out = dict(scope=self.scope, reason=reason, entries=len(self.entries), failed=self.failed, **self.stats)
             self.scope = None
             self.entries = {}
             return out
@@ -143,7 +148,11 @@ class JobCache:
             return True
 
     def check(self, cached, fresh, name):
+        """Raise JOB_CACHE_MISMATCH on a difference; the failure stays on the cache until the job ends, so the
+        planner refuses the whole task even where a caller would treat the exception as a candidate failure."""
         if decision(cached) != decision(fresh):
+            with self.lock:
+                self.failed = self.failed or ('JOB_CACHE_MISMATCH:' + name)
             raise ValueError('JOB_CACHE_MISMATCH:' + name)
         with self.lock:
             self.stats['verified'] += 1

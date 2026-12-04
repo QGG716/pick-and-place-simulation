@@ -1049,12 +1049,18 @@ def test_job_cache_reuses_only_byte_identical_listed_requests_inside_one_job(tmp
 
 
 def test_job_cache_verification_recomputes_every_hit_and_fails_on_a_difference(tmp_path, monkeypatch):
+    """Timing and worker bookkeeping (request id, pipeline call / MTC attempt counters, scene import) are not compared;
+    a real difference fails the hit and, through job_cache_check, the whole task (0f 21610fb9 2026-12-04: the
+    first verification compared pipeline_calls/request_id and the candidate screen swallowed the error)."""
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
     monkeypatch.setenv('ECO65_VERIFY_JOB_CACHE', '1')
     calls = []
 
     def replies(r, n):
         calls.append(n)
-        return dict(solutions=[[0.] * 6], request_wall_s=len(calls) * .1, clearance=dict(prepare_s=len(calls)))
+        return dict(solutions=[[0.] * 6], request_wall_s=len(calls) * .1, clearance=dict(prepare_s=len(calls)),
+                    request_id=f'main-0-{len(calls)}', pipeline_calls={'LIN': 8 + len(calls)}, mtc_attempt_index=len(calls),
+                    scene_updated=len(calls) == 1)
     p = _cache_planner(tmp_path, dict(job_cache=JOB_CACHE), replies)
     p.job_cache_begin('job')
     ik = dict(op='ik', goal_pose=[1])
@@ -1063,8 +1069,17 @@ def test_job_cache_verification_recomputes_every_hit_and_fails_on_a_difference(t
     assert calls == ['release-grasp-reference-ik', 'release-grasp-reference-ik-job-cache-verify']
     assert p.evidence['release-grasp-reference-ik-native.json']['verification'] == 'IDENTICAL_TO_RECOMPUTED'
     p.native_dispatch = lambda *a, **k: dict(solutions=[[1.] * 6])
+    p.job_cache_check = SinglePlanner.job_cache_check.__get__(p)
+    p.job_cache_check()                                                                 # nothing failed yet
     with pytest.raises(ValueError, match='JOB_CACHE_MISMATCH'):
         p.native_call(dict(ik), tmp_path, 'release-grasp-reference-ik', 120)
+    mismatch = p.evidence['release-grasp-reference-ik-job-cache-mismatch.json']
+    assert mismatch['cached']['solutions'] != mismatch['recomputed']['solutions']
+    # a caller that swallows the exception (a candidate failure) does not hide it: the task is refused
+    with pytest.raises(ValueError, match='JOB_CACHE_MISMATCH:release-grasp-reference-ik'):
+        p.job_cache_check()
+    assert p.job_cache_end('JOB_ENDED')['failed'].startswith('JOB_CACHE_MISMATCH')
+    p.job_cache_begin('next-job'); p.job_cache_check()                                  # a new job starts clean
 
 
 def test_continuous_job_opens_and_closes_the_planner_job_cache(tmp_path):
