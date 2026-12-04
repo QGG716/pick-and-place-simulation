@@ -1,0 +1,267 @@
+{
+ "schema": "eco65_batch_off_equivalence_v1",
+ "reference": "outputs/software-gap-20261203/0a-base",
+ "candidate": "outputs/software-gap-20261203/q20261204-2f0f63f/0a-5f",
+ "records": 15,
+ "identical": 3,
+ "rows": [
+  {
+   "record": "0289b141",
+   "rep": "rep1",
+   "identical_to": [
+    "rep1",
+    "rep2",
+    "rep3",
+    "rep4",
+    "rep5"
+   ],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "3d6ec7b8",
+   "rep": "rep1",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "420ff275",
+   "rep": "rep1",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "ee697260",
+   "rep": "rep1",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "f3af28e1",
+   "rep": "rep1",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "0289b141",
+   "rep": "rep2",
+   "identical_to": [
+    "rep1",
+    "rep2",
+    "rep3",
+    "rep4",
+    "rep5"
+   ],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "3d6ec7b8",
+   "rep": "rep2",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "420ff275",
+   "rep": "rep2",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "ee697260",
+   "rep": "rep2",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "f3af28e1",
+   "rep": "rep2",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "0289b141",
+   "rep": "rep3",
+   "identical_to": [
+    "rep1",
+    "rep2",
+    "rep3",
+    "rep4",
+    "rep5"
+   ],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "3d6ec7b8",
+   "rep": "rep3",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "420ff275",
+   "rep": "rep3",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "ee697260",
+   "rep": "rep3",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  },
+  {
+   "record": "f3af28e1",
+   "rep": "rep3",
+   "identical_to": [],
+   "reference_reps": 5,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": [
+    "0:approach:points",
+    "0:approach:source_points",
+    "0:approach:collision_path",
+    "1:contact:points",
+    "1:contact:source_points",
+    "1:contact:collision_path",
+    "2:detach_transfer:points",
+    "2:detach_transfer:source_points",
+    "2:detach_transfer:collision_path"
+   ]
+  }
+ ]
+}

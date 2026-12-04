@@ -258,5 +258,607 @@
   },
   "detach_end_precheck": {},
   "job_cache": null
+ },
+ "clip_5f_5d_2f0f63f": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "1": 13,
+   "2": 12
+  },
+  "stops": {
+   "QUEUE_DONE": 18,
+   "NO_PLAN_FOR_REMAINING_QUEUE": 7
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 9.169,
+    "p95": 14.946,
+    "max": 15.889
+   },
+   "2": {
+    "n": 12,
+    "median": 8.781,
+    "p95": 10.206,
+    "max": 10.416
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 9.169,
+    "p95": 14.946,
+    "max": 15.889
+   },
+   "2": {
+    "n": 19,
+    "median": 7.841,
+    "p95": 10.206,
+    "max": 10.416
+   }
+  },
+  "failures": {
+   "carton2:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 7
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "0289b141",
+    "skipped": [
+     0
+    ],
+    "planning_s": 14.946
+   },
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 11.965
+   },
+   {
+    "record": "420ff275",
+    "skipped": [
+     1
+    ],
+    "planning_s": 15.889
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 12.207
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 12.216
+   },
+   {
+    "record": "f3af28e1",
+    "skipped": [
+     1
+    ],
+    "planning_s": 12.147
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "REJECTED": 26,
+   "PASS": 40
+  },
+  "job_cache": {
+   "records": [
+    {
+     "record": "0289b141",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "16729295",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "21610fb9",
+     "hits": 1,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "351f1175",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "3709759c",
+     "hits": 0,
+     "misses": 7,
+     "stored": 7,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "3ce03836",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "3d6ec7b8",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "420ff275",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "4503c9b9",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "605c05c3",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "8e3bee4a",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "98dc1d9d",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "a4fd78b6",
+     "hits": 0,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "bf0ab8b6",
+     "hits": 0,
+     "misses": 24,
+     "stored": 24,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "c2d4e64c",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "c3752a7c",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ca7a7716",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ca7aee32",
+     "hits": 1,
+     "misses": 29,
+     "stored": 29,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "cbf75e19",
+     "hits": 0,
+     "misses": 13,
+     "stored": 13,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "cd9da9ce",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ee697260",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "f11ee239",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "f2482243",
+     "hits": 1,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "f3af28e1",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ffbc8032",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    }
+   ],
+   "hits": 3,
+   "misses": 256,
+   "verified": 0
+  }
+ },
+ "clip_5f_5d_verify_750a01c": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "1": 13,
+   "2": 12
+  },
+  "stops": {
+   "QUEUE_DONE": 18,
+   "NO_PLAN_FOR_REMAINING_QUEUE": 7
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 9.294,
+    "p95": 14.992,
+    "max": 18.684
+   },
+   "2": {
+    "n": 12,
+    "median": 9.178,
+    "p95": 9.97,
+    "max": 10.455
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 9.294,
+    "p95": 14.992,
+    "max": 18.684
+   },
+   "2": {
+    "n": 19,
+    "median": 8.204,
+    "p95": 9.97,
+    "max": 10.455
+   }
+  },
+  "failures": {
+   "carton2:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 7
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "0289b141",
+    "skipped": [
+     0
+    ],
+    "planning_s": 18.684
+   },
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 11.945
+   },
+   {
+    "record": "420ff275",
+    "skipped": [
+     1
+    ],
+    "planning_s": 13.623
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 14.992
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 12.083
+   },
+   {
+    "record": "f3af28e1",
+    "skipped": [
+     1
+    ],
+    "planning_s": 12.236
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "REJECTED": 26,
+   "PASS": 40
+  },
+  "job_cache": {
+   "records": [
+    {
+     "record": "0289b141",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "16729295",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "21610fb9",
+     "hits": 1,
+     "misses": 26,
+     "stored": 26,
+     "verified": 1,
+     "verify": true
+    },
+    {
+     "record": "351f1175",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "3709759c",
+     "hits": 0,
+     "misses": 7,
+     "stored": 7,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "3ce03836",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "3d6ec7b8",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "420ff275",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "4503c9b9",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "605c05c3",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "8e3bee4a",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "98dc1d9d",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "a4fd78b6",
+     "hits": 0,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "bf0ab8b6",
+     "hits": 0,
+     "misses": 24,
+     "stored": 24,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "c2d4e64c",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "c3752a7c",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "ca7a7716",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "ca7aee32",
+     "hits": 1,
+     "misses": 29,
+     "stored": 29,
+     "verified": 1,
+     "verify": true
+    },
+    {
+     "record": "cbf75e19",
+     "hits": 0,
+     "misses": 13,
+     "stored": 13,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "cd9da9ce",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "ee697260",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "f11ee239",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "f2482243",
+     "hits": 1,
+     "misses": 26,
+     "stored": 26,
+     "verified": 1,
+     "verify": true
+    },
+    {
+     "record": "f3af28e1",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": true
+    },
+    {
+     "record": "ffbc8032",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": true
+    }
+   ],
+   "hits": 3,
+   "misses": 256,
+   "verified": 3
+  }
  }
 }

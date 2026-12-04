@@ -1,0 +1,136 @@
+{
+ "schema": "eco65_4f_scene_build_v1",
+ "tree": "/home/jd/eco65-measure/20261204-2f0f63f",
+ "runs": "25 records x 3, replay --scene-only, saved masks",
+ "spans": {
+  "observe.build_scene": {
+   "n": 75,
+   "median": 1.474,
+   "p95": 1.627,
+   "max": 1.694
+  },
+  "observe.planner_build": {
+   "n": 75,
+   "median": 7.48,
+   "p95": 7.641,
+   "max": 7.936
+  },
+  "observe.reconstruct": {
+   "n": 75,
+   "median": 1.908,
+   "p95": 2.297,
+   "max": 2.485
+  },
+  "observe.self_filter_construct": {
+   "n": 75,
+   "median": 1.724,
+   "p95": 1.781,
+   "max": 1.989
+  },
+  "observe.site_layout_cached": {
+   "n": 75,
+   "median": 0.003,
+   "p95": 0.003,
+   "max": 0.004
+  },
+  "reconstruct.box": {
+   "n": 318,
+   "median": 0.421,
+   "p95": 0.632,
+   "max": 0.744
+  },
+  "scene.cell_extents_and_near_target_points": {
+   "n": 75,
+   "median": 0.029,
+   "p95": 0.031,
+   "max": 0.035
+  },
+  "scene.fixed_obstacles_indexing_occupancy": {
+   "n": 75,
+   "median": 0.011,
+   "p95": 0.012,
+   "max": 0.012
+  },
+  "scene.free_space_voxel_loop": {
+   "n": 75,
+   "median": 0.043,
+   "p95": 0.044,
+   "max": 0.048
+  },
+  "scene.layout_replaced_depth": {
+   "n": 75,
+   "median": 0.067,
+   "p95": 0.075,
+   "max": 0.084
+  },
+  "scene.measured_clear_regions": {
+   "n": 75,
+   "median": 0.0,
+   "p95": 0.0,
+   "max": 0.0
+  },
+  "scene.neighbor_shadow": {
+   "n": 75,
+   "median": 0.149,
+   "p95": 0.175,
+   "max": 0.205
+  },
+  "scene.observed_supports": {
+   "n": 75,
+   "median": 0.106,
+   "p95": 0.199,
+   "max": 0.205
+  },
+  "scene.points_and_depth_jumps": {
+   "n": 75,
+   "median": 0.072,
+   "p95": 0.086,
+   "max": 0.097
+  },
+  "scene.self_filter_points": {
+   "n": 75,
+   "median": 0.151,
+   "p95": 0.183,
+   "max": 0.191
+  },
+  "scene.self_filter_voxel_corners": {
+   "n": 75,
+   "median": 0.137,
+   "p95": 0.144,
+   "max": 0.157
+  },
+  "scene.target_point_claims": {
+   "n": 75,
+   "median": 0.29,
+   "p95": 0.334,
+   "max": 0.375
+  },
+  "scene.voxel_column_merge": {
+   "n": 75,
+   "median": 0.22,
+   "p95": 0.243,
+   "max": 0.26
+  },
+  "scene.voxel_corner_projection": {
+   "n": 75,
+   "median": 0.167,
+   "p95": 0.185,
+   "max": 0.201
+  },
+  "scene.workspace_boundaries": {
+   "n": 75,
+   "median": 0.0,
+   "p95": 0.0,
+   "max": 0.0
+  }
+ },
+ "field_q_capture": {
+  "observations": 50,
+  "distinct": 50,
+  "bit_identical_pairs": 0,
+  "pairs_within_0_02_deg": 54,
+  "pairs": 1225,
+  "source": "/home/jd/eco65-field/*/outputs/single_carton/**/observation.json"
+ },
+ "note": "self_filter_construct is once per process in the field (runtime.self_filter cached); per-frame self-filter work inside build_scene = scene.self_filter_points + scene.self_filter_voxel_corners"
+}
