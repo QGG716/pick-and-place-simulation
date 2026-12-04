@@ -512,6 +512,11 @@ def issues(c):
     except ValueError as e:errors.append('live_inference_during_cycle / rejected_contact_evidence: '+str(e))
     if 'reuse_encoded_frame' in (c.get('detector') or {}) and type(c['detector']['reuse_encoded_frame']) is not bool:
         errors.append('detector.reuse_encoded_frame: true|false')
+    if 'single_round_trip' in (c.get('detector') or {}):
+        if type(c['detector']['single_round_trip']) is not bool:
+            errors.append('detector.single_round_trip: true|false')
+        elif c['detector']['single_round_trip'] and c['detector'].get('backend') != 'remote_ssh':
+            errors.append('detector.single_round_trip 只用于 backend=remote_ssh')
     try:
         from .planner import fast_planning
         if fast_planning(c) is not None and c.get('planning_module')=='NATIVE':errors.append('fast_planning 仅 PYTHON 规划流程支持')

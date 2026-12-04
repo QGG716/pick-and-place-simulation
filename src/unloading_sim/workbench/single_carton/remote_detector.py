@@ -89,7 +89,7 @@ class RemoteGroundingSAM:
     loading_status = '正在连接 GPU 服务器、校验模型并加载'
 
     def __init__(self, dino_directory, sam_directory, prompt='carton . box .', box_threshold=.35, text_threshold=.30,
-                 remote=None, command=None, deploy=None, reuse_encoded_frame=False, **_):
+                 remote=None, command=None, deploy=None, reuse_encoded_frame=False, single_round_trip=False, **_):
         issues = remote_config_issues(remote) if command is None else []
         if issues: raise RemoteDetectorError('REMOTE_DETECTOR_CONFIG: '+'；'.join(issues))
         self.remote = dict(remote or {}); self.command = command; self.deploy = command is None if deploy is None else deploy
@@ -102,6 +102,10 @@ class RemoteGroundingSAM:
         # reuse_encoded_frame (task 2026-12-03 step 4b): segment reuses the bytes and digest
         # detect encoded for the same observation_id (same encoder, same input, same bytes).
         self.reuse_encoded_frame = bool(reuse_encoded_frame); self.encoded = None
+        # single_round_trip (task 2026-12-03 step 4c): detect_boxes asks the server for detection and
+        # segmentation of the same image in one exchange; segment() then returns those masks for the same
+        # observation and the same boxes without another exchange (otherwise it asks as before).
+        self.single_round_trip = bool(single_round_trip); self.merged = None
         self.lock = threading.Lock(); self.process = None; self.replies = None; self.counter = 0; self.info = None; self.log = None
         self.connect()
 
@@ -185,13 +189,30 @@ class RemoteGroundingSAM:
         from .perception import detection_result
         with timing.span('remote.encode_image', op='detect'): png, digest = encode_image(frame.rgb, self.image_encoding())
         if self.reuse_encoded_frame: self.encoded = (frame.observation_id, self.image_encoding(), png, digest)
-        reply, _, elapsed = self.request(dict(op='detect', image_sha256=digest), png)
-        self._time_exchange('detect', reply, elapsed, len(png), 0)
+        op = 'detect_segment' if self.single_round_trip else 'detect'
+        self.merged = None
+        reply, data, elapsed = self.request(dict(op=op, image_sha256=digest), png)
+        self._time_exchange(op, reply, elapsed, len(png), len(data or b''))
         boxes = reply.get('detections')
         if (reply.get('image_sha256') != digest or reply.get('shape') != list(frame.rgb.shape) or
                 not isinstance(boxes, list) or not all(_finite_box(b) for b in boxes)):
             raise RemoteDetectorError('REMOTE_DETECTION_RESULT_INVALID')
-        return detection_result(frame, boxes, self.inference(reply, elapsed, digest))
+        result = detection_result(frame, boxes, self.inference(reply, elapsed, digest))
+        if op == 'detect_segment':
+            masks, ious = self._masks(reply, data, digest, tuple(frame.rgb.shape[:2]), len(boxes))
+            self.merged = (frame.observation_id, digest, [item['bbox_xyxy'] for item in result.detections], masks, ious, reply, elapsed)
+        return result
+
+    def _masks(self, reply, data, digest, shape, count):
+        decoding = timing.now(); ious = reply.get('ious')
+        if (reply.get('image_sha256') != digest or tuple(reply.get('shape', ())[:2]) != shape or reply.get('count') != count
+                or not isinstance(ious, list) or not all(isinstance(x, (int, float)) and math.isfinite(x) for x in ious)):
+            raise RemoteDetectorError('REMOTE_SEGMENTATION_RESULT_INVALID')
+        with np.load(io.BytesIO(data), allow_pickle=False) as packed:
+            if sorted(packed.files) != sorted(f'mask_{i}' for i in range(count)): raise RemoteDetectorError('REMOTE_SEGMENTATION_RESULT_INVALID')
+            masks = [np.unpackbits(packed[f'mask_{i}'], count=shape[0]*shape[1]).reshape(shape).astype(bool) for i in range(count)]
+        timing.add('remote.decode_masks', decoding, timing.now()-decoding, masks=len(masks))
+        return masks, ious
 
     def segment(self, frame, detection):
         from .perception import segmentation_result
@@ -202,21 +223,17 @@ class RemoteGroundingSAM:
         else:
             with timing.span('remote.encode_image', op='segment'): png, digest = encode_image(frame.rgb, self.image_encoding())
         boxes = [item['bbox_xyxy'] for item in detection.detections]
+        merged, self.merged = self.merged, None
+        if merged is not None and merged[0] == frame.observation_id and merged[1] == digest and merged[2] == boxes:
+            return segmentation_result(frame, detection, merged[3], merged[4], self.inference(merged[5], merged[6], digest))
         if not boxes: return segmentation_result(frame, detection, [], [])
         header = dict(op='segment', image_sha256=digest, boxes=boxes)
         reply, data, elapsed = self.request(header)
         uploaded = 0
         if reply is None: reply, data, more = self.request(header, png); elapsed += more; uploaded = len(png)
         self._time_exchange('segment', reply, elapsed, uploaded, len(data or b''))
-        decoding = timing.now()
-        shape = tuple(frame.rgb.shape[:2]); ious = reply.get('ious')
-        if (reply.get('image_sha256') != digest or tuple(reply.get('shape', ())) != shape or reply.get('count') != len(boxes)
-                or not isinstance(ious, list) or not all(isinstance(x, (int, float)) and math.isfinite(x) for x in ious)):
-            raise RemoteDetectorError('REMOTE_SEGMENTATION_RESULT_INVALID')
-        with np.load(io.BytesIO(data), allow_pickle=False) as packed:
-            if sorted(packed.files) != sorted(f'mask_{i}' for i in range(len(boxes))): raise RemoteDetectorError('REMOTE_SEGMENTATION_RESULT_INVALID')
-            masks = [np.unpackbits(packed[f'mask_{i}'], count=shape[0]*shape[1]).reshape(shape).astype(bool) for i in range(len(boxes))]
-        timing.add('remote.decode_masks', decoding, timing.now()-decoding, masks=len(masks))
+        if tuple(reply.get('shape', ())) != tuple(frame.rgb.shape[:2]): raise RemoteDetectorError('REMOTE_SEGMENTATION_RESULT_INVALID')
+        masks, ious = self._masks(reply, data, digest, tuple(frame.rgb.shape[:2]), len(boxes))
         return segmentation_result(frame, detection, masks, ious, self.inference(reply, elapsed, digest))
 
     @staticmethod

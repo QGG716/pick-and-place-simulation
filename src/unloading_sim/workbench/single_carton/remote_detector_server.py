@@ -6,7 +6,8 @@ stdout carries protocol frames only; diagnostics go to stderr.
 
 Frame: b'E65D' | uint32 header length | uint64 payload length | JSON | payload.
 Requests: init (expected model file hashes), detect (PNG image), segment
-(boxes + image id, PNG resent on cache miss), ping. Masks are returned as an
+(boxes + image id, PNG resent on cache miss), detect_segment (both in one
+exchange, task 2026-12-03 step 4c), ping. Masks are returned as an
 npz of bit-packed arrays; nothing is ever pickled in either direction.
 """
 import argparse
@@ -110,6 +111,19 @@ def serve(stdin, stdout, model_root, core_factory=None, log=sys.stderr):
                 boxes = core.detect(rgb)
                 write_frame(stdout, dict(id=rid, status='OK', op=op, image_sha256=key, shape=list(rgb.shape),
                                          detections=boxes, inference_s=time.monotonic()-started)); continue
+            if op == 'detect_segment':
+                # task 2026-12-03 step 4c: detect, then segment the same image with exactly the boxes the
+                # client would send back (its JSON round trip of the detections), in one exchange.
+                rgb = decode_png(payload); key = hashlib.sha256(payload).hexdigest()
+                if key != header.get('image_sha256'): raise ValueError('IMAGE_DIGEST_MISMATCH')
+                images[key] = rgb; order.append(key)
+                while len(order) > 4: images.pop(order.pop(0), None)
+                boxes = core.detect(rgb); detected = time.monotonic()
+                sent = [[float(x) for x in b['bbox_xyxy']] for b in json.loads(json.dumps(boxes, allow_nan=False))]
+                masks, ious = core.segment(rgb, sent) if sent else ([], [])
+                write_frame(stdout, dict(id=rid, status='OK', op=op, image_sha256=key, shape=list(rgb.shape), detections=boxes,
+                                         ious=ious, count=len(masks), detect_inference_s=detected-started,
+                                         inference_s=time.monotonic()-started), encode_masks(masks)); continue
             if op == 'segment':
                 key = header['image_sha256']
                 if payload:

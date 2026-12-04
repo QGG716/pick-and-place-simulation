@@ -989,10 +989,31 @@ class SinglePlanner(EmptyPlanner):
             # The released search ends at its expired deadline; it frees the workers before the next target.
             thread=self.search_thread
             if thread is not None:thread.join(60)
+            row['workers_after_time_box']=self.readmit_after_time_box()
             return None
         finally:
             self.deadline=saved
             if self.fast_record is not None:self.fast_record['targets'].append(row)
+    def readmit_after_time_box(self,timeout=10.):
+        """After a fast-tier time box (not the task deadline): a worker whose request was
+        abandoned at that time box is handed requests again only once its late reply has been
+        collected (its IPC thread is idle), its process is alive and it is not retired; any
+        other stays excluded for the rest of the task. Without this every expired time box
+        removed its busy workers until the next target could not start
+        (PIPELINED_AUDIT_WORKERS_EXCEED_POOL, 0a-after 2026-12-03)."""
+        alive=lambda c:getattr(getattr(c,'process',None),'poll',lambda:None)() is None
+        with self.pool_lock:pending=[(i,self.ipc_executors.get(i)) for i in self.abandoned]
+        end=time.monotonic()+timeout;readmitted=excluded=0
+        for i,entry in pending:
+            ok=False
+            if entry is not None:
+                client,executor=entry
+                try:executor.submit(lambda:None).result(timeout=max(0.,end-time.monotonic()));ok=alive(client) and getattr(client,'retired',None) is None
+                except Exception:ok=False
+            with self.pool_lock:
+                if ok:self.abandoned.discard(i);readmitted+=1
+                else:excluded+=1
+        return dict(readmitted=readmitted,still_excluded=excluded)
     def bounded_search(self,q,world,box,folder,progress,cancelled,failures,candidate_filter=None):
         """``search_box`` on a helper thread; the caller is released at the deadline.
 

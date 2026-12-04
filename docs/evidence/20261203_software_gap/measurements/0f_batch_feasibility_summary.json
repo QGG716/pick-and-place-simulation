@@ -1,0 +1,695 @@
+{
+ "normal": {
+  "frames": 25,
+  "queue_sizes": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "batch_sizes": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   1,
+   2,
+   1,
+   1,
+   2,
+   1,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "stops": {
+   "NO_PLAN_FOR_REMAINING_QUEUE": 14,
+   "QUEUE_DONE": 11
+  },
+  "cartons": [
+   {
+    "record": "0289b141",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 19.938,
+    "error": null
+   },
+   {
+    "record": "16729295",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.062,
+    "error": null
+   },
+   {
+    "record": "16729295",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 8.548,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 137, 'fraction': 0.5, 'q_rad': [0.2021103006645213, -0.5802929895448966, -0.599690953891804, -1.970813171294783,"
+   },
+   {
+    "record": "21610fb9",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 11.658,
+    "error": null
+   },
+   {
+    "record": "21610fb9",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.124,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 75, 'fraction': 0.5, 'q_rad': [0.05704686868371919, -0.42968289912986035, -1.6463457904422687, 2.090282229457029"
+   },
+   {
+    "record": "351f1175",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 7.183,
+    "error": null
+   },
+   {
+    "record": "351f1175",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 7.22,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 148, 'fraction': 0.5, 'q_rad': [0.20187629403880758, -0.5877744961237126, -0.5894334674026902, -1.97651434549667"
+   },
+   {
+    "record": "3709759c",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.433,
+    "error": null
+   },
+   {
+    "record": "3709759c",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 6.466,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 80, 'fraction': 1.0, 'q_rad': [-0.08306224578745476, -0.5157616847920984, -1.4773216498141895, 1.999983947883692"
+   },
+   {
+    "record": "3ce03836",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.165,
+    "error": null
+   },
+   {
+    "record": "3ce03836",
+    "carton": 2,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.461,
+    "error": null
+   },
+   {
+    "record": "3d6ec7b8",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 10.229,
+    "error": null
+   },
+   {
+    "record": "420ff275",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 13.792,
+    "error": null
+   },
+   {
+    "record": "4503c9b9",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 16.218,
+    "error": null
+   },
+   {
+    "record": "605c05c3",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 7.26,
+    "error": null
+   },
+   {
+    "record": "605c05c3",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 7.112,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 133, 'fraction': 1.0, 'q_rad': [0.20329019170111176, -0.5772471147434698, -0.6086554805121751, -1.96149636560873"
+   },
+   {
+    "record": "8e3bee4a",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 8.707,
+    "error": null
+   },
+   {
+    "record": "8e3bee4a",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 8.407,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 145, 'fraction': 1.0, 'q_rad': [0.2013458264393125, -0.5840140498944314, -0.5960066211931654, -1.968565560090303"
+   },
+   {
+    "record": "98dc1d9d",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 8.473,
+    "error": null
+   },
+   {
+    "record": "98dc1d9d",
+    "carton": 2,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.851,
+    "error": null
+   },
+   {
+    "record": "a4fd78b6",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.943,
+    "error": null
+   },
+   {
+    "record": "a4fd78b6",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.899,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 73, 'fraction': 1.0, 'q_rad': [0.053903083762437, -0.4073062834257399, -1.6739938376448529, 2.090439293668978, 1"
+   },
+   {
+    "record": "bf0ab8b6",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.517,
+    "error": null
+   },
+   {
+    "record": "bf0ab8b6",
+    "carton": 2,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.399,
+    "error": null
+   },
+   {
+    "record": "c2d4e64c",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 7.438,
+    "error": null
+   },
+   {
+    "record": "c2d4e64c",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 4.872,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 83, 'fraction': 0.5, 'q_rad': [0.18184894928720147, -0.5701081785122981, -1.364385449902422, 1.915178882782154, "
+   },
+   {
+    "record": "c3752a7c",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 8.867,
+    "error": null
+   },
+   {
+    "record": "c3752a7c",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.033,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 94, 'fraction': 1.0, 'q_rad': [0.19896121206740092, -0.634412613437653, -1.255274556050171, 1.8683283087832447, "
+   },
+   {
+    "record": "ca7a7716",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 8.546,
+    "error": null
+   },
+   {
+    "record": "ca7a7716",
+    "carton": 2,
+    "outcome": "PLAN_READY",
+    "planning_s": 11.121,
+    "error": null
+   },
+   {
+    "record": "ca7aee32",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.015,
+    "error": null
+   },
+   {
+    "record": "ca7aee32",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.035,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 75, 'fraction': 0.5, 'q_rad': [0.05626007394281282, -0.4250216796636981, -1.6460897993680603, 2.0781879280766447"
+   },
+   {
+    "record": "cbf75e19",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.016,
+    "error": null
+   },
+   {
+    "record": "cbf75e19",
+    "carton": 2,
+    "outcome": "PLAN_READY",
+    "planning_s": 10.318,
+    "error": null
+   },
+   {
+    "record": "cd9da9ce",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 7.239,
+    "error": null
+   },
+   {
+    "record": "cd9da9ce",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 7.009,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 145, 'fraction': 1.0, 'q_rad': [0.19706625221075647, -0.5823022152539015, -0.5956054307444577, -1.97233260734565"
+   },
+   {
+    "record": "ee697260",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.75,
+    "error": null
+   },
+   {
+    "record": "f11ee239",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 8.638,
+    "error": null
+   },
+   {
+    "record": "f11ee239",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 8.262,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 107, 'fraction': 0.5, 'q_rad': [0.20212762687822483, -0.4928287048506043, -0.7659617016031623, -1.86853828931797"
+   },
+   {
+    "record": "f2482243",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 11.607,
+    "error": null
+   },
+   {
+    "record": "f2482243",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.089,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 75, 'fraction': 1.0, 'q_rad': [0.06090811386703134, -0.4308667969217055, -1.6333270980320218, 2.0707709670184076"
+   },
+   {
+    "record": "f3af28e1",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 14.204,
+    "error": null
+   },
+   {
+    "record": "ffbc8032",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 9.505,
+    "error": null
+   },
+   {
+    "record": "ffbc8032",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 6.519,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 82, 'fraction': 0.5, 'q_rad': [-0.08336571233068854, -0.530757877167214, -1.4542838545360441, 1.9930565145506787"
+   }
+  ]
+ },
+ "fast": {
+  "frames": 25,
+  "queue_sizes": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "batch_sizes": [
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  "stops": {
+   "NO_PLAN_FOR_REMAINING_QUEUE": 21,
+   "QUEUE_DONE": 4
+  },
+  "cartons": [
+   {
+    "record": "0289b141",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 23.892,
+    "error": null
+   },
+   {
+    "record": "16729295",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.934,
+    "error": null
+   },
+   {
+    "record": "16729295",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.648,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "21610fb9",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 18.777,
+    "error": null
+   },
+   {
+    "record": "21610fb9",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.648,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "351f1175",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.281,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 3"
+   },
+   {
+    "record": "3709759c",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 13.718,
+    "error": null
+   },
+   {
+    "record": "3709759c",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.653,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "3ce03836",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.305,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 6"
+   },
+   {
+    "record": "3d6ec7b8",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.253,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 4"
+   },
+   {
+    "record": "420ff275",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 21.141,
+    "error": null
+   },
+   {
+    "record": "4503c9b9",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 19.994,
+    "error": null
+   },
+   {
+    "record": "605c05c3",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.957,
+    "error": null
+   },
+   {
+    "record": "605c05c3",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.63,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "8e3bee4a",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.261,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 3"
+   },
+   {
+    "record": "98dc1d9d",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.398,
+    "error": null
+   },
+   {
+    "record": "98dc1d9d",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.627,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "a4fd78b6",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 16.959,
+    "error": null
+   },
+   {
+    "record": "a4fd78b6",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.633,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "bf0ab8b6",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.294,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 6"
+   },
+   {
+    "record": "c2d4e64c",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 13.072,
+    "error": null
+   },
+   {
+    "record": "c2d4e64c",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.634,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "c3752a7c",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 13.094,
+    "error": null
+   },
+   {
+    "record": "c3752a7c",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.67,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "ca7a7716",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 10.445,
+    "error": null
+   },
+   {
+    "record": "ca7a7716",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.593,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "ca7aee32",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.326,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 4"
+   },
+   {
+    "record": "cbf75e19",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 13.091,
+    "error": null
+   },
+   {
+    "record": "cbf75e19",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.775,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "cd9da9ce",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.235,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 4"
+   },
+   {
+    "record": "ee697260",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 5.284,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 3"
+   },
+   {
+    "record": "f11ee239",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 12.765,
+    "error": null
+   },
+   {
+    "record": "f11ee239",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.623,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "f2482243",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 18.516,
+    "error": null
+   },
+   {
+    "record": "f2482243",
+    "carton": 2,
+    "outcome": "NO_PLAN",
+    "planning_s": 2.638,
+    "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION × 1；首项：FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION；详情：planning-failures.json"
+   },
+   {
+    "record": "f3af28e1",
+    "carton": 1,
+    "outcome": "PLAN_READY",
+    "planning_s": 18.306,
+    "error": null
+   },
+   {
+    "record": "ffbc8032",
+    "carton": 1,
+    "outcome": "NO_PLAN",
+    "planning_s": 3.343,
+    "error": "ValueError: PIPELINED_AUDIT_WORKERS_EXCEED_POOL: 10 of 4"
+   }
+  ]
+ }
+}

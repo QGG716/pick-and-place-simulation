@@ -452,6 +452,41 @@ def test_segment_reuses_the_detect_encoding_with_identical_results(monkeypatch):
         shutil.rmtree(base)
 
 
+def test_single_round_trip_gives_the_same_detections_and_masks_in_one_exchange(monkeypatch):
+    from test_single_carton_remote_detector import detector, frame, models as _models  # noqa: F401
+    import shutil, uuid
+    base = Path(__file__).resolve().parents[1] / '.test-tmp' / uuid.uuid4().hex; dirs = {}
+    for key in ('dino', 'sam'):
+        d = base / key; d.mkdir(parents=True); (d / 'model.safetensors').write_bytes(key.encode() * 100); (d / 'config.json').write_text('{}')
+        dirs[key] = d
+    try:
+        results = {}
+        for merged in (False, True):
+            d = detector(dirs); d.single_round_trip = merged
+            ops = []; real = d.exchange
+            d.exchange = lambda header, payload, timeout: ops.append(header['op']) or real(header, payload, timeout)
+            try:
+                f = frame(); det = d.detect_boxes(f); seg = d.segment(f, det)
+                results[merged] = (ops, [m.tobytes() for m in seg.masks], [x['bbox_xyxy'] for x in seg.detections],
+                                   [x['sam_predicted_iou'] for x in seg.detections], [x['score'] for x in det.detections])
+            finally:
+                d.close()
+        assert results[False][0] == ['detect', 'segment'] and results[True][0] == ['detect_segment']
+        assert results[False][1:] == results[True][1:] and results[True][1]
+    finally:
+        shutil.rmtree(base)
+
+
+def test_single_round_trip_setting_is_explicit():
+    from unloading_sim.workbench.single_carton.config import issues
+    from unloading_sim.workbench.single_carton.config import load
+    base = load(Path(__file__).resolve().parents[1] / 'configs/workbench/single_carton.example.json')
+    c = json.loads(json.dumps(base)); c['detector']['single_round_trip'] = 'yes'
+    assert any('single_round_trip' in x for x in issues(c))
+    c['detector']['single_round_trip'] = True; c['detector']['backend'] = 'local'
+    assert any('single_round_trip' in x for x in issues(c))
+
+
 def test_manager_pauses_live_inference_while_the_cycle_moves(monkeypatch, tmp_path):
     from test_single_carton_standing_observation import standing_manager
     manager, obs, _ = standing_manager(monkeypatch, tmp_path)
@@ -873,3 +908,27 @@ def test_cycle_ready_keeps_the_observation_return_after_an_approach_replan():
     assert np.allclose(c.end_q(), plan['q_return'])
     with pytest.raises(ValueError, match='Q_RETURN_NOT_OBSERVATION_ARM_WITH_START_J1'):
         make_cycle().ready('t', dict(replanned, approach_replanned=None))
+
+
+def test_fast_time_box_readmits_only_idle_live_workers():
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    class Proc:
+        def __init__(self, code=None): self.code = code
+        def poll(self): return self.code
+    idle = SimpleNamespace(process=Proc(), retired=None)
+    retired = SimpleNamespace(process=Proc(), retired='CANCEL_NOT_ACKNOWLEDGED')
+    dead = SimpleNamespace(process=Proc(-9), retired=None)
+    busy = SimpleNamespace(process=Proc(), retired=None)
+    gate = threading.Event()
+    executors = {id(c): (c, ThreadPoolExecutor(max_workers=1)) for c in (idle, retired, dead, busy)}
+    executors[id(busy)][1].submit(gate.wait)            # its late reply has not arrived yet
+    planner = SimpleNamespace(pool_lock=threading.Lock(), ipc_executors=executors, abandoned={id(c) for c in (idle, retired, dead, busy)})
+    try:
+        result = SinglePlanner.readmit_after_time_box(planner, timeout=.2)
+        assert result == dict(readmitted=1, still_excluded=3)
+        assert planner.abandoned == {id(retired), id(dead), id(busy)}
+    finally:
+        gate.set()
+        for _, ex in executors.values(): ex.shutdown(wait=True)
