@@ -52,3 +52,36 @@
 3. 第 2 步：同一进程内多线程跑各车道与上面的独立检查（MoveIt 组件线程安全方案见 `4_0_design`）。
 
 本节到此只有测量与计划，还没有 C++ 代码。
+
+## 用户决定 D8（2026-12-05 晚）后的实现
+
+"一是三处直接做C++，二是箱体恢复并行，开关要打开"。新开发前缀 `install/moveit-dev15`（从当前源码完整重建；worker 源码自
+11-27 dev14 以来未变，本轮只加下面两处）。每个原生提交前 `m710_clearance_test` optimized/reference 与
+`check_eco65_single_carton_native.py` 都通过（`native-checks-dev15-tcpfk/`、`native-checks-dev15-group/`）。
+
+**箱体恢复并行：** 变体 20261206 写入 `box_recovery_processes: 4`（配置校验无错误，`../2_10_variant/`）。
+
+**第三处：LIN 重定时的正运动学（948808e）。** `tcp_fk.h` + `m710_tcp_poses`（`libm710_kernels` 接口版本 4），开关
+`tcp_fk_implementation: PYTHON（缺省）| NATIVE_LIBRARY`，供 `lin_retime` 的路点和节点位姿。与 `CoordinateModel.tcp` 逐位相同：
+- numpy 的 4×4 矩阵乘（二维、堆叠、广播）在这台机器上逐元素等于升序的 FMA 累加链（24000 个二维、15000 个堆叠乘积核对，
+  0 处不同）；三角函数与 glibc 分开的 cos/sin 相同；
+- 第一次构建时 1 % 的状态差一位：GCC 把同一角度的 cos 和 sin 合并成一次 `sincos`，glibc 的 sincos 与分开调用不总相同。
+  加 `-fno-builtin-sin -fno-builtin-cos` 后 10 万个状态 0 处不同；
+- 32 个状态的自检没能发现上面的问题，所以自检改为 4096 个状态，在规划器启动时做（不进首次规划），任何一位不同即拒绝启动；
+  `ECO65_VERIFY_NATIVE_KERNELS=1` 时逐次核对。
+
+**前两处：并发检查组（387af6f）。** worker 新请求 `sc_validate_group`（能力 `sc_validate_group_v1`）：一个请求里带几个
+validate 请求，每个按单独请求的方式准备（场景句柄/几何引用展开、场景导入在主线程；场景副本、间隙检查对象、过程策略和
+检查在各自的线程里），回复与单独请求相同。原 `run()` 的 validate 路径改为调用同样的三个函数（`taskScene`、`taskChecks`、
+`validateChecks`，代码原样搬出）。Python 侧开关 `concurrent_native_checks: OFF（缺省）| REGION_POINT_AND_DETACH_END`：
+释放网格每个点的带载直线、带载终点、空载回程直线作为一组发出，第一个点的组里同时带 5f 脱垛终点预检；判定按原来的顺序
+在回复上走一遍（5f 先判，审计提前拒档在 5f 之后判），所以选中点、每个拒收原因和记录行都与顺序版相同；顺序版走不到的检查
+记为 `speculative_checks`。单测：三组场景下开关开/关的行、拒收原因、规划序列相同；5f 通过/不通过两种情况结论相同。
+`ECO65_VERIFY_NATIVE_GROUP=1` 时每个组员再单独发一次，判定字段必须一致。
+
+**冒烟（16729295，变体 + D8，两种核对都开）：** PLAN_READY；第一个点的组 4 项（5f + 三项）与单独请求一致；C++ 正运动学
+4 次调用逐位一致。但并发收益很小：这台机器是 i5-12500H（4 个性能核 + 8 个能效核），组请求运行时另有 10 个审计进程在跑，
+CPU 已经满了；组内各线程互相拖慢（场景副本 0.018 → 约 0.07 s/项，间隙检查对象 0.013 → 约 0.08 s/项，带载直线检查
+0.20 → 0.52 s），整组 0.58–0.65 s，与 4 个单独请求依次发出（约 0.54 s）差不多。准备阶段串行、只并发检查的那一版也一样
+（0.61 s）。结论要等 25 条 0a 的实测（队列 `scripts/queue_round2d.sh`：dev15 基线、D8 逐项核对、D8 生产三遍，都与
+ec84e1d 的 0a 变体逐条比较）。
