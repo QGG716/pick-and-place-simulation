@@ -385,5 +385,9 @@
  "release_region_screen_order": {
   "mode": "LINE_FIRST",
   "basis": "Round 2 task section 3.3: result-identical earlier rejection of release region points"
+ },
+ "preplan_pool_handback": {
+  "mode": "WAIT_FOR_RETURN",
+  "timeout_s": 30
  }
 }

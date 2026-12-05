@@ -62,6 +62,8 @@ def main():
                     help='round 2 2.4: as the job with fake IO and zero motion - promote each preplan at PLAN_READY without waiting for its '
                          'cleanup (record-only audits, pool hand-back) and start the next one at once')
     ap.add_argument('--record-worker', choices=('PLANNING_POOL', 'DEDICATED_PROCESS'), help='round 2 2.4: record_only_audits.worker override')
+    ap.add_argument('--warm-start', action='store_true',
+                    help='round 2 3.5 (report only): carton k screens carton k-1\'s chosen release region point first')
     ap.add_argument('--repeat-last', type=int, default=0,
                     help='round 2 2.4 pseudo batch: after the queue, plan the last carton again N times on the same predicted scene '
                          '(scheduling measurement only: pool and record-audit waits; not a batch of distinct cartons)')
@@ -74,6 +76,8 @@ def main():
         config['job_cache'] = dict(mode='PURE_FUNCTION_BYTE_IDENTICAL', basis='decision P 2026-12-03 (offline 0f)')
     if a.detach_end_precheck:
         config['detach_end_precheck'] = dict(mode='BEFORE_RELEASE_REGION', basis='task 2026-12-03 step 5f (offline 0f)')
+    if a.warm_start:
+        config['release_region_warm_start'] = dict(mode='PREVIOUS_POINT_FIRST')
     if a.record_worker:
         config['record_only_audits'] = dict(config.get('record_only_audits') or dict(mode='AFTER_PLAN_READY_ASYNC', basis='offline 2.4'),
                                             worker=dict(mode=a.record_worker, basis='offline round 2 2.4 measurement'))
@@ -114,6 +118,9 @@ def main():
                 world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera)
                 start = prev['plan'].get('q_return') or prev['plan']['q_start']
                 planner.next_drop_obstacle = released_drop_object(prev['plan'], prev['task'])
+                if a.warm_start:
+                    chosen = (((prev['plan'].get('release_pose') or {}).get('evidence') or {}).get('release_region') or {}).get('chosen') or {}
+                    planner.region_warm_start_point = chosen.get('point')
             started = time.monotonic(); error = None; plan = None
             try:
                 if prev is None:

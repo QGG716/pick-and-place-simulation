@@ -786,3 +786,20 @@ def test_pool_handback_setting():
     assert pool_handback_wait({}) == 0. and pool_handback_wait(dict(preplan_pool_handback=dict(mode='WAIT_FOR_RETURN'))) == 30.
     with pytest.raises(ValueError, match='TIMEOUT_INVALID'):
         pool_handback_wait(dict(preplan_pool_handback=dict(mode='WAIT_FOR_RETURN', timeout_s=600)))
+
+
+# -- 3.5: release region warm start (report only) -----------------------------------------------
+
+def test_warm_start_screens_the_previous_point_first(tmp_path):
+    from test_observation_release_separate_20261202 import FakeRegionPlanner, transfer, RELEASE
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    from unloading_sim.workbench.single_carton.planner import release_region_warm_start
+    points = rp.region_points(RELEASE)
+    fake = FakeRegionPlanner(); fake.site = dict(release_region_warm_start=dict(mode='PREVIOUS_POINT_FIRST'))
+    fake.region_warm_start_point = list(points[7])
+    seg, r = transfer(fake, tmp_path)
+    assert r['release_region']['chosen']['point'] == list(points[7]) and fake.planned == [tuple(points[7])]
+    off = FakeRegionPlanner(); off.region_warm_start_point = list(points[7])
+    seg, r = transfer(off, tmp_path / 'off')
+    assert r['release_region']['chosen']['point'] == list(points[0])                 # the switch is off: unchanged
+    assert release_region_warm_start({}) is False

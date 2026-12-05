@@ -391,6 +391,16 @@ def deterministic_search(site):
     return True
 
 
+def release_region_warm_start(site):
+    """release_region_warm_start (round 2 3.5; absent = off; a measurement only, it may change the chosen
+    plan and goes into no field variant): PREVIOUS_POINT_FIRST screens the point the previous carton of the
+    batch used first (planner.region_warm_start_point, set by the caller)."""
+    value=(site or {}).get('release_region_warm_start')
+    if value is None:return False
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF','PREVIOUS_POINT_FIRST'):raise ValueError('RELEASE_REGION_WARM_START_INVALID: OFF|PREVIOUS_POINT_FIRST')
+    return value['mode']=='PREVIOUS_POINT_FIRST'
+
+
 def release_region_screen_order(site):
     """release_region_screen_order (round 2, task 2026-12-05 section 3.3; absent = ENDPOINT_FIRST, unchanged):
     LINE_FIRST screens a release region point's loaded endpoint state after its transfer line (and the
@@ -3645,6 +3655,13 @@ class SinglePlanner(EmptyPlanner):
             error=None if hook is None or extraction is None else hook(extraction)
             if error is not None:raise DetachAuditRejected(error)
         points=rp.region_points(self.release_policy);tried=r.setdefault('region_tried',[])
+        warm=getattr(self,'region_warm_start_point',None)
+        if warm is not None and release_region_warm_start(getattr(self,'site',None)):
+            # release_region_warm_start PREVIOUS_POINT_FIRST (round 2 3.5, report only): the previous
+            # carton's chosen point first, the rest in the configured order (the chosen plan may change).
+            key=(round(float(warm[0]),6),round(float(warm[1]),6))
+            if key in [(round(x[0],6),round(x[1],6)) for x in points]:
+                points=[warm]+[x for x in points if (round(x[0],6),round(x[1],6))!=key]
         done={tuple(t['point']) for t in tried if t.get('profile')==name}
         drop=float((self.release_evidence or {}).get('lowered_by_m',0.) or 0.)
         seeds=[list(self.q_release)]+[o['q'] for o in (self.release_evidence or {}).get('branch_options') or []]

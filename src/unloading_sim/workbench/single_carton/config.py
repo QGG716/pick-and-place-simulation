@@ -556,6 +556,12 @@ def issues(c):
         if deterministic_search(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
             errors.append('deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT')
     except ValueError as e:errors.append('deterministic_search: '+str(e))
+    # release_region_warm_start (round 2 3.5; a measurement only, never in a field variant).
+    try:
+        from .planner import release_region_warm_start
+        if release_region_warm_start(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
+            errors.append('release_region_warm_start: MEASUREMENT_ONLY_NOT_FOR_A_FIELD_VARIANT')
+    except ValueError as e:errors.append('release_region_warm_start: '+str(e))
     # release_region_screen_order (round 2 3.3; absent = ENDPOINT_FIRST).
     try:
         from .planner import release_region_screen_order
