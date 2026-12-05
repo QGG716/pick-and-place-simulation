@@ -248,8 +248,11 @@ def iterate(planner, tiers, search_one, retarget, setting, folder, progress, can
                 planner.fast_tier = tier == 'FAST'
                 found = entry['found']
                 if found is not None:
+                    # What the serial search would leave on the planner: an attribute the
+                    # speculative search never set keeps the task planner's own value.
                     for key in CARRIED:
-                        setattr(planner, key, getattr(sub, key))
+                        if hasattr(sub, key):
+                            setattr(planner, key, getattr(sub, key))
                     # The task's own scene state as the serial loop leaves it (same target world).
                     world = retarget(box)
                 else:

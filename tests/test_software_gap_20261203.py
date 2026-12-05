@@ -1186,7 +1186,7 @@ def _multi_planner(tmp_path, monkeypatch, outcomes, busy=False):
     def fake_copy(p, pool, setting):
         sub = SimpleNamespace(search_counts={}, fallback_not_started={}, fast_record=None, task_start=dict(reset=pools.index(pool)),
                               native_call=lambda request, *a, **k: None, q_release=None, release_evidence=None, release_for=None,
-                              wrist_reference=None, _last_blend=None)
+                              wrist_reference=None)   # _last_blend absent: the real planner sets it only on a blend attempt
         return sub
     monkeypatch.setattr(M, 'speculative_copy', fake_copy)
     def search_one(owner, tier, box, base, progress, cancelled, failures):
