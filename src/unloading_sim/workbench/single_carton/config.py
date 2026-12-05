@@ -540,6 +540,11 @@ def issues(c):
         from .job_cache import policy as job_cache_policy
         if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('job_cache: '+str(e))
+    # preplan_pool_handback (round 2 2.4; absent = off).
+    try:
+        from .lifecycle import pool_handback_wait
+        pool_handback_wait(c)
+    except ValueError as e:errors.append('preplan_pool_handback: '+str(e))
     # box_recovery_processes (round 2 3.2; absent = serial).
     try:
         from .box_recovery_pool import settings as box_recovery_processes

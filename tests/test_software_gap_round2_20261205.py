@@ -746,3 +746,43 @@ def test_box_recovery_processes_setting():
     assert settings({}) == 0 and settings(dict(box_recovery_processes=4)) == 4
     with pytest.raises(ValueError, match='BOX_RECOVERY_PROCESSES_INVALID'):
         settings(dict(box_recovery_processes=40))
+
+
+# -- 2.4: the next preplan waits for the previous preplan's pool hand-back ----------------------
+
+class _SlowPool:
+    """A resident pool stand-in whose background reset takes a while (as end_task)."""
+    def __init__(self, delay):
+        self.lock = threading.Lock(); self.closed = False; self.thread = None
+        self.background = threading.Thread(target=time.sleep, args=(delay,)); self.background.start()
+
+    def close(self):
+        self.closed = True
+
+
+def _two_preplans(case, wait):
+    p, obs, box, folder, calls, opts = case
+    if wait:
+        p.site['preplan_pool_handback'] = dict(mode='WAIT_FOR_RETURN', timeout_s=10)
+    pool = _SlowPool(.6); p.resident = pool
+    first = p.plan_cycle_isolated(obs, [box], folder); first.promote()
+    second_folder = folder.parent / ('e' * 32); second_folder.mkdir()
+    second = p.plan_cycle_isolated(obs, [box], second_folder)
+    return pool, first, second
+
+
+def test_next_preplan_waits_for_the_pool_hand_back(case):
+    pool, first, second = _two_preplans(case, wait=True)
+    assert first.status['resident_pool_at_start'] is True and second.status['resident_pool_at_start'] is True
+
+
+def test_without_the_wait_the_next_preplan_starts_without_the_pool(case):
+    pool, first, second = _two_preplans(case, wait=False)
+    assert first.status['resident_pool_at_start'] is True and second.status['resident_pool_at_start'] is False
+
+
+def test_pool_handback_setting():
+    from unloading_sim.workbench.single_carton.lifecycle import pool_handback_wait
+    assert pool_handback_wait({}) == 0. and pool_handback_wait(dict(preplan_pool_handback=dict(mode='WAIT_FOR_RETURN'))) == 30.
+    with pytest.raises(ValueError, match='TIMEOUT_INVALID'):
+        pool_handback_wait(dict(preplan_pool_handback=dict(mode='WAIT_FOR_RETURN', timeout_s=600)))

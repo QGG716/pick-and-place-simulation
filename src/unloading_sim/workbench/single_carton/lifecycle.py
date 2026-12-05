@@ -64,6 +64,17 @@ class PrePlan:
             threading.Thread(target=writer.close,daemon=True,name='preplan-evidence-close').start()
 
 
+def pool_handback_wait(site):
+    """preplan_pool_handback (round 2 2.4; absent = off): WAIT_FOR_RETURN with timeout_s (0.5-60, default 30)."""
+    value=(site or {}).get('preplan_pool_handback')
+    if value is None:return 0.
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF','WAIT_FOR_RETURN'):raise ValueError('PREPLAN_POOL_HANDBACK_INVALID: OFF|WAIT_FOR_RETURN')
+    if value['mode']=='OFF':return 0.
+    timeout=value.get('timeout_s',30.)
+    if type(timeout) not in (int,float) or not .5<=timeout<=60:raise ValueError('PREPLAN_POOL_HANDBACK_TIMEOUT_INVALID: 0.5-60 s')
+    return float(timeout)
+
+
 def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=False,options=None):
     """One planning task in its own copy of the planner. ``isolated`` (task
     2026-12-03 step 6a): the owner's permits are not revoked, its evidence
@@ -84,6 +95,15 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 error.evidence=snapshot(types.SimpleNamespace(deadline=deadline,search_counts={}),boxes,[],selected,error)
             raise error
     guard('BEFORE_DISPATCH')
+    # preplan_pool_handback WAIT_FOR_RETURN (round 2 2.4): an isolated task that just reached PLAN_READY
+    # still holds the resident pool until its cleanup (worker reset, record audits on the pool) hands it
+    # back; a task starting in that window would start a whole new pool (cold start ~16 s on 0f). Wait
+    # for the hand-back instead (bounded), outside the locks the hand-back itself takes.
+    handback=getattr(owner,'resident_handback',None);wait_s=pool_handback_wait(getattr(owner,'site',None))
+    if wait_s and handback is not None and not handback.is_set():
+        from .. import timing as _timing
+        limit=wait_s if deadline is None else max(0.,min(wait_s,deadline-time.monotonic()))
+        with _timing.span('native.resident_handback_wait'):handback.wait(limit)
     @contextmanager
     def bounded_lock(lock, stage):
         # A concurrent commit/close may own either lock. Waiting is part of the
@@ -107,6 +127,9 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         # Transfer pool ownership. No subsequent task can take it until cleanup
         # completed and this task was successfully adopted by the owner
         # (isolated: until the task's cleanup hands it back).
+        handback_event=None
+        if isolated and owner.resident is not None:
+            handback_event=owner.resident_handback=threading.Event()
         owner.resident=None
         if isolated:previous_evidence=None
         else:previous_evidence=owner.evidence;owner.evidence=None
@@ -123,7 +146,8 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         task.files=dict(owner.files);task.hash_cache=dict(owner.hash_cache)
         for key,value in owner.__dict__.items():
             if isinstance(value,types.MethodType) and value.__self__ is owner:setattr(task,key,types.MethodType(value.__func__,task))
-        owner.last_task=dict(task_id=folder.name,generation=generation,status='RUNNING',worker_requests_finished=False,cleanup_finished=False)
+        owner.last_task=dict(task_id=folder.name,generation=generation,status='RUNNING',worker_requests_finished=False,cleanup_finished=False,
+                             resident_pool_at_start=task.resident is not None)
         status=owner.last_task
         owner.last_task_context=task
     def task_progress(message):
@@ -183,6 +207,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                         if returned_to_owner:owner.resident=pool
                     if not returned_to_owner:pool.close()
                     status['pool_returned_to_owner']=returned_to_owner
+                    if handback_event is not None:handback_event.set()
                 if not kept and isolated:
                     writer=task.evidence;task.evidence=None
                     if writer is not None:writer.close();writer._thread.join()
@@ -199,6 +224,8 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 status['cleanup_errors']=list(task.cleanup_errors)
                 status['cleanup_finished']=not task.cleanup_errors
             except Exception as error:status['cleanup_error']=str(error)
+            finally:
+                if handback_event is not None:handback_event.set()   # returned, closed or failed: never leave a waiter
             status['cleanup_completed_s']=time.monotonic()
             # Reuse this task's thread after rollback and resource cleanup.
             # Starting a writer on the expired caller path can itself wait for
