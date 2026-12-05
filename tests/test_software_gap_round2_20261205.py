@@ -332,3 +332,68 @@ def test_display_resume_after_stop_is_immediate_and_after_complete_waits(monkeyp
         assert calls[-1] == 'resume' and not manager.display_resume_pending   # fallback without an installed observation
     finally:
         manager.closing.set()
+
+
+# -- 2.4: record-only audits on their own process never hold the planning pool --------------
+
+import json  # noqa: E402
+from test_software_gap_20261203 import _mast_case  # noqa: E402
+
+
+class _RecordPool:
+    def __init__(self, main, gate):
+        self.main, self.gate, self.tasks = main, gate, 0
+
+    def wait_ready(self, timeout):
+        return {}
+
+    def begin_task(self, deadline=None, cancelled=None):
+        assert self.gate.wait(10)
+        self.tasks += 1
+        return dict(reset_now=[])
+
+    def end_task(self):
+        pass
+
+    def is_closed(self):
+        return False
+
+
+def test_dedicated_record_audits_do_not_block_the_next_plan(case, monkeypatch):
+    p, obs, box, folder = _mast_case(case, 'AFTER_PLAN_READY_ASYNC')
+    p.site['record_only_audits']['worker'] = dict(mode='DEDICATED_PROCESS', basis='round 2 section 2.4 (b)')
+    from unloading_sim.moveit2_backend import ResidentMoveItClient
+    sent = []
+    inner = ResidentMoveItClient()
+    class Recorder:
+        name = 'record-main'
+        def request(self, r, **k):
+            sent.append(r); return inner.request(r, **k)
+    gate = threading.Event()
+    pool = _RecordPool(Recorder(), gate)
+    monkeypatch.setattr(type(p), 'record_worker', lambda self: pool)
+    first = p.plan_cycle(obs, [box], folder)
+    held = p.record_thread
+    assert held.is_alive() and first['record_only_audits']['status'] == 'PENDING_AFTER_PLAN_READY'
+    second_folder = folder.parent / ('b' * 32); second_folder.mkdir()
+    started = time.monotonic()
+    second = p.plan_cycle(obs, [box], second_folder)       # the first audits are still held: no wait
+    assert time.monotonic() - started < 5 and held.is_alive() and second['full_path_validated']
+    gate.set()
+    held.join(30); assert p.wait_record_audits(30)
+    for f in (folder, second_folder):
+        record = json.loads((f / 'record-only-audits.json').read_text())
+        assert record['worker']['worker'] == 'DEDICATED_PROCESS' and 'error' not in record['worker']
+        assert [r['stage'] for r in record['results']] == [s['stage'] for s in first['segments']]
+    assert pool.tasks == 2 and any(r.get('op') == 'validate' and 'probe_path' in r for r in sent)
+    assert all('mast_contact' not in s['package']['evidence'] for s in first['segments'])
+
+
+def test_record_audit_worker_setting_is_explicit():
+    from unloading_sim.workbench.single_carton.planner import record_audit_worker, record_audits_after_plan_ready
+    base = dict(mode='AFTER_PLAN_READY_ASYNC', basis='M')
+    assert record_audit_worker(dict(record_only_audits=base)) == 'PLANNING_POOL'
+    with pytest.raises(ValueError, match='WORKER_BASIS_REQUIRED'):
+        record_audits_after_plan_ready(dict(record_only_audits=dict(base, worker=dict(mode='DEDICATED_PROCESS'))))
+    with pytest.raises(ValueError, match='WORKER_INVALID'):
+        record_audit_worker(dict(record_only_audits=dict(base, worker=dict(mode='GPU'))))

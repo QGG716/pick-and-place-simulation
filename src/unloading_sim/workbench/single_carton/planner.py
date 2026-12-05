@@ -351,7 +351,26 @@ def record_audits_after_plan_ready(site):
         raise ValueError('RECORD_ONLY_AUDITS_INVALID: INLINE|AFTER_PLAN_READY_ASYNC')
     if value['mode']=='INLINE':return False
     if not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_BASIS_REQUIRED')
+    record_audit_worker(site)
     return True
+
+
+RECORD_WORKER_MODES=('PLANNING_POOL','DEDICATED_PROCESS')
+RECORD_WORKER_NICE=10
+
+
+def record_audit_worker(site):
+    """record_only_audits.worker (round 2, task 2026-12-05 section 2.4, option b; absent =
+    PLANNING_POOL, unchanged): DEDICATED_PROCESS runs the deferred record-only audits on one
+    resident checker process of their own (lower CPU priority, nice +10) instead of the
+    planning pool, so they never hold the pool a later plan needs. Same requests, same
+    chunks (one process serves them in turn), same records; never a decision."""
+    value=((site or {}).get('record_only_audits') or {}).get('worker')
+    if value is None:return 'PLANNING_POOL'
+    if not isinstance(value,dict) or value.get('mode') not in RECORD_WORKER_MODES:
+        raise ValueError('RECORD_ONLY_AUDITS_WORKER_INVALID: '+'|'.join(RECORD_WORKER_MODES))
+    if value['mode']!='PLANNING_POOL' and not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_WORKER_BASIS_REQUIRED')
+    return value['mode']
 
 
 # Stages that may run before the receiver gate opens (user decision L
@@ -652,6 +671,8 @@ class SinglePlanner(EmptyPlanner):
         self.release_policy=release_pose_module.policy(config);self.release_evidence=None;self.release_for=None
         # prepare_processes: the child-process pool, shared by reference with task copies.
         self.prepare_holder={}
+        # record_only_audits.worker DEDICATED_PROCESS (round 2, 2.4): one resident checker shared by task copies.
+        self.record_worker_holder=dict(lock=threading.Lock(),pool=None,pools_started=0)
         super().__init__(config['execution'],mapping,authority)
         # planning_module NATIVE: packages are digested over the canonical binary form (AGENTS 3g).
         if self.native_planning() and hasattr(authority,'use_canonical_binary_digest'):authority.use_canonical_binary_digest()
@@ -4350,8 +4371,11 @@ class SinglePlanner(EmptyPlanner):
         self.authority.invalidate();self.cycle_binding=None
         self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
         # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
-        # audits still hold its workers; they finish before this task takes them.
+        # audits still hold its workers; they finish before this task takes them. On their own
+        # process (record_only_audits.worker DEDICATED_PROCESS, round 2) they hold none: no wait.
         pending=getattr(self,'record_thread',None)
+        if pending is not None and record_audit_worker(self.site)=='DEDICATED_PROCESS':
+            self.record_thread=pending=None
         if pending is not None:
             with timing.span('plan_cycle.wait_previous_record_audits'):pending.join(None if deadline is None else max(0.,deadline-time.monotonic()))
             if pending.is_alive():raise PlanningBudgetExhausted('PREVIOUS_RECORD_ONLY_AUDITS')
@@ -4583,17 +4607,76 @@ class SinglePlanner(EmptyPlanner):
             raise
         finally:
             self.fast_tier=False   # a later reset / move plan is never in the fast tier
-            # Deferred record-only audits release the workers themselves when done.
-            if getattr(self,'record_thread',None) is None or not self.record_thread.is_alive():
+            # Deferred record-only audits release the workers themselves when done
+            # (on their own process, round 2 DEDICATED_PROCESS, they hold none).
+            if (getattr(self,'record_thread',None) is None or not self.record_thread.is_alive()
+                    or record_audit_worker(self.site)=='DEDICATED_PROCESS'):
                 with timing.span('plan_cycle.close_workers'):self.release_workers(folder)
             # A released search thread keeps its (past) deadline until it ends.
             if self.search_thread is None or not self.search_thread.is_alive():self.deadline=None;self.deadline_reference=None
+    def record_worker(self):
+        """The dedicated record-only audit worker pool (main only, nice +10), started on first use."""
+        holder=self.record_worker_holder
+        with holder['lock']:
+            pool=holder['pool']
+            if pool is None or pool.is_closed():
+                from .resident import WorkerPool
+                logs=Path(self.site['record_root'])/'native-workers';logs.mkdir(parents=True,exist_ok=True)
+                command=lambda name:['env','ROS_LOG_DIR='+str(logs),'nice','-n',str(RECORD_WORKER_NICE),str(ROOT/'ros2/m710_moveit_backend/worker.sh')]
+                self.build()
+                with timing.span('native.record_worker_pool_created'):
+                    pool=WorkerPool(command,self.init,0,logs,binary=self.binary_transport());pool.start()
+                holder['pool']=pool;holder['pools_started']+=1
+            return pool
+    def start_dedicated_record_audits(self,jobs,digests,folder,name):
+        """record_only_audits.worker DEDICATED_PROCESS (round 2, task 2026-12-05 2.4, option b):
+        the same record-only audits on the dedicated worker. A copy of this task's planner runs
+        them: no deadline, its own scene handles, records written directly, every chunk of the
+        planning count sent to the one process in turn. The planning pool is released by the
+        task as usual; this thread never touches it and is not a task cleanup step."""
+        import copy as _copy
+        count=max(1,len(self.checkers()))
+        rec=_copy.copy(self)
+        rec.deadline=None;rec.deadline_reference=None;rec.evidence=None;rec.job_cache=None;rec.client=None
+        rec.scene_handles={};rec.scene_lock=threading.Lock();rec.abandoned=set();rec.ipc_executors={}
+        import types as _types
+        for key,value in list(self.__dict__.items()):   # methods bound to this task act on the copy (as lifecycle.run_task)
+            if isinstance(value,_types.MethodType) and value.__self__ is self:setattr(rec,key,_types.MethodType(value.__func__,rec))
+        holder=self.record_worker_holder
+        def run():
+            results=[];started=time.monotonic();status=dict(worker='DEDICATED_PROCESS',nice=RECORD_WORKER_NICE)
+            try:
+                with holder.setdefault('serial',threading.Lock()):   # one task's audits at a time on the one process
+                    waited=time.monotonic()
+                    pool=rec.record_worker()
+                    with timing.span('native.record_worker_wait_ready'):pool.wait_ready(240.)
+                    status['task_start']=pool.begin_task()
+                    workers=[pool.main]*count
+                    rec.checkers=lambda:workers
+                    status.update(queue_wait_s=waited-started,chunks_per_segment_limit=count)
+                    try:
+                        for kind,segment in jobs:
+                            with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
+                                try:
+                                    out=(rec.record_target_cup_contacts if kind=='target_cup_approach_contact' else rec.record_mast_contacts)(segment,folder)
+                                except Exception as e:
+                                    out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
+                            results.append(dict(kind=kind,stage=segment['stage'],result=out))
+                    finally:pool.end_task()
+            except Exception as e:
+                status['error']=f'{type(e).__name__}: {e}'[:500]
+            rec.write_evidence(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',worker=status,
+                packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=results,wall_s=time.monotonic()-started,
+                decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+        self.record_thread=threading.Thread(target=run,daemon=True,name='record-only-audits-dedicated-'+folder.name[:8])
+        self.record_thread.start()
     def start_record_audits(self,jobs,digests,folder,name):
         """record_only_audits AFTER_PLAN_READY_ASYNC (user decision M 2026-12-03): the
         record-only audits (target cup, mast) run after PLAN_READY on this task's
         workers, write their usual per-segment files and one summary keyed by the
         registered package digests, then release the workers. Never a decision;
         nothing enters a registered package."""
+        if record_audit_worker(self.site)=='DEDICATED_PROCESS':return self.start_dedicated_record_audits(jobs,digests,folder,name)
         def run():
             results=[];started=time.monotonic()
             try:
@@ -4651,7 +4734,8 @@ class SinglePlanner(EmptyPlanner):
                 logs=Path(self.site['record_root'])/'native-workers';logs.mkdir(parents=True,exist_ok=True)
                 command=lambda name:['env','ROS_LOG_DIR='+str(logs),str(ROOT/'ros2/m710_moveit_backend/worker.sh')]
                 self.build()
-                pool=WorkerPool(command,self.init,int(self.site.get('native_check_workers',0)),logs,binary=self.binary_transport())
+                with timing.span('native.resident_pool_created'):
+                    pool=WorkerPool(command,self.init,int(self.site.get('native_check_workers',0)),logs,binary=self.binary_transport())
                 with self.task_lock:
                     if self.closed:
                         pool.close();raise RuntimeError('PLANNER_CLOSED')
@@ -4670,6 +4754,8 @@ class SinglePlanner(EmptyPlanner):
             pool=None
             try:
                 pool=warm.resident_pool()
+                # record_only_audits.worker DEDICATED_PROCESS (round 2): its worker starts with the task pool.
+                if record_audits_after_plan_ready(warm.site) and record_audit_worker(warm.site)=='DEDICATED_PROCESS':warm.record_worker()
                 # multi_target_planning (5c): the speculative pools start with the task pool.
                 from .multi_target import prewarm as multi_prewarm
                 try:multi_prewarm(warm,0.)
@@ -4763,6 +4849,9 @@ class SinglePlanner(EmptyPlanner):
         if evidence is not None:evidence.close()
         pool=self.prepare_holder.pop('pool',None) if isinstance(getattr(self,'prepare_holder',None),dict) else None
         if pool is not None:pool.close()
+        holder=getattr(self,'record_worker_holder',None)
+        record_pool=holder.get('pool') if isinstance(holder,dict) else None
+        if record_pool is not None:holder['pool']=None;record_pool.close()
         multi=getattr(self,'multi_target_holder',None)
         if multi is not None:multi.close()
 
