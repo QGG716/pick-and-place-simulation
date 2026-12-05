@@ -268,8 +268,16 @@ def iterate(planner, tiers, search_one, retarget, setting, folder, progress, can
         planner.multi_target_record = record
         try:
             planner.write_evidence(folder / EVIDENCE, record, EVIDENCE, ensure_ascii=False)
-        except Exception:
-            pass
+        except Exception as error:
+            # Round 2 (task 2026-12-05 section 2.9): a failed evidence write is itself recorded, in the
+            # same file written directly (and in the plan's multi_target_planning record), never dropped.
+            record['evidence_write_error'] = f'{type(error).__name__}: {error}'[:500]
+            try:
+                from .. import timing
+                timing.write_json(folder / EVIDENCE, record, EVIDENCE, ensure_ascii=False)
+                record['evidence_written'] = 'DIRECT_AFTER_WRITER_FAILURE'
+            except Exception as again:
+                record['evidence_written'] = 'FAILED:' + f'{type(again).__name__}: {again}'[:300]
         threads = [e['thread'] for e in spec.values()]
 
         def release():

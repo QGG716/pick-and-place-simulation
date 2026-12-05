@@ -514,6 +514,24 @@ def test_configured_facing_is_used_and_its_deviation_only_recorded():
     assert all((sides[i] == 'LEFT') == (lateral[i] - line['middle_m'] >= 0) for i in sides if i != middle)
 
 
+# -- 2.9: a failed 5c evidence write is recorded, never swallowed ---------------------------------
+
+def test_multi_target_evidence_write_failure_is_recorded(tmp_path, monkeypatch):
+    from unloading_sim.workbench.single_carton import multi_target as M
+    from test_software_gap_20261203 import _multi_planner
+    planner, search_one, calls, pools, written = _multi_planner(tmp_path, monkeypatch, dict(a=dict(index=0), b=None, c=None, d=None))
+    def broken(*a, **k):
+        raise OSError('writer closed')
+    planner.write_evidence = broken
+    gen = M.iterate(planner, [(None, dict(id=t)) for t in 'abcd'], search_one, lambda b: b['id'],
+                    dict(mode=M.MODE, k=3, workers_per_target=4, basis='u'), tmp_path, lambda _: None, lambda: False, [])
+    next(gen); gen.close()
+    rec = planner.multi_target_record
+    assert rec['evidence_write_error'] == 'OSError: writer closed' and rec['evidence_written'] == 'DIRECT_AFTER_WRITER_FAILURE'
+    on_disk = json.loads((tmp_path / M.EVIDENCE).read_text())
+    assert on_disk['evidence_write_error'] == 'OSError: writer closed'
+
+
 def test_final_job_record_has_the_ended_state(tmp_path):
     from test_continuous_job import FakeManager, frame, config, run
     m = FakeManager([frame(0), ([], [], 0)])
