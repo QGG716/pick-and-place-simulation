@@ -226,14 +226,16 @@
   3. `reach_over_implementation`（`e7a7e38`，`src/reach_over.h`）：朝向检查（FRONT_ONLY）沿路径的批量正解，数值到舍入；每条 3600 状态的直线 13 → 1 ms。
   - 已有的 C++ prepare（`prepare_implementation`，11-23 决定 C）一起开：中位 **6.64 s**（发送准备 0.55 → 0.18 s），17/25 计划逐位相同，另 8 条只有发送点差（|dq| ≤ 1.2e-14 rad），时长和审计结论全同。
   - 采样剖析（`scripts/sample_profile.py`，`measurements/profile_20261205/`）：规划线程大部分时间在等原生请求；候选车道上 Python 自己算的主要是朝向检查、两个重定时和发送准备；规划主线程上是计划摘要约 0.3 s、接触候选生成 0.24–0.45 s、证据落盘约 0.2 s、文件哈希约 0.17 s（回放每次新进程，现场常驻进程有缓存）。
-  - 三个内核全开的变体 `kernels3`（固定工作树 `e7a7e38`）的 0a 计时、开核对变量的 0a、原生检查和定向 pytest 已排队（`q20261205-e7a7e38/chain.sh`）。
+  - 三个内核全开的变体 `kernels3`（固定工作树 `e7a7e38`，`measurements/0a_20261205_kernels3.json`）：与只开 payload + prepare 的变体 **25/25 计划逐位相同**；对 no-fast 参考仍是 17/25，差的就是上面那 8 条 prepare 舍入差。开 `ECO65_VERIFY_NATIVE_KERNELS=1` 再跑一遍（这遍计时无效）：25 条记录里原生调用 lin_retime 74 次、topp 50 次、reach_over 183 次、payload_layout 52 次，**与 Python 参考不一致 0 次**。
+  - 计时：入口→PLAN_READY 中位 6.64 → **6.62 s**（平均 7.67 → 7.98 s），在两次运行之间的波动以内。TOPP 和朝向检查单次省几毫秒到几十毫秒，但每个计划只调用几次，规划线程主要在等原生请求，所以总时间看不出变化。lin_retime 环节中位 0.227 → 0.223 s，剩下的主要是样条和插值峰值估计，不在 TOPP 内核里。
 - 测量：`measurements/0a_20261205_kernels_multi.json`（各变体的分环节汇总、逐条耗时、比对结果）；原生检查 `measurements/native_checks_20261205_2afa5cc.log`（`m710_clearance_test optimized/reference`、`check_eco65_single_carton_native` 均通过）。
-- 定向 pytest：`2afa5cc` 上的一遍在 83 % 处段错误中断（同一进程里建了很多 Tk 窗口，崩在 `test_single_carton_ui_field_20261126.py` 建界面时）；中断前只有 `test_layout_single_carton.py` 的 9 项失败，那是冻结的 FANUC 布局测试（文件名含 single_carton 被选进来），与本任务无关。新的一遍把 Tk 界面测试每个文件单独进程跑，在排队链里。
+- `e7a7e38` 上（`measurements/native_checks_pytest_20261205_e7a7e38.log`）：`m710_clearance_test optimized/reference`、`check_eco65_single_carton_native` 通过；定向 pytest 非界面文件 1342 项全过，7 个 Tk 界面测试文件各自单独进程，32 项全过（`test_layout_single_carton.py` 的冻结 FANUC 测试不在定向集里）。
+- 定向 pytest：`2afa5cc` 上的一遍在 83 % 处段错误中断（同一进程里建了很多 Tk 窗口，崩在 `test_single_carton_ui_field_20261126.py` 建界面时）；中断前只有 `test_layout_single_carton.py` 的 9 项失败，那是冻结的 FANUC 布局测试（文件名含 single_carton 被选进来），与本任务无关。新的一遍把 Tk 界面测试每个文件单独进程跑，见上一条。
 
 ## 未做 / 未验证
 
 - 12-04 的测量链已全部跑完（输出 `outputs/software-gap-20261203/q20261204-2f0f63f/`），结果见上。
-- 5c 已做，实测更慢，建议不开（见 12-05）；5e 第 3 步做了三个内核，进程内候选循环（去掉每请求约 2.4 ms 的往返）还没做；4f 见第 10 项。最后一箱直接回下一视角：视角表未到，未做。
+- 5c 已做，实测更慢，建议不开（见 12-05）；5e 第 3 步做了三个内核（全开后总时间与只开 payload + prepare 时相同，6.6 s），进程内候选循环（去掉每请求约 2.4 ms 的往返）还没做；4f 见第 10 项。最后一箱直接回下一视角：视角表未到，未做。
 - 本地深度复核和"只重规划接近段"在真实帧上的耗时没有单独测。
-- 12-05 新增了 `libm710_kernels.so`（只编进 build/install moveit-dev14，worker 等其余二进制没有重建）；`m710_clearance_test optimized/reference` 和 `tools/check_eco65_single_carton_native.py` 在 `2afa5cc` 上通过，`e7a7e38` 的在排队。
+- 12-05 新增了 `libm710_kernels.so`（只编进 build/install moveit-dev14，worker 等其余二进制没有重建）；`m710_clearance_test optimized/reference` 和 `tools/check_eco65_single_carton_native.py` 在 `2afa5cc` 和 `e7a7e38` 上都通过。`install/moveit-dev14/lib/libm710_kernels.so` 已换成接口版本 3，旧的版本 1 留作 `.abi1-20261205`（`2afa5cc`/`043688e` 的工作树要求版本 1）。
 - 新开关都还没有打开在现场使用的配置里（只在带日期的变体里）。真机未运行，物理验收 NOT_RUN。

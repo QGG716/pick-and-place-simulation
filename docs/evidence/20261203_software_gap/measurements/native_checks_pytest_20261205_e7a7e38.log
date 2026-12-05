@@ -1,0 +1,16 @@
+# e7a7e38, fixed tree /home/jd/eco65-measure/20261205-e7a7e38, install/moveit-dev14 with libm710_kernels ABI 3
+m710_clearance_test optimized exit 0
+m710_clearance_test reference exit 0
+check_eco65_single_carton_native exit 0
+
+## directed pytest (non-UI files one process, Tk UI files one process each)
+..............................................                           [100%]
+1342 passed in 683.57s (0:11:23)
+pytest non-UI exit 0
+tests/test_continuous_ui_status.py exit 0
+tests/test_single_carton_scene_gpu.py exit 0
+tests/test_single_carton_scene_motion.py exit 0
+tests/test_single_carton_scene_view.py exit 0
+tests/test_single_carton_stable_ui.py exit 0
+tests/test_single_carton_ui_field_20261126.py exit 0
+tests/test_single_carton_ui.py exit 0
