@@ -264,3 +264,71 @@ def test_known_drop_envelope_preplans_at_once_with_the_obstacle(tmp_path):
     state['thread'].join(5)
     assert len(m.preplanned) == 1 and m.preplanned[0][1]['object']['id'] == 'previous-release-current'
     assert 'waited_for_receiver' not in state
+
+
+# -- 2.5: approach replan permits and arm-facing rule; display resume; FreezeGate constants ----
+
+from test_single_carton_planner import case  # noqa: F401,E402
+from test_single_carton_start_release_cycle import POLICY, long_moves  # noqa: E402
+from unloading_sim.workbench.single_carton import cycle_structure as cs  # noqa: E402
+
+
+def _replan_setup(case):
+    p, obs, box, folder, calls, opts = case
+    p.site['cycle_structure'] = POLICY; p.cycle_policy = cs.settings(p.site)
+    from unloading_sim.workbench.controlled.trajectory import Limits
+    p.limits = Limits((-4.,)*6, (4.,)*6, (.1,)*6, (.2,)*6)
+    long_moves(opts)
+    return p, p.plan_cycle(obs, [box], folder), folder
+
+
+def test_approach_replan_revokes_the_old_approach_permit(case):
+    p, plan, folder = _replan_setup(case)
+    out = p.plan_approach_from([0.002, 0., 0., 0., 0., 0.], plan, folder)
+    for s in out['segments']:
+        p.authority.verify(s['package'], out['binding'])
+    with pytest.raises(ValueError, match='UNTRUSTED_STALE_OR_PREVIEW_TRAJECTORY'):
+        p.authority.verify(plan['segments'][0]['package'], plan['binding'])
+
+
+def test_approach_replan_applies_the_arm_facing_rule(case, monkeypatch):
+    p, plan, folder = _replan_setup(case)
+    from unloading_sim.workbench.single_carton import planner as P
+    monkeypatch.setattr(P.posture, 'front_only', lambda policy: True)
+    monkeypatch.setattr(P.posture, 'reach_over_violation', lambda policy, states, implementation='PYTHON': dict(state=0, angle_deg=120.))
+    with pytest.raises(ValueError, match='REACH_OVER'):
+        p.plan_approach_from([0.002, 0., 0., 0., 0., 0.], plan, folder)
+    p.authority.verify(plan['segments'][0]['package'], plan['binding'])     # a failed replan keeps the old permit
+
+
+def test_freeze_gate_constants_are_the_stationary_criteria():
+    from unloading_sim.workbench.single_carton import perception as P
+    assert (P.STATIONARY_WINDOW_S, P.STATIONARY_MAX_GAP_S, P.STATIONARY_RANGE_DEG, P.STATIONARY_SPEED_DEG_S) == (.4, .1, .02, .5)
+    still = [dict(q=[0.] * 6, received_s=.05 * k) for k in range(10)]
+    assert P.stationary_checks(still)['stationary']
+    moving = [dict(q=[np.deg2rad(.021) * (k == 9)] + [0.] * 5, received_s=.05 * k) for k in range(10)]
+    assert not P.stationary_checks(moving)['stationary']
+
+
+def test_display_resume_after_stop_is_immediate_and_after_complete_waits(monkeypatch, tmp_path):
+    from test_single_carton_standing_observation import standing_manager
+    manager, obs, _ = standing_manager(monkeypatch, tmp_path)
+    try:
+        calls = []
+        manager.backend.vision.pause = lambda reason: calls.append('pause')
+        manager.backend.vision.resume = lambda: calls.append('resume')
+        manager.config['live_inference_during_cycle'] = dict(mode='PAUSED', basis='4a')
+        cycle = NS(task_id='t', plan={}, release_s=None, state='APPROACH', active=True)
+        manager._cycle_transition(cycle, 'APPROACH')
+        cycle.active = False; cycle.state = 'FAILED'; manager._cycle_transition(cycle, 'FAILED')
+        assert calls == ['pause', 'resume']                        # a stop resumes at once
+        calls.clear(); cycle.active = True; manager._cycle_transition(cycle, 'APPROACH')
+        cycle.active = False; cycle.state = 'COMPLETE'; manager._cycle_transition(cycle, 'COMPLETE')
+        assert calls == ['pause'] and manager.display_resume_pending
+        cycle.active = True; manager._cycle_transition(cycle, 'APPROACH')       # the next cycle moves: stays paused
+        assert calls == ['pause', 'pause'] and not manager.display_resume_pending
+        cycle.active = False; manager.DISPLAY_RESUME_FALLBACK_S = .05
+        manager._cycle_transition(cycle, 'COMPLETE'); time.sleep(.3)
+        assert calls[-1] == 'resume' and not manager.display_resume_pending   # fallback without an installed observation
+    finally:
+        manager.closing.set()

@@ -105,6 +105,14 @@ class CaptureRejected(ValueError):
         super().__init__(reason);self.evidence=dict(evidence)
 
 
+# The stationary criteria (unchanged values; one definition shared by stationary_checks,
+# FreezeGate.seed and the FreezeGate diagnostics, round 2 task 2026-12-05 section 2.5).
+STATIONARY_WINDOW_S=.4
+STATIONARY_MAX_GAP_S=.1
+STATIONARY_RANGE_DEG=.02
+STATIONARY_SPEED_DEG_S=.5
+
+
 def stationary_checks(history):
     """Use controller-measured speed when present, retaining the position bound.
 
@@ -120,7 +128,8 @@ def stationary_checks(history):
         np.asarray(h.get('velocity')).shape==(6,) and np.isfinite(h['velocity']).all() for h in history)
     speed=float(np.max(abs(np.asarray([h['velocity'] for h in history])))) if measured else float(np.max(abs(np.diff(values,axis=0)/dt[:,None])))
     spread=float(np.max(np.ptp(values,axis=0)));window=float(times[-1]-times[0]);gap=float(dt.max())
-    return dict(stationary=bool(window>=.4 and gap<=.1 and spread<=np.deg2rad(.02) and speed<=np.deg2rad(.5)),
+    return dict(stationary=bool(window>=STATIONARY_WINDOW_S and gap<=STATIONARY_MAX_GAP_S and spread<=np.deg2rad(STATIONARY_RANGE_DEG)
+                                and speed<=np.deg2rad(STATIONARY_SPEED_DEG_S)),
         window_s=window,samples=len(history),max_gap_s=gap,range_deg=float(np.rad2deg(spread)),
         speed_deg_s=float(np.rad2deg(speed)),speed_source='MEASURED_UDP_SPEED' if measured else 'FINITE_DIFFERENCE_OF_ACTUAL_SAMPLES')
 
@@ -162,7 +171,8 @@ class FreezeGate:
         start=len(kept)
         while start>0:
             d=stationary_checks(kept[start-1:])
-            if len(kept)-start+1>=2 and not (d['max_gap_s']<=.1 and d['range_deg']<=.02 and d['speed_deg_s']<=.5):break
+            if len(kept)-start+1>=2 and not (d['max_gap_s']<=STATIONARY_MAX_GAP_S and d['range_deg']<=STATIONARY_RANGE_DEG
+                                             and d['speed_deg_s']<=STATIONARY_SPEED_DEG_S):break
             start-=1
         for sample in kept[start:]:
             self.history.append(sample);self.last=sample['sequence']
@@ -203,9 +213,9 @@ class FreezeGate:
                     capture=tuple(paired['q']);T=self.model.camera(capture,self.calibration)['T_world_camera']
                     return Observation(frame,tuple(q),capture,dict(paired),tuple(self.history),self.generation,
                         tuple(map(tuple,T)),tuple(map(tuple,self.model.tcp(q))),dict(diagnostic,waiting='已锁定'))
-        elif diagnostic.get('range_deg',0)>.02:diagnostic['waiting']='关节位置变化超过 0.02°'
-        elif diagnostic.get('speed_deg_s',0)>.5:diagnostic['waiting']='关节速度超过 0.5°/s'
-        elif diagnostic.get('max_gap_s',0)>.1:diagnostic['waiting']='连续关节反馈间隔超过 100 ms'
+        elif diagnostic.get('range_deg',0)>STATIONARY_RANGE_DEG:diagnostic['waiting']=f'关节位置变化超过 {STATIONARY_RANGE_DEG:g}°'
+        elif diagnostic.get('speed_deg_s',0)>STATIONARY_SPEED_DEG_S:diagnostic['waiting']=f'关节速度超过 {STATIONARY_SPEED_DEG_S:g}°/s'
+        elif diagnostic.get('max_gap_s',0)>STATIONARY_MAX_GAP_S:diagnostic['waiting']=f'连续关节反馈间隔超过 {STATIONARY_MAX_GAP_S*1000:g} ms'
         return None
 
 

@@ -499,7 +499,10 @@ def test_manager_pauses_live_inference_while_the_cycle_moves(monkeypatch, tmp_pa
         cycle = SimpleNamespace(task_id='t', plan={}, release_s=None, state='APPROACH', active=True)
         manager._cycle_transition(cycle, 'APPROACH')
         cycle.active = False; cycle.state = 'COMPLETE'; manager._cycle_transition(cycle, 'COMPLETE')
-        assert calls == ['pause', 'resume']
+        # Round 2 (2.5): with a standing observer the resume waits for the next installed observation.
+        assert calls == ['pause'] and manager.display_resume_pending
+        manager._display_resume_after_install()
+        assert calls == ['pause', 'resume'] and not manager.display_resume_pending
         del manager.config['live_inference_during_cycle']; calls.clear()
         manager._cycle_transition(SimpleNamespace(task_id='u', plan={}, release_s=None, state='APPROACH', active=True), 'APPROACH')
         assert calls == []

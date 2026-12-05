@@ -248,6 +248,7 @@ class TaskManager:
             self.standing_count+=1;standing.standing_id=self.standing_count
             self.standing=standing
         self.notify_changed()
+        self._display_resume_after_install()
         if old is not None:old.close()
         self.notify('capture',standing.observation)
         self.notify('observation',(standing.observation,standing.result,standing.boxes))
@@ -277,12 +278,36 @@ class TaskManager:
         if live_inference_paused(self.config):
             vision=self.vision()
             if vision is not None and hasattr(vision,'pause'):
-                if getattr(cycle,'active',False):vision.pause('运动中暂停实时检测')
-                elif not self.batch_active:vision.resume()   # a batch resumes at its end (4a)
+                if getattr(cycle,'active',False):
+                    self.display_resume_pending=False;vision.pause('运动中暂停实时检测')
+                elif not self.batch_active:self._resume_display(after_complete=state=='COMPLETE')   # a batch resumes at its end (4a)
         if (state=='COMPLETE' and self.standing_observer is not None and
                 self.after_cycle_mode()=='RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'):
             self.standing_observer.request_refresh()
         self.notify_changed()
+    # Round 2 (task 2026-12-05 section 2.5): after a COMPLETE the next standing observation (the
+    # batch-head frame) is inferred right away; display inference resumes only once that
+    # observation is installed (or a cycle moves again, which pauses it anyway), so the two never
+    # compete for the model. Without a standing observer, or after a stop, it resumes at once.
+    # A fallback resumes it after DISPLAY_RESUME_FALLBACK_S if no observation was installed.
+    DISPLAY_RESUME_FALLBACK_S=60.
+    def _resume_display(self,after_complete=False):
+        vision=self.vision()
+        if vision is None or not hasattr(vision,'resume'):return
+        if after_complete and self.standing_observer is not None:
+            self.display_resume_pending=True;self.display_resume_serial=getattr(self,'display_resume_serial',0)+1
+            serial=self.display_resume_serial
+            def fallback():
+                if getattr(self,'display_resume_pending',False) and self.display_resume_serial==serial and not self.active:
+                    self.display_resume_pending=False;vision.resume()
+            timer=threading.Timer(self.DISPLAY_RESUME_FALLBACK_S,fallback);timer.daemon=True;timer.start()
+            return
+        self.display_resume_pending=False;vision.resume()
+    def _display_resume_after_install(self):
+        if getattr(self,'display_resume_pending',False) and live_inference_paused(self.config):
+            self.display_resume_pending=False
+            vision=self.vision()
+            if vision is not None and hasattr(vision,'resume'):vision.resume()
     def request_standing_refresh(self):
         """Operator: take a new standing observation now (never while a load may be held or a stop is unconfirmed)."""
         if self.standing_observer is None:raise ValueError('STANDING_OBSERVATION_NOT_CONFIGURED')
@@ -889,8 +914,7 @@ class TaskManager:
     def batch_end(self):
         with self.lock:
             self.batch_active=False;self.standing_hold=None;self.plan_validity_origin_s=None
-        vision=self.vision()
-        if live_inference_paused(self.config) and vision is not None and hasattr(vision,'resume'):vision.resume()
+        if live_inference_paused(self.config):self._resume_display(after_complete=True)
         self.notify_changed()
     def preplan(self,selected,*,q_start,boxes,scene,head,batch,cancelled=lambda:False,progress=lambda _:None):
         """Plan a later carton of the batch in its own task (folder, journal, permits,

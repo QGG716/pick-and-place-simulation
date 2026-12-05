@@ -1452,12 +1452,21 @@ class SinglePlanner(EmptyPlanner):
             if np.max(abs(np.asarray(segment['prepared']['points'][-1]['q'])-np.asarray(goal)))>1e-7:raise ValueError('APPROACH_REPLAN_GOAL_CHANGED')
             violation=wrist_branch_violation(self.wrist_limits,q_now,segment['prepared']['collision_path'])
             if violation:raise ValueError('WRIST_BRANCH_REJECTED_AT_AUDIT:approach:'+json.dumps(violation))
+            if posture.front_only(self.posture_policy):
+                # Round 2 (task 2026-12-05 section 2.5): the arm-facing rule on every probe and sent
+                # state of the new approach, as for an ordinary approach (plan_segment applies it too).
+                violation=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),
+                    states=np.r_[np.asarray(segment['prepared']['collision_path'],float).reshape(-1,6),
+                                 np.asarray([p['q'] for p in segment['prepared']['points']],float).reshape(-1,6)])
+                if violation:raise ValueError('ARM_FACING_REACH_OVER_STATE_AT_AUDIT:approach:'+json.dumps(violation))
             segment['prepared']['start_joint_check']=start_joint_check(self.site)
             lock=execution_lock(self.site)
             if lock:segment['prepared']['execution_lock']=lock
             binding=self.binding()
             if binding!=plan['binding']:raise ValueError('APPROACH_REPLAN_BINDING_CHANGED')
             package=self.authority.register(segment['prepared'],binding,segment['evidence'])
+            # Round 2 (2.5): the replaced approach's permit is revoked; only the new one may be claimed.
+            self.authority.consume(old['package'])
             out=dict(plan,segments=[dict(old,package=package)]+list(plan['segments'][1:]),q_start=q_now.tolist(),
                      T_world_tcp_start=self.coordinate_model.tcp(q_now).tolist(),
                      approach_replanned=dict(rule='START_OFFSET_WITHIN_HARD_CAP_APPROACH_REPLANNED_FROM_ACTUAL_JOINTS',
