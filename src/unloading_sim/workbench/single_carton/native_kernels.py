@@ -75,7 +75,7 @@ def load():
         # Additive interface: a version adds functions, never changes one (a changed
         # signature gets a new name), so a newer library serves an older caller.
         if lib.m710_kernels_abi_version() < ABI_VERSION:
-            raise RuntimeError('NATIVE_KERNELS_LIBRARY_ABI_MISMATCH')
+            raise RuntimeError(f'NATIVE_KERNELS_LIBRARY_ABI_MISMATCH: library {lib.m710_kernels_abi_version()} < required {ABI_VERSION}')
         d = ctypes.POINTER(ctypes.c_double)
         lib.m710_payload_layout_check.restype = ctypes.c_int
         lib.m710_payload_layout_check.argtypes = [d, ctypes.c_size_t, d, d, ctypes.c_size_t, ctypes.c_double, ctypes.c_double,
@@ -87,6 +87,41 @@ def load():
         identity = dict(name='m710_kernels', abi_version=lib.m710_kernels_abi_version(), caller_abi_version=ABI_VERSION, path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         LIBRARY[str(path)] = cached = (lib, identity)
         return cached
+
+
+def install_prefix():
+    """The native install prefix the libraries and the worker come from (worker.sh rule)."""
+    return _prepare_path().parents[1]
+
+
+def needed_libraries(site):
+    """The C++ libraries the configuration switches on: [(name, switches)]."""
+    out = []
+    if (site or {}).get('prepare_implementation', 'PYTHON') == 'NATIVE_LIBRARY':
+        out.append(('m710_prepare', ['prepare_implementation']))
+    kernels = [k for k in SWITCHES if implementation(site, k) == 'NATIVE_LIBRARY']
+    if kernels:
+        out.append(('m710_kernels', kernels))
+    return out
+
+
+def startup_check(site):
+    """Round 2 (task 2026-12-05 section 2.6): every library a switch needs is loaded and its
+    interface version checked when the entry starts (the planner is built), not at the first
+    plan. Returns the identities [{name, path, sha256, abi_version, switches, prefix}];
+    raises NATIVE_LIBRARY_STARTUP_CHECK_FAILED naming the prefix and the path otherwise."""
+    from . import native_prepare
+    out = []
+    for name, switches in needed_libraries(site):
+        module = native_prepare if name == 'm710_prepare' else None
+        path = native_prepare.library_path() if module is not None else library_path()
+        try:
+            _, identity = (module.load() if module is not None else load())
+        except Exception as e:
+            raise RuntimeError(f'NATIVE_LIBRARY_STARTUP_CHECK_FAILED: {name} ({",".join(switches)}): {e}; '
+                               f'prefix={install_prefix()} (M710_MOVEIT_INSTALL_PREFIX); path={path}') from e
+        out.append(dict(identity, switches=list(switches), prefix=str(install_prefix())))
+    return out
 
 
 def _ptr(a):

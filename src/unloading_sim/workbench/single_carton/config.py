@@ -540,6 +540,11 @@ def issues(c):
         from .job_cache import policy as job_cache_policy
         if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('job_cache: '+str(e))
+    # Round 2 (2.6): a switched-on C++ library must load with the right interface version now.
+    try:
+        from .native_kernels import needed_libraries,startup_check
+        if needed_libraries(c):startup_check(c)
+    except (ValueError,RuntimeError) as e:errors.append(str(e))
     # record_only_audits (user decision M 2026-12-03, absent = INLINE).
     try:
         from .planner import record_audits_after_plan_ready

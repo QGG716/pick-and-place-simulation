@@ -673,6 +673,10 @@ class SinglePlanner(EmptyPlanner):
         self.prepare_holder={}
         # record_only_audits.worker DEDICATED_PROCESS (round 2, 2.4): one resident checker shared by task copies.
         self.record_worker_holder=dict(lock=threading.Lock(),pool=None,pools_started=0)
+        # Round 2 (2.6): a switched-on C++ library is loaded and its interface version checked now,
+        # at entry start; a missing or mismatched one refuses the start (prefix and path named).
+        from . import native_kernels as _kernels
+        self.native_library_identities=_kernels.startup_check(config) if _kernels.needed_libraries(config) else []
         super().__init__(config['execution'],mapping,authority)
         # planning_module NATIVE: packages are digested over the canonical binary form (AGENTS 3g).
         if self.native_planning() and hasattr(authority,'use_canonical_binary_digest'):authority.use_canonical_binary_digest()
@@ -4551,6 +4555,8 @@ class SinglePlanner(EmptyPlanner):
                 if inheritance is not None:
                     plan['cross_cycle_inheritance']=dict(input=self.inheritance_evidence,recorded=self.record_inheritance(inheritance,folder,q,i,candidate,segments))
                 if self.task_start is not None:plan['resident_task_start']=self.task_start
+                # Round 2 (2.6): the C++ libraries this plan was made with (path, SHA-256, interface version).
+                if getattr(self,'native_library_identities',None):plan['native_libraries']=[dict(x) for x in self.native_library_identities]
                 if self.site.get('structured_plan_digest'):plan['plan_digest_method']='CANONICAL_TREE_SHA256'
                 record_path=getattr(self,'complete_plan_path',folder/'complete-plan.json')
                 binary=bool(self.site.get('binary_plan_record'))

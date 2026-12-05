@@ -41,7 +41,7 @@ def load():
         lib = ctypes.CDLL(str(path))
         lib.m710_prepare_abi_version.restype = ctypes.c_int
         if lib.m710_prepare_abi_version() != ABI_VERSION:
-            raise RuntimeError('NATIVE_PREPARE_LIBRARY_ABI_MISMATCH')
+            raise RuntimeError(f'NATIVE_PREPARE_LIBRARY_ABI_MISMATCH: library {lib.m710_prepare_abi_version()} != required {ABI_VERSION}')
         d = ctypes.POINTER(ctypes.c_double)
         lib.m710_prepare_run.restype = ctypes.c_void_p
         lib.m710_prepare_run.argtypes = [d, d, d, d, ctypes.c_size_t, d, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int]

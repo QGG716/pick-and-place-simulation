@@ -397,3 +397,37 @@ def test_record_audit_worker_setting_is_explicit():
         record_audits_after_plan_ready(dict(record_only_audits=dict(base, worker=dict(mode='DEDICATED_PROCESS'))))
     with pytest.raises(ValueError, match='WORKER_INVALID'):
         record_audit_worker(dict(record_only_audits=dict(base, worker=dict(mode='GPU'))))
+
+
+# -- 2.6: native libraries checked when the entry starts, recorded in every plan --------------
+
+def test_native_library_startup_check_names_prefix_and_path(tmp_path, monkeypatch):
+    from unloading_sim.workbench.single_carton import native_kernels as NK, native_prepare as NP
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(tmp_path / 'dev-missing'))
+    NK.LIBRARY.clear(); NP.LIBRARY.clear()
+    assert NK.needed_libraries({}) == [] and NK.startup_check({}) == []
+    site = dict(topp_implementation='NATIVE_LIBRARY', reach_over_implementation='NATIVE_LIBRARY')
+    assert NK.needed_libraries(site) == [('m710_kernels', ['topp_implementation', 'reach_over_implementation'])]
+    with pytest.raises(RuntimeError, match='NATIVE_LIBRARY_STARTUP_CHECK_FAILED') as e:
+        NK.startup_check(site)
+    assert f'prefix={tmp_path / "dev-missing"}' in str(e.value) and str(tmp_path / 'dev-missing' / 'lib' / 'libm710_kernels.so') in str(e.value)
+    with pytest.raises(RuntimeError, match='m710_prepare'):
+        NK.startup_check(dict(prepare_implementation='NATIVE_LIBRARY'))
+
+
+def test_planner_refuses_to_start_without_its_library_and_records_identities(case, monkeypatch, tmp_path):
+    p, obs, box, folder, calls, opts = case
+    from unloading_sim.workbench.single_carton import native_kernels as NK
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    from unloading_sim.workbench.controlled.trajectory import Authority
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(tmp_path / 'dev-missing')); NK.LIBRARY.clear()
+    site = dict(p.site, payload_layout_implementation='NATIVE_LIBRARY')
+    with pytest.raises(RuntimeError, match='NATIVE_LIBRARY_STARTUP_CHECK_FAILED'):
+        type(p)(site, None, Authority('eco65_single_carton_segment_v1'), p.coordinate_model)
+    from unloading_sim.workbench.single_carton.config import issues
+    assert any('NATIVE_LIBRARY_STARTUP_CHECK_FAILED' in x for x in issues(dict(p.site, payload_layout_implementation='NATIVE_LIBRARY')))
+    # A plan made with a switched-on library names it (path, SHA-256, interface version).
+    p.native_library_identities = [dict(name='m710_kernels', path='/x/lib/libm710_kernels.so', sha256='ab', abi_version=3,
+                                        switches=['topp_implementation'], prefix='/x')]
+    plan = p.plan_cycle(obs, [box], folder)
+    assert plan['native_libraries'][0]['sha256'] == 'ab' and plan['native_libraries'][0]['prefix'] == '/x'
