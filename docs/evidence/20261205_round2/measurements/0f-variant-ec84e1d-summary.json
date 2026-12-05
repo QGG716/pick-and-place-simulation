@@ -1,0 +1,374 @@
+{
+ "variant": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 22,
+   "1": 3
+  },
+  "stops": {
+   "QUEUE_DONE": 25
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 5.476,
+    "p95": 9.304,
+    "max": 9.58
+   },
+   "2": {
+    "n": 22,
+    "median": 6.699,
+    "p95": 7.219,
+    "max": 8.168
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 5.476,
+    "p95": 9.304,
+    "max": 9.58
+   },
+   "2": {
+    "n": 22,
+    "median": 6.699,
+    "p95": 7.219,
+    "max": 8.168
+   }
+  },
+  "failures": {},
+  "carton1_skipped_first_targets": [
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 7.888
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 8.503
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 8.126
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 49,
+   "REJECTED": 6
+  },
+  "job_cache": null
+ },
+ "d427299": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "1": 7,
+   "2": 18
+  },
+  "stops": {
+   "QUEUE_DONE": 24,
+   "NO_PLAN_FOR_REMAINING_QUEUE": 1
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 9.586,
+    "p95": 15.004,
+    "max": 15.849
+   },
+   "2": {
+    "n": 18,
+    "median": 10.093,
+    "p95": 11.033,
+    "max": 11.736
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 9.586,
+    "p95": 15.004,
+    "max": 15.849
+   },
+   "2": {
+    "n": 19,
+    "median": 10.05,
+    "p95": 11.033,
+    "max": 11.736
+   }
+  },
+  "failures": {
+   "carton2:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 1
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "0289b141",
+    "skipped": [
+     0
+    ],
+    "planning_s": 15.004
+   },
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 9.814
+   },
+   {
+    "record": "420ff275",
+    "skipped": [
+     1
+    ],
+    "planning_s": 15.849
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 14.52
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 12.036
+   },
+   {
+    "record": "f3af28e1",
+    "skipped": [
+     1
+    ],
+    "planning_s": 12.289
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "REJECTED": 14,
+   "PASS": 46
+  },
+  "job_cache": {
+   "records": [
+    {
+     "record": "0289b141",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "16729295",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "21610fb9",
+     "hits": 1,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "351f1175",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "3709759c",
+     "hits": 0,
+     "misses": 10,
+     "stored": 10,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "3ce03836",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "3d6ec7b8",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "420ff275",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "4503c9b9",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "605c05c3",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "8e3bee4a",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "98dc1d9d",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "a4fd78b6",
+     "hits": 0,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "bf0ab8b6",
+     "hits": 0,
+     "misses": 24,
+     "stored": 24,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "c2d4e64c",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "c3752a7c",
+     "hits": 0,
+     "misses": 9,
+     "stored": 9,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ca7a7716",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ca7aee32",
+     "hits": 1,
+     "misses": 29,
+     "stored": 29,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "cbf75e19",
+     "hits": 0,
+     "misses": 13,
+     "stored": 13,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "cd9da9ce",
+     "hits": 0,
+     "misses": 12,
+     "stored": 12,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ee697260",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "f11ee239",
+     "hits": 0,
+     "misses": 3,
+     "stored": 3,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "f2482243",
+     "hits": 1,
+     "misses": 26,
+     "stored": 26,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "f3af28e1",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    },
+    {
+     "record": "ffbc8032",
+     "hits": 0,
+     "misses": 6,
+     "stored": 6,
+     "verified": 0,
+     "verify": false
+    }
+   ],
+   "hits": 3,
+   "misses": 295,
+   "verified": 0
+  }
+ }
+}

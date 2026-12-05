@@ -1,0 +1,1811 @@
+{
+ "pre_search": {
+  "median_s": 0.4982392489910126,
+  "mean_s": 0.49615881948033347,
+  "parts": {
+   "plan_cycle.pre.layout_check_and_track": {
+    "median_s": 0.20700180198764428,
+    "mean_s": 0.20708044212544338
+   },
+   "plan_cycle.pre.layout_start_check": {
+    "median_s": 0.1442312159924768,
+    "mean_s": 0.14402215839829297
+   },
+   "native.request": {
+    "median_s": 0.13769846205832437,
+    "mean_s": 0.13770417108433322
+   },
+   "plan_cycle.pre.debug_world": {
+    "median_s": 0.11735265102470294,
+    "mean_s": 0.11580359599320218
+   },
+   "other_spans": {
+    "median_s": 0.013925849052611738,
+    "mean_s": 0.014151640678755939
+   },
+   "unattributed_after_laps": {
+    "median_s": 0.013588330941274762,
+    "mean_s": 0.014091092357411981
+   },
+   "plan_cycle.pre.task_services": {
+    "median_s": 0.007005942985415459,
+    "mean_s": 0.007099343556910753
+   },
+   "plan_cycle.pre.acquire_workers": {
+    "median_s": 0.004397071024868637,
+    "mean_s": 0.004441562802530825
+   },
+   "plan_cycle.pre.world_copy": {
+    "median_s": 0.002778529014904052,
+    "mean_s": 0.0028668062016367914
+   },
+   "plan_cycle.pre.inheritance": {
+    "median_s": 0.0004691930371336639,
+    "mean_s": 0.0006874176417477429
+   },
+   "plan_cycle.pre.policy_build_receiver": {
+    "median_s": 4.3478969018906355e-05,
+    "mean_s": 4.351179813966155e-05
+   },
+   "plan_cycle.pre.start_and_previous_audits": {
+    "median_s": 2.2531021386384964e-05,
+    "mean_s": 2.2888605017215013e-05
+   }
+  }
+ },
+ "evidence": {
+  "spans": {
+   "authority.register_digest": {
+    "median_s": 0.02232943251146935,
+    "mean_s": 0.021456082079093903,
+    "count_per_record": 4.0
+   },
+   "plan_cycle.evidence_flush": {
+    "median_s": 0.13914396602194756,
+    "mean_s": 0.14434778479859234,
+    "count_per_record": 1.0
+   },
+   "plan_record.write": {
+    "median_s": 0.12057418399490416,
+    "mean_s": 0.12815588620258495,
+    "count_per_record": 1.0
+   },
+   "prepare_plan.cycle_ready": {
+    "median_s": 0.010454434028360993,
+    "mean_s": 0.012204507365822792,
+    "count_per_record": 1.0
+   }
+  },
+  "files_before_plan_ready": {
+   "median_count": 201,
+   "median_bytes": 29557958
+  },
+  "records": [
+   {
+    "record": "0289b141",
+    "count": 279,
+    "bytes": 43099727,
+    "by_kind": {
+     "candidates.json": {
+      "count": 2,
+      "bytes": 583030
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6768048
+     },
+     "native-scene": {
+      "count": 3,
+      "bytes": 205547
+     },
+     "native.json": {
+      "count": 118,
+      "bytes": 17763190
+     },
+     "other": {
+      "count": 51,
+      "bytes": 8165442
+     },
+     "payload-rest-check": {
+      "count": 2,
+      "bytes": 1830
+     },
+     "probe-path.npy": {
+      "count": 12,
+      "bytes": 9173568
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2142
+     },
+     "sent-check.json": {
+      "count": 9,
+      "bytes": 434214
+     },
+     "target-world": {
+      "count": 2,
+      "bytes": 2716
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6520623
+     ],
+     [
+      "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0-0/approach-probe-path.npy",
+      2604944
+     ],
+     [
+      "complete-plan-arrays/ad011eecdaa4032a778dcf3ae066a2de761b5651c443573abb0b4c72707bb48f.npy",
+      2206592
+     ],
+     [
+      "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1-0/detach-transfer-region-4-probe-path.npy",
+      2206592
+     ],
+     [
+      "complete-plan-arrays/00a6c16992f43d01bcead09f164a96b64b8eb72a13f6a519e59eb342425a22dc.npy",
+      1164320
+     ]
+    ]
+   },
+   {
+    "record": "16729295",
+    "count": 194,
+    "bytes": 29422630,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291172
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6504216
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 152879
+     },
+     "native.json": {
+      "count": 50,
+      "bytes": 9433699
+     },
+     "other": {
+      "count": 47,
+      "bytes": 8370356
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1427
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4476624
+     },
+     "scene-upload": {
+      "count": 14,
+      "bytes": 2312
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187903
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2042
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6920308
+     ],
+     [
+      "complete-plan-arrays/072cc25d509ecd3648f28b691d31f814c524146899a841535974e4597c6b80cc.npy",
+      2037440
+     ],
+     [
+      "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1-0/detach-transfer-probe-path.npy",
+      2037440
+     ],
+     [
+      "complete-plan-arrays/8614688d66c57abca1a5ca4df0e0675ba9b6f547a865f341491162961f07adca.npy",
+      1130336
+     ],
+     [
+      "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1-0/approach-probe-path.npy",
+      1130336
+     ]
+    ]
+   },
+   {
+    "record": "21610fb9",
+    "count": 252,
+    "bytes": 41772996,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 226586
+     },
+     "complete-plan": {
+      "count": 64,
+      "bytes": 7754312
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 150733
+     },
+     "native.json": {
+      "count": 108,
+      "bytes": 15785462
+     },
+     "other": {
+      "count": 48,
+      "bytes": 10029866
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1036
+     },
+     "probe-path.npy": {
+      "count": 8,
+      "bytes": 7539904
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 6,
+      "bytes": 280932
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2021
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      8565156
+     ],
+     [
+      "complete-plan-arrays/f095bf09896ab990d993faf9d670897deeb417ebaeae81dbc0b8f3280e71573b.npy",
+      3193376
+     ],
+     [
+      "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0/detach-transfer-probe-path.npy",
+      3193376
+     ],
+     [
+      "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0/detach-outward_100mm-probe-path.npy",
+      1489232
+     ],
+     [
+      "complete-plan-arrays/fe3790c4a17813a6abb7995654043ca2bb1fe4389ce20ce53d9263f45f33a6f6.npy",
+      1167536
+     ]
+    ]
+   },
+   {
+    "record": "351f1175",
+    "count": 192,
+    "bytes": 27503226,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291284
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6454264
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 131490
+     },
+     "native.json": {
+      "count": 50,
+      "bytes": 8253453
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7765136
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1085
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4415376
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2145
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187637
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1356
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6358858
+     ],
+     [
+      "complete-plan-arrays/520d7845ce1537362e1e08b1f2c189e124305493feee2467b79fab970ff89d68.npy",
+      2009888
+     ],
+     [
+      "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1-0/detach-transfer-probe-path.npy",
+      2009888
+     ],
+     [
+      "complete-plan-arrays/723d5817ef70ef291c7cbd5f372fa8a9ee1953c1af13d4a3bd232e1097a1d0c2.npy",
+      1122272
+     ],
+     [
+      "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1-0/approach-probe-path.npy",
+      1122272
+     ]
+    ]
+   },
+   {
+    "record": "3709759c",
+    "count": 201,
+    "bytes": 31085192,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291801
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6081784
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 194039
+     },
+     "native.json": {
+      "count": 59,
+      "bytes": 12052821
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7901305
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1086
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4364016
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 194838
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1358
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6386713
+     ],
+     [
+      "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1-0/detach-transfer-region-1-probe-path.npy",
+      1893968
+     ],
+     [
+      "complete-plan-arrays/66153c2402647e17f7d71010e10a4dd054df41014cfb4d09a3319d6f0ddcbca8.npy",
+      1893968
+     ],
+     [
+      "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1-0/approach-probe-path.npy",
+      1106384
+     ],
+     [
+      "complete-plan-arrays/4c4ab29f1a586062c0ea456155ab76600be1c6d431b5f9eed9349026df01fea7.npy",
+      1106384
+     ]
+    ]
+   },
+   {
+    "record": "3ce03836",
+    "count": 204,
+    "bytes": 28432774,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291712
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6437640
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 133480
+     },
+     "native.json": {
+      "count": 62,
+      "bytes": 8504464
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8380772
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 575
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4492944
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187683
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1360
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7006525
+     ],
+     [
+      "complete-plan-arrays/045476f19d7bb18983f7943102d8b817d5b41a734875d0aed26f256ef52e50a6.npy",
+      2016416
+     ],
+     [
+      "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1-0/detach-transfer-region-6-probe-path.npy",
+      2016416
+     ],
+     [
+      "complete-plan-arrays/e03e9cea1062b7459e08ee0012fa893628abe68375ebbdbb2ffb7f187090bc74.npy",
+      1143440
+     ],
+     [
+      "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1-0/approach-probe-path.npy",
+      1143440
+     ]
+    ]
+   },
+   {
+    "record": "3d6ec7b8",
+    "count": 258,
+    "bytes": 42232800,
+    "by_kind": {
+     "candidates.json": {
+      "count": 2,
+      "bytes": 583533
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6143320
+     },
+     "native-scene": {
+      "count": 3,
+      "bytes": 242751
+     },
+     "native.json": {
+      "count": 97,
+      "bytes": 18752573
+     },
+     "other": {
+      "count": 51,
+      "bytes": 8926334
+     },
+     "payload-rest-check": {
+      "count": 2,
+      "bytes": 3144
+     },
+     "probe-path.npy": {
+      "count": 12,
+      "bytes": 7183152
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2143
+     },
+     "sent-check.json": {
+      "count": 9,
+      "bytes": 391822
+     },
+     "target-world": {
+      "count": 2,
+      "bytes": 4028
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7162980
+     ],
+     [
+      "complete-plan-arrays/98862ea8f48b668c97934da27d3ddf672725eecf7a2ad626502010561fe7c8aa.npy",
+      1839200
+     ],
+     [
+      "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2-0/detach-transfer-probe-path.npy",
+      1839200
+     ],
+     [
+      "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1-0/approach-probe-path.npy",
+      1131008
+     ],
+     [
+      "complete-plan-arrays/99813e952ff139337e014406f963c6d21773a8c12af28833328a0dcec239fa11.npy",
+      1102832
+     ]
+    ]
+   },
+   {
+    "record": "420ff275",
+    "count": 266,
+    "bytes": 47205411,
+    "by_kind": {
+     "candidates.json": {
+      "count": 2,
+      "bytes": 583429
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6519072
+     },
+     "native-scene": {
+      "count": 3,
+      "bytes": 274865
+     },
+     "native.json": {
+      "count": 105,
+      "bytes": 21568102
+     },
+     "other": {
+      "count": 51,
+      "bytes": 8772002
+     },
+     "payload-rest-check": {
+      "count": 2,
+      "bytes": 3015
+     },
+     "probe-path.npy": {
+      "count": 12,
+      "bytes": 9052752
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 9,
+      "bytes": 426354
+     },
+     "target-world": {
+      "count": 2,
+      "bytes": 3676
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6973344
+     ],
+     [
+      "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1-0/approach-probe-path.npy",
+      2670416
+     ],
+     [
+      "complete-plan-arrays/04eba27b32d9ed68d00e0250dea9eeeeb044e422044de9a140056e39ed8ec625.npy",
+      2039216
+     ],
+     [
+      "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2-0/detach-transfer-probe-path.npy",
+      2039216
+     ],
+     [
+      "complete-plan-arrays/bea492bb11fa03bebbf0983fa9ec2e12714b0cda3ab2eb318f63084fb53bbaa2.npy",
+      1136576
+     ]
+    ]
+   },
+   {
+    "record": "4503c9b9",
+    "count": 198,
+    "bytes": 27807844,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291808
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 5862024
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 143213
+     },
+     "native.json": {
+      "count": 56,
+      "bytes": 9213557
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7961675
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1041
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4142256
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 188013
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2113
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6537228
+     ],
+     [
+      "complete-plan-arrays/dc096704b7a38197bc359177a0b94024472890cee608fc23bba332d0778df994.npy",
+      1954448
+     ],
+     [
+      "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2-0/detach-transfer-region-3-probe-path.npy",
+      1954448
+     ],
+     [
+      "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2-0/detach-probe-path.npy",
+      822848
+     ],
+     [
+      "complete-plan-arrays/842fd21d7bcb84dc980941bcb9d57fc62687622a145f17949989a09727ef3df8.npy",
+      780992
+     ]
+    ]
+   },
+   {
+    "record": "605c05c3",
+    "count": 192,
+    "bytes": 27953454,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291284
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6521256
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 129029
+     },
+     "native.json": {
+      "count": 50,
+      "bytes": 8021101
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8318378
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 637
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4480512
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2143
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187759
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1355
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6919521
+     ],
+     [
+      "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2-0/detach-transfer-probe-path.npy",
+      2049824
+     ],
+     [
+      "complete-plan-arrays/8ae3570a2fc4f5574641875e2d37962066d3618219bb7257fe600345442fb96f.npy",
+      2049824
+     ],
+     [
+      "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2-0/approach-probe-path.npy",
+      1127168
+     ],
+     [
+      "complete-plan-arrays/1424320fc968bd77b03055b3fb2647ee76101e4c152b9b3de079192c1a62a4da.npy",
+      1127168
+     ]
+    ]
+   },
+   {
+    "record": "8e3bee4a",
+    "count": 204,
+    "bytes": 27199418,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 292144
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6470376
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 129650
+     },
+     "native.json": {
+      "count": 62,
+      "bytes": 7747820
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7778325
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 513
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4586496
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2146
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187709
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 4239
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6381283
+     ],
+     [
+      "complete-plan-arrays/4e69f2793686a42f982bcec67f1d474aeb88546cd75bcffa589fb256d26311e9.npy",
+      2075888
+     ],
+     [
+      "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1-0/detach-transfer-region-6-probe-path.npy",
+      2075888
+     ],
+     [
+      "complete-plan-arrays/b28df0141a6a068c55c8c2866e86c6c7713275219310f78de59add3b4644f13b.npy",
+      1121936
+     ],
+     [
+      "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1-0/approach-probe-path.npy",
+      1121936
+     ]
+    ]
+   },
+   {
+    "record": "98dc1d9d",
+    "count": 198,
+    "bytes": 28599663,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 290711
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 5853128
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 157638
+     },
+     "native.json": {
+      "count": 56,
+      "bytes": 9904856
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8015214
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1202
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4181520
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2143
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187840
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 5411
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6558572
+     ],
+     [
+      "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1-0/detach-transfer-region-3-probe-path.npy",
+      1940720
+     ],
+     [
+      "complete-plan-arrays/0c6038d1254e81bd482ae58d7ab463479af39f4f1c3a7dc75e304d0952805216.npy",
+      1940720
+     ],
+     [
+      "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1-0/approach-probe-path.npy",
+      846272
+     ],
+     [
+      "complete-plan-arrays/bbf312c1da94dfaef77e2511871289aaef05ecf13dd0cc4438f937a7d88ef558.npy",
+      846272
+     ]
+    ]
+   },
+   {
+    "record": "a4fd78b6",
+    "count": 232,
+    "bytes": 33445294,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 226389
+     },
+     "complete-plan": {
+      "count": 64,
+      "bytes": 7139296
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 133054
+     },
+     "native.json": {
+      "count": 93,
+      "bytes": 11672030
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8493486
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 951
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 5566848
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2146
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 209077
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2017
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7046087
+     ],
+     [
+      "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0-0/detach-transfer-region-20-probe-path.npy",
+      2725136
+     ],
+     [
+      "complete-plan-arrays/cf735dd40cb3361a89f12cceedcfbc183e92a2376cbe9ac7410481a4a2d18365.npy",
+      2725136
+     ],
+     [
+      "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0-0/approach-probe-path.npy",
+      1159952
+     ],
+     [
+      "complete-plan-arrays/3341da552c6ac563519910c3ce94fd196a0adfdad1793002bff2bd749e728866.npy",
+      1159952
+     ]
+    ]
+   },
+   {
+    "record": "bf0ab8b6",
+    "count": 227,
+    "bytes": 32998691,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 226331
+     },
+     "complete-plan": {
+      "count": 64,
+      "bytes": 6973008
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 144319
+     },
+     "native.json": {
+      "count": 88,
+      "bytes": 11611158
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8439346
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1376
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 5396928
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2142
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 202064
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2019
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7018191
+     ],
+     [
+      "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0-0/detach-transfer-region-16-probe-path.npy",
+      2633024
+     ],
+     [
+      "complete-plan-arrays/ca0432dc5fb0af13b42c339cadbddd1917836f94f79273899953918d84053b61.npy",
+      2633024
+     ],
+     [
+      "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0-0/approach-probe-path.npy",
+      1144832
+     ],
+     [
+      "complete-plan-arrays/42eddbffbe68a3f9669aaf5f145b9f500205e53051e133d2211892bf0b3433ca.npy",
+      1144832
+     ]
+    ]
+   },
+   {
+    "record": "c2d4e64c",
+    "count": 192,
+    "bytes": 29557958,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291791
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 5972256
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 168141
+     },
+     "native.json": {
+      "count": 50,
+      "bytes": 10114682
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8602260
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1000
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4213200
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2143
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 188246
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 4239
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7130334
+     ],
+     [
+      "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1-0/detach-transfer-probe-path.npy",
+      1824176
+     ],
+     [
+      "complete-plan-arrays/18a5a1e407a6a79cebb5f2a0c9fdf01a5851cf84787052dde2147169be1e42e8.npy",
+      1824176
+     ],
+     [
+      "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1-0/approach-probe-path.npy",
+      1089776
+     ],
+     [
+      "complete-plan-arrays/df3a9359b7910cf6270388d7c010957cf6d928206d5efd47b0add0ae001e1ce2.npy",
+      1089776
+     ]
+    ]
+   },
+   {
+    "record": "c3752a7c",
+    "count": 199,
+    "bytes": 31191690,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 292249
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6246128
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 184288
+     },
+     "native.json": {
+      "count": 57,
+      "bytes": 11805264
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7943263
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1175
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4520064
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 194722
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2393
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6449476
+     ],
+     [
+      "complete-plan-arrays/b9f9f8a3ca0445d09c2c407ccbf7924c5c3ef379086aefbe44d41c096e504a29.npy",
+      1989968
+     ],
+     [
+      "ddc89e14-0833-472b-91d2-89522d106696-carton-2-0/detach-transfer-region-3-probe-path.npy",
+      1989968
+     ],
+     [
+      "complete-plan-arrays/29ae37dd11dd3345646b824d85d924b80d2a5f8c53b8ddba23452a426eed19d2.npy",
+      1124384
+     ],
+     [
+      "ddc89e14-0833-472b-91d2-89522d106696-carton-2-0/approach-probe-path.npy",
+      1124384
+     ]
+    ]
+   },
+   {
+    "record": "ca7a7716",
+    "count": 194,
+    "bytes": 27939551,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 290821
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 5851088
+     },
+     "native-scene": {
+      "count": 3,
+      "bytes": 232171
+     },
+     "native.json": {
+      "count": 49,
+      "bytes": 9438297
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7996931
+     },
+     "payload-rest-check": {
+      "count": 2,
+      "bytes": 2849
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 3937872
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2143
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 181116
+     },
+     "target-world": {
+      "count": 2,
+      "bytes": 6263
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6542918
+     ],
+     [
+      "complete-plan-arrays/e582b1de5c40e8753c54eac3112745df69a8d118b9bb16c16a72236727ea65cd.npy",
+      1806896
+     ],
+     [
+      "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2-0/detach-transfer-probe-path.npy",
+      1806896
+     ],
+     [
+      "complete-plan-arrays/f9b4121128f184936a39774c9e3a1ad5e05382759c20db67b12a54d3aa327596.npy",
+      861440
+     ],
+     [
+      "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2-0/approach-probe-path.npy",
+      861440
+     ]
+    ]
+   },
+   {
+    "record": "ca7aee32",
+    "count": 258,
+    "bytes": 40105784,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 226339
+     },
+     "complete-plan": {
+      "count": 64,
+      "bytes": 7850560
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 144256
+     },
+     "native.json": {
+      "count": 114,
+      "bytes": 15515923
+     },
+     "other": {
+      "count": 48,
+      "bytes": 8393924
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1318
+     },
+     "probe-path.npy": {
+      "count": 8,
+      "bytes": 7688272
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 6,
+      "bytes": 281023
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2025
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6947024
+     ],
+     [
+      "complete-plan-arrays/bb01cafe5706f3f7dbcf757dca31337feaef3b9260059ec214e19839237da6cf.npy",
+      3270896
+     ],
+     [
+      "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0/detach-transfer-region-1-probe-path.npy",
+      3270896
+     ],
+     [
+      "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0/detach-outward_100mm-probe-path.npy",
+      1516976
+     ],
+     [
+      "complete-plan-arrays/c8d1bf5309b7a362c45a01fc3739d7fcc4e3488abfa805ca8f4a11970c229e57.npy",
+      1169744
+     ]
+    ]
+   },
+   {
+    "record": "cbf75e19",
+    "count": 200,
+    "bytes": 28043732,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 292022
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 5988656
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 124763
+     },
+     "native.json": {
+      "count": 58,
+      "bytes": 8744291
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8440476
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 915
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4261152
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2146
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187951
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1360
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7053698
+     ],
+     [
+      "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1-0/detach-transfer-region-1-probe-path.npy",
+      1857008
+     ],
+     [
+      "complete-plan-arrays/168a9b6bb4a02c6a8d9f1aa6a64c0bb06ea1011b1b97148933c16d8a3f85b668.npy",
+      1857008
+     ],
+     [
+      "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1-0/approach-probe-path.npy",
+      1093616
+     ],
+     [
+      "complete-plan-arrays/663f6835519deb5e138237e5f19edbca2dc60231287b10f5618c29bce1929363.npy",
+      1093616
+     ]
+    ]
+   },
+   {
+    "record": "cd9da9ce",
+    "count": 192,
+    "bytes": 26717481,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291192
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6480928
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 119104
+     },
+     "native.json": {
+      "count": 50,
+      "bytes": 7496739
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7693909
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 575
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4443888
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187646
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1356
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6307556
+     ],
+     [
+      "complete-plan-arrays/36cd8cecaabc2ffaf7d4bd430d1dd70c1044e9e2a68699471ef393968f5207ee.npy",
+      2027600
+     ],
+     [
+      "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2-0/detach-transfer-probe-path.npy",
+      2027600
+     ],
+     [
+      "complete-plan-arrays/6547ad1ca82436e3340002bf075ef5918f08e5749b9057b10c44c64212deb100.npy",
+      1125680
+     ],
+     [
+      "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2-0/approach-probe-path.npy",
+      1125680
+     ]
+    ]
+   },
+   {
+    "record": "ee697260",
+    "count": 257,
+    "bytes": 43541237,
+    "by_kind": {
+     "candidates.json": {
+      "count": 2,
+      "bytes": 582927
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6150720
+     },
+     "native-scene": {
+      "count": 3,
+      "bytes": 257385
+     },
+     "native.json": {
+      "count": 97,
+      "bytes": 20070189
+     },
+     "other": {
+      "count": 51,
+      "bytes": 8850101
+     },
+     "payload-rest-check": {
+      "count": 2,
+      "bytes": 3282
+     },
+     "probe-path.npy": {
+      "count": 12,
+      "bytes": 7302000
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2148
+     },
+     "sent-check.json": {
+      "count": 8,
+      "bytes": 318739
+     },
+     "target-world": {
+      "count": 2,
+      "bytes": 3746
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      7048213
+     ],
+     [
+      "complete-plan-arrays/f092d7f2a274a6b07293841d0b62b75ff0d6815caf90ddb7cd4e250de8f53b2b.npy",
+      1853792
+     ],
+     [
+      "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2-0/detach-transfer-probe-path.npy",
+      1853792
+     ],
+     [
+      "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1-0/approach-probe-path.npy",
+      1126688
+     ],
+     [
+      "complete-plan-arrays/437bf4cca9bb2bc57abbce2e1af8dc71d97009b6ef6d884c058e9a06e7ea8358.npy",
+      1103936
+     ]
+    ]
+   },
+   {
+    "record": "f11ee239",
+    "count": 192,
+    "bytes": 28083991,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 291190
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6549680
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 137703
+     },
+     "native.json": {
+      "count": 50,
+      "bytes": 8196650
+     },
+     "other": {
+      "count": 46,
+      "bytes": 8233900
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1000
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4482576
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2145
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 187791
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1356
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6850343
+     ],
+     [
+      "complete-plan-arrays/acb269fb3d50523b431054942d92d29aa4c3d0c0b579cffe2d6521d2181d9532.npy",
+      2022416
+     ],
+     [
+      "157a996f-d526-4e8a-897c-152434a5d54e-carton-1-0/detach-transfer-probe-path.npy",
+      2022416
+     ],
+     [
+      "complete-plan-arrays/c46a92aa538b8de8b1fa8624927247a66b3e8d3edbf70b24d11fabb8efd42966.npy",
+      1159088
+     ],
+     [
+      "157a996f-d526-4e8a-897c-152434a5d54e-carton-1-0/approach-probe-path.npy",
+      1159088
+     ]
+    ]
+   },
+   {
+    "record": "f2482243",
+    "count": 252,
+    "bytes": 39322498,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 226462
+     },
+     "complete-plan": {
+      "count": 64,
+      "bytes": 7622736
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 145222
+     },
+     "native.json": {
+      "count": 108,
+      "bytes": 15263424
+     },
+     "other": {
+      "count": 48,
+      "bytes": 8408359
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 1036
+     },
+     "probe-path.npy": {
+      "count": 8,
+      "bytes": 7369888
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2145
+     },
+     "sent-check.json": {
+      "count": 6,
+      "bytes": 281205
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 2021
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6968402
+     ],
+     [
+      "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0/detach-transfer-probe-path.npy",
+      3108896
+     ],
+     [
+      "complete-plan-arrays/d193a8cdae41ff3a268a195d74b37fb33718db2fa676ffb79ec17a8a7cf7a65e.npy",
+      3108896
+     ],
+     [
+      "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0/detach-outward_100mm-probe-path.npy",
+      1451312
+     ],
+     [
+      "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0/approach-probe-path.npy",
+      1147232
+     ]
+    ]
+   },
+   {
+    "record": "f3af28e1",
+    "count": 260,
+    "bytes": 42535708,
+    "by_kind": {
+     "candidates.json": {
+      "count": 2,
+      "bytes": 584177
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6249376
+     },
+     "native-scene": {
+      "count": 3,
+      "bytes": 249860
+     },
+     "native.json": {
+      "count": 101,
+      "bytes": 19650360
+     },
+     "other": {
+      "count": 50,
+      "bytes": 8167596
+     },
+     "payload-rest-check": {
+      "count": 2,
+      "bytes": 2686
+     },
+     "probe-path.npy": {
+      "count": 12,
+      "bytes": 7307472
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2141
+     },
+     "sent-check.json": {
+      "count": 8,
+      "bytes": 319326
+     },
+     "target-world": {
+      "count": 2,
+      "bytes": 2714
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6356827
+     ],
+     [
+      "complete-plan-arrays/b57baedb986ab92d0c199ba57b4d79e838fb322118f47dedfaa8660f74244167.npy",
+      1992368
+     ],
+     [
+      "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2-0/detach-transfer-region-3-probe-path.npy",
+      1992368
+     ],
+     [
+      "complete-plan-arrays/b90564c9a02dc23ee01a397701e7a4125066b2906e6733bc835844d7cd62d846.npy",
+      1125632
+     ],
+     [
+      "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2-0/approach-probe-path.npy",
+      1125632
+     ]
+    ]
+   },
+   {
+    "record": "ffbc8032",
+    "count": 193,
+    "bytes": 29450143,
+    "by_kind": {
+     "candidates.json": {
+      "count": 1,
+      "bytes": 290270
+     },
+     "complete-plan": {
+      "count": 67,
+      "bytes": 6071080
+     },
+     "native-scene": {
+      "count": 2,
+      "bytes": 177225
+     },
+     "native.json": {
+      "count": 51,
+      "bytes": 10532552
+     },
+     "other": {
+      "count": 46,
+      "bytes": 7880166
+     },
+     "payload-rest-check": {
+      "count": 1,
+      "bytes": 915
+     },
+     "probe-path.npy": {
+      "count": 6,
+      "bytes": 4299216
+     },
+     "scene-upload": {
+      "count": 13,
+      "bytes": 2144
+     },
+     "sent-check.json": {
+      "count": 5,
+      "bytes": 195217
+     },
+     "target-world": {
+      "count": 1,
+      "bytes": 1358
+     }
+    },
+    "largest": [
+     [
+      "geometry.json",
+      6347279
+     ],
+     [
+      "complete-plan-arrays/1d9ed92d7c29034e30ec11582454439204f9f05634c1a79b08253b0ba8042cb3.npy",
+      1865936
+     ],
+     [
+      "e860144f-d9e0-4666-84c6-72427906743d-carton-1-0/detach-transfer-probe-path.npy",
+      1865936
+     ],
+     [
+      "complete-plan-arrays/ee358e9456d125e7c5d58eb0729bd2c993a411fd32647ae71bcaf170b4b388da.npy",
+      1115408
+     ],
+     [
+      "e860144f-d9e0-4666-84c6-72427906743d-carton-1-0/approach-probe-path.npy",
+      1115408
+     ]
+    ]
+   }
+  ]
+ }
+}

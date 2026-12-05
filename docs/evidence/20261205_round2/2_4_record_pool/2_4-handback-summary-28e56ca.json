@@ -1,0 +1,144 @@
+{
+ "DEDICATED_PROCESS": {
+  "rows": [
+   {
+    "frame": "16729295",
+    "plans": 4,
+    "planned": 4,
+    "planning_s": [
+     5.26,
+     6.56,
+     6.79,
+     22.3
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     15.285
+    ],
+    "wait_previous_record_audits_s": [],
+    "resident_pools_created": 2,
+    "record_worker_pools_created": 1
+   },
+   {
+    "frame": "351f1175",
+    "plans": 4,
+    "planned": 4,
+    "planning_s": [
+     4.25,
+     5.24,
+     5.23,
+     20.45
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     13.673
+    ],
+    "wait_previous_record_audits_s": [],
+    "resident_pools_created": 2,
+    "record_worker_pools_created": 1
+   },
+   {
+    "frame": "c3752a7c",
+    "plans": 4,
+    "planned": 4,
+    "planning_s": [
+     5.13,
+     6.81,
+     6.87,
+     22.08
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     14.824
+    ],
+    "wait_previous_record_audits_s": [],
+    "resident_pools_created": 2,
+    "record_worker_pools_created": 1
+   }
+  ],
+  "total_resident_wait_ready_s": 43.782,
+  "total_wait_previous_record_audits_s": 0,
+  "total_resident_pools_created": 6,
+  "median_planning_s_after_head": 6.81
+ },
+ "PLANNING_POOL": {
+  "rows": [
+   {
+    "frame": "16729295",
+    "plans": 4,
+    "planned": 4,
+    "planning_s": [
+     5.52,
+     8.32,
+     8.32,
+     22.35
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     15.015
+    ],
+    "wait_previous_record_audits_s": [
+     2.11
+    ],
+    "resident_pools_created": 2,
+    "record_worker_pools_created": 0
+   },
+   {
+    "frame": "351f1175",
+    "plans": 4,
+    "planned": 4,
+    "planning_s": [
+     5.34,
+     8.37,
+     9.35,
+     22.29
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     15.15
+    ],
+    "wait_previous_record_audits_s": [
+     2.066
+    ],
+    "resident_pools_created": 2,
+    "record_worker_pools_created": 0
+   },
+   {
+    "frame": "c3752a7c",
+    "plans": 4,
+    "planned": 4,
+    "planning_s": [
+     5.5,
+     8.6,
+     8.8,
+     22.8
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     15.073
+    ],
+    "wait_previous_record_audits_s": [
+     2.167
+    ],
+    "resident_pools_created": 2,
+    "record_worker_pools_created": 0
+   }
+  ],
+  "total_resident_wait_ready_s": 45.238,
+  "total_wait_previous_record_audits_s": 6.343,
+  "total_resident_pools_created": 6,
+  "median_planning_s_after_head": 8.8
+ }
+}

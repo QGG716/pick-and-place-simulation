@@ -1,0 +1,156 @@
+{
+ "DEDICATED_PROCESS": {
+  "rows": [
+   {
+    "frame": "16729295",
+    "plans": 5,
+    "planned": 5,
+    "planning_s": [
+     4.45,
+     5.26,
+     5.95,
+     6.9,
+     7.26
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wait_previous_record_audits_s": [],
+    "resident_pools_created": 1,
+    "record_worker_pools_created": 1
+   },
+   {
+    "frame": "351f1175",
+    "plans": 5,
+    "planned": 5,
+    "planning_s": [
+     5.06,
+     6.79,
+     6.98,
+     7.19,
+     6.79
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wait_previous_record_audits_s": [],
+    "resident_pools_created": 1,
+    "record_worker_pools_created": 1
+   },
+   {
+    "frame": "c3752a7c",
+    "plans": 5,
+    "planned": 5,
+    "planning_s": [
+     5.96,
+     7.78,
+     7.71,
+     8.21,
+     8.35
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wait_previous_record_audits_s": [],
+    "resident_pools_created": 1,
+    "record_worker_pools_created": 1
+   }
+  ],
+  "total_resident_wait_ready_s": 0.0,
+  "total_wait_previous_record_audits_s": 0,
+  "total_resident_pools_created": 3,
+  "median_planning_s_after_head": 7.085000000000001
+ },
+ "PLANNING_POOL": {
+  "rows": [
+   {
+    "frame": "16729295",
+    "plans": 5,
+    "planned": 5,
+    "planning_s": [
+     6.21,
+     9.25,
+     9.2,
+     9.42,
+     9.57
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wait_previous_record_audits_s": [
+     2.464
+    ],
+    "resident_pools_created": 1,
+    "record_worker_pools_created": 0
+   },
+   {
+    "frame": "351f1175",
+    "plans": 5,
+    "planned": 5,
+    "planning_s": [
+     6.55,
+     9.46,
+     9.78,
+     9.78,
+     9.58
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wait_previous_record_audits_s": [
+     2.298
+    ],
+    "resident_pools_created": 1,
+    "record_worker_pools_created": 0
+   },
+   {
+    "frame": "c3752a7c",
+    "plans": 5,
+    "planned": 5,
+    "planning_s": [
+     4.61,
+     6.91,
+     7.3,
+     9.14,
+     9.31
+    ],
+    "resident_wait_ready_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wait_previous_record_audits_s": [
+     1.683
+    ],
+    "resident_pools_created": 1,
+    "record_worker_pools_created": 0
+   }
+  ],
+  "total_resident_wait_ready_s": 0.0,
+  "total_wait_previous_record_audits_s": 6.445,
+  "total_resident_pools_created": 3,
+  "median_planning_s_after_head": 9.365
+ }
+}

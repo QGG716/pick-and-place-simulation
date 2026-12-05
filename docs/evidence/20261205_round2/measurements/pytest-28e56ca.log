@@ -1,0 +1,9 @@
+1381 passed in 704.16s (0:11:44)
+pytest-non-ui.log exit 0
+pytest-ui-test_continuous_ui_status.log exit 0
+pytest-ui-test_single_carton_scene_gpu.log exit 0
+pytest-ui-test_single_carton_scene_motion.log exit 0
+pytest-ui-test_single_carton_scene_view.log exit 0
+pytest-ui-test_single_carton_stable_ui.log exit 0
+pytest-ui-test_single_carton_ui_field_20261126.log exit 0
+pytest-ui-test_single_carton_ui.log exit 0

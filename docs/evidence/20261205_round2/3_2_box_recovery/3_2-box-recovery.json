@@ -1,0 +1,234 @@
+{
+ "processes": 4,
+ "records": 25,
+ "all_identical": true,
+ "serial_median_s": 1.835960377997253,
+ "parallel_median_s": 1.0408273629727773,
+ "rows": [
+  {
+   "record": "0289b1410b024b00b03c95a0b7dbb6ec",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.6889578090049326,
+   "parallel_s": 0.8376540140016004
+  },
+  {
+   "record": "16729295f41b487c81d3cb8cb61f7e0c",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.6496900240308605,
+   "parallel_s": 0.783219168020878
+  },
+  {
+   "record": "21610fb93f5f4d9f90102f57751c6498",
+   "detections": 6,
+   "boxes": 2,
+   "rejected": 4,
+   "identical": true,
+   "serial_s": 2.407078828953672,
+   "parallel_s": 1.4140998150105588
+  },
+  {
+   "record": "351f1175b306418f889c4694e825c66e",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.795948761049658,
+   "parallel_s": 1.0493113640113734
+  },
+  {
+   "record": "3709759ca53d420fbf38c517d464c538",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8048889469937421,
+   "parallel_s": 1.1007034410140477
+  },
+  {
+   "record": "3ce0383683b1411992d8b0f020797513",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.835960377997253,
+   "parallel_s": 1.0016036320012063
+  },
+  {
+   "record": "3d6ec7b8d6cc42038118622f053da9c8",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.847665742971003,
+   "parallel_s": 1.0408273629727773
+  },
+  {
+   "record": "420ff27571444fb7b2c1ad009b338c75",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8392281379783526,
+   "parallel_s": 1.00115399598144
+  },
+  {
+   "record": "4503c9b936c34d35b3068364a915a0fd",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8332317669992335,
+   "parallel_s": 1.059919722029008
+  },
+  {
+   "record": "605c05c377d3403a8ce95087a474159e",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8250246389652602,
+   "parallel_s": 1.0010677910177037
+  },
+  {
+   "record": "8e3bee4a7b404fa0b0022ddee5eee2ae",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8286550299962983,
+   "parallel_s": 1.0254694700124674
+  },
+  {
+   "record": "98dc1d9d8ca64b7a8a42c14da98b782b",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8479933679918759,
+   "parallel_s": 1.0619767349562608
+  },
+  {
+   "record": "a4fd78b6fad1409183fd32f84ca0442c",
+   "detections": 6,
+   "boxes": 2,
+   "rejected": 3,
+   "identical": true,
+   "serial_s": 2.0526313530281186,
+   "parallel_s": 1.26914545398904
+  },
+  {
+   "record": "bf0ab8b693a3446b933b45d163034cfe",
+   "detections": 6,
+   "boxes": 2,
+   "rejected": 3,
+   "identical": true,
+   "serial_s": 2.098359309020452,
+   "parallel_s": 1.2473395999986678
+  },
+  {
+   "record": "c2d4e64c99b741c198fcca6ca386aea8",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8387920339591801,
+   "parallel_s": 1.028341730008833
+  },
+  {
+   "record": "c3752a7c20414a58ada953c8ad4f0ab7",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.799481244001072,
+   "parallel_s": 0.9914423489826731
+  },
+  {
+   "record": "ca7a7716186b4464bd87e4e631fcec4b",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8775199850206263,
+   "parallel_s": 1.0233280900283717
+  },
+  {
+   "record": "ca7aee3244fa4f22ad8ec3f8df959864",
+   "detections": 6,
+   "boxes": 2,
+   "rejected": 3,
+   "identical": true,
+   "serial_s": 2.0737131649511866,
+   "parallel_s": 1.2731289149960503
+  },
+  {
+   "record": "cbf75e1991d348939c7332ae723f83b2",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8776390109560452,
+   "parallel_s": 1.0440004979609512
+  },
+  {
+   "record": "cd9da9ced29d437ea7e7bebe06ed154f",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.787370041012764,
+   "parallel_s": 1.0007885320228525
+  },
+  {
+   "record": "ee69726043094ebb91da4e0f81009c8e",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8314044220023789,
+   "parallel_s": 1.0623456849716604
+  },
+  {
+   "record": "f11ee2398b624241a7f79bbcb639e0bc",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.8159658900112845,
+   "parallel_s": 0.9815705150249414
+  },
+  {
+   "record": "f2482243e28044e282790bf08459205e",
+   "detections": 6,
+   "boxes": 2,
+   "rejected": 3,
+   "identical": true,
+   "serial_s": 2.186303708003834,
+   "parallel_s": 1.2893950449652039
+  },
+  {
+   "record": "f3af28e11693437aa0943a712fadf17d",
+   "detections": 5,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.859761276980862,
+   "parallel_s": 1.017651422007475
+  },
+  {
+   "record": "ffbc8032a0ab45ecaffae8ffa41b369f",
+   "detections": 4,
+   "boxes": 2,
+   "rejected": 2,
+   "identical": true,
+   "serial_s": 1.777902522997465,
+   "parallel_s": 1.0469082980416715
+  }
+ ]
+}
