@@ -466,6 +466,16 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
         finished and failed; None while it runs, passed or was never queued."""
         with lock:
             future = audits.get(id(segment))       # AuditPool.submit: a future of the SegmentAudit
+        if future is not None and deterministic:
+            # deterministic_search (round 2 3.4, test only): wait for this audit, so the
+            # rejection lands at the same point of the order on every run.
+            try:
+                audit = future.result()
+                while not audit.done.wait(.05):
+                    if getattr(planner, "task_cancelled", lambda: False)():
+                        return None
+            except Exception:
+                return None
         if future is None or not future.done() or future.exception() is not None:
             return None
         audit = future.result()
@@ -473,6 +483,8 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
             return None
         return audit.error
 
+    from .planner import deterministic_search
+    deterministic = deterministic_search(getattr(planner, 'site', None))
     planner.segment_ready_hook = on_prepared
     planner.segment_audit_rejection = audit_rejection
     threads = [threading.Thread(target=lane, args=(k,), daemon=True, name=f'candidate-lane-{k}') for k in range(count)]

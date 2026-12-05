@@ -680,3 +680,27 @@ def test_release_region_screen_order_setting():
     assert release_region_screen_order({}) == 'ENDPOINT_FIRST'
     with pytest.raises(ValueError, match='BASIS_REQUIRED'):
         release_region_screen_order(dict(release_region_screen_order=dict(mode='LINE_FIRST')))
+
+
+# -- 3.4: deterministic_search (test only) -------------------------------------------------------
+
+def test_deterministic_search_setting_and_field_refusal():
+    from unloading_sim.workbench.single_carton.planner import deterministic_search
+    from unloading_sim.workbench.single_carton.config import issues
+    assert deterministic_search({}) is False
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        deterministic_search(dict(deterministic_search=dict(mode='TEST_ONLY_ATTEMPT_COUNTS')))
+    field = dict(deterministic_search=dict(mode='TEST_ONLY_ATTEMPT_COUNTS', basis='3.4'), field_variant_basis='Round 2 field variant')
+    assert 'deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT' in issues(field)
+
+
+def test_deterministic_search_ignores_the_wall_clock_deadline(case):
+    p, obs, box, folder, calls, opts = case
+    from unloading_sim.workbench.single_carton.planner import PlanningBudgetExhausted
+    expired = time.monotonic() - 1.
+    with pytest.raises(PlanningBudgetExhausted):
+        p.plan_cycle(obs, [box], folder, deadline=expired)
+    p.site['deterministic_search'] = dict(mode='TEST_ONLY_ATTEMPT_COUNTS', basis='round 2 3.4 test')
+    other = folder.parent / ('d' * 32); other.mkdir()
+    plan = p.plan_cycle(obs, [box], other, deadline=expired)
+    assert plan['full_path_validated']

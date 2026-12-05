@@ -372,6 +372,25 @@ def fast_planning(site):
     return dict(mode=value['mode'],per_target_budget_s=float(budget),basis=str(value['basis']))
 
 
+DETERMINISTIC_MODE='TEST_ONLY_ATTEMPT_COUNTS'
+
+
+def deterministic_search(site):
+    """deterministic_search (round 2, task 2026-12-05 section 3.4; absent = off; for tests and
+    equivalence runs only, never in a field variant): every search budget is a count, none is a
+    wall clock. The native IK is already count-bound (MoveIt 2.5.10 KDL getPositionIK = one
+    searchPositionIK attempt with timeout 0, max_solver_iterations 500); here the unified planning
+    deadline is not applied, the pipelined audits' early rejection of a detach profile waits for that
+    audit (a fixed point in the order instead of whenever it happens to finish), and every OMPL
+    request (time-bounded solve and path simplification) is marked in its record."""
+    value=(site or {}).get('deterministic_search')
+    if value is None:return False
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF',DETERMINISTIC_MODE):raise ValueError('DETERMINISTIC_SEARCH_INVALID: OFF|'+DETERMINISTIC_MODE)
+    if value['mode']=='OFF':return False
+    if not str(value.get('basis','')).strip():raise ValueError('DETERMINISTIC_SEARCH_BASIS_REQUIRED')
+    return True
+
+
 def release_region_screen_order(site):
     """release_region_screen_order (round 2, task 2026-12-05 section 3.3; absent = ENDPOINT_FIRST, unchanged):
     LINE_FIRST screens a release region point's loaded endpoint state after its transfer line (and the
@@ -2389,6 +2408,9 @@ class SinglePlanner(EmptyPlanner):
             if 'final_velocity_scale' in ladder:
                 req.update(velocity_scale=float(ladder['final_velocity_scale']),acceleration_scale=float(ladder['final_acceleration_scale']))
         elif ompl_only:
+            if deterministic_search(getattr(self,'site',None)):
+                self.write_evidence(folder/(record+'-deterministic-search-note.json'),dict(stage=stage,record=record,
+                    note='OMPL_SOLVE_AND_SIMPLIFICATION_ARE_WALL_CLOCK_BOUNDED_NOT_DETERMINISTIC'),'deterministic-search-note.json')
             if getattr(self,'fast_tier',False):
                 # fast_planning (decision N): no OMPL in the fast tier; this goal is
                 # not searched to completion (never infeasible).
@@ -4450,6 +4472,8 @@ class SinglePlanner(EmptyPlanner):
         """Full search and permit registration; ``deadline`` is the optional absolute
         time.monotonic() planning deadline (None keeps the original behaviour)."""
         self.task_cancelled=cancelled
+        # deterministic_search (round 2 3.4, test only): no wall-clock planning deadline.
+        if deterministic_search(self.site):deadline=None
         # Round 2 3.1: the steps before the search, timed one after another (measurement only).
         lap=timing.Laps('plan_cycle.pre.')
         from ..contracts import Source,HOST_SESSION

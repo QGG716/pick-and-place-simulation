@@ -70,7 +70,9 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
     writer is not taken, and the result is a PrePlan published later by
     ``promote``; the worker pool returns to the owner when the task ends.
     With ``isolated`` False everything is unchanged."""
-    from .planner import PlanningBudgetExhausted
+    from .planner import PlanningBudgetExhausted,deterministic_search
+    # deterministic_search (round 2 3.4, test only): no wall-clock deadline anywhere in the task.
+    if deterministic_search(getattr(owner,'site',None)):deadline=None
     stop=threading.Event();done=threading.Event();settled=threading.Event();returned=threading.Event();outcome={};task=None
     def guard(stage):
         if owner.closed:raise RuntimeError('PLANNER_CLOSED')

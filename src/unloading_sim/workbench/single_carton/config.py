@@ -540,6 +540,12 @@ def issues(c):
         from .job_cache import policy as job_cache_policy
         if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('job_cache: '+str(e))
+    # deterministic_search (round 2 3.4; test and equivalence runs only, never in a field variant).
+    try:
+        from .planner import deterministic_search
+        if deterministic_search(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
+            errors.append('deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT')
+    except ValueError as e:errors.append('deterministic_search: '+str(e))
     # release_region_screen_order (round 2 3.3; absent = ENDPOINT_FIRST).
     try:
         from .planner import release_region_screen_order
