@@ -1,0 +1,269 @@
+{
+ "records": 25,
+ "native_requests": {
+  "endpoint_ik_seeds": {
+   "median": 206,
+   "max": 276,
+   "request_elapsed_median_s": 0.0,
+   "request_elapsed_mean_s": 0.0
+  },
+  "record_only_audits_after_plan_ready": {
+   "median": 58,
+   "max": 59,
+   "request_elapsed_median_s": 17.47,
+   "request_elapsed_mean_s": 17.628
+  },
+  "release_region_ik_seeds": {
+   "median": 28,
+   "max": 150,
+   "request_elapsed_median_s": 0.0,
+   "request_elapsed_mean_s": 0.0
+  },
+  "sent_path_audit_chunks": {
+   "median": 27,
+   "max": 61,
+   "request_elapsed_median_s": 13.627,
+   "request_elapsed_mean_s": 15.539
+  },
+  "other": {
+   "median": 8,
+   "max": 18,
+   "request_elapsed_median_s": 0.381,
+   "request_elapsed_mean_s": 0.445
+  },
+  "endpoint_ik": {
+   "median": 4,
+   "max": 7,
+   "request_elapsed_median_s": 0.082,
+   "request_elapsed_mean_s": 0.087
+  },
+  "release_region_loaded_endpoint": {
+   "median": 4,
+   "max": 25,
+   "request_elapsed_median_s": 0.541,
+   "request_elapsed_mean_s": 0.805
+  },
+  "release_region_ik": {
+   "median": 4,
+   "max": 25,
+   "request_elapsed_median_s": 0.074,
+   "request_elapsed_mean_s": 0.121
+  },
+  "segment_plans": {
+   "median": 4,
+   "max": 8,
+   "request_elapsed_median_s": 1.144,
+   "request_elapsed_mean_s": 1.36
+  },
+  "release_region_transfer_line": {
+   "median": 4,
+   "max": 24,
+   "request_elapsed_median_s": 1.203,
+   "request_elapsed_mean_s": 2.125
+  },
+  "detach_end_precheck_5f": {
+   "median": 1,
+   "max": 2,
+   "request_elapsed_median_s": 0.131,
+   "request_elapsed_mean_s": 0.17
+  },
+  "approach_line_screen": {
+   "median": 1,
+   "max": 3,
+   "request_elapsed_median_s": 0.147,
+   "request_elapsed_mean_s": 0.212
+  },
+  "layout_start_check": {
+   "median": 1,
+   "max": 1,
+   "request_elapsed_median_s": 0.101,
+   "request_elapsed_mean_s": 0.102
+  },
+  "merged_turn_plans": {
+   "median": 1,
+   "max": 1,
+   "request_elapsed_median_s": 0.096,
+   "request_elapsed_mean_s": 0.066
+  },
+  "release_region_return_line": {
+   "median": 1,
+   "max": 2,
+   "request_elapsed_median_s": 0.153,
+   "request_elapsed_mean_s": 0.169
+  },
+  "endpoint_state_check": {
+   "median": 1,
+   "max": 2,
+   "request_elapsed_median_s": 0.103,
+   "request_elapsed_mean_s": 0.123
+  },
+  "scene_upload": {
+   "median": 0,
+   "max": 0,
+   "request_elapsed_median_s": 0.0,
+   "request_elapsed_mean_s": 0.0
+  }
+ },
+ "spans_s": {
+  "native.request": {
+   "median": 31.221,
+   "mean": 35.681,
+   "present_in": 25
+  },
+  "pipeline.audit_chunk": {
+   "median": 13.629,
+   "mean": 16.294,
+   "present_in": 25
+  },
+  "replay.plan_cycle_entry": {
+   "median": 6.623,
+   "mean": 7.979,
+   "present_in": 25
+  },
+  "plan_cycle.search_box": {
+   "median": 4.846,
+   "mean": 6.26,
+   "present_in": 25
+  },
+  "search.pipelined_candidates": {
+   "median": 3.888,
+   "mean": 5.07,
+   "present_in": 25
+  },
+  "lane.plan_candidate": {
+   "median": 3.403,
+   "mean": 4.444,
+   "present_in": 25
+  },
+  "main.wait_planned_candidate": {
+   "median": 3.403,
+   "mean": 4.443,
+   "present_in": 25
+  },
+  "search.release_region_point": {
+   "median": 2.181,
+   "mean": 3.273,
+   "present_in": 25
+  },
+  "plan_cycle.record_after_plan_ready": {
+   "median": 2.533,
+   "mean": 2.621,
+   "present_in": 25
+  },
+  "search.approach_line_check": {
+   "median": 1.629,
+   "mean": 2.506,
+   "present_in": 25
+  },
+  "search.screen_candidate": {
+   "median": 0.58,
+   "mean": 0.696,
+   "present_in": 25
+  },
+  "main.verify_candidate": {
+   "median": 0.535,
+   "mean": 0.61,
+   "present_in": 25
+  },
+  "pipeline.wait_audits": {
+   "median": 0.534,
+   "mean": 0.598,
+   "present_in": 25
+  },
+  "prepare_plan.cycle_ready": {
+   "median": 0.577,
+   "mean": 0.574,
+   "present_in": 25
+  },
+  "plan_cycle.evidence_flush": {
+   "median": 0.444,
+   "mean": 0.461,
+   "present_in": 25
+  },
+  "plan.lin_retime": {
+   "median": 0.223,
+   "mean": 0.296,
+   "present_in": 25
+  },
+  "plan.prepare_send_search": {
+   "median": 0.252,
+   "mean": 0.268,
+   "present_in": 25
+  },
+  "search.contact_candidates": {
+   "median": 0.221,
+   "mean": 0.267,
+   "present_in": 25
+  },
+  "search.detach_end_precheck": {
+   "median": 0.157,
+   "mean": 0.242,
+   "present_in": 25
+  },
+  "plan_cycle.register": {
+   "median": 0.141,
+   "mean": 0.141,
+   "present_in": 25
+  },
+  "plan.detach_transfer_turn_screen": {
+   "median": 0.119,
+   "mean": 0.124,
+   "present_in": 25
+  },
+  "plan.detach_transfer_retime": {
+   "median": 0.105,
+   "mean": 0.11,
+   "present_in": 25
+  },
+  "search.payload_rest_check": {
+   "median": 0.036,
+   "mean": 0.046,
+   "present_in": 25
+  },
+  "sent_check.probe_path_file": {
+   "median": 0.027,
+   "mean": 0.032,
+   "present_in": 25
+  },
+  "search.payload_layout_clearance": {
+   "median": 0.022,
+   "mean": 0.023,
+   "present_in": 25
+  },
+  "plan_cycle.binding": {
+   "median": 0.008,
+   "mean": 0.009,
+   "present_in": 25
+  },
+  "pipeline.audit_finish": {
+   "median": 0.0,
+   "mean": 0.001,
+   "present_in": 25
+  },
+  "plan_cycle.close_workers": {
+   "median": 0.0,
+   "mean": 0.0,
+   "present_in": 25
+  },
+  "native.resident_begin_task": {
+   "median": 0.0,
+   "mean": 0.0,
+   "present_in": 25
+  },
+  "native.resident_wait_ready": {
+   "median": 0.0,
+   "mean": 0.0,
+   "present_in": 25
+  },
+  "plan_cycle.build": {
+   "median": 0.0,
+   "mean": 0.0,
+   "present_in": 25
+  },
+  "native.pool_wait_ready": {
+   "median": 0.0,
+   "mean": 0.0,
+   "present_in": 25
+  }
+ }
+}
