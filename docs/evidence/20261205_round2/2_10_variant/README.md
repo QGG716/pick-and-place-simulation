@@ -9,10 +9,12 @@
 `M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev14 python -m unloading_sim.workbench.continuous.ui --config <变体> --check-config`：
 single_carton_issues = []，continuous_job_issues = []（`check-config.json`）。
 
-## 与 12-02 现场配置的逐键差异（45 项）
+## 与 12-02 现场配置的逐键差异（47 项）
 
 | 键 | 12-02 现场配置 | 新变体 |
 |---|---|---|
+| `box_recovery_processes` | （无） | 4（用户决定 D8，2026-12-05 晚） |
+| `box_recovery_processes_basis` | （无） | User decision D8 2026-12-05 "二是箱体恢复并行，开关要打开"; 25 field frames byte-identical … |
 | `continuous_job.batch.basis` | （无） | User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B1-B6; preplan deadline = plan val… |
 | `continuous_job.batch.frame_validity_s` | （无） | 300 |
 | `continuous_job.batch.mode` | （无） | SINGLE_VIEW_BATCH |

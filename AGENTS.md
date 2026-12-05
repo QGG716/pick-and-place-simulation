@@ -41,6 +41,18 @@ below stays in force unless named here.
   `candidate_loop_implementation: PYTHON | NATIVE_IN_PROCESS` (default
   PYTHON, Python kept as the reference; equivalence per the round-2 task
   section 4.1, compared under the deterministic IK mode).
+- D8 (2026-12-05 evening, on the step 1 critical-path report
+  `docs/evidence/20261205_round2/4_1_step1/README.md`) "一是三处直接做C++，二是
+  箱体恢复并行，开关要打开": (1) the three independent serial pieces of the
+  candidate lane - the release region point's transfer line / loaded endpoint
+  / empty return line checks, the 5f detach end precheck against the first
+  region points, and the LIN retime's per-point forward kinematics - are done
+  directly in C++ as the first step 1 slices (no Python-level concurrency
+  first); decisions identical to the sequential Python reference (4.1),
+  explicit switches, default off. (2) `box_recovery_processes: 4` is on in the
+  dated variant `single_carton.field_obsR_software_gap_20261206.json` (25 field
+  frames byte-identical to serial, 2026-12-05); the active field configuration
+  is not changed.
 
 Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold,
 geometry rule and audit semantics except D5 5.7; every new mechanism is an
