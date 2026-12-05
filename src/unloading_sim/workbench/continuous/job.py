@@ -86,6 +86,7 @@ BATCH_END_REASONS = {
     'START_REPLAN_FAILED': '起点偏差重规划失败',
     'PLAN_EXPIRED_REPLAN_FAILED': '计划过期后重规划失败',
     'PROMOTE_REFUSED': '批内计划提升被拒',
+    'DROP_ENVELOPE_UNKNOWN': '上一箱落点包络未知，且无法等满清空时间后再规划',
 }
 
 
@@ -921,12 +922,38 @@ class ContinuousJob:
         if q_start is None:
             q_start = current_plan.get('q_return') or current_plan['q_start']
         drop = released_drop_object(current_plan, current_task)
+        receiver = self.settings['receiver_clearing']
+        before_transfer = receiver.get('wait_position') == 'BEFORE_TRANSFER'
         state = dict(cancel=threading.Event(), handle=None, error=None, started=self.clock(), queue=list(queue),
                      prediction=prediction, q_start=list(q_start))
+        if before_transfer and drop is None:
+            # Round 2 (task 2026-12-05 section 2.3): without the current carton's drop envelope the
+            # approach/contact/detach cannot be planned with it as an obstacle. As on the batch-head
+            # path (_receiver_gate), planning waits until this carton's release confirmation plus
+            # clearing_time_s; a cycle that ends without that release ends the batch.
+            state['drop'] = 'UNKNOWN_PLANNING_WAITS_FOR_RELEASE_PLUS_CLEARING_TIME'
+        def wait_receiver():
+            clearing = receiver['clearing_time_s']
+            while True:
+                if state['cancel'].is_set() or self.stop_requested.is_set():
+                    raise RuntimeError('CANCELLED')
+                last = getattr(m, 'last_release', None)
+                if last and last.get('task_id') == current_task:
+                    opens = last['monotonic_s'] + clearing
+                    if self.clock() >= opens:
+                        state['waited_for_receiver'] = dict(t_release_monotonic_s=last['monotonic_s'], clearing_time_s=clearing,
+                                                            planning_started_s=self.clock(), rule='DROP_ENVELOPE_UNKNOWN_WAITED_RELEASE_PLUS_CLEARING')
+                        return
+                elif m.cycle is not None and m.cycle.state in ('COMPLETE', 'FAILED', 'CANCELLED', 'STOP_UNCONFIRMED'):
+                    state['drop_unknown_error'] = 'NO_RELEASE_RECORD_FOR_' + str(current_task)
+                    raise RuntimeError('DROP_ENVELOPE_UNKNOWN: ' + state['drop_unknown_error'])
+                time.sleep(self.POLL_S)
         def run():
             try:
                 planner = getattr(m, 'planner', None)
-                if planner is not None and self.settings['receiver_clearing'].get('wait_position') == 'BEFORE_TRANSFER':
+                if before_transfer and drop is None:
+                    wait_receiver()
+                if planner is not None and before_transfer:
                     planner.next_drop_obstacle = drop
                 state['handle'] = m.preplan(list(queue), q_start=q_start, boxes=boxes, scene=scene, head=head,
                                             batch=dict(batch=self.batch_no, head_task_id=head['task_id'], taken=[b['id'] for b in taken]),
@@ -939,7 +966,8 @@ class ContinuousJob:
         state['thread'] = threading.Thread(target=run, daemon=True, name='batch-preplan')
         state['thread'].start()
         self._event(kind='batch_preplan_started', batch=self.batch_no, queue=list(queue), taken=[b['id'] for b in taken],
-                    q_start=list(map(float, q_start)), predicted_scene=prediction)
+                    q_start=list(map(float, q_start)), predicted_scene=prediction,
+                    previous_drop=None if drop is None else drop['object']['id'], drop_envelope=state.get('drop', 'KNOWN' if drop else None))
         return state
 
     def _drop_preplan(self, state, reason):
@@ -1074,9 +1102,12 @@ class ContinuousJob:
                     self._check_stop()
                     self._sleep()
                 handle = pre['handle']
+                self._event(kind='batch_preplan_finished', batch=self.batch_no, queue=pre['queue'], planned=handle is not None,
+                            preplan_s=(pre.get('finished') or self.clock()) - pre['started'],
+                            waited_for_receiver=pre.get('waited_for_receiver'), drop_envelope=pre.get('drop', 'KNOWN'))
                 if handle is None:
                     self._event(kind='batch_next_not_planned', batch=self.batch_no, queue=pre['queue'], error=pre['error'])
-                    end = 'NEXT_NOT_PLANNED'; break
+                    end = 'DROP_ENVELOPE_UNKNOWN' if pre.get('drop_unknown_error') else 'NEXT_NOT_PLANNED'; break
                 next_plan = handle['preplan'].plan
                 rec = self._recheck_recorded(head, current, handle, taken, status, captured)
                 if rec['result'] != 'PASS':

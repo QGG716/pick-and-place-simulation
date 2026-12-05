@@ -209,3 +209,58 @@ def test_failed_recheck_of_the_replanned_plan_ends_the_batch(tmp_path, monkeypat
     assert ('pre-1', 'RECHECK_FAILED') in m.discarded
     ended = [e for e in events(job) if e['kind'] == 'batch_ended']
     assert ended[0]['reason'] == 'RECHECK_FAILED' and ended[0]['cartons'] == 1
+
+
+class PreplanManager(BatchManager):
+    def __init__(self):
+        super().__init__([])
+        self.preplanned = []
+        self.cycle = FakeCycle(); self.cycle.state = 'TRANSFER_LOADED'
+
+    def preplan(self, selected, **kw):
+        self.preplanned.append((time.monotonic(), self.planner.next_drop_obstacle))
+        return dict(task_id='pre', preplan=NS(plan=dict(target=_box(selected[0]))))
+
+
+def _preplan_job(tmp_path):
+    m = PreplanManager()
+    job = J.ContinuousJob(m, gate_config(tmp_path, clearing=.15, batch=dict(mode='SINGLE_VIEW_BATCH', basis='b', frame_validity_s=300.)))
+    job.folder.mkdir(parents=True); job.batch_no = 1
+    head = dict(observation=NS(world_camera=np.eye(4).tolist()), scene=dict(observation_id='o', world=[]),
+                boxes=[_box(0), _box(1)], task_id='head')
+    return m, job, head
+
+
+def test_unknown_drop_envelope_preplan_waits_for_the_release_plus_clearing(tmp_path):
+    m, job, head = _preplan_job(tmp_path)
+    J.ContinuousJob.POLL_S = 0.002
+    state = job._start_preplan([1], head, [_box(0)], dict(segments=[], q_start=[0.] * 6), 'current')
+    time.sleep(.1)
+    assert m.preplanned == [] and state['thread'].is_alive()      # no release yet: not planned
+    released = time.monotonic()
+    m.last_release = dict(monotonic_s=released, task_id='current', drop=None)
+    state['thread'].join(5)
+    assert len(m.preplanned) == 1 and m.preplanned[0][0] >= released + .15 and m.preplanned[0][1] is None
+    assert state['handle'] is not None and state['waited_for_receiver']['clearing_time_s'] == .15
+    started = [e for e in events(job) if e['kind'] == 'batch_preplan_started'][0]
+    assert started['drop_envelope'] == 'UNKNOWN_PLANNING_WAITS_FOR_RELEASE_PLUS_CLEARING_TIME' and started['previous_drop'] is None
+
+
+def test_unknown_drop_envelope_without_a_release_ends_the_batch(tmp_path):
+    m, job, head = _preplan_job(tmp_path)
+    J.ContinuousJob.POLL_S = 0.002
+    state = job._start_preplan([1], head, [_box(0)], dict(segments=[], q_start=[0.] * 6), 'current')
+    m.cycle.state = 'COMPLETE'                                    # ended, but no release record of this task
+    state['thread'].join(5)
+    assert m.preplanned == [] and state['handle'] is None and state['drop_unknown_error'] == 'NO_RELEASE_RECORD_FOR_current'
+    assert 'DROP_ENVELOPE_UNKNOWN' in J.BATCH_END_REASONS
+
+
+def test_known_drop_envelope_preplans_at_once_with_the_obstacle(tmp_path):
+    m, job, head = _preplan_job(tmp_path)
+    carton = dict(id='c0', size=[.1, .1, .1], pose=np.eye(4).tolist(), category='released_carton')
+    plan = dict(segments=[dict(package=dict(evidence=dict(released_carton=dict(released_carton=carton))))], q_start=[0.] * 6)
+    state = job._start_preplan([1], head, [_box(0)], plan, 'current')
+    state['thread'].join(5)
+    assert len(m.preplanned) == 1 and m.preplanned[0][1]['object']['id'] == 'previous-release-current'
+    assert 'waited_for_receiver' not in state
