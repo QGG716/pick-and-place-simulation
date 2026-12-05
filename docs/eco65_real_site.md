@@ -3398,3 +3398,19 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   改为落盘后启动（决定 M 的本意）。
 - 批首合计约 9.5 s（12-04 11.7 s），平均每箱约 5.1 s（12-04 7.9 s）；离 3.8 s 差约 5.7 s：规划约 3.1 s、箱体恢复 + 场景约 2.8 s。
 - 未运行 / 未验证：第 4 节第 1 步刚开始；场景构建提速未做；变体未在现场跑；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-06 用户决定 D8：三处串行检查进 C++、箱体恢复并行（实测）
+
+证据：`docs/evidence/20261205_round2/4_1_step1/README.md`（实现说明与 25 条 0a 实测），队列 q20261206d（dffb20d）。
+提交 9b173d4..d5c0f26 及本节证据提交，本地，未推送。
+
+- 箱体恢复并行 `box_recovery_processes: 4` 已写入变体 20261206；在用的现场配置不改。
+- 新开发前缀 `install/moveit-dev15`（从当前源码完整重建）；`m710_clearance_test` optimized/reference、
+  `check_eco65_single_carton_native.py` 通过；定向 pytest 1391 + 界面 7 个文件通过。
+- `tcp_fk_implementation: NATIVE_LIBRARY`（LIN 重定时的正运动学，`libm710_kernels` 接口 4，与 Python 逐位相同，启动时 4096
+  状态自检）；`concurrent_native_checks: REGION_POINT_AND_DETACH_END`（worker `sc_validate_group`，释放网格每点三项检查与 5f
+  预检同组并发，判定按原顺序）。两个开关缺省关。
+- 0a 25 条：dev15 基线、D8 逐项核对、D8 生产三遍都与 ec84e1d 的 0a 变体逐条相同。重定时中位快 0.09 s；并发检查组在要试
+  很多释放点的帧里因投机检查和 10 个审计进程抢满 CPU 而变慢（规划中位 5.29 → 5.50 s，p95 7.87 → 10.79 s），所以保持关闭。
+- 未运行 / 未验证：变体仍写 dev14，未打开 `tcp_fk_implementation`；按需投机与核心分配未做；第 1 步整条车道 C++ 未开始；
+  真机未运行，物理验收 NOT_RUN。

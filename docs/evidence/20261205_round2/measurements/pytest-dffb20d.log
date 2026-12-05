@@ -1,0 +1,16 @@
+01:34:06 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-non-ui.log exit 0
+01:34:08 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_continuous_ui_status.log exit 0
+01:34:09 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_single_carton_scene_gpu.log exit 0
+01:34:10 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_single_carton_scene_motion.log exit 0
+01:34:11 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_single_carton_scene_view.log exit 0
+01:34:14 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_single_carton_stable_ui.log exit 0
+01:34:21 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_single_carton_ui_field_20261126.log exit 0
+01:34:23 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206d-dffb20d/pytest-ui-test_single_carton_ui.log exit 0
+1391 passed in 704.25s (0:11:44)
+pytest-ui-test_continuous_ui_status.log: 2 passed in 1.27s
+pytest-ui-test_single_carton_scene_gpu.log: 2 passed in 0.69s
+pytest-ui-test_single_carton_scene_motion.log: 8 passed in 0.68s
+pytest-ui-test_single_carton_scene_view.log: 2 passed in 0.37s
+pytest-ui-test_single_carton_stable_ui.log: 8 passed in 2.39s
+pytest-ui-test_single_carton_ui_field_20261126.log: 8 passed in 6.76s
+pytest-ui-test_single_carton_ui.log: 2 passed in 1.05s

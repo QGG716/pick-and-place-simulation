@@ -22,12 +22,12 @@
 | 3.5 暖启动 | 完成：无可测收益，建议不采用 | `3_5_warm_start/`；`release_region_warm_start`（只测量） |
 | 3.6 快速档 | 等第 4 节 | — |
 | 4 第 0 步 | 完成 | `4_0_design/` |
-| 4 第 1 步 | 关键路径测量完成，C++ 未开始编码；搜索 4.80 s 中原生计算约 3.05 s、编排与往返约 1.5 s | `4_1_step1/` |
+| 4 第 1 步 | 关键路径：搜索 4.80 s 中原生计算约 3.05 s、编排与往返约 1.5 s。D8 三处 C++（dev15）：0a 三遍都 25/25 相同；C++ 正运动学重定时中位 −0.09 s；并发检查组在尾部帧因投机检查抢满 CPU 而变慢（规划中位 +0.15 s，尾部 +1.4–3.8 s），保持关 | `4_1_step1/`；`tcp_fk_implementation`、`concurrent_native_checks` |
 
 脚本在 `scripts/`；队列输出在 `outputs/software-gap-20261203/q20261205r2-*`（outputs 不进 git，结论汇总后写回这里，
 小的汇总 JSON 复制在各目录与 `measurements/`）。
 
-队列：q20261205r2（ec84e1d）、q20261205r2b（28e56ca）、q20261205r2c（cd4211c，只复测 2.4）。原生检查
+队列：q20261205r2（ec84e1d）、q20261205r2b（28e56ca）、q20261205r2c（cd4211c，只复测 2.4）、q20261206d（dffb20d，D8，dev15）。原生检查
 `m710_clearance_test` optimized/reference、`check_eco65_single_carton_native.py` 在 ec84e1d、28e56ca 两棵树上都通过
 （`measurements/native-checks-*.log`）；定向 pytest 1373 / 1381 通过（`measurements/pytest-*.log`）。
 917351e、99cb6c2 之后跑过本轮与 12-03 的测试文件及生命周期相关测试（141 通过）；`test_review_lifecycle.py` 里按时间断言

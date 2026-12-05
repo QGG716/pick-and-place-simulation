@@ -1,0 +1,806 @@
+{
+ "schema": "eco65_d8_0a_per_record_v1",
+ "baseline": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15",
+ "candidate": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-d8",
+ "aggregates": {
+  "all": {
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 0.149,
+    "mean": 0.475
+   },
+   "lane_plan_candidate_s": {
+    "n": 25,
+    "median": 0.145,
+    "mean": 0.453
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": -0.089,
+    "mean": -0.1
+   },
+   "region_wall_diff_s": {
+    "n": 25,
+    "median": 0.227,
+    "mean": 0.482
+   },
+   "speculative_checks": 250,
+   "points": 150
+  },
+  "one_point_screened": {
+   "entry_to_plan_ready_s": {
+    "n": 11,
+    "median": -0.182,
+    "mean": -0.152
+   },
+   "lane_plan_candidate_s": {
+    "n": 11,
+    "median": -0.176,
+    "mean": -0.112
+   },
+   "lin_retime_s": {
+    "n": 11,
+    "median": -0.11,
+    "mean": -0.121
+   },
+   "region_wall_diff_s": {
+    "n": 11,
+    "median": -0.114,
+    "mean": -0.112
+   },
+   "speculative_checks": 0,
+   "points": 11
+  },
+  "several_points_screened": {
+   "entry_to_plan_ready_s": {
+    "n": 14,
+    "median": 0.667,
+    "mean": 0.967
+   },
+   "lane_plan_candidate_s": {
+    "n": 14,
+    "median": 0.527,
+    "mean": 0.897
+   },
+   "lin_retime_s": {
+    "n": 14,
+    "median": -0.077,
+    "mean": -0.083
+   },
+   "region_wall_diff_s": {
+    "n": 14,
+    "median": 0.55,
+    "mean": 0.949
+   },
+   "speculative_checks": 250,
+   "points": 139
+  }
+ },
+ "rows": [
+  {
+   "record": "0289b141",
+   "baseline_region": {
+    "points": 2,
+    "speculative_checks": 0,
+    "wall_s": 1.753
+   },
+   "candidate_region": {
+    "points": 2,
+    "speculative_checks": 2,
+    "wall_s": 2.36
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.507422949012835,
+    "candidate": 5.383039907028433,
+    "diff": 0.876
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.544001774978824,
+    "candidate": 3.1873901929939166,
+    "diff": 0.643
+   },
+   "lin_retime_s": {
+    "baseline": 0.10858873801771551,
+    "candidate": 0.09649267396889627,
+    "diff": -0.012
+   },
+   "region_wall_diff_s": 0.607
+  },
+  {
+   "record": "16729295",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 2.037
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.73
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.412900372990407,
+    "candidate": 4.884804732981138,
+    "diff": -0.528
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.082680208957754,
+    "candidate": 2.6035076479893178,
+    "diff": -0.479
+   },
+   "lin_retime_s": {
+    "baseline": 0.2959507800405845,
+    "candidate": 0.1295519739505835,
+    "diff": -0.166
+   },
+   "region_wall_diff_s": -0.307
+  },
+  {
+   "record": "21610fb9",
+   "baseline_region": {
+    "points": 22,
+    "speculative_checks": 0,
+    "wall_s": 4.268
+   },
+   "candidate_region": {
+    "points": 22,
+    "speculative_checks": 42,
+    "wall_s": 6.895
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 7.456147994031198,
+    "candidate": 10.791451534954831,
+    "diff": 3.335
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 5.594732792000286,
+    "candidate": 8.16731982899364,
+    "diff": 2.573
+   },
+   "lin_retime_s": {
+    "baseline": 0.35204492206685245,
+    "candidate": 0.16048035497078672,
+    "diff": -0.192
+   },
+   "region_wall_diff_s": 2.627
+  },
+  {
+   "record": "351f1175",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.648
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.733
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.793134984036442,
+    "candidate": 4.782385892001912,
+    "diff": -0.011
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.5346837309771217,
+    "candidate": 2.567258006951306,
+    "diff": 0.033
+   },
+   "lin_retime_s": {
+    "baseline": 0.13374163303524256,
+    "candidate": 0.10728903801646084,
+    "diff": -0.026
+   },
+   "region_wall_diff_s": 0.085
+  },
+  {
+   "record": "3709759c",
+   "baseline_region": {
+    "points": 2,
+    "speculative_checks": 0,
+    "wall_s": 2.222
+   },
+   "candidate_region": {
+    "points": 2,
+    "speculative_checks": 2,
+    "wall_s": 2.472
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.511057174007874,
+    "candidate": 5.585542017011903,
+    "diff": 0.074
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.2281271549873054,
+    "candidate": 3.3734552210080437,
+    "diff": 0.145
+   },
+   "lin_retime_s": {
+    "baseline": 0.21414654096588492,
+    "candidate": 0.1744751730002463,
+    "diff": -0.04
+   },
+   "region_wall_diff_s": 0.25
+  },
+  {
+   "record": "3ce03836",
+   "baseline_region": {
+    "points": 7,
+    "speculative_checks": 0,
+    "wall_s": 1.827
+   },
+   "candidate_region": {
+    "points": 7,
+    "speculative_checks": 12,
+    "wall_s": 2.851
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.52136320999125,
+    "candidate": 5.707260071998462,
+    "diff": 1.186
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.615883792983368,
+    "candidate": 3.6884523580083624,
+    "diff": 1.073
+   },
+   "lin_retime_s": {
+    "baseline": 0.16626166098285466,
+    "candidate": 0.12489735503913835,
+    "diff": -0.041
+   },
+   "region_wall_diff_s": 1.024
+  },
+  {
+   "record": "3d6ec7b8",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.903
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.347
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 7.8623274299898185,
+    "candidate": 6.943779472028837,
+    "diff": -0.919
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 4.679238326032646,
+    "candidate": 4.201222517003771,
+    "diff": -0.478
+   },
+   "lin_retime_s": {
+    "baseline": 0.4956785950344056,
+    "candidate": 0.2625395289505832,
+    "diff": -0.233
+   },
+   "region_wall_diff_s": -0.556
+  },
+  {
+   "record": "420ff275",
+   "baseline_region": {
+    "points": 2,
+    "speculative_checks": 0,
+    "wall_s": 2.238
+   },
+   "candidate_region": {
+    "points": 2,
+    "speculative_checks": 2,
+    "wall_s": 2.413
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.285614344000351,
+    "candidate": 5.501724909001496,
+    "diff": 0.216
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.170527317968663,
+    "candidate": 3.292032619996462,
+    "diff": 0.122
+   },
+   "lin_retime_s": {
+    "baseline": 0.21946153207682073,
+    "candidate": 0.11851669498719275,
+    "diff": -0.101
+   },
+   "region_wall_diff_s": 0.175
+  },
+  {
+   "record": "4503c9b9",
+   "baseline_region": {
+    "points": 7,
+    "speculative_checks": 0,
+    "wall_s": 2.574
+   },
+   "candidate_region": {
+    "points": 7,
+    "speculative_checks": 12,
+    "wall_s": 3.086
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.577958531968761,
+    "candidate": 6.03557790099876,
+    "diff": 0.458
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.4839584549772553,
+    "candidate": 3.895074738014955,
+    "diff": 0.411
+   },
+   "lin_retime_s": {
+    "baseline": 0.16611391300102696,
+    "candidate": 0.08198573801200837,
+    "diff": -0.084
+   },
+   "region_wall_diff_s": 0.512
+  },
+  {
+   "record": "605c05c3",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.629
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.856
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.991115834971424,
+    "candidate": 5.184645206958521,
+    "diff": 0.194
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.5566620190511458,
+    "candidate": 2.7695049649919383,
+    "diff": 0.213
+   },
+   "lin_retime_s": {
+    "baseline": 0.1972966690082103,
+    "candidate": 0.0681836650473997,
+    "diff": -0.129
+   },
+   "region_wall_diff_s": 0.227
+  },
+  {
+   "record": "8e3bee4a",
+   "baseline_region": {
+    "points": 7,
+    "speculative_checks": 0,
+    "wall_s": 2.405
+   },
+   "candidate_region": {
+    "points": 7,
+    "speculative_checks": 12,
+    "wall_s": 2.787
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.369743358984124,
+    "candidate": 5.6682664200197905,
+    "diff": 0.299
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.31254567601718,
+    "candidate": 3.6395736229605973,
+    "diff": 0.327
+   },
+   "lin_retime_s": {
+    "baseline": 0.19101433199830353,
+    "candidate": 0.12007172999437898,
+    "diff": -0.071
+   },
+   "region_wall_diff_s": 0.382
+  },
+  {
+   "record": "98dc1d9d",
+   "baseline_region": {
+    "points": 4,
+    "speculative_checks": 0,
+    "wall_s": 2.007
+   },
+   "candidate_region": {
+    "points": 4,
+    "speculative_checks": 6,
+    "wall_s": 2.286
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.044281892012805,
+    "candidate": 5.192798421019688,
+    "diff": 0.149
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.898454734997358,
+    "candidate": 3.1285275039845146,
+    "diff": 0.23
+   },
+   "lin_retime_s": {
+    "baseline": 0.16925593896303326,
+    "candidate": 0.02583953202702105,
+    "diff": -0.143
+   },
+   "region_wall_diff_s": 0.279
+  },
+  {
+   "record": "a4fd78b6",
+   "baseline_region": {
+    "points": 21,
+    "speculative_checks": 0,
+    "wall_s": 4.682
+   },
+   "candidate_region": {
+    "points": 21,
+    "speculative_checks": 40,
+    "wall_s": 6.092
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 7.770966441021301,
+    "candidate": 9.327919563977048,
+    "diff": 1.557
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 5.640721155970823,
+    "candidate": 6.9406878930167295,
+    "diff": 1.3
+   },
+   "lin_retime_s": {
+    "baseline": 0.21748714498244226,
+    "candidate": 0.11455394595395774,
+    "diff": -0.103
+   },
+   "region_wall_diff_s": 1.41
+  },
+  {
+   "record": "bf0ab8b6",
+   "baseline_region": {
+    "points": 15,
+    "speculative_checks": 0,
+    "wall_s": 3.681
+   },
+   "candidate_region": {
+    "points": 15,
+    "speculative_checks": 28,
+    "wall_s": 3.914
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 6.958124409022275,
+    "candidate": 6.526652453991119,
+    "diff": -0.431
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 4.664220971986651,
+    "candidate": 4.642901744984556,
+    "diff": -0.021
+   },
+   "lin_retime_s": {
+    "baseline": 0.22052643698407337,
+    "candidate": 0.10944339301204309,
+    "diff": -0.111
+   },
+   "region_wall_diff_s": 0.233
+  },
+  {
+   "record": "c2d4e64c",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.892
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.778
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.201501375995576,
+    "candidate": 5.166642761032563,
+    "diff": -0.035
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.8201193200075068,
+    "candidate": 2.644485954020638,
+    "diff": -0.176
+   },
+   "lin_retime_s": {
+    "baseline": 0.184143913036678,
+    "candidate": 0.12441275297896937,
+    "diff": -0.06
+   },
+   "region_wall_diff_s": -0.114
+  },
+  {
+   "record": "c3752a7c",
+   "baseline_region": {
+    "points": 4,
+    "speculative_checks": 0,
+    "wall_s": 1.919
+   },
+   "candidate_region": {
+    "points": 4,
+    "speculative_checks": 6,
+    "wall_s": 2.507
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.593139901990071,
+    "candidate": 5.59559524198994,
+    "diff": 1.002
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.7302686339826323,
+    "candidate": 3.423533644003328,
+    "diff": 0.693
+   },
+   "lin_retime_s": {
+    "baseline": 0.1814012739341706,
+    "candidate": 0.12232206499902532,
+    "diff": -0.059
+   },
+   "region_wall_diff_s": 0.588
+  },
+  {
+   "record": "ca7a7716",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.725
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.576
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.844793358002789,
+    "candidate": 4.634250120958313,
+    "diff": -0.211
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.607442729000468,
+    "candidate": 2.379175129986834,
+    "diff": -0.228
+   },
+   "lin_retime_s": {
+    "baseline": 0.18539982801303267,
+    "candidate": 0.10889144195243716,
+    "diff": -0.077
+   },
+   "region_wall_diff_s": -0.149
+  },
+  {
+   "record": "ca7aee32",
+   "baseline_region": {
+    "points": 23,
+    "speculative_checks": 0,
+    "wall_s": 5.269
+   },
+   "candidate_region": {
+    "points": 23,
+    "speculative_checks": 44,
+    "wall_s": 9.084
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 9.234670755977277,
+    "candidate": 13.272362835006788,
+    "diff": 4.038
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 6.673991856048815,
+    "candidate": 10.675272680993658,
+    "diff": 4.001
+   },
+   "lin_retime_s": {
+    "baseline": 0.3139420689549297,
+    "candidate": 0.2619834929937497,
+    "diff": -0.052
+   },
+   "region_wall_diff_s": 3.815
+  },
+  {
+   "record": "cbf75e19",
+   "baseline_region": {
+    "points": 2,
+    "speculative_checks": 0,
+    "wall_s": 2.11
+   },
+   "candidate_region": {
+    "points": 2,
+    "speculative_checks": 2,
+    "wall_s": 1.787
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.0639963110443205,
+    "candidate": 4.227673821966164,
+    "diff": -0.836
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.0159637610195205,
+    "candidate": 2.4816489099757746,
+    "diff": -0.534
+   },
+   "lin_retime_s": {
+    "baseline": 0.18742611806374043,
+    "candidate": 0.09803092700894922,
+    "diff": -0.089
+   },
+   "region_wall_diff_s": -0.323
+  },
+  {
+   "record": "cd9da9ce",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.643
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.636
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.857092572958209,
+    "candidate": 4.697126073006075,
+    "diff": -0.16
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.58349728299072,
+    "candidate": 2.4650368310394697,
+    "diff": -0.118
+   },
+   "lin_retime_s": {
+    "baseline": 0.2237711619818583,
+    "candidate": 0.10597338393563405,
+    "diff": -0.118
+   },
+   "region_wall_diff_s": -0.007
+  },
+  {
+   "record": "ee697260",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.847
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.733
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 7.868528622027952,
+    "candidate": 8.475587101012934,
+    "diff": 0.607
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 4.651925162994303,
+    "candidate": 5.176328014058527,
+    "diff": 0.524
+   },
+   "lin_retime_s": {
+    "baseline": 0.5270460430183448,
+    "candidate": 0.2303847269504331,
+    "diff": -0.297
+   },
+   "region_wall_diff_s": -0.114
+  },
+  {
+   "record": "f11ee239",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.596
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.677
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.820542597968597,
+    "candidate": 4.585493497026619,
+    "diff": -0.235
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.4894698489806615,
+    "candidate": 2.51090989401564,
+    "diff": 0.021
+   },
+   "lin_retime_s": {
+    "baseline": 0.18822885199915618,
+    "candidate": 0.07940498797688633,
+    "diff": -0.109
+   },
+   "region_wall_diff_s": 0.081
+  },
+  {
+   "record": "f2482243",
+   "baseline_region": {
+    "points": 21,
+    "speculative_checks": 0,
+    "wall_s": 4.444
+   },
+   "candidate_region": {
+    "points": 21,
+    "speculative_checks": 40,
+    "wall_s": 6.15
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 7.75872556201648,
+    "candidate": 9.37323525204556,
+    "diff": 1.615
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 5.443542302993592,
+    "candidate": 7.037637211033143,
+    "diff": 1.594
+   },
+   "lin_retime_s": {
+    "baseline": 0.17260436405194923,
+    "candidate": 0.11359063303098083,
+    "diff": -0.059
+   },
+   "region_wall_diff_s": 1.706
+  },
+  {
+   "record": "f3af28e1",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.905
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.724
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 4.971667436999269,
+    "candidate": 4.776893917995039,
+    "diff": -0.195
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 2.8675140300183557,
+    "candidate": 2.5865794440032914,
+    "diff": -0.281
+   },
+   "lin_retime_s": {
+    "baseline": 0.19673402199987322,
+    "candidate": 0.1859660700429231,
+    "diff": -0.011
+   },
+   "region_wall_diff_s": -0.181
+  },
+  {
+   "record": "ffbc8032",
+   "baseline_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 2.116
+   },
+   "candidate_region": {
+    "points": 1,
+    "speculative_checks": 0,
+    "wall_s": 1.921
+   },
+   "entry_to_plan_ready_s": {
+    "baseline": 5.605605940974783,
+    "candidate": 5.4236708779935725,
+    "diff": -0.182
+   },
+   "lane_plan_candidate_s": {
+    "baseline": 3.085797722975258,
+    "candidate": 2.8203095970093273,
+    "diff": -0.265
+   },
+   "lin_retime_s": {
+    "baseline": 0.20933154603699222,
+    "candidate": 0.09969835903029889,
+    "diff": -0.11
+   },
+   "region_wall_diff_s": -0.195
+  }
+ ]
+}
