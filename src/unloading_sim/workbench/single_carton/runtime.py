@@ -181,6 +181,14 @@ class TaskManager:
         # resident_workers: start and initialise the native workers in the
         # background as soon as the entry starts (no motion or valve command).
         if (config or {}).get('resident_workers') is True and hasattr(planner,'prewarm'):planner.prewarm()
+        # batch_preplan_process (user decision 2026-12-05 "改成独立进程规划"; absent = in-process, unchanged):
+        # in-batch preplans run in one resident planning process of their own (plan_process).
+        self.plan_process=None
+        from .plan_process import policy as plan_process_policy
+        setting=plan_process_policy(config or {})
+        if setting is not None:
+            from .plan_process import PlanProcess
+            self.plan_process=PlanProcess(config,planner,setting)
         # observation_mode / scene_build (user decision 2026-11-25; defaults unchanged).
         self.standing=None;self.standing_hold=None;self.standing_observer=None;self._standing_issues=None;self.standing_count=0
         self.prewarm_lock=threading.Lock();self.precompute_lock=threading.Lock();self.scene_pool=None;self.prewarm_error=None
@@ -937,8 +945,15 @@ class TaskManager:
         try:
             from .planner import fast_planning
             # In-batch plans use the fast tier only (decision N): no slow fallback inside a batch.
-            pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
-                                                 fast_only=fast_planning(self.config) is not None,deadline=deadline)
+            fast_only=fast_planning(self.config) is not None
+            if self.plan_process is not None:
+                # batch_preplan_process SEPARATE_PROCESS: the same task in the planning process; this
+                # process only waits on its socket (no GIL held) while a cycle may be supervised here.
+                pre=self.plan_process.plan(observation,boxes,folder,selected,cancelled,progress,scene,fast_only,deadline=deadline)
+                journal(kind='batch_preplan_process',status=dict(pre.status),process=self.plan_process.status())
+            else:
+                pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
+                                                     fast_only=fast_only,deadline=deadline)
         except Exception as e:
             journal(kind='rejected',reason=str(e),evidence=getattr(e,'evidence',None),physical_result='NOT_RUN');journal.close()
             raise
@@ -995,7 +1010,8 @@ class TaskManager:
                 self.plan=plan;self.cycle=cycle;self.phase='PLAN_READY';self.reason=''
                 self.plan_validity_origin_s=handle['plan_ready_s']
             if old is not None and old is not journal:old.close()
-            journal(kind='batch_promoted',batch=handle['batch'],plan_age_s=time.monotonic()-handle['plan_ready_s'])
+            journal(kind='batch_promoted',batch=handle['batch'],plan_age_s=time.monotonic()-handle['plan_ready_s'],
+                    **({'plan_process':dict(pre.status)} if getattr(pre,'payload',None) is not None else {}))
             self.notify('plan',plan)
             return plan
         except Exception as e:
@@ -1092,4 +1108,5 @@ class TaskManager:
         if getattr(self,'contact_pool',None) is not None:self.contact_pool.close()
         if self.journal:self.journal.close()
         if self.evidence is not None:self.evidence.close();self.evidence=None
+        if getattr(self,'plan_process',None) is not None:self.plan_process.close()
         self.planner.close();self.service.close()

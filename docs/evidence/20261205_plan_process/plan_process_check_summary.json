@@ -1,0 +1,406 @@
+{
+ "schema": "eco65_plan_process_check_summary_v1",
+ "date": "2026-12-05",
+ "config": "outputs/workbench/single_carton.field_obsR_software_gap_20261206_plan_process.json (= round 2 field variant 20261206 + batch_preplan_process SEPARATE_PROCESS nice 5)",
+ "records": {
+  "978aac04": "field job eb2f57f6 17:24 (approach stopped by the stale check)",
+  "2d3fd8e5": "field job bfde2bd3 16:54"
+ },
+ "notes": {
+  "run2_run3": "run2 (AB, BA) and run3 (ABAB) compared the later run with an earlier one: the later run had one more cross-cycle-inheritance IK seed (the earlier run's approach configuration), |dq|<=5e-14. Same-position comparison (first vs first, second vs second across AB/BA): bit-identical.",
+  "run4": "inheritance file restored before every run: A == B and every repeat identical on both records (bit for bit).",
+  "run5": "BBBA: three planning-process runs back to back 20-31 ms max gap, no full collection; the in-process run then 137 ms with two full collections (0.10, 0.12 s). The 140-175 ms gaps of B2 in run4 followed an in-process run (its leftovers).",
+  "stall": "ticker = a 20 ms sleeping thread in the UI-side process (like the cycle supervisor); the field check is 0.1 s"
+ },
+ "rows": [
+  {
+   "run": "run2-2d3fd8e5-AB",
+   "record": "2d3fd8e5",
+   "order": "AB",
+   "identical_A_B": false,
+   "repeats_identical": null,
+   "differences": [
+    "0:approach:collision_path",
+    "0:approach:points",
+    "1:contact:collision_path",
+    "1:contact:points",
+    "2:detach_transfer:collision_path",
+    "2:detach_transfer:points"
+   ],
+   "runs": {
+    "A": {
+     "planning_s": 6.79,
+     "ticker_max_s": 0.1192,
+     "over_100ms": 1,
+     "gc_gen2_s": null,
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B": {
+     "planning_s": 6.91,
+     "ticker_max_s": 0.0273,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": 0.5028124310192652,
+     "verified_packages": 4
+    }
+   },
+   "process": {
+    "pid": 1724644,
+    "nice": 5,
+    "build_s": 9.943878247984685,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 10.572555783961434
+   }
+  },
+  {
+   "run": "run2-978aac04-AB",
+   "record": "978aac04",
+   "order": "AB",
+   "identical_A_B": false,
+   "repeats_identical": null,
+   "differences": [
+    "0:approach:collision_path",
+    "0:approach:points",
+    "1:contact:collision_path",
+    "1:contact:points",
+    "2:detach_transfer:collision_path",
+    "2:detach_transfer:points"
+   ],
+   "runs": {
+    "A": {
+     "planning_s": 8.01,
+     "ticker_max_s": 0.0938,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B": {
+     "planning_s": 8.4,
+     "ticker_max_s": 0.0345,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": 0.542300243047066,
+     "verified_packages": 4
+    }
+   },
+   "process": {
+    "pid": 1722231,
+    "nice": 5,
+    "build_s": 9.834083856025245,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 10.326346538960934
+   }
+  },
+  {
+   "run": "run2-978aac04-BA",
+   "record": "978aac04",
+   "order": "BA",
+   "identical_A_B": false,
+   "repeats_identical": null,
+   "differences": [
+    "0:approach:collision_path",
+    "0:approach:points",
+    "1:contact:collision_path",
+    "1:contact:points",
+    "2:detach_transfer:collision_path",
+    "2:detach_transfer:points"
+   ],
+   "runs": {
+    "B": {
+     "planning_s": 8.11,
+     "ticker_max_s": 0.0284,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": 0.43443082500016317,
+     "verified_packages": 4
+    },
+    "A": {
+     "planning_s": 8.45,
+     "ticker_max_s": 0.14,
+     "over_100ms": 2,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    }
+   },
+   "process": {
+    "pid": 1723466,
+    "nice": 5,
+    "build_s": 12.561985207023099,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 13.294309047982097
+   }
+  },
+  {
+   "run": "run3-978aac04-ABAB",
+   "record": "978aac04",
+   "order": "ABAB",
+   "identical_A_B": false,
+   "repeats_identical": {
+    "A2": false,
+    "B2": false
+   },
+   "differences": [
+    "0:approach:collision_path",
+    "0:approach:points",
+    "1:contact:collision_path",
+    "1:contact:points",
+    "2:detach_transfer:collision_path",
+    "2:detach_transfer:points"
+   ],
+   "runs": {
+    "A": {
+     "planning_s": 9.47,
+     "ticker_max_s": 0.1392,
+     "over_100ms": 2,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B": {
+     "planning_s": 9.54,
+     "ticker_max_s": 0.0413,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": 0.5349779229727574,
+     "verified_packages": 4
+    },
+    "A2": {
+     "planning_s": 10.78,
+     "ticker_max_s": 0.1791,
+     "over_100ms": 2,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B2": {
+     "planning_s": 9.39,
+     "ticker_max_s": 0.0365,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": 0.3819925229763612,
+     "verified_packages": 4
+    }
+   },
+   "process": {
+    "pid": 1726015,
+    "nice": 5,
+    "build_s": 11.516135013953317,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 12.00989186402876
+   }
+  },
+  {
+   "run": "run4-2d3fd8e5-ABAB",
+   "record": "2d3fd8e5",
+   "order": "ABAB",
+   "identical_A_B": true,
+   "repeats_identical": {
+    "A2": true,
+    "B2": true
+   },
+   "differences": [],
+   "runs": {
+    "A": {
+     "planning_s": 5.93,
+     "ticker_max_s": 0.1154,
+     "over_100ms": 2,
+     "gc_gen2_s": null,
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B": {
+     "planning_s": 5.9,
+     "ticker_max_s": 0.0334,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": 0.47533682495122775,
+     "verified_packages": 4
+    },
+    "A2": {
+     "planning_s": 6.99,
+     "ticker_max_s": 0.1392,
+     "over_100ms": 1,
+     "gc_gen2_s": null,
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B2": {
+     "planning_s": 5.98,
+     "ticker_max_s": 0.175,
+     "over_100ms": 1,
+     "gc_gen2_s": null,
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": 0.35292044997913763,
+     "verified_packages": 4
+    }
+   },
+   "process": {
+    "pid": 1729717,
+    "nice": 5,
+    "build_s": 11.141511036024895,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 11.767825252958573
+   }
+  },
+  {
+   "run": "run4-978aac04-ABAB",
+   "record": "978aac04",
+   "order": "ABAB",
+   "identical_A_B": true,
+   "repeats_identical": {
+    "A2": true,
+    "B2": true
+   },
+   "differences": [],
+   "runs": {
+    "A": {
+     "planning_s": 8.71,
+     "ticker_max_s": 0.1841,
+     "over_100ms": 2,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B": {
+     "planning_s": 7.9,
+     "ticker_max_s": 0.034,
+     "over_100ms": 0,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": 0.44960949098458514,
+     "verified_packages": 4
+    },
+    "A2": {
+     "planning_s": 8.44,
+     "ticker_max_s": 0.1628,
+     "over_100ms": 1,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    },
+    "B2": {
+     "planning_s": 7.91,
+     "ticker_max_s": 0.1402,
+     "over_100ms": 1,
+     "gc_gen2_s": null,
+     "target": "c84468de-1e04-4604-8614-ba60997af5fb-carton-3",
+     "error": null,
+     "promote_s": 0.34992891002912074,
+     "verified_packages": 4
+    }
+   },
+   "process": {
+    "pid": 1727708,
+    "nice": 5,
+    "build_s": 13.302613549982198,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 13.788430426968262
+   }
+  },
+  {
+   "run": "run5-2d3fd8e5-BBBA",
+   "record": "2d3fd8e5",
+   "order": "BBBA",
+   "identical_A_B": true,
+   "repeats_identical": {
+    "B2": true,
+    "B3": true
+   },
+   "differences": [],
+   "runs": {
+    "B": {
+     "planning_s": 6.12,
+     "ticker_max_s": 0.0305,
+     "over_100ms": 0,
+     "gc_gen2_s": [],
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": 0.47523199196439236,
+     "verified_packages": 4
+    },
+    "B2": {
+     "planning_s": 6.77,
+     "ticker_max_s": 0.031,
+     "over_100ms": 0,
+     "gc_gen2_s": [],
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": 0.2882733169826679,
+     "verified_packages": 4
+    },
+    "B3": {
+     "planning_s": 5.87,
+     "ticker_max_s": 0.0203,
+     "over_100ms": 0,
+     "gc_gen2_s": [],
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": 0.4159050529706292,
+     "verified_packages": 4
+    },
+    "A": {
+     "planning_s": 5.8,
+     "ticker_max_s": 0.1373,
+     "over_100ms": 2,
+     "gc_gen2_s": [
+      0.1014,
+      0.1219
+     ],
+     "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+     "error": null,
+     "promote_s": null,
+     "verified_packages": null
+    }
+   },
+   "process": {
+    "pid": 1731339,
+    "nice": 5,
+    "build_s": 8.828706110012718,
+    "source": "/home/jd/下载/code/eco65 pick and place/outputs/plan-process-20261205/src/unloading_sim/workbench/single_carton/plan_process.py",
+    "digest_method": "CANONICAL_TREE_SHA256",
+    "ready_after_s": 9.326720549957827
+   }
+  }
+ ]
+}

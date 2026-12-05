@@ -550,6 +550,11 @@ def issues(c):
         from .native_kernels import needed_libraries,startup_check
         if needed_libraries(c):startup_check(c)
     except (ValueError,RuntimeError) as e:errors.append(str(e))
+    # batch_preplan_process (user decision 2026-12-05 "改成独立进程规划"; absent = in-process).
+    try:
+        from .plan_process import policy as plan_process_policy
+        plan_process_policy(c)
+    except ValueError as e:errors.append('batch_preplan_process: '+str(e))
     # record_only_audits (user decision M 2026-12-03, absent = INLINE).
     try:
         from .planner import record_audits_after_plan_ready
