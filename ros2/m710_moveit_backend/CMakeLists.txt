@@ -27,6 +27,12 @@ find_package(Eigen3 REQUIRED)
 add_library(m710_prepare SHARED src/prepare_capi.cpp)
 target_link_libraries(m710_prepare Eigen3::Eigen)
 install(TARGETS m710_prepare LIBRARY DESTINATION lib)
+# Task 2026-12-03 step 5e (planning-2s step 3, user decision 2026-12-05): planning kernels moved
+# to C++ for the Python flow (ctypes, workbench/single_carton/native_kernels.py); the in-process
+# candidate loop includes the same headers.
+add_library(m710_kernels SHARED src/kernels_capi.cpp)
+target_link_libraries(m710_kernels Eigen3::Eigen)
+install(TARGETS m710_kernels LIBRARY DESTINATION lib)
 add_executable(m710_clearance_test src/clearance_test.cpp)
 ament_target_dependencies(m710_clearance_test moveit_ros_planning)
 target_link_libraries(m710_clearance_test nlohmann_json::nlohmann_json)

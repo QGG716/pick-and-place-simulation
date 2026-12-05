@@ -638,6 +638,8 @@ class SinglePlanner(EmptyPlanner):
         # transfer gate opens. next_drop_obstacle is set by the task manager for
         # one task; None keeps every context unchanged.
         self.next_drop_obstacle=None;self.drop_obstacle=None
+        # multi_target_planning (5c): speculative pools shared by this planner's task copies.
+        from .multi_target import Holder;self.multi_target_holder=Holder();self.multi_target_record=None
         self.wrist_limits=None;self.wrist_reference=None;self.posture_policy=None
         # cycle_structure START_RELEASE_SEPARATE (user decision 2026-11-22):
         # the loaded segment ends at q_release, then withdraw + empty return.
@@ -3389,7 +3391,9 @@ class SinglePlanner(EmptyPlanner):
             if self.posture_policy is not None and len(states):
                 frames=posture._batch_transforms(self.posture_policy,np.asarray(states,float)).get('link_6')
                 if frames is not None:poses=W[None]@frames@A[None]
-            out=check(states,pose,size,context['world'],policy['preferred_m'],poses=poses)
+            from .native_kernels import implementation
+            out=check(states,pose,size,context['world'],policy['preferred_m'],poses=poses,
+                      implementation=implementation(self.site,'payload_layout_implementation'))
         out['judged_box_m']=np.asarray(size,float).tolist()
         out['judged_box_source']='USER_REAL_CARTON_SIZE_FRONT_FACE_ON_MEASURED_FACE' if policy.get('carton_size_m') else 'PLANNING_ENVELOPE'
         d=out['min_lower_bound_m']
@@ -4384,27 +4388,39 @@ class SinglePlanner(EmptyPlanner):
             else:
                 tiers=[('FAST',b) for b in targets]+([] if getattr(self,'fast_only',False) else [('FULL',b) for b in targets])
                 self.fast_record=dict(policy=fast,fast_only=bool(getattr(self,'fast_only',False)),targets=[])
-            for tier,box in tiers:
-                self.fast_tier=tier=='FAST'
-                if tier=='FULL' and not self.fast_record.get('full_chain_fallback'):
-                    self.fast_record['full_chain_fallback']='FULL_CHAIN_FALLBACK'
+            def search_one(owner,tier,box,base,progress,cancelled,failures):
+                # One target of the order (the serial loop body; multi_target_planning
+                # also runs it on a speculative copy of this planner, decision 5c).
+                owner.fast_tier=tier=='FAST'
+                if tier=='FULL' and not owner.fast_record.get('full_chain_fallback'):
+                    owner.fast_record['full_chain_fallback']='FULL_CHAIN_FALLBACK'
                     progress('快速档整帧无解：同一帧改走完整规划链（慢档）')
                 # Measured touching neighbours (user decision 2026-11-26): this
                 # target's own world, the neighbour clipped to its contact plane.
-                world=self.target_world(shared_world,box,boxes,scene,folder)
+                world=owner.target_world(shared_world,box,boxes,scene,base)
                 # The full-chain fallback searches the same targets again: its records go to their own folder.
-                search_folder=folder
+                search_folder=base
                 if tier=='FULL':
-                    search_folder=folder/'full-chain-fallback';search_folder.mkdir(exist_ok=True)
+                    search_folder=base/'full-chain-fallback';search_folder.mkdir(exist_ok=True)
                 with timing.span('plan_cycle.search_box',target=box['id'],tier=tier):
-                    if tier=='FAST':found=self.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
-                    elif self.deadline is None:found=self.search_box(q,world,box,search_folder,progress,cancelled,failures)
-                    else:found=self.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
-                if box['id'] in self.search_counts:
-                    self.search_counts[box['id']].update(phase='DONE' if found is None else 'SEARCH_SUCCEEDED',
-                                                       accepted=None if found is None else found['index'])
-                self.job_cache_check()
+                    if tier=='FAST':found=owner.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
+                    elif owner.deadline is None:found=owner.search_box(q,world,box,search_folder,progress,cancelled,failures)
+                    else:found=owner.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
+                if box['id'] in owner.search_counts:
+                    owner.search_counts[box['id']].update(phase='DONE' if found is None else 'SEARCH_SUCCEEDED',
+                                                        accepted=None if found is None else found['index'])
+                owner.job_cache_check()
+                return found,world
+            # multi_target_planning (task 2026-12-03 5c; absent = the serial loop, unchanged).
+            from . import multi_target
+            multi=multi_target.policy(self.site);self.multi_target_record=None
+            if multi is None:results=((tier,box)+search_one(self,tier,box,folder,progress,cancelled,failures) for tier,box in tiers)
+            else:
+                results=multi_target.iterate(self,tiers,search_one,lambda b:self.target_world(shared_world,b,boxes,scene,folder),
+                                             multi,folder,progress,cancelled,failures)
+            for tier,box,found,world in results:
                 if found is None:continue
+                if multi is not None:results.close()   # the accepted target: speculative searches stop now
                 i,candidate,screen,result=found['index'],found['candidate'],found['screen'],found
                 attachment,release=result['attachment'],result['release']
                 self.cycle_binding=dict(task_id=folder.name,observation=observation.metadata(),target=box,world=digest(world),candidate=candidate,
@@ -4488,6 +4504,7 @@ class SinglePlanner(EmptyPlanner):
                                                          for s in segments],folder,name)
                 if self.fast_record is not None:
                     plan['fast_planning']=dict(self.fast_record,tier='FAST' if self.fast_tier else 'FULL_CHAIN_FALLBACK')
+                if self.multi_target_record is not None:plan['multi_target_planning']=self.multi_target_record
                 if self.drop_obstacle is not None:
                     plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
                         stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in PRE_GATE_STAGES],
@@ -4638,6 +4655,11 @@ class SinglePlanner(EmptyPlanner):
             pool=None
             try:
                 pool=warm.resident_pool()
+                # multi_target_planning (5c): the speculative pools start with the task pool.
+                from .multi_target import prewarm as multi_prewarm
+                try:multi_prewarm(warm,0.)
+                except Exception as error:
+                    if 'NOT_READY' not in str(error):raise
                 with self.task_lock:
                     if not self.closed and self.task_generation==generation and self.resident is None:
                         # A task may reuse it; acquire_workers bounds readiness.
@@ -4693,6 +4715,9 @@ class SinglePlanner(EmptyPlanner):
         if self.site.get('prepare_implementation','PYTHON')=='NATIVE_LIBRARY':
             from . import native_prepare
             native_prepare.load()   # fails closed at task start: missing library or ABI mismatch
+        from . import native_kernels
+        if any(native_kernels.implementation(self.site,k)=='NATIVE_LIBRARY' for k in native_kernels.SWITCHES):
+            native_kernels.load()   # fails closed at task start: missing library or ABI mismatch
         if self.native_planning():needed+=['composite_requests','native_prepare','attempt_journal']
         for name in needed:
             if not capabilities.get(name):raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_'+name.upper())
@@ -4723,6 +4748,8 @@ class SinglePlanner(EmptyPlanner):
         if evidence is not None:evidence.close()
         pool=self.prepare_holder.pop('pool',None) if isinstance(getattr(self,'prepare_holder',None),dict) else None
         if pool is not None:pool.close()
+        multi=getattr(self,'multi_target_holder',None)
+        if multi is not None:multi.close()
 
 
 def seam_band_contacts(world,box,rest):

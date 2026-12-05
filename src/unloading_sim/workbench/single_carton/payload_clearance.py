@@ -139,18 +139,30 @@ def layout_boxes(world):
     return out
 
 
-def check(states, payload_pose, size, world, threshold_m, poses=None):
+def check(states, payload_pose, size, world, threshold_m, poses=None, implementation='PYTHON'):
     """Lower bound of the carried envelope's distance to the layout over ``states``.
 
     ``payload_pose(q)`` returns the 4x4 world pose of the carried envelope;
     ``poses`` (N x 4 x 4), when given, are those poses already computed for
     every state (batched FK), used instead of calling it.
+    ``implementation`` NATIVE_LIBRARY (switch payload_layout_implementation,
+    task 2026-12-03 5e): the same loop in C++ (native_kernels, src/payload_clearance.h).
     Returns dict(min_lower_bound_m, nearest, at_state, checked, states, step_m).
     """
     layout = layout_boxes(world)
     result = dict(min_lower_bound_m=None, nearest=None, at_state=None, checked=0, states=len(states), step_m=STEP_M,
                   layout_objects=len(layout), method='GJK_BOX_BOX_EVERY_1_MM_CORNER_DISPLACEMENT')
     if not layout or not len(states):
+        return result
+    if implementation == 'NATIVE_LIBRARY':
+        from . import native_kernels
+        if poses is None:
+            poses = np.asarray([payload_pose(q) for q in states], float)
+        best, box, state, checked, identity = native_kernels.payload_layout_check(poses, size, layout, threshold_m, STEP_M)
+        result.update(checked=int(checked), implementation=dict(name='NATIVE_LIBRARY', library=identity))
+        if np.isfinite(best):
+            result.update(min_lower_bound_m=max(0., best - STEP_M), nearest=dict(id=layout[box]['id'], name=layout[box]['name']),
+                          at_state=int(state))
         return result
     last = None; best = np.inf
     n = len(states)

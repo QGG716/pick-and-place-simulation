@@ -242,6 +242,8 @@ def main():
                 prewarm_started = time.monotonic()
                 with timing.span('replay.worker_prewarm'):
                     planner.resident_pool().wait_ready(240.)
+                    from unloading_sim.workbench.single_carton.multi_target import prewarm as multi_prewarm
+                    report['multi_target_pools_prewarmed'] = multi_prewarm(planner)
                 report['worker_prewarm_s'] = time.monotonic()-prewarm_started
             planning_entered = timing.now()
             budget = args.planning_deadline_s if args.planning_deadline_s is not None else config.get('planning_deadline_s')
@@ -383,6 +385,8 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
         started = time.monotonic()
         with timing.span('replay.worker_prewarm'):
             planner.resident_pool().wait_ready(240.)
+            from unloading_sim.workbench.single_carton.multi_target import prewarm as multi_prewarm
+            report['multi_target_pools_prewarmed'] = multi_prewarm(planner)
         report['worker_prewarm_s'] = time.monotonic()-started
     q = np.asarray(obs['q_start'], float)
     observation = SimpleNamespace(q_start=tuple(q), world_tcp_start=model.tcp(q).tolist(),

@@ -1137,3 +1137,149 @@ def test_continuous_job_opens_and_closes_the_planner_job_cache(tmp_path):
     kinds = [e['kind'] for e in ev(job)]
     assert opened == [job.folder.name] and kinds.index('job_cache_started') < kinds.index('job_cache_ended') < kinds.index('job_ended')
     assert next(e for e in ev(job) if e['kind'] == 'job_cache_ended')['hits'] == 4
+
+
+# -- 5c: multi-target planning (user decision 2026-12-05) ---------------------------------
+
+def test_multi_target_policy_is_explicit_and_bounded():
+    from unloading_sim.workbench.single_carton import multi_target as M
+    assert M.policy({}) is None and M.policy(dict(multi_target_planning=dict(mode='OFF'))) is None
+    s = M.policy(dict(multi_target_planning=dict(mode=M.MODE, basis='u')))
+    assert s == dict(mode=M.MODE, k=3, workers_per_target=4, basis='u')
+    for bad in (dict(mode='X', basis='u'), dict(mode=M.MODE), dict(mode=M.MODE, k=5, basis='u'), dict(mode=M.MODE, k=True, basis='u'),
+                dict(mode=M.MODE, workers_per_target=1, basis='u'), dict(mode=M.MODE, basis='u', extra=1)):
+        with pytest.raises(ValueError):
+            M.policy(dict(multi_target_planning=bad))
+    cfg = dict(multi_target_planning=dict(mode=M.MODE, basis='u'))
+    assert M.validate(dict(cfg, resident_workers=True)) == []
+    assert len(M.validate(dict(cfg))) == 1 and len(M.validate(dict(cfg, resident_workers=True, planning_module='NATIVE'))) == 1
+    # the speculative copy's site differs only in its worker allocation
+    site = dict(native_check_workers=12, pipelined_audits=True, pipelined_audit_mode='RESERVED_WORKERS', pipelined_audit_workers=10, x=1)
+    assert M.sub_site(site, 4) == dict(site, native_check_workers=3, pipelined_audit_workers=1)
+    small = M.sub_site(site, 3)
+    assert small['pipelined_audits'] is False and 'pipelined_audit_workers' not in small and small['native_check_workers'] == 2
+
+
+class _FakePool:
+    def __init__(self):
+        self.count = 3; self.ended = 0
+    def end_task(self):
+        self.ended += 1
+    def close(self):
+        pass
+
+
+def _multi_planner(tmp_path, monkeypatch, outcomes, busy=False):
+    """A stub planner and fake speculative copies: outcomes[target] = found or None."""
+    import threading
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton import multi_target as M
+    pools = [_FakePool(), _FakePool()]
+    holder = M.Holder(); holder.pools_for = lambda planner, setting: pools
+    if busy:
+        holder.busy.acquire()
+    written = {}
+    planner = SimpleNamespace(multi_target_holder=holder, search_counts={}, fallback_not_started={}, fast_record=None, fast_tier=None,
+                              q_release='main', release_evidence=None, release_for=None, wrist_reference=None, _last_blend=None,
+                              job_cache_check=lambda: None, write_evidence=lambda path, value, name, **kw: written.setdefault(name, value))
+    calls = []
+    def fake_copy(p, pool, setting):
+        sub = SimpleNamespace(search_counts={}, fallback_not_started={}, fast_record=None, task_start=dict(reset=pools.index(pool)),
+                              native_call=lambda request, *a, **k: None, q_release=None, release_evidence=None, release_for=None,
+                              wrist_reference=None, _last_blend=None)
+        return sub
+    monkeypatch.setattr(M, 'speculative_copy', fake_copy)
+    def search_one(owner, tier, box, base, progress, cancelled, failures):
+        calls.append((box['id'], owner is planner, threading.current_thread().name))
+        found = outcomes[box['id']]
+        if found is None:
+            failures.append(dict(target=box['id'], reason='NO'))
+        else:
+            owner.q_release = 'q-' + box['id']
+        owner.search_counts[box['id']] = dict(phase='DONE')
+        return found, 'world-' + box['id']
+    return planner, search_one, calls, pools, written
+
+
+def test_multi_target_first_target_accepted_is_the_serial_result(tmp_path, monkeypatch):
+    from unloading_sim.workbench.single_carton import multi_target as M
+    planner, search_one, calls, pools, written = _multi_planner(tmp_path, monkeypatch, dict(a=dict(index=0), b=dict(index=1), c=None, d=None))
+    tiers = [(None, dict(id=t)) for t in 'abcd']
+    failures = []
+    setting = dict(mode=M.MODE, k=3, workers_per_target=4, basis='u')
+    gen = M.iterate(planner, tiers, search_one, lambda b: 'retarget-' + b['id'], setting, tmp_path, lambda _: None, lambda: False, failures)
+    tier, box, found, world = next(gen)
+    gen.close()
+    assert box['id'] == 'a' and found == dict(index=0) and world == 'world-a' and planner.q_release == 'q-a'
+    assert ('a', True, calls[[c[0] for c in calls].index('a')][2]) in calls       # target a ran on the task planner
+    assert failures == []                                                         # speculative failures are not merged
+    rec = planner.multi_target_record
+    assert rec['targets'][0] == dict(index=0, tier=None, target='a', used=True, searched_on='TASK_POOL', result='PLAN_FOUND')
+    assert {t['target'] for t in rec['targets'][1:]} <= {'b', 'c'} and all(not t['used'] for t in rec['targets'][1:])
+    assert written[M.EVIDENCE] is rec
+
+
+def test_multi_target_uses_speculative_results_in_order_after_earlier_failures(tmp_path, monkeypatch):
+    from unloading_sim.workbench.single_carton import multi_target as M
+    planner, search_one, calls, pools, written = _multi_planner(tmp_path, monkeypatch, dict(a=None, b=None, c=dict(index=4), d=dict(index=0)))
+    tiers = [(None, dict(id=t)) for t in 'abcd']
+    failures = []
+    setting = dict(mode=M.MODE, k=3, workers_per_target=4, basis='u')
+    seen = []
+    for tier, box, found, world in M.iterate(planner, tiers, search_one, lambda b: 'retarget-' + b['id'], setting, tmp_path,
+                                             lambda _: None, lambda: False, failures):
+        seen.append((box['id'], found, world))
+        if found is not None:
+            break
+    # a on the task pool, b and c speculative; c is the first of the order with a plan; d (later) never used
+    assert seen == [('a', None, 'world-a'), ('b', None, 'world-b'), ('c', dict(index=4), 'retarget-c')]
+    assert [f['target'] for f in failures] == ['a', 'b']                         # failures merged in order
+    assert planner.q_release == 'q-c' and set(planner.search_counts) == {'a', 'b', 'c'}
+    used = [t for t in planner.multi_target_record['targets'] if t['used']]
+    assert [(t['target'], t['searched_on']) for t in used] == [('a', 'TASK_POOL'), ('b', 'SPECULATIVE_POOL'), ('c', 'SPECULATIVE_POOL')]
+    assert all(t['result'] in ('NO_PLAN', 'PLAN_FOUND') and t['ompl_requests'] == 0 for t in used[1:])
+
+
+def test_multi_target_pools_busy_falls_back_to_the_serial_loop(tmp_path, monkeypatch):
+    from unloading_sim.workbench.single_carton import multi_target as M
+    planner, search_one, calls, pools, written = _multi_planner(tmp_path, monkeypatch, dict(a=None, b=dict(index=0)), busy=True)
+    tiers = [(None, dict(id='a')), (None, dict(id='b'))]
+    out = [(b['id'], f) for _, b, f, _ in M.iterate(planner, tiers, search_one, lambda b: None, dict(mode=M.MODE, k=3, workers_per_target=4, basis='u'),
+                                                    tmp_path, lambda _: None, lambda: False, [])]
+    assert out == [('a', None), ('b', dict(index=0))] and all(c[1] for c in calls)
+    assert planner.multi_target_record['speculation'] == 'NOT_STARTED_POOLS_BUSY_WITH_AN_EARLIER_TASK'
+
+
+# -- 5e step 3: C++ planning kernels (user decision 2026-12-05) ----------------------------
+
+def test_payload_layout_kernel_matches_python(monkeypatch):
+    """payload_layout_implementation=NATIVE_LIBRARY: same decisions as the Python loop (values to rounding)."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    prefix = root / 'install' / 'moveit-dev14'
+    if not (prefix / 'lib' / 'libm710_kernels.so').is_file():
+        pytest.skip('libm710_kernels.so not built in install/moveit-dev14')
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(prefix))
+    from scipy.spatial.transform import Rotation
+    from unloading_sim.workbench.single_carton import payload_clearance as PC, native_kernels as NK
+    rng = np.random.default_rng(5)
+    for case in range(40):
+        world = []
+        for b in range(int(rng.integers(1, 6))):
+            T = np.eye(4); T[:3, :3] = Rotation.from_rotvec(rng.normal(size=3) * .3).as_matrix(); T[:3, 3] = rng.uniform(-.8, .8, 3)
+            world.append(dict(id=f'b{b}', category='site_layout_cad', pose=T.tolist(), size=rng.uniform(.01, .5, 3).tolist()))
+        world.append(dict(id='other', category='observed', pose=np.eye(4).tolist(), size=[.1] * 3))
+        n = int(rng.integers(1, 200)); c0, c1 = rng.uniform(-.8, .8, (2, 3)); a0, a1 = rng.normal(size=(2, 3))
+        poses = []
+        for t in np.linspace(0, 1, n):
+            T = np.eye(4); T[:3, :3] = Rotation.from_rotvec(a0 * (1 - t) + a1 * t).as_matrix(); T[:3, 3] = c0 * (1 - t) + c1 * t
+            poses.append(T)
+        poses = np.asarray(poses); size = rng.uniform(.05, .4, 3)
+        a = PC.check(list(range(n)), None, size, world, .02, poses=poses)
+        b = PC.check(list(range(n)), lambda q: poses[q], size, world, .02, implementation='NATIVE_LIBRARY')
+        assert (a['nearest'], a['at_state'], a['checked']) == (b['nearest'], b['at_state'], b['checked'])
+        assert (a['min_lower_bound_m'] is None) == (b['min_lower_bound_m'] is None)
+        if a['min_lower_bound_m'] is not None:
+            assert abs(a['min_lower_bound_m'] - b['min_lower_bound_m']) < 1e-12
+        assert b['implementation']['name'] == 'NATIVE_LIBRARY'
+    assert NK.validate(dict(payload_layout_implementation='X')) and not NK.validate(dict(payload_layout_implementation='NATIVE_LIBRARY'))

@@ -63,6 +63,23 @@ Batch pick (user's flow 2026-12-03: "在初始位置用相机拍摄，然后尽�
   envelope footprint (envelope with its pad) and kept; depth, height, measured
   beside/interface pieces and every other object are unchanged. Batch mode
   only; the single-frame scene is unchanged.
+- User decision 2026-12-05 "可以，按共用下层箱裁" (0f after that clip: 7/25
+  second cartons still rejected by a 7 mm strip of the clipped body carrying
+  the taken carton's support plane): inside a batch a taken carton stays an
+  other upper of its lower for the November 26 shared-lower rule
+  (`stack_support.shared_lower_world`, unchanged): its body is kept only on
+  its side of the next target's adjacent contact plane facing it (else the
+  target envelope's lateral side) and is that target's adjacent contact there
+  (payload only, detach only, 0.4 mm). Batch mode only.
+- User decision 2026-12-05 "这两条都做" (5c and 5e step 3):
+  `multi_target_planning` SPECULATIVE_NEXT_TARGETS (implementer's design: the
+  first target on the task pool, unchanged; the next k-1 on their own reset
+  pools, used only in order after every earlier target failed; a target that
+  issued OMPL requests may differ from the serial search, recorded); 5e step
+  3 proceeds kernel by kernel into C++ (`native_kernels`, one switch per
+  kernel, shared with the in-process loop), decisions compared with the
+  Python reference on saved records before a switch is turned on in a
+  variant.
 - Every new mechanism is an explicit switch, compared on saved records before
   it is turned on in a dated `outputs/workbench/` variant; batch off is
   bit-identical to before. Still ask: drop region visible to the camera;

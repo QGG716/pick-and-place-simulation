@@ -526,6 +526,14 @@ def issues(c):
         from .planner import detach_end_precheck
         if detach_end_precheck(c) is not None and c.get('planning_module')=='NATIVE':errors.append('detach_end_precheck 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('detach_end_precheck: '+str(e))
+    # C++ planning kernels for the PYTHON flow (task 2026-12-03 step 5e, user decision 2026-12-05).
+    from .native_kernels import validate as native_kernels_validate
+    errors.extend(native_kernels_validate(c))
+    if c.get('planning_module')=='NATIVE' and any(c.get(k,'PYTHON')!='PYTHON' for k in ('payload_layout_implementation',)):
+        errors.append('payload_layout_implementation 仅 PYTHON 规划流程支持')
+    # multi_target_planning (task 2026-12-03 step 5c, user decision 2026-12-05; absent = off).
+    from .multi_target import validate as multi_target_validate
+    errors.extend(multi_target_validate(c))
     # job_cache (task 2026-12-03 step 5d, user decision P; absent = off).
     try:
         from .job_cache import policy as job_cache_policy
