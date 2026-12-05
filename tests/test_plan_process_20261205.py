@@ -40,6 +40,8 @@ def test_task_state_keeps_reassigned_data_only():
     task.evidence = object()                      # resource: never
     task.lock = threading.Lock()                  # not picklable: skipped
     task.method = lambda: None                    # function: skipped
+    task.resident_handback = 'previous task event'  # owner event: never
+    task.record_start_gate = 'gate'               # owner event: never
     state, skipped = P.task_state(task, before)
     assert state == dict(files={'x': 'h', 'y': 'h2'}, cycle_binding=dict(task_id='t'))
     assert skipped == ['lock', 'method']

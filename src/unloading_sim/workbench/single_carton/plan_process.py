@@ -56,6 +56,8 @@ RESOURCE_KEYS = frozenset({
     'cleanup_threads', 'cleanup_errors', 'search_thread', 'pool_lock', 'scene_lock', 'build_lock', 'record_commit_lock',
     'task_cancelled', 'deadline', 'deadline_reference', 'complete_plan_path', 'closed', 'prewarm_errors', 'job_cache',
     'record_worker_holder',
+    # owner events (mainline 917351e / 99cb6c2): never handed over, like PrePlan.promote's excluded set
+    'resident_handback', 'record_start_gate',
 })
 
 
