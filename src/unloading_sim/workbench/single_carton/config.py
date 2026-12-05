@@ -562,6 +562,11 @@ def issues(c):
         if release_region_warm_start(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
             errors.append('release_region_warm_start: MEASUREMENT_ONLY_NOT_FOR_A_FIELD_VARIANT')
     except ValueError as e:errors.append('release_region_warm_start: '+str(e))
+    # concurrent_native_checks (round 2 section 4 step 1, decision D8; absent = OFF).
+    try:
+        from .planner import concurrent_native_checks
+        concurrent_native_checks(c)
+    except ValueError as e:errors.append('concurrent_native_checks: '+str(e))
     # release_region_screen_order (round 2 3.3; absent = ENDPOINT_FIRST).
     try:
         from .planner import release_region_screen_order

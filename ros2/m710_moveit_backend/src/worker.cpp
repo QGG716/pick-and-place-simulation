@@ -221,6 +221,9 @@ class Worker {
   // may name that geometry by this digest instead of carrying it again.
   std::string bound_geometry_digest;
   uint32_t seed=0; size_t requests=0; std::map<std::string,size_t> calls;
+  // sc_validate_group: run(validate) stops after preparing and leaves the prepared objects here.
+  struct PreparedValidate {const J* req;planning_scene::PlanningScenePtr base;moveit::core::RobotState state;};
+  bool group_prepare_=false;std::vector<PreparedValidate> group_prepared_;
   std::map<std::string,std::unique_ptr<NativeTaskSession>> tasks;
   // Uploaded ECO65 scenes (step 4): handle -> fingerprint, world, imported scene.
   struct SceneHandle {std::string fingerprint;J world;planning_scene::PlanningScenePtr scene;};
@@ -1323,6 +1326,199 @@ public:
     }
     result["request_wall_s"]=seconds(begin);return result;
   }
+  // The task scene of one request: a decoupled diff of ``from`` at ``state`` with the request's ACM
+  // entries, mast/absent-part/fixed-mount rules and attachment (moved here unchanged from run()).
+  // Reads ``from`` only; sc_validate_group calls it from several threads on shared bases.
+  planning_scene::PlanningScenePtr taskScene(const J& req,const planning_scene::PlanningScenePtr& from,
+                                             const moveit::core::RobotState& state,std::string& attached_id) const {
+    const auto& base=from;
+    auto scene_setup=std::make_unique<m710::NativeSpan>("scene.diff_acm_attachment");
+    auto scene=base->diff(); scene->decoupleParent(); scene->setCurrentState(state);
+    auto& acm=scene->getAllowedCollisionMatrixNonConst();
+    for(const auto& pair:req.at("allowed_pairs")) acm.setEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),true);
+    m710::applyMastContactRecordOnly(*scene,req);
+    m710::applyAbsentToolParts(*scene,req);
+    m710::applyLayoutFixedMounts(*scene,req);
+    if(!req.at("attachment").is_null()) {
+      auto b=req.at("attachment"); attached_id=b.at("id");
+      // A single object identity moves from world to attached; never duplicates.
+      scene->getWorldNonConst()->removeObject(attached_id);
+      moveit_msgs::msg::AttachedCollisionObject a; a.link_name=m710::nativeFrames().flange_link; a.object=object(b,m710::nativeFrames().flange_link);
+      a.touch_links=b.at("touch_links").get<std::vector<std::string>>();
+      if(!scene->processAttachedCollisionObjectMsg(a)) throw std::runtime_error("ATTACH_FAILED");
+      if(scene->getWorld()->hasObject(attached_id)) throw std::runtime_error("DUPLICATE_ATTACHMENT");
+    }
+    scene_setup.reset();
+    return scene;
+  }
+  // Clearance and process policy of one request on its task scene (moved here unchanged from run();
+  // ``deadline`` is the request's native deadline). Reads bound worker members only.
+  void taskChecks(const J& req,const std::string& op,const planning_scene::PlanningScenePtr& scene,std::shared_ptr<m710::Clearance>& clearance,
+                  std::shared_ptr<m710::ProcessPolicy>& process,const m710::NativeDeadlinePtr& deadline) const {
+    const auto& native_deadline=deadline;
+    if(op=="plan" || op=="diagnostic_connection" || op=="validate" || op=="check_state_offline" || op=="check_path_offline" || op=="build_static_prior" || op=="eco65_transition" || op=="sc_collision_equivalence") {
+      if(!req.contains("clearance_policy")) throw std::runtime_error("CLEARANCE_POLICY_REQUIRED");
+      if(req.at("clearance_policy").at("schema")=="eco65_native_single_carton_clearance_v1" &&
+          (req.at("single_carton_contact").at("geometry")!=bound_process_geometry ||
+           identity.value("policy_scope",std::string())!="PHYSICAL_SINGLE_CARTON"))
+        throw std::runtime_error("SINGLE_CARTON_CAD_TOPOLOGY_BINDING_MISMATCH");
+      if(req.at("clearance_policy").at("source_policy")!=bound_policy || req.at("clearance_policy").at("tool_links")!=bound_tools)
+        throw std::runtime_error("EXECUTABLE_POLICY_MISMATCH");
+      if(req.contains("process_policy") && op!="build_static_prior") {
+        if(bound_compliant.empty() || req.at("clearance_policy").at("compliant_tool_links")!=bound_compliant)
+          throw std::runtime_error("PROCESS_COLLIDER_OWNERSHIP_MISMATCH");
+        if(bound_process_geometry.is_null()) throw std::runtime_error("PROCESS_CUP_GEOMETRY_BINDING_REQUIRED");
+        if(bound_process_geometry.value("geometry_type",std::string())=="cad_seal_contours_v1" ||
+           bound_process_geometry.value("geometry_type",std::string())=="known_tip_finite_datum_v1") {
+          if(cycle_binding)checkCycleGeometry(req);
+          for(auto it=bound_process_geometry.begin();it!=bound_process_geometry.end();++it)
+            if(!(cycle_binding&&it.key()=="task_contract") &&
+                (!req.at("process_policy").contains(it.key()) || req.at("process_policy").at(it.key())!=it.value()))
+              throw std::runtime_error("PROCESS_CONTOUR_GEOMETRY_BINDING_MISMATCH");
+        } else if(req.at("process_policy").at("cups")!=bound_process_geometry.at("cups") ||
+                  req.at("process_policy").at("flange_from_physical_contact")!=bound_process_geometry.at("flange_from_physical_contact"))
+            throw std::runtime_error("PROCESS_CUP_GEOMETRY_BINDING_MISMATCH");
+        process=std::make_shared<m710::ProcessPolicy>(scene,req,cycle_binding?native_deadline:nullptr);
+      }
+      if((req.at("clearance_policy").at("schema")=="m710_native_process_clearance_v1" ||
+          req.at("clearance_policy").at("schema")=="eco65_native_process_clearance_v1") && !process && op!="build_static_prior")
+        throw std::runtime_error("PROCESS_POLICY_REQUIRED");
+      if(req.value("require_native_motion",false) && (op=="plan" || op=="diagnostic_connection") && !process) throw std::runtime_error("NATIVE_COLD_PROCESS_CONTEXT_REQUIRED");
+      // sent_path_audit ADAPTIVE only for the final audit of a sent path (validate with probe_path).
+      if(req.value("sent_path_audit",std::string("SAMPLED"))!="SAMPLED" && !(op=="validate" && req.contains("probe_path") && !req.contains("probe_states")))
+        throw std::runtime_error("SENT_PATH_AUDIT_SCOPE_INVALID");
+      {m710::NativeSpan span("clearance.construct_and_workspace");
+      clearance=std::make_shared<m710::Clearance>(scene,req.at("clearance_policy"),req.value("clearance_mode",std::string("optimized")),
+        (cycle_binding || identity.value("policy_scope",std::string())=="PHYSICAL_SINGLE_CARTON")?native_deadline:nullptr,req);}
+      // Environment + ACM belong to this immutable candidate. The predicate
+      // always checks OMPL's supplied state, including its real attached body.
+      scene->setStateFeasibilityPredicate([clearance,process](const moveit::core::RobotState& current,bool verbose){
+        bool valid=clearance->check(current,verbose);J failure=valid?J(nullptr):clearance->last_failure;
+        const char* checker="Clearance";
+        if(valid && process) {++process->planner_checks;valid=process->check(current);checker="ProcessPolicy";
+          if(!valid)failure=process->last_failure;}
+        if(m710::extension_recorder) {
+          if(!failure.is_null())failure["phase"]=clearance->phase;
+          std::vector<double> q;current.copyJointGroupPositions(m710::nativeFrames().planning_group,q);
+          (*m710::extension_recorder)(q,valid,checker,failure);
+        }
+        return valid;});
+    }
+  }
+  // The checks of one validate request on its prepared scene, clearance and process policy
+  // (moved here unchanged from run(); run() calls it for every validate request). Touches no
+  // worker member except the read-only joint names, so sc_validate_group may run several of
+  // them at once, each on its own decoupled scene and its own Clearance / ProcessPolicy.
+  J validateChecks(const J& req,const planning_scene::PlanningScenePtr& scene,const std::shared_ptr<m710::Clearance>& clearance,
+                   const std::shared_ptr<m710::ProcessPolicy>& process,const std::string& attached_id,const J& pipeline_calls) const {
+    auto path_check=[&](const J& path) {return clearance->checkPath(scene->getCurrentState(),path,req.at("clearance_policy").at("edge_resolution_rad"));};
+    if(req.contains("probe_states")) {
+      J results=J::array();auto probe=scene->getCurrentState();clearance->phase="fixed_set";
+      const auto t=Clock::now();double legacy_s=0;size_t legacy_queries=0;
+      for(const auto& row:req.at("probe_states")) {
+        auto values=row.get<std::vector<double>>();
+        if(values.size()!=names.size()) throw std::runtime_error("INVALID_PROBE_STATE");
+        for(double x:values) if(!std::isfinite(x)) throw std::runtime_error("INVALID_PROBE_STATE");
+        probe.setJointGroupPositions(m710::nativeFrames().planning_group,values);probe.update();
+        auto one=Clock::now();const bool clearance_valid=clearance->check(probe);
+        const bool process_valid=!process || process->check(probe,true);const bool valid=clearance_valid&&process_valid;double check_s=seconds(one);
+        const J failure=clearance_valid&&process?process->last_failure:clearance->last_failure;
+        collision_detection::CollisionRequest cr;collision_detection::CollisionResult collision;
+        auto lt=Clock::now();scene->checkCollision(cr,collision,probe);legacy_s+=seconds(lt);++legacy_queries;
+        results.push_back({{"valid",valid},{"failure",failure},{"process_valid",process_valid},{"check_s",check_s},{"legacy_intersection_valid",!collision.collision}});
+      }
+      return {{"status","SUCCESS"},{"states",results},{"clearance",clearance->evidence()},{"process_policy_evidence",process?process->evidence():J(nullptr)},
+        {"legacy_intersection_s",legacy_s},{"legacy_intersection_queries",legacy_queries},{"batch_s",seconds(t)}};
+    }
+    collision_detection::CollisionRequest old_request;old_request.contacts=true;old_request.max_contacts=20;
+    collision_detection::CollisionResult old_result;
+    {m710::NativeSpan span("validate.legacy_collision");scene->checkCollision(old_request,old_result);}
+    clearance->phase="diagnostic";
+    auto endpoint_span=std::make_unique<m710::NativeSpan>("validate.endpoint_state");
+    const bool clearance_valid=clearance->check(scene->getCurrentState());const J failure=clearance->last_failure;
+    const bool process_valid=!process || process->check(scene->getCurrentState(),true);
+    endpoint_span.reset();
+    const J process_failure=process?process->last_failure:J(nullptr);
+    J path_failure=nullptr,process_path_failure=nullptr;if(req.contains("probe_path")) {clearance->phase="output";
+      {m710::NativeSpan span("validate.check_path");path_failure=path_check(req.at("probe_path"));}
+      if(process) process_path_failure=process->checkPath(scene->getCurrentState(),req.at("probe_path"),req.at("clearance_policy").at("edge_resolution_rad"));}
+    m710::NativeSpan evidence_span("validate.reply_evidence");
+    return {{"status","SUCCESS"},{"legacy_intersection_valid",!old_result.collision},{"native_valid",clearance_valid&&process_valid},
+      {"failure",failure},{"path_failure",path_failure},{"clearance",clearance->evidence()},
+      {"process_valid",process_valid},{"process_failure",process_failure},{"process_path_failure",process_path_failure},{"process_policy_evidence",process?process->evidence():J(nullptr)},
+      {"world_count",scene->getWorld()->size()},{"attached_id",attached_id},{"pipeline_calls",pipeline_calls}};
+  }
+  // sc_validate_group (round 2 section 4 step 1, user decision D8 2026-12-05 "一是三处直接做C++"):
+  // several independent validate requests in one request. Each is prepared exactly as a single
+  // validate request (scene handle and geometry reference expansion, scene import, decoupled
+  // diff, ACM, attachment, Clearance, ProcessPolicy - one after another, this group's deadline),
+  // then their checks run at once, one thread each. Every reply is the reply that request alone
+  // would give (validateChecks). A request that fails to prepare or check gets
+  // {status: GROUP_SUB_FAILED, error}; the caller decides in its own sequential order.
+  J validateGroup(const J& req) {
+    requireSingleCartonContext(req);
+    const J& subs=req.at("requests");
+    if(!subs.is_array() || subs.empty() || subs.size()>8) throw std::runtime_error("VALIDATE_GROUP_INVALID_REQUESTS");
+    const auto begin=Clock::now();
+    std::vector<J> expanded;expanded.reserve(subs.size());
+    std::vector<J> replies(subs.size());std::vector<std::string> errors(subs.size());std::vector<double> prepare_s(subs.size(),0.);
+    std::vector<long> prepared_index(subs.size(),-1);
+    group_prepared_.clear();group_prepare_=true;
+    struct GroupReset {bool& flag;bool& handle;std::vector<PreparedValidate>& prepared;~GroupReset(){flag=false;handle=false;prepared.clear();}}
+      reset{group_prepare_,world_from_handle,group_prepared_};
+    for(size_t k=0;k<subs.size();++k) {
+      const auto t=Clock::now();
+      try {
+        const J& sub=subs[k];
+        if(!sub.is_object() || sub.value("op",std::string())!="validate" || sub.contains("probe_states"))
+          throw std::runtime_error("VALIDATE_GROUP_REQUEST_NOT_A_VALIDATE");
+        world_from_handle=false;
+        J one=sub;
+        if(sub.contains("scene_handle")) {one=expandSceneHandle(sub);world_from_handle=true;}
+        if(one.contains("single_carton_contact") && one.at("single_carton_contact").is_object() && one.at("single_carton_contact").contains("geometry_ref"))
+          expandGeometryRef(one);
+        expanded.push_back(std::move(one));
+        const size_t before=group_prepared_.size();
+        J prepared=run(expanded.back());
+        world_from_handle=false;
+        if(group_prepared_.size()!=before+1 || prepared.value("status",std::string())!="PREPARED_FOR_GROUP")
+          throw std::runtime_error("VALIDATE_GROUP_PREPARE_FAILED");
+        prepared_index[k]=long(before);
+      } catch(const std::exception& error) {errors[k]=error.what();}
+      prepare_s[k]=seconds(t);
+    }
+    const J pipeline_calls=calls;const m710::NativeDeadlinePtr deadline=native_deadline;
+    std::vector<double> check_s(subs.size(),0.);
+    const auto checks_begin=Clock::now();
+    {
+      std::vector<std::thread> threads;
+      for(size_t k=0;k<subs.size();++k) {
+        if(prepared_index[k]<0) continue;
+        const PreparedValidate& p=group_prepared_[size_t(prepared_index[k])];
+        threads.emplace_back([this,&p,&replies,&errors,&check_s,&pipeline_calls,&deadline,k] {
+          const auto t=Clock::now();
+          try {
+            std::string attached_id;const auto scene=taskScene(*p.req,p.base,p.state,attached_id);
+            std::shared_ptr<m710::Clearance> clearance;std::shared_ptr<m710::ProcessPolicy> process;
+            taskChecks(*p.req,"validate",scene,clearance,process,deadline);
+            replies[k]=validateChecks(*p.req,scene,clearance,process,attached_id,pipeline_calls);
+          }
+          catch(const std::exception& error) {errors[k]=error.what();}
+          catch(...) {errors[k]="VALIDATE_GROUP_CHECK_FAILED";}
+          check_s[k]=seconds(t);
+        });
+      }
+      for(auto& thread:threads) thread.join();
+    }
+    for(size_t k=0;k<subs.size();++k) {
+      if(!errors[k].empty()) replies[k]={{"status","GROUP_SUB_FAILED"},{"error",errors[k]}};
+      replies[k]["evaluation_profile"]=evaluation_profile;
+      replies[k]["group"]={{"index",k},{"prepare_s",prepare_s[k]},{"check_s",check_s[k]}};
+    }
+    return {{"status","SUCCESS"},{"replies",replies},{"requests",subs.size()},
+            {"checks_wall_s",seconds(checks_begin)},{"group_wall_s",seconds(begin)},
+            {"rule","EACH_REPLY_AS_THE_SINGLE_VALIDATE_REQUEST_CHECKS_CONCURRENT_ONE_THREAD_EACH"}};
+  }
   J run(const J& req) {
     // JSONL dispatch is synchronous, but the resident process can retain four
     // model/TCP contexts. Restore this worker's bound frames on every dispatch.
@@ -1455,7 +1651,7 @@ public:
       return {{"status","READY"},{"identity",identity},{"joint_names",names},{"cold_start_s",seconds(begin)},{"planning_only",planning_only},{"planning_mode",planning_mode},{"robot_convex_prewarm",convex_prewarm},
               {"seed",seed},{"versions",{{"moveit",M710_MOVEIT_VERSION},{"mtc",M710_MTC_VERSION},{"pilz",M710_PILZ_VERSION}}},{"pipelines",{"pilz_industrial_motion_planner","ompl"}},
               {"capabilities",{{"observed_side_envelope_v1",physical_single},{"inclined_carton_support_v1",physical_single},{"adjacent_contact_plane_v1",physical_single},{"neighbor_lip_contact_v1",physical_single},{"neighbor_lip_contact_v2",physical_single},{"neighbor_lip_contact_v3",physical_single},{"target_cup_approach_contact_v1",physical_single},{"mast_contact_record_only_v1",physical_single},{"pair_clearance_override_v1",physical_single},{"absent_tool_parts_v1",physical_single},{"layout_fixed_mounts_v1",physical_single},{"single_carton_posture_preference",physical_single},{"partial_observed_contact_envelope",physical_single},{"bounded_single_carton_planning",physical_single},
-                {"single_carton_output_check_deferral",physical_single},{"single_carton_tool_robot_clearance",physical_single},{"absolute_planning_deadline",physical_single},{"resident_task_reset",physical_single},{"scene_handles",physical_single},{"request_cancel",physical_single},{"path_endpoint_reuse",physical_single},{"two_level_collision",physical_single},{"adaptive_sent_path_audit",physical_single},{"clearance_predicate_solution_check",physical_single},{"pilz_solution_check_deferral",physical_single},{"workspace_pair_cache",physical_single},{"adaptive_per_body_constraints",physical_single},{"adaptive_rule_link_transforms",physical_single},{"adaptive_contact_sent_path_audit",physical_single},{"sc_ik_batch",physical_single},{"process_geometry_ref",physical_single},{"lin_retry_ladder",physical_single},{"native_prepare",physical_single},{"binary_protocol",physical_single?2:0},{"composite_requests",physical_single},{"attempt_journal",physical_single},{"native_ik",true},{"native_task_session",true},{"semantic_place_event",planning_only&&planning_mode=="static_prior_fast"},
+                {"single_carton_output_check_deferral",physical_single},{"single_carton_tool_robot_clearance",physical_single},{"absolute_planning_deadline",physical_single},{"resident_task_reset",physical_single},{"scene_handles",physical_single},{"request_cancel",physical_single},{"path_endpoint_reuse",physical_single},{"two_level_collision",physical_single},{"adaptive_sent_path_audit",physical_single},{"clearance_predicate_solution_check",physical_single},{"pilz_solution_check_deferral",physical_single},{"workspace_pair_cache",physical_single},{"adaptive_per_body_constraints",physical_single},{"adaptive_rule_link_transforms",physical_single},{"adaptive_contact_sent_path_audit",physical_single},{"sc_ik_batch",physical_single},{"process_geometry_ref",physical_single},{"lin_retry_ladder",physical_single},{"native_prepare",physical_single},{"binary_protocol",physical_single?2:0},{"composite_requests",physical_single},{"sc_validate_group_v1",physical_single},{"attempt_journal",physical_single},{"native_ik",true},{"native_task_session",true},{"semantic_place_event",planning_only&&planning_mode=="static_prior_fast"},
                 {"native_ik_batch",planning_only&&planning_mode=="static_prior_fast"},
                 {"static_prior_graph",planning_only&&planning_mode=="static_prior_fast"},{"process_policy_schema","m710_native_process_v1"},
                 {"process_geometry_bound",!bound_process_geometry.is_null()&&!bound_compliant.empty()},
@@ -1464,6 +1660,7 @@ public:
     if(!model) throw std::runtime_error("NOT_INITIALIZED");
     if(op=="sc_prepare")return prepareOp(req);
     if(op=="sc_endpoint_screen"||op=="sc_plan_candidate")return composite(req);
+    if(op=="sc_validate_group")return validateGroup(req);
     if(op=="sc_task_reset")return taskReset(req);
     if(op=="sc_scene_upload")return sceneUpload(req);
     if(op=="sc_scene_release") {
@@ -1666,24 +1863,15 @@ public:
       }
       base=next;scene_key=key;scene_content=req.at("world");
     }
-    auto scene_setup=std::make_unique<m710::NativeSpan>("scene.diff_acm_attachment");
-    auto scene=base->diff(); scene->decoupleParent(); scene->setCurrentState(state);
-    auto& acm=scene->getAllowedCollisionMatrixNonConst();
-    for(const auto& pair:req.at("allowed_pairs")) acm.setEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),true);
-    m710::applyMastContactRecordOnly(*scene,req);
-    m710::applyAbsentToolParts(*scene,req);
-    m710::applyLayoutFixedMounts(*scene,req);
-    std::string attached_id;
-    if(!req.at("attachment").is_null()) {
-      auto b=req.at("attachment"); attached_id=b.at("id");
-      // A single object identity moves from world to attached; never duplicates.
-      scene->getWorldNonConst()->removeObject(attached_id);
-      moveit_msgs::msg::AttachedCollisionObject a; a.link_name=m710::nativeFrames().flange_link; a.object=object(b,m710::nativeFrames().flange_link);
-      a.touch_links=b.at("touch_links").get<std::vector<std::string>>();
-      if(!scene->processAttachedCollisionObjectMsg(a)) throw std::runtime_error("ATTACH_FAILED");
-      if(scene->getWorld()->hasObject(attached_id)) throw std::runtime_error("DUPLICATE_ATTACHMENT");
+    if(op=="validate" && group_prepare_) {
+      // sc_validate_group: everything after the scene import runs in the group's thread (taskScene,
+      // taskChecks, validateChecks - the functions this path calls below), on this base and state.
+      group_prepared_.push_back(PreparedValidate{&req,base,state});
+      return {{"status","PREPARED_FOR_GROUP"}};
     }
-    scene_setup.reset();
+    std::string attached_id;
+    auto scene=taskScene(req,base,state,attached_id);
+    auto& acm=scene->getAllowedCollisionMatrixNonConst();
     double import_s=seconds(imported);
     if(op=="inspect") {
       J permissions=J::array();
@@ -1704,54 +1892,7 @@ public:
     }
     std::shared_ptr<m710::Clearance> clearance;
     std::shared_ptr<m710::ProcessPolicy> process;
-    if(op=="plan" || op=="diagnostic_connection" || op=="validate" || op=="check_state_offline" || op=="check_path_offline" || op=="build_static_prior" || op=="eco65_transition" || op=="sc_collision_equivalence") {
-      if(!req.contains("clearance_policy")) throw std::runtime_error("CLEARANCE_POLICY_REQUIRED");
-      if(req.at("clearance_policy").at("schema")=="eco65_native_single_carton_clearance_v1" &&
-          (req.at("single_carton_contact").at("geometry")!=bound_process_geometry ||
-           identity.value("policy_scope",std::string())!="PHYSICAL_SINGLE_CARTON"))
-        throw std::runtime_error("SINGLE_CARTON_CAD_TOPOLOGY_BINDING_MISMATCH");
-      if(req.at("clearance_policy").at("source_policy")!=bound_policy || req.at("clearance_policy").at("tool_links")!=bound_tools)
-        throw std::runtime_error("EXECUTABLE_POLICY_MISMATCH");
-      if(req.contains("process_policy") && op!="build_static_prior") {
-        if(bound_compliant.empty() || req.at("clearance_policy").at("compliant_tool_links")!=bound_compliant)
-          throw std::runtime_error("PROCESS_COLLIDER_OWNERSHIP_MISMATCH");
-        if(bound_process_geometry.is_null()) throw std::runtime_error("PROCESS_CUP_GEOMETRY_BINDING_REQUIRED");
-        if(bound_process_geometry.value("geometry_type",std::string())=="cad_seal_contours_v1" ||
-           bound_process_geometry.value("geometry_type",std::string())=="known_tip_finite_datum_v1") {
-          if(cycle_binding)checkCycleGeometry(req);
-          for(auto it=bound_process_geometry.begin();it!=bound_process_geometry.end();++it)
-            if(!(cycle_binding&&it.key()=="task_contract") &&
-                (!req.at("process_policy").contains(it.key()) || req.at("process_policy").at(it.key())!=it.value()))
-              throw std::runtime_error("PROCESS_CONTOUR_GEOMETRY_BINDING_MISMATCH");
-        } else if(req.at("process_policy").at("cups")!=bound_process_geometry.at("cups") ||
-                  req.at("process_policy").at("flange_from_physical_contact")!=bound_process_geometry.at("flange_from_physical_contact"))
-            throw std::runtime_error("PROCESS_CUP_GEOMETRY_BINDING_MISMATCH");
-        process=std::make_shared<m710::ProcessPolicy>(scene,req,cycle_binding?native_deadline:nullptr);
-      }
-      if((req.at("clearance_policy").at("schema")=="m710_native_process_clearance_v1" ||
-          req.at("clearance_policy").at("schema")=="eco65_native_process_clearance_v1") && !process && op!="build_static_prior")
-        throw std::runtime_error("PROCESS_POLICY_REQUIRED");
-      if(req.value("require_native_motion",false) && (op=="plan" || op=="diagnostic_connection") && !process) throw std::runtime_error("NATIVE_COLD_PROCESS_CONTEXT_REQUIRED");
-      // sent_path_audit ADAPTIVE only for the final audit of a sent path (validate with probe_path).
-      if(req.value("sent_path_audit",std::string("SAMPLED"))!="SAMPLED" && !(op=="validate" && req.contains("probe_path") && !req.contains("probe_states")))
-        throw std::runtime_error("SENT_PATH_AUDIT_SCOPE_INVALID");
-      {m710::NativeSpan span("clearance.construct_and_workspace");
-      clearance=std::make_shared<m710::Clearance>(scene,req.at("clearance_policy"),req.value("clearance_mode",std::string("optimized")),
-        (cycle_binding || identity.value("policy_scope",std::string())=="PHYSICAL_SINGLE_CARTON")?native_deadline:nullptr,req);}
-      // Environment + ACM belong to this immutable candidate. The predicate
-      // always checks OMPL's supplied state, including its real attached body.
-      scene->setStateFeasibilityPredicate([clearance,process](const moveit::core::RobotState& current,bool verbose){
-        bool valid=clearance->check(current,verbose);J failure=valid?J(nullptr):clearance->last_failure;
-        const char* checker="Clearance";
-        if(valid && process) {++process->planner_checks;valid=process->check(current);checker="ProcessPolicy";
-          if(!valid)failure=process->last_failure;}
-        if(m710::extension_recorder) {
-          if(!failure.is_null())failure["phase"]=clearance->phase;
-          std::vector<double> q;current.copyJointGroupPositions(m710::nativeFrames().planning_group,q);
-          (*m710::extension_recorder)(q,valid,checker,failure);
-        }
-        return valid;});
-    }
+    taskChecks(req,op,scene,clearance,process,native_deadline);
     if(op=="build_static_prior") {
       checkPriorContext(req);
       for(const auto& body:req.at("world")) {
@@ -1784,43 +1925,7 @@ public:
         {"clearance",clearance->evidence()},{"process",process?process->evidence():J(nullptr)},
         {"planning_only_status","PLANNING_ONLY_NOT_EXECUTABLE"},{"execution_authorized",false}};
     }
-    if(op=="validate") {
-      if(req.contains("probe_states")) {
-        J results=J::array();auto probe=scene->getCurrentState();clearance->phase="fixed_set";
-        const auto t=Clock::now();double legacy_s=0;size_t legacy_queries=0;
-        for(const auto& row:req.at("probe_states")) {
-          auto values=row.get<std::vector<double>>();
-          if(values.size()!=names.size()) throw std::runtime_error("INVALID_PROBE_STATE");
-          for(double x:values) if(!std::isfinite(x)) throw std::runtime_error("INVALID_PROBE_STATE");
-          probe.setJointGroupPositions(m710::nativeFrames().planning_group,values);probe.update();
-          auto one=Clock::now();const bool clearance_valid=clearance->check(probe);
-          const bool process_valid=!process || process->check(probe,true);const bool valid=clearance_valid&&process_valid;double check_s=seconds(one);
-          const J failure=clearance_valid&&process?process->last_failure:clearance->last_failure;
-          collision_detection::CollisionRequest cr;collision_detection::CollisionResult collision;
-          auto lt=Clock::now();scene->checkCollision(cr,collision,probe);legacy_s+=seconds(lt);++legacy_queries;
-          results.push_back({{"valid",valid},{"failure",failure},{"process_valid",process_valid},{"check_s",check_s},{"legacy_intersection_valid",!collision.collision}});
-        }
-        return {{"status","SUCCESS"},{"states",results},{"clearance",clearance->evidence()},{"process_policy_evidence",process?process->evidence():J(nullptr)},
-          {"legacy_intersection_s",legacy_s},{"legacy_intersection_queries",legacy_queries},{"batch_s",seconds(t)}};
-      }
-      collision_detection::CollisionRequest old_request;old_request.contacts=true;old_request.max_contacts=20;
-      collision_detection::CollisionResult old_result;
-      {m710::NativeSpan span("validate.legacy_collision");scene->checkCollision(old_request,old_result);}
-      clearance->phase="diagnostic";
-      auto endpoint_span=std::make_unique<m710::NativeSpan>("validate.endpoint_state");
-      const bool clearance_valid=clearance->check(scene->getCurrentState());const J failure=clearance->last_failure;
-      const bool process_valid=!process || process->check(scene->getCurrentState(),true);
-      endpoint_span.reset();
-      const J process_failure=process?process->last_failure:J(nullptr);
-      J path_failure=nullptr,process_path_failure=nullptr;if(req.contains("probe_path")) {clearance->phase="output";
-        {m710::NativeSpan span("validate.check_path");path_failure=path_check(req.at("probe_path"));}
-        if(process) process_path_failure=process->checkPath(scene->getCurrentState(),req.at("probe_path"),req.at("clearance_policy").at("edge_resolution_rad"));}
-      m710::NativeSpan evidence_span("validate.reply_evidence");
-      return {{"status","SUCCESS"},{"legacy_intersection_valid",!old_result.collision},{"native_valid",clearance_valid&&process_valid},
-        {"failure",failure},{"path_failure",path_failure},{"clearance",clearance->evidence()},
-        {"process_valid",process_valid},{"process_failure",process_failure},{"process_path_failure",process_path_failure},{"process_policy_evidence",process?process->evidence():J(nullptr)},
-        {"world_count",scene->getWorld()->size()},{"attached_id",attached_id},{"pipeline_calls",calls}};
-    }
+    if(op=="validate") return validateChecks(req,scene,clearance,process,attached_id,J(calls));
     if(op=="plan" || op=="diagnostic_connection") {
       m710::NativeSpan span("plan.start_goal_checks");
       const std::string phase=req.at("stage");

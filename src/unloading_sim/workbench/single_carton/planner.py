@@ -414,6 +414,23 @@ def release_region_screen_order(site):
     return value['mode']
 
 
+def concurrent_native_checks(site):
+    """concurrent_native_checks (round 2 section 4 step 1, user decision D8 2026-12-05 "一是三处直接做C++";
+    absent = OFF, unchanged): REGION_POINT_AND_DETACH_END sends a release region point's independent native
+    checks - the transfer line, the loaded endpoint state and the empty return line (and, with the first
+    point, the 5f detach end precheck) - as one sc_validate_group request whose checks the worker runs at
+    once in C++ threads, each exactly as its single validate request. The decisions are taken in the
+    unchanged sequential order on those replies, so the accepted point, every rejection reason and every
+    recorded check that the sequential screen reaches are identical; checks it would not have reached ran
+    speculatively and are recorded as such. Requires the worker capability sc_validate_group_v1."""
+    value=(site or {}).get('concurrent_native_checks')
+    if value is None:return 'OFF'
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF','REGION_POINT_AND_DETACH_END'):
+        raise ValueError('CONCURRENT_NATIVE_CHECKS_INVALID: OFF|REGION_POINT_AND_DETACH_END')
+    if value['mode']!='OFF' and not str(value.get('basis','')).strip():raise ValueError('CONCURRENT_NATIVE_CHECKS_BASIS_REQUIRED')
+    return value['mode']
+
+
 def detach_end_precheck(site):
     """detach_end_precheck (task 2026-12-03 step 5f; absent = off, unchanged): BEFORE_RELEASE_REGION with a basis.
 
@@ -1686,6 +1703,12 @@ class SinglePlanner(EmptyPlanner):
     def joint_line_check(self,context,q,qa,folder,name,cancelled=None,client=None):
         """The joint line q -> qa checked in ``context`` (its stage, attachment
         and policy) exactly as approach_line_check checks the approach line."""
+        check,audit=self.joint_line_request(context,q,qa)
+        started=time.monotonic()
+        with timing.span('search.approach_line_check'):result=self.native_call(check,folder,name,120,cancelled,client)
+        return self.joint_line_result(result,audit,started)
+    def joint_line_request(self,context,q,qa):
+        """The validate request of joint_line_check and its audit method."""
         context=dict(context,q_start=list(map(float,q)))
         check=dict(context,op='validate',probe_path=[list(map(float,q)),list(map(float,qa))])
         audit=self.audit_method(context)
@@ -1693,8 +1716,10 @@ class SinglePlanner(EmptyPlanner):
             check['sent_path_audit']=audit
             if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
             if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
-        started=time.monotonic()
-        with timing.span('search.approach_line_check'):result=self.native_call(check,folder,name,120,cancelled,client)
+        return check,audit
+    @staticmethod
+    def joint_line_result(result,audit,started):
+        """joint_line_check's conclusion from the reply of its request."""
         clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
         failure=result.get('path_failure') or (None if clear else result.get('failure'))
         if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
@@ -2218,6 +2243,60 @@ class SinglePlanner(EmptyPlanner):
             if DEADLINE_EXPIRED in str(error):raise PlanningBudgetExhausted('NATIVE_DEADLINE',name) from error
             raise RuntimeError(f'{name}:{error}；详情：{path.name}') from error
         finally:self.write_evidence(path,record,'native-record:final')
+    def native_group_call(self,items,folder,group_name,timeout,cancelled=None,client=None):
+        """concurrent_native_checks (decision D8): the validate requests ``items`` = [(request, record
+        name, record_view or None)] as one sc_validate_group request; the worker runs their checks at
+        once (C++ threads), each exactly as its single validate request. Each request is persisted
+        under its own record name before dispatch, as native_call does, and finalised with its own
+        reply. Returns the replies in order; group_reply() turns one into the sequential outcome."""
+        client=client or self.client
+        subs=[];paths=[]
+        for request,name,view in items:
+            if self.enabled('scene_handles'):request=self.with_scene_handle(request,client,folder,cancelled)
+            request=self.deadline_fields(request,timeout-10.) if self.deadline is not None else dict(request,request_budget_s=timeout-10.)
+            subs.append((request,name,view))
+        group=dict(op='sc_validate_group',identity=subs[0][0]['identity'],requests=[r for r,_,_ in subs])
+        group=self.deadline_fields(group,timeout-10.) if self.deadline is not None else dict(group,request_budget_s=timeout-10.)
+        records=[]
+        for request,name,view in subs:
+            path=folder/(name+'-native.json');paths.append(path)
+            record=dict(request=request if view is None else view(request),status='PENDING_IN_GROUP',group=group_name,ipc_timeout_s=timeout)
+            timing.write_json(path,record,'native-record:pending');records.append(record)
+        started=time.monotonic()
+        try:
+            if self.deadline is not None:reply=self.bounded_request(client,group,timeout,cancelled,group_name)
+            else:reply=timing.native_request(client,group,timeout=timeout,cancelled=cancelled,record=group_name)
+        except Exception as error:
+            for record,path in zip(records,paths):
+                record.update(status='REQUEST_FAILED',error=str(error),elapsed_s=time.monotonic()-started)
+                self.write_evidence(path,record,'native-record:final')
+            if isinstance(error,PlanningBudgetExhausted):raise
+            if DEADLINE_EXPIRED in str(error):raise PlanningBudgetExhausted('NATIVE_DEADLINE',group_name) from error
+            raise RuntimeError(f'{group_name}:{error}') from error
+        replies=list(reply.get('replies') or [])
+        if reply.get('status')!='SUCCESS' or len(replies)!=len(subs):
+            raise RuntimeError(f'{group_name}:NATIVE_GROUP_REPLY_INVALID:{str(reply)[:300]}')
+        elapsed=time.monotonic()-started
+        for record,path,result in zip(records,paths,replies):
+            record.update(status='REPLIED_IN_GROUP',result=result,elapsed_s=elapsed,group_wall_s=reply.get('group_wall_s'))
+            self.write_evidence(path,record,'native-record:final')
+        if os.environ.get('ECO65_VERIFY_NATIVE_GROUP')=='1':
+            # Verification only: every request again on its own; the decision fields must agree.
+            keys=('status','native_valid','legacy_intersection_valid','failure','path_failure','process_valid','process_failure','process_path_failure')
+            for (request,name,view),result in zip(items,replies):
+                alone=self.native_call(request,folder,name+'-group-verify',timeout,cancelled,client,record_view=view)
+                if json.dumps({k:result.get(k) for k in keys},sort_keys=True,default=str)!=json.dumps({k:alone.get(k) for k in keys},sort_keys=True,default=str):
+                    raise RuntimeError(f'NATIVE_GROUP_MISMATCH:{name}')
+        return replies
+    def group_reply(self,result,name):
+        """One group reply as its single native_call would have ended: a failed request raises as
+        native_call raises, an expired unified deadline raises PlanningBudgetExhausted."""
+        if result.get('status')=='GROUP_SUB_FAILED':
+            error=str(result.get('error'))
+            if DEADLINE_EXPIRED in error:raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+            raise RuntimeError(f'{name}:{error}')
+        if self.deadline is not None and self.deadline_outcome(result,False):raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+        return result
     # -- resident checker pool (final sent-path checks and concurrent plans) ----
     def worker_ready(self,ready,boxes=()):
         """Required capabilities of the main native worker; binds output-check deferral."""
@@ -2245,6 +2324,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_MAST_CONTACT')
+        if concurrent_native_checks(getattr(self,'site',None))!='OFF' and not capabilities.get('sc_validate_group_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CONCURRENT_NATIVE_CHECKS')
         self.defer_output_check=bool(capabilities.get('single_carton_output_check_deferral'))
         if 'absent_tool_parts' in self.clearance and not capabilities.get('absent_tool_parts_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_ABSENT_TOOL_PARTS')
@@ -3745,16 +3826,116 @@ class SinglePlanner(EmptyPlanner):
                 if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
+        grouped=(concurrent_native_checks(getattr(self,'site',None))=='REGION_POINT_AND_DETACH_END'
+                 and not cycle_structure.withdraws(self.cycle_policy))
+        precheck_holder={}
+        def screen_group(k,key,client):
+            """concurrent_native_checks (decision D8): ``screen`` with the point's native checks (and,
+            for the first point, the 5f detach end precheck) as one sc_validate_group request; the
+            decisions walk the unchanged sequential order on the replies. Rows are identical to
+            ``screen``; checks the walk does not reach are listed in row['speculative_checks']."""
+            row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
+            if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
+            with timing.span('search.release_region_point',order=k,grouped=True):
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                release=self.release_check(qR,r['attachment'],box,world)
+                line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
+                if line_first:row['screen_order']='LINE_FIRST'
+                # Pure Python steps of the sequential screen, computed up front (no side effects).
+                wrong_transfer=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
+                landing_error=None
+                try:
+                    landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
+                except ValueError as e:landing_error=str(e)
+                qw=qR
+                wrong_return=None if landing_error is not None else cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
+                items=[];slots={}
+                def add(key_,request,record,view=None):
+                    slots[key_]=len(items);items.append((request,record,view))
+                if not (line_first and wrong_transfer):
+                    add('endpoint',dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate'),
+                        'release-region-loaded-'+tag)
+                line_request=None
+                if not wrong_transfer:
+                    line_request,line_audit=self.joint_line_request(transfer_context,qe,qR)
+                    add('line',line_request,'release-region-transfer-line-'+tag)
+                    if landing_error is None and not wrong_return:
+                        back_request,back_audit=self.joint_line_request(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q)
+                        add('back',back_request,'release-region-return-line-'+tag)
+                pre=precheck_holder.get('prepared') if precheck_holder.get('point')==k else None
+                if pre is not None:
+                    audit_,name_,check_,extra_=pre;add('precheck',check_,name_,extra_.get('record_view'))
+                replies=[];started=time.monotonic()
+                if items:
+                    with timing.span('search.region_point_group',order=k,requests=len(items)):
+                        replies=self.native_group_call(items,sub,'release-region-group-'+tag,120,cancelled,client)
+                if pre is not None:precheck_holder['reply']=replies[slots['precheck']]
+                used=set()
+                def reply(key_):
+                    used.add(key_);return self.group_reply(replies[slots[key_]],items[slots[key_]][1])
+                def finish():
+                    row['speculative_checks']=sorted(x for x in slots if x not in used and x!='precheck') or None
+                    if row['speculative_checks'] is None:row.pop('speculative_checks')
+                def loaded_endpoint():
+                    at_release=reply('endpoint')
+                    valid=bool(at_release.get('native_valid') and at_release.get('legacy_intersection_valid'))
+                    row['screen']['loaded_endpoint']='PASS' if valid else at_release.get('failure')
+                    if not valid and not self.loaded_return_record_only('transfer'):
+                        reject(row,'LOADED_ENDPOINT:'+str(at_release.get('failure')));return False
+                    return True
+                if not line_first and not loaded_endpoint():finish();return row
+                if wrong_transfer:reject(row,'TRANSFER_J1:'+json.dumps(wrong_transfer));finish();return row
+                line=self.joint_line_result(reply('line'),line_audit,started)
+                row['screen']['transfer_line']=line['conclusion'] if line['clear'] else line['failure']
+                if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));finish();return row
+                states=line_states(qe,qR)
+                if posture.front_only(self.posture_policy):
+                    over=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
+                    if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');finish();return row
+                verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
+                if verdict is not None:
+                    row['screen']['layout_clearance']={k_:verdict.get(k_) for k_ in ('status','min_lower_bound_m','nearest')}
+                    if verdict['status']=='BELOW_MINIMUM':reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM');finish();return row
+                if line_first and not loaded_endpoint():finish();return row
+                if landing_error is not None:reject(row,landing_error);finish();return row
+                if wrong_return:reject(row,'RETURN_J1:'+json.dumps(wrong_return));finish();return row
+                back=self.joint_line_result(reply('back'),back_audit,started)
+                row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
+                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));finish();return row
+                finish()
+            row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
+            return row
         pending=[(k,(round(p[0],6),round(p[1],6))) for k,p in enumerate(points) if (round(p[0],6),round(p[1],6)) not in done]
         if pending and extraction is not None and detach_end_precheck(getattr(self,'site',None)) is not None:
-            # 5f: the detach end before any region point (same rules as its audit).
-            error=self.detach_end_check(extraction,sub,cancelled,primary)
+            if grouped:
+                # concurrent_native_checks: the 5f request goes with the first point's group; it is decided
+                # (DetachAuditRejected) before any point's row is used, as in the sequential order.
+                prepared=self.detach_end_request(extraction,sub)
+                if prepared is not None:precheck_holder.update(prepared=prepared,point=pending[0][0],reply=None)
+            else:
+                # 5f: the detach end before any region point (same rules as its audit).
+                error=self.detach_end_check(extraction,sub,cancelled,primary)
+                if error is not None:raise DetachAuditRejected(error)
+        def precheck_decision():
+            if not precheck_holder:return
+            prepared,answer=precheck_holder['prepared'],precheck_holder.get('reply');precheck_holder.clear()
+            if answer is None:error=self.detach_end_check(extraction,sub,cancelled,primary)   # the first point never reached its group
+            else:
+                with timing.span('search.detach_end_precheck',record=extraction['record'],grouped=True):
+                    error=self.detach_end_result(self.group_reply(answer,prepared[1]),extraction,prepared[0],sub)
             if error is not None:raise DetachAuditRejected(error)
+        if grouped:screen=screen_group
         chosen=None;i=0
         with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
             while i<len(pending) and chosen is None:
                 if cancelled is not None and cancelled():raise ValueError('CANCELLED')
-                detach_failed()
+                # With the 5f precheck in the first point's group, the pipelined detach audit is
+                # consulted after the precheck's decision, as in the sequential order.
+                audit_after_precheck=bool(precheck_holder)
+                if not audit_after_precheck:detach_failed()
                 # The first pending point (normally the configured one) alone:
                 # in a parallel batch it waited for the others and shared the
                 # Python time of their screens (~1 s on the field records).
@@ -3762,6 +3943,8 @@ class SinglePlanner(EmptyPlanner):
                 batch=pending[i:i+size];i+=len(batch)
                 if pool is None or len(batch)==1:results=[screen(k,key,workers[0]) for k,key in batch]
                 else:results=list(pool.map(lambda a:screen(*a),[(k,key,workers[j]) for j,(k,key) in enumerate(batch)]))
+                precheck_decision()
+                if audit_after_precheck:detach_failed()
                 for row in results:
                     rows.append(row)
                     if row.get('result')=='REJECTED':
@@ -3822,15 +4005,26 @@ class SinglePlanner(EmptyPlanner):
         Built by sent_check_chunks itself (same context, policy, audit method
         and request options), restricted to the final edge. Returns the
         SegmentRejected of that chunk, or None when it passes."""
+        # Through the class: test doubles call this function unbound on a plain namespace.
+        prepared=SinglePlanner.detach_end_request(self,extraction,folder)
+        if prepared is None:return None
+        audit,name,check,extra=prepared
+        with timing.span('search.detach_end_precheck',record=extraction['record']):
+            reply=self.native_call(check,folder,name,120,cancelled,client,**extra)
+        return SinglePlanner.detach_end_result(self,reply,extraction,audit,folder)
+    def detach_end_request(self,extraction,folder):
+        """detach_end_check's request: (audit method, record name, validate request, native_call options), or None."""
         path=extraction['prepared']['collision_path']
         if len(path)<2:return None
         tail=dict(extraction,record=extraction['record']+'-end-precheck',
                   prepared=dict(extraction['prepared'],collision_path=path[-2:]))
         tail.pop('audit_parts',None)
-        with timing.span('search.detach_end_precheck',record=extraction['record']):
-            audit,chunks=self.sent_check_chunks(tail,folder,1)
-            a,b,name,check,extra=chunks[0]
-            reply=self.native_call(check,folder,name,120,cancelled,client,**extra)
+        audit,chunks=self.sent_check_chunks(tail,folder,1)
+        a,b,name,check,extra=chunks[0]
+        return audit,name,check,extra
+    def detach_end_result(self,reply,extraction,audit,folder):
+        """detach_end_check's conclusion from the reply: the SegmentRejected, or None when it passes."""
+        path=extraction['prepared']['collision_path']
         valid=bool(reply.get('native_valid') and reply.get('legacy_intersection_valid') and reply.get('path_failure') is None)
         record=dict(rule='DETACH_END_PRECHECK_BEFORE_RELEASE_REGION',segment=extraction['record'],probe_states=[len(path)-2,len(path)-1],
                     audit_method=audit,result='PASS' if valid else 'REJECTED',path_failure=reply.get('path_failure'),failure=reply.get('failure'),

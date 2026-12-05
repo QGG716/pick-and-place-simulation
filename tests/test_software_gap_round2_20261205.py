@@ -941,3 +941,123 @@ def test_tcp_fk_switch_needs_interface_4(monkeypatch):
     with pytest.raises(RuntimeError, match='ABI_MISMATCH.*tcp_fk_implementation'):
         NK.startup_check(dict(tcp_fk_implementation='NATIVE_LIBRARY'))
     assert NK.startup_check(dict(topp_implementation='NATIVE_LIBRARY'))[0]['abi_version'] == 3
+
+
+# -- D8 slices 1-2: release region point checks and the 5f precheck as one concurrent group -------
+
+def _group_fake(blocked, endpoint_bad, back_bad, grouped, precheck_bad=None):
+    from test_observation_release_separate_20261202 import FakeRegionPlanner, NO_WITHDRAW
+    from unloading_sim.workbench.single_carton import cycle_structure as cs
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+
+    class GroupFake(FakeRegionPlanner):
+        joint_line_result = staticmethod(SinglePlanner.joint_line_result)
+
+        def joint_line_request(self, context, a, b):
+            return dict(context, op='validate', probe_path=[list(map(float, a)), list(map(float, b))]), 'SAMPLED'
+
+        def answer(self, request, name):
+            if 'probe_path' in request and name.startswith('detach'):
+                bad = precheck_bad is not None
+                return dict(native_valid=True, legacy_intersection_valid=True, path_failure=precheck_bad if bad else None)
+            if 'probe_path' in request:
+                point = self.point_of(request['probe_path'][1] if request['stage'] == 'transfer' else request['probe_path'][0])
+                bad = point in (blocked if request['stage'] == 'transfer' else back_bad)
+                return dict(native_valid=True, legacy_intersection_valid=True,
+                            path_failure=dict(pair=['carton', 'site_layout_layout_part_072'], edge=0) if bad else None)
+            bad = self.point_of(request['q_start']) in endpoint_bad
+            return dict(native_valid=not bad, legacy_intersection_valid=True, failure=dict(reason='X') if bad else None)
+
+        def joint_line_check(self, context, a, b, folder, name, cancelled=None, client=None):
+            check, audit = self.joint_line_request(context, a, b)
+            self.calls.append(name)
+            return self.joint_line_result(self.answer(check, name), audit, 0.)
+
+        def native_call(self, request, folder, name, timeout, cancelled=None, client=None, record_view=None):
+            self.calls.append(name)
+            return self.answer(request, name)
+
+        def native_group_call(self, items, folder, group_name, timeout, cancelled=None, client=None):
+            self.groups.append([name for _, name, _ in items])
+            return [self.answer(request, name) for request, name, _ in items]
+
+        def group_reply(self, result, name):
+            return result
+
+    fake = GroupFake(blocked=blocked)
+    fake.cycle_policy = cs.settings(dict(cycle_structure=NO_WITHDRAW))
+    fake.calls, fake.groups = [], []
+    fake.site = dict(release_region_screen_order=dict(mode='LINE_FIRST', basis='3.3'))
+    if grouped:
+        fake.site['concurrent_native_checks'] = dict(mode='REGION_POINT_AND_DETACH_END', basis='D8 test')
+    return fake
+
+
+def test_grouped_region_screen_takes_the_same_decisions(tmp_path):
+    from test_observation_release_separate_20261202 import transfer, RELEASE
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    points = rp.region_points(RELEASE)
+    for blocked, endpoint_bad, back_bad in ((set(points[:4]), {points[4]}, {points[5]}), (set(), set(), set()),
+                                            (set(points[1:3]), {points[0]}, set(points[3:6]))):
+        out = {}
+        for grouped in (False, True):
+            fake = _group_fake(blocked, endpoint_bad, back_bad, grouped)
+            seg, r = transfer(fake, tmp_path / f'{grouped}-{len(blocked)}-{len(back_bad)}')
+            rows = [{k: v for k, v in row.items() if k != 'speculative_checks'} for row in r['release_region'].get('screened', [])]
+            out[grouped] = (r['release_region']['chosen']['point'], fake.planned, [t['reason'] for t in r['region_tried']], rows)
+            if grouped:
+                assert fake.groups and all(g[0].startswith('release-region-loaded') for g in fake.groups)
+                assert not any(c.startswith('release-region-transfer-line') for c in fake.calls)
+        assert out[False] == out[True]
+
+
+def test_concurrent_native_checks_setting():
+    from unloading_sim.workbench.single_carton.planner import concurrent_native_checks
+    from unloading_sim.workbench.single_carton.config import issues
+    assert concurrent_native_checks({}) == 'OFF'
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        concurrent_native_checks(dict(concurrent_native_checks=dict(mode='REGION_POINT_AND_DETACH_END')))
+    with pytest.raises(ValueError, match='INVALID'):
+        concurrent_native_checks(dict(concurrent_native_checks=dict(mode='ALL')))
+
+
+def test_grouped_detach_end_precheck_is_decided_first(tmp_path):
+    from test_observation_release_separate_20261202 import RELEASE
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner, DetachAuditRejected, SegmentRejected
+    points = rp.region_points(RELEASE)
+    extraction = dict(record='detach', prepared=dict(collision_path=[[0.] * 6, [0.] * 6]))
+    pre = np.eye(4); pre[0, 3] = .06
+    candidate = dict(tcp_pose=np.eye(4).tolist(), precontact_pose=pre.tolist(),
+                     face=dict(normal=[1., 0, 0], center_m=[0., 0, 0], u=[0., 1, 0], v=[0., 0, 1]))
+    box = dict(id='b', pose=np.eye(4).tolist(), size_m=[.1, .1, .1], corners_m=[[0., 0, 0]] * 8)
+    floor = np.eye(4); floor[2, 3] = -1.
+    world = [dict(id='b', pose=np.eye(4).tolist(), size=[.1, .1, .1], category='carton'),
+             dict(id='floor', pose=floor.tolist(), size=[4., 4., .02], category='workspace_boundary')]
+    for bad in (None, dict(pair=['carton', 'support'], edge=0, reason='SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION')):
+        out = {}
+        for grouped in (False, True):
+            fake = _group_fake(set(points[:2]), set(), set(), grouped, precheck_bad=bad)
+            fake.site['detach_end_precheck'] = dict(mode='BEFORE_RELEASE_REGION', basis='5f test')
+            fake.detach_end_request = lambda extraction, folder: ('SAMPLED', 'detach-end-precheck-sent',
+                                                                  dict(op='validate', stage='detach', probe_path=[[0.] * 6, [0.] * 6]), {})
+
+            def result(reply, extraction, audit, folder, fake=fake):
+                fake.calls.append('precheck-decided')
+                failure = reply.get('path_failure')
+                return None if failure is None else SegmentRejected('detach', 'detach:SENT_PATH_REJECTED:' + str(failure), {})
+            fake.detach_end_result = result
+            fake.detach_end_check = lambda extraction, folder, cancelled, client, fake=fake: fake.detach_end_result(
+                fake.native_call(fake.detach_end_request(extraction, folder)[2], folder, 'detach-end-precheck-sent', 120),
+                extraction, 'SAMPLED', folder)
+            r = dict(attachment=np.eye(4), actual=np.eye(4), rejected=[], region_tried=[])
+            try:
+                SinglePlanner.region_transfer(fake, [0.] * 6, [0.] * 6, r, 'OUTWARD', world, box, candidate, tmp_path / f'{grouped}{bad is None}',
+                                              lambda text: None, None, fake.plan, 1., None, [], extraction=extraction)
+                out[grouped] = ('CHOSEN', r['release_region']['chosen']['point'], fake.planned)
+            except DetachAuditRejected as error:
+                out[grouped] = ('DETACH', str(error), fake.planned)
+            if grouped:
+                assert 'detach-end-precheck-sent' in fake.groups[0] and 'detach-end-precheck-sent' not in fake.calls
+        assert out[False] == out[True]
+        assert out[True][0] == ('CHOSEN' if bad is None else 'DETACH') and (bad is None or out[True][2] == [])
