@@ -4,6 +4,8 @@
 // candidate loop call one C++ implementation. No ROS, MoveIt or global state;
 // ctypes releases the interpreter lock during a call. Never throws.
 #include "payload_clearance.h"
+#include "topp.h"
+#include "reach_over.h"
 #include <exception>
 
 extern "C" {
@@ -28,6 +30,33 @@ int m710_payload_layout_check(const double* poses, size_t n, const double* size,
     return 1;
   }
 }
-// Interface version: callers refuse any other.
-int m710_kernels_abi_version() { return 1; }
+// Time-optimal parametrisation core (topp.h): s n1; Q1, Q2 n1 x m; vmax, amax m; xcap n1;
+// outputs t, x, u n1 each. Returns the ToppStatus (0 ok, 2 unbounded speed, 3 stalled), or 1 on failure.
+int m710_topp(const double* s, size_t n1, size_t m, const double* Q1, const double* Q2, const double* vmax, const double* amax,
+              const double* xcap, double* t, double* x, double* u) {
+  try {
+    if (n1 < 2 || m < 1) return 1;
+    return m710::toppCore(s, n1, m, Q1, Q2, vmax, amax, xcap, t, x, u);
+  } catch (...) {
+    return 1;
+  }
+}
+// Arm-facing check (reach_over.h): base 4x4, origins 6 x 4x4 (row-major), axes 6 x 3, states n x 6.
+// out_index: [first state above 90 deg or -1]; out_values: [its angle deg, max angle deg, its wrist radius m].
+int m710_reach_over(const double* base, const double* origins, const double* axes, const double* states, size_t n,
+                    double min_radius, long* out_index, double* out_values) {
+  try {
+    auto mat = [](const double* p) { Eigen::Matrix4d M; for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) M(r, c) = p[4 * r + c]; return M; };
+    std::array<Eigen::Matrix4d, 6> O; std::array<Eigen::Vector3d, 6> A;
+    for (int i = 0; i < 6; ++i) { O[i] = mat(origins + 16 * i); A[i] = Eigen::Vector3d(axes[3 * i], axes[3 * i + 1], axes[3 * i + 2]); }
+    const m710::ReachOverResult r = m710::reachOver(mat(base), O, A, states, n, min_radius);
+    out_index[0] = r.index; out_values[0] = r.angle; out_values[1] = r.max_angle; out_values[2] = r.wrist_radius;
+    return 0;
+  } catch (...) {
+    return 1;
+  }
+}
+// Interface version (additive: a version only adds functions; a changed signature gets a new
+// name). Callers refuse a lower version. 2: m710_topp, 3: m710_reach_over (2026-12-05).
+int m710_kernels_abi_version() { return 3; }
 }

@@ -32,6 +32,7 @@ install(TARGETS m710_prepare LIBRARY DESTINATION lib)
 # candidate loop includes the same headers.
 add_library(m710_kernels SHARED src/kernels_capi.cpp)
 target_link_libraries(m710_kernels Eigen3::Eigen)
+target_compile_options(m710_kernels PRIVATE -ffp-contract=off)
 install(TARGETS m710_kernels LIBRARY DESTINATION lib)
 add_executable(m710_clearance_test src/clearance_test.cpp)
 ament_target_dependencies(m710_clearance_test moveit_ros_planning)

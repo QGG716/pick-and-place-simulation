@@ -3,6 +3,7 @@
 No device, no motion and no valve command exist in these tests.
 """
 import json
+import os
 from pathlib import Path
 from collections import deque
 from types import SimpleNamespace
@@ -1254,12 +1255,7 @@ def test_multi_target_pools_busy_falls_back_to_the_serial_loop(tmp_path, monkeyp
 
 def test_payload_layout_kernel_matches_python(monkeypatch):
     """payload_layout_implementation=NATIVE_LIBRARY: same decisions as the Python loop (values to rounding)."""
-    from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    prefix = root / 'install' / 'moveit-dev14'
-    if not (prefix / 'lib' / 'libm710_kernels.so').is_file():
-        pytest.skip('libm710_kernels.so not built in install/moveit-dev14')
-    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(prefix))
+    _kernels_prefix(monkeypatch)
     from scipy.spatial.transform import Rotation
     from unloading_sim.workbench.single_carton import payload_clearance as PC, native_kernels as NK
     rng = np.random.default_rng(5)
@@ -1283,3 +1279,111 @@ def test_payload_layout_kernel_matches_python(monkeypatch):
             assert abs(a['min_lower_bound_m'] - b['min_lower_bound_m']) < 1e-12
         assert b['implementation']['name'] == 'NATIVE_LIBRARY'
     assert NK.validate(dict(payload_layout_implementation='X')) and not NK.validate(dict(payload_layout_implementation='NATIVE_LIBRARY'))
+
+
+def _kernels_prefix(monkeypatch):
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    prefix = Path(os.environ.get('ECO65_TEST_KERNELS_PREFIX') or root / 'install' / 'moveit-dev14')
+    if not (prefix / 'lib' / 'libm710_kernels.so').is_file():
+        pytest.skip('libm710_kernels.so not built')
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(prefix))
+
+
+def _rotating_tcp():
+    from scipy.spatial.transform import Rotation
+    M = np.array([[.4, .1, 0., 0., .05, 0.], [0., .3, .2, 0., 0., .05], [.1, 0., .1, .3, 0., 0.]])
+    R = np.array([[0., 0., 0., .2, .1, .3], [0., 0., 0., -.1, .2, 0.], [0., 0., 0., 0., -.1, .25]])
+
+    def tcp(q):
+        q = np.asarray(q, float); T = np.eye(4); T[:3, 3] = M@q; T[:3, :3] = Rotation.from_rotvec(R@q).as_matrix(); return T
+    return tcp
+
+
+def test_topp_kernel_is_bitwise_identical_to_the_python_loops(monkeypatch):
+    """topp_implementation=NATIVE_LIBRARY (task 2026-12-03 5e, second kernel): lin_retiming.retime and
+    loaded_merge.retime give the identical knots (every float bit) with the C++ backward/forward passes."""
+    import json
+    _kernels_prefix(monkeypatch)
+    from unloading_sim.workbench.single_carton import lin_retiming as LR, loaded_merge as LM, native_kernels as NK
+    tcp = _rotating_tcp(); rng = np.random.default_rng(11)
+    vmax, amax = np.array([1., 1., 1.2, 2., 2., 3.]), np.array([2., 2., 2.4, 4., 4., 6.])
+    for case in range(12):
+        K = int(rng.integers(3, 120)); u = np.linspace(0., 1., K)
+        a, b, c = rng.normal(size=(3, 6))
+        way = a[None]*u[:, None]*.4+b[None]*np.sin(3*u)[:, None]*.05+c[None]*u[:, None]**2*.1
+        cart = dict(velocity_m_s=float(rng.uniform(.05, .5)), acceleration_m_s2=float(rng.uniform(.1, 1.)),
+                    rotation_rad_s=float(rng.uniform(.2, 1.5)))
+        frac = float(rng.uniform(.5, .95))
+        ref = LR.retime(way, tcp, vmax, amax, cart, fraction=frac)
+        nat = LR.retime(way, tcp, vmax, amax, cart, fraction=frac, implementation='NATIVE_LIBRARY')
+        assert json.dumps(ref) == json.dumps(nat)
+        P = [tcp(q)[:3, 3] for q in way]; split = int(rng.integers(1, K-1)) if K > 3 else 1
+        axis = (P[split]-P[0])/max(np.linalg.norm(P[split]-P[0]), 1e-12)
+        path = dict(samples=way, split=split, line_start=P[0].tolist(), line_axis=axis.tolist())
+        try:
+            ref = LM.retime(path, tcp, vmax, amax, cart, frac)
+        except LM.MergeUnavailable as error:
+            with pytest.raises(LM.MergeUnavailable, match=str(error)):
+                LM.retime(path, tcp, vmax, amax, cart, frac, implementation='NATIVE_LIBRARY')
+            continue
+        nat = LM.retime(path, tcp, vmax, amax, cart, frac, implementation='NATIVE_LIBRARY')
+        assert json.dumps(ref[0]) == json.dumps(nat[0]) and json.dumps(ref[1], default=str) == json.dumps(nat[1], default=str)
+    # Failure statuses map to the same exceptions.
+    s = np.linspace(0., 1., 6)
+    for Q1, Q2, cap, reason in ((np.zeros((6, 2)), np.zeros((6, 2)), np.full(6, np.inf), 'MERGE_UNBOUNDED_SPEED'),
+                                (np.ones((6, 2)), np.zeros((6, 2)), np.zeros(6), 'MERGE_TIMING_STALLED')):
+        for impl in ('PYTHON', 'NATIVE_LIBRARY'):
+            with pytest.raises(LM.MergeUnavailable, match=reason):
+                LM._topp(s, Q1, Q2, np.ones(2), np.ones(2), cap, impl)
+    assert 'topp_implementation' in NK.SWITCHES and NK.validate(dict(topp_implementation='X'))
+
+
+def test_reach_over_kernel_matches_python(monkeypatch):
+    """reach_over_implementation=NATIVE_LIBRARY (task 2026-12-03 5e, third kernel): the same first state above
+    90 deg as posture.reach_over_violation on random joint lines (angles to rounding)."""
+    _kernels_prefix(monkeypatch)
+    from unloading_sim.workbench.single_carton import posture
+    from unloading_sim.workbench.single_carton.config import load
+    from unloading_sim.workbench.coordinates import Installation, CoordinateModel
+    from unloading_sim.workbench.ui import ROOT, URDF, URDF_SHA
+    c = load(ROOT / 'configs/workbench/single_carton.example.json', code_defaults=False)
+    i = Installation.load(c['execution']['installation']); model = CoordinateModel(URDF, URDF_SHA, i.world_from_base, i.tool)
+    policy = posture.bind(dict(c, posture_preference=dict(
+        mode='SOFT_LINK_DIRECTIONS', upper_up_weight=1., forearm_horizontal_weight=1., joint_travel_weight=.05,
+        arm_facing='FRONT_ONLY', basis='test')), model)
+    assert posture.front_only(policy)
+    rng = np.random.default_rng(3); hits = 0
+    for case in range(60):
+        a, b = rng.uniform(-2.5, 2.5, (2, 6))
+        Q = a+(b-a)*np.linspace(0., 1., int(rng.integers(2, 3000)))[:, None]
+        ref = posture.reach_over_violation(policy, Q)
+        nat = posture.reach_over_violation(policy, Q, implementation='NATIVE_LIBRARY')
+        assert (ref is None) == (nat is None)
+        if ref is not None:
+            hits += 1
+            assert ref['index'] == nat['index'] and ref['q'] == nat['q'] and ref['states'] == nat['states']
+            for k in ('arm_facing_deg', 'max_arm_facing_deg', 'wrist_radius_m'):
+                assert abs(ref[k]-nat[k]) < 1e-9
+    assert 0 < hits < 60
+
+
+def test_native_kernel_verification_compares_every_call(monkeypatch):
+    """ECO65_VERIFY_NATIVE_KERNELS=1: each native call is compared with the Python reference; a difference raises."""
+    _kernels_prefix(monkeypatch)
+    from unloading_sim.workbench.single_carton import lin_retiming as LR, loaded_merge as LM, native_kernels as NK
+    monkeypatch.setenv('ECO65_VERIFY_NATIVE_KERNELS', '1')
+    monkeypatch.setattr(NK, 'STATS', NK.Counter()); monkeypatch.setattr(NK, 'MISMATCHES', [])
+    tcp = _rotating_tcp(); way = np.linspace(0., 1., 30)[:, None]*np.array([.3, -.2, .5, .1, .2, -.1])
+    cart = dict(velocity_m_s=.2, acceleration_m_s2=.5, rotation_rad_s=.8)
+    LR.retime(way, tcp, np.ones(6), 2*np.ones(6), cart, implementation='NATIVE_LIBRARY')
+    s = np.linspace(0., 1., 6)
+    with pytest.raises(LM.MergeUnavailable, match='MERGE_TIMING_STALLED'):
+        LM._topp(s, np.ones((6, 2)), np.zeros((6, 2)), np.ones(2), np.ones(2), np.zeros(6), 'NATIVE_LIBRARY')
+    v = NK.verification()
+    assert v['enabled'] and v['counts'] == {'lin_retime:calls': 1, 'topp:calls': 1} and v['mismatches'] == []
+    with pytest.raises(RuntimeError, match='NATIVE_KERNEL_MISMATCH:x'):
+        NK.verify('x', ('RESULT', 1), lambda: 2, lambda a, b: a == b)
+    assert NK.verification()['counts']['x:mismatch'] == 1
+    monkeypatch.delenv('ECO65_VERIFY_NATIVE_KERNELS')
+    assert NK.verify('y', ('RESULT', 1), lambda: 2, lambda a, b: a == b) is None   # off: nothing compared

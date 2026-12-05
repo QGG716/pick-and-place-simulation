@@ -447,6 +447,9 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
     if (out/'complete-plan.json').is_file():
         (out/'complete-plan.json').replace(out/'complete-plan-NOT-EXECUTABLE.json')
     report['plan_cycle_entry_record_format'] = 'BINARY_PLAN_RECORD' if planner.site.get('binary_plan_record') else 'JSON'
+    from unloading_sim.workbench.single_carton import native_kernels
+    if native_kernels.verifying():
+        report['native_kernel_verification'] = native_kernels.verification()
     report['plan_cycle_entry'] = dict(
         scope='OFFLINE_MEASUREMENT_SYNTHETIC_IN_PROCESS_LIVE_STAMP_NOT_EXECUTABLE',
         entry_to_plan_ready_s=None if 'plan_ready' not in marks else marks['plan_ready']-entered,

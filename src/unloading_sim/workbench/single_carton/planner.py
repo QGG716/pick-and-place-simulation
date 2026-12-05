@@ -19,6 +19,7 @@ from .config import release_policy_evidence,start_joint_check,execution_lock,too
 from .. import timing
 from . import posture
 from . import cycle_structure
+from .native_kernels import implementation as kernel_impl
 from .passive_cups import cup_bodies,policy as passive_cup_policy,facing as passive_cups_facing
 
 # Successively slower Pilz LIN profiles after a full-scale failure.
@@ -2401,7 +2402,7 @@ class SinglePlanner(EmptyPlanner):
         if posture.front_only(self.posture_policy):
             # arm_facing=FRONT_ONLY on every probe and sent state (user 2026-11-28
             # "这种姿态以后不要再规划了"): no segment reaches over the arm's back.
-            violation=posture.reach_over_violation(self.posture_policy,np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
+            violation=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
                                                                               np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
             if violation:raise SegmentRejected(stage,stage+':ARM_FACING_REACH_OVER_STATE:'+json.dumps(violation),
                                                dict(status='ARM_FACING_REACH_OVER_STATE',failure=violation))
@@ -2715,9 +2716,10 @@ class SinglePlanner(EmptyPlanner):
         policy=self.site['lin_time_parametrization']
         cartesian=self.lin_cartesian_limits()
         _,_,vmax,amax=self.limits.arrays()
+        from .native_kernels import implementation
         with timing.span('plan.lin_retime',waypoints=len(points)):
             return retime([p['q'] for p in points],self.coordinate_model.tcp,vmax,amax,cartesian,
-                          fraction=float(policy.get('joint_limit_fraction',.95)))
+                          fraction=float(policy.get('joint_limit_fraction',.95)),implementation=implementation(self.site,'topp_implementation'))
     def sent_check_chunks(self,segment,folder,count):
         """The sent-path audit of one segment as ``count`` contiguous chunk requests.
 
@@ -3555,7 +3557,7 @@ class SinglePlanner(EmptyPlanner):
                 if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));return row
                 states=line_states(qe,qR)
                 if posture.front_only(self.posture_policy):
-                    over=posture.reach_over_violation(self.posture_policy,states)
+                    over=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
                     if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');return row
                 verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
                 if verdict is not None:
@@ -3710,6 +3712,8 @@ class SinglePlanner(EmptyPlanner):
         except ValueError as error:raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_'+str(error)) from error
         transfer=lambda q:self.context(list(map(float,q)),world,box,candidate,'transfer',r['attachment'],release_supports)
         straight_min=float(max(box['size_m']));tries=[];chosen=None;knots=None
+        from .native_kernels import implementation as kernel_implementation
+        topp_impl=kernel_implementation(self.site,'topp_implementation')
         tcp_many=None
         if self.posture_policy is not None:
             # Batched source-URDF FK (the payload clearance's chain; equal to coordinate_model.tcp, tested there).
@@ -3736,11 +3740,13 @@ class SinglePlanner(EmptyPlanner):
             if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
             row.update(screen='PASS' if clear else 'REJECTED',screen_states=len(states),failure=failure)
             if not clear:tries.append(dict(row,conclusion='TURN_REJECTED_BY_THE_TRANSFER_RULES'));continue
-            try:knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=tcp_many)
+            try:
+                with timing.span('plan.detach_transfer_retime',grid=len(path['samples'])):
+                    knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
             except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));knots=None;continue
             chosen=dict(row,conclusion='USED');tries.append(chosen);break
         if chosen is None:
-            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many)
+            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
             except lm.MergeUnavailable as error:
                 raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_NOT_TIMED:'+str(error),
                                       dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error
@@ -3762,7 +3768,7 @@ class SinglePlanner(EmptyPlanner):
             violation=wrist_branch_violation(self.wrist_limits,self.wrist_reference,prepared['collision_path'])
             if violation:raise reject('WRIST_BRANCH_REJECTED',violation)
         if posture.front_only(self.posture_policy):
-            violation=posture.reach_over_violation(self.posture_policy,np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
+            violation=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
                                                                               np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
             if violation:raise reject('ARM_FACING_REACH_OVER_STATE',violation)
         context=transfer(q_split)

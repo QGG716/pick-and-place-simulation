@@ -163,6 +163,15 @@ def check(states, payload_pose, size, world, threshold_m, poses=None, implementa
         if np.isfinite(best):
             result.update(min_lower_bound_m=max(0., best - STEP_M), nearest=dict(id=layout[box]['id'], name=layout[box]['name']),
                           at_state=int(state))
+
+        def same(a, b):
+            if (a['nearest'], a['at_state'], a['checked']) != (b['nearest'], b['at_state'], b['checked']):
+                return False
+            if (a['min_lower_bound_m'] is None) != (b['min_lower_bound_m'] is None):
+                return False
+            return a['min_lower_bound_m'] is None or abs(a['min_lower_bound_m'] - b['min_lower_bound_m']) < 1e-9
+        native_kernels.verify('payload_layout', ('RESULT', result),
+                              lambda: check(states, payload_pose, size, world, threshold_m, poses=poses), same)
         return result
     last = None; best = np.inf
     n = len(states)

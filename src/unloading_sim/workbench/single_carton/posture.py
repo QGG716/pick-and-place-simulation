@@ -157,15 +157,27 @@ def _batch_transforms(policy,states):
     return out
 
 
-def reach_over_violation(policy,states):
+def reach_over_violation(policy,states,implementation='PYTHON'):
     """arm_facing=FRONT_ONLY along a path (user 2026-11-28, the C5 "仰泳"
     plan reached over the arm's back through a pose-goal approach): the first
     state whose wrist centre lies more than 90 deg from the arm front, or None.
     The same facing as metrics(); states whose wrist centre is within
-    FACING_MIN_RADIUS_M of the J1 axis have no defined facing and pass."""
+    FACING_MIN_RADIUS_M of the J1 axis have no defined facing and pass.
+    ``implementation`` NATIVE_LIBRARY (switch reach_over_implementation, task
+    2026-12-03 5e): the same chain and formula in C++ (native_kernels.reach_over)."""
     if not front_only(policy):return None
     Q=np.asarray(states,float).reshape(-1,6)
     if not len(Q):return None
+    if implementation=='NATIVE_LIBRARY':
+        from .native_kernels import reach_over,verify
+        k,angle,largest,radius=reach_over(policy,Q,FACING_MIN_RADIUS_M)
+        out=None if k<0 else dict(reason='ARM_FACING_REACH_OVER_STATE',index=k,q=Q[k].tolist(),arm_facing_deg=angle,
+                                  max_arm_facing_deg=largest,states=len(Q),wrist_radius_m=radius)
+        def same(a,b):
+            if a is None or b is None:return a is None and b is None
+            return a['index']==b['index'] and all(abs(a[x]-b[x])<1e-9 for x in ('arm_facing_deg','max_arm_facing_deg','wrist_radius_m'))
+        verify('reach_over',('RESULT',out),lambda:reach_over_violation(policy,Q),same)
+        return out
     frames=_batch_transforms(policy,Q);chain=policy['chain']
     link1=frames[chain[0]['child']];shoulder=(link1@np.asarray(chain[1]['origin'],float))[:,:2,3]
     front=shoulder-link1[:,:2,3];wrist=frames[chain[4]['child']][:,:2,3]-link1[:,:2,3]

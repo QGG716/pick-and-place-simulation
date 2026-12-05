@@ -23,6 +23,8 @@ against the execution limits, send-slowdown factors) and the unchanged
 mandatory sent-path audit. The caller falls back to the existing profile on
 any failure. Not a motion threshold change: limits are only read.
 """
+import json
+
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -36,12 +38,16 @@ def _rotation_angle(a, b):
     return float(np.arccos(np.clip(cos, -1., 1.)))
 
 
-def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid_points=None):
+def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid_points=None, implementation='PYTHON'):
     """Knots (t, q, v, a) of the time-optimal parametrisation of ``waypoints`` (K x 6).
 
     ``tcp(q)`` is the 4x4 task-TCP pose; ``velocity`` / ``acceleration`` the
     joint limits (6,); ``cartesian`` = dict(velocity_m_s, acceleration_m_s2,
-    rotation_rad_s). Raises RetimingUnavailable.
+    rotation_rad_s). Raises RetimingUnavailable. ``implementation``
+    NATIVE_LIBRARY (switch topp_implementation, task 2026-12-03 5e): the
+    backward/forward passes in C++ (native_kernels.topp) with the TCP column
+    appended (Q1 = 1, Q2 = 0) and the rotation bound as the squared-speed cap,
+    which is the same arithmetic (bitwise identical knots).
     """
     q = np.asarray(waypoints, float)
     if q.ndim != 2 or q.shape[1] != 6 or len(q) < 2 or not np.isfinite(q).all():
@@ -66,6 +72,23 @@ def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid
     if not (vc > 0 and ac > 0 and wc > 0):
         raise RetimingUnavailable('LIN_RETIME_INVALID_CARTESIAN_LIMITS')
 
+    if implementation == 'NATIVE_LIBRARY':
+        from .native_kernels import topp
+        with np.errstate(divide='ignore', invalid='ignore'):
+            xcap = np.where(rate > 1e-12, (wc/np.maximum(rate, 1e-12))**2, np.inf)
+        status, t, x, accel = topp(s, np.c_[q1, np.ones(n+1)], np.c_[q2, np.zeros(n+1)], np.r_[vmax, vc], np.r_[amax, ac], xcap)
+        from .native_kernels import verify
+        reason = {'UNBOUNDED_SPEED': 'LIN_RETIME_UNBOUNDED_SPEED', 'STALLED': 'LIN_RETIME_STALLED'}.get(status)
+        result = None
+        if reason is None:
+            root = np.sqrt(np.maximum(x, 0.))
+            result = _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian)
+        verify('lin_retime', ('RESULT', result) if reason is None else ('RAISED', 'RetimingUnavailable:'+reason),
+               lambda: retime(waypoints, tcp, velocity, acceleration, cartesian, fraction, grid_points),
+               lambda a, b: json.dumps(a) == json.dumps(b))
+        if reason is not None:
+            raise RetimingUnavailable(reason)
+        return result
     # Path acceleration u at grid point i for x = speed**2: every constraint is
     # a pair of lines lo_c(x) = alpha_c + beta_c*x <= u <= hi_c(x) = gamma_c + delta_c*x.
     # Joint j: |q1 u + q2 x| <= amax_j  ->  alpha = -amax/|q1|, gamma = amax/|q1|,
@@ -112,6 +135,10 @@ def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid
         raise RetimingUnavailable('LIN_RETIME_STALLED')
     t = np.r_[0., np.cumsum(2*d/denominators)]
     accel = np.r_[u, 0.]
+    return _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian)
+
+
+def _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian):
     v = q1*root[:, None]; a = q2*x[:, None]+q1*accel[:, None]
     v[[0, -1]] = 0.; a[[0, -1]] = 0.
     positions = spline(s)

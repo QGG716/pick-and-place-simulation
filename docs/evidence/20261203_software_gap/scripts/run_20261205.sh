@@ -1,7 +1,9 @@
 #!/bin/bash
 # 2026-12-05: after the shared-lower 0f (run_shared_lower.sh) finishes: fixed tree of COMMIT, native checks, then 0a
 # (25 records x 1) with the 12-05 variants: kernel (payload_layout_implementation NATIVE_LIBRARY) and multi (+ 5c,
-# multi_target_planning k 3, 4 processes per speculative target); compared with 0a-no-fast of 2f0f63f. Paths quoted.
+# multi_target_planning k 3, 4 processes per speculative target), and kernel_prepare (kernel + the existing C++ prepare,
+# prepare_implementation NATIVE_LIBRARY, user decision C 2026-11-23); compared with 0a-no-fast of 2f0f63f. Paths quoted.
+# VARIANTS overrides the list; SKIP_NATIVE=1 skips the native checks (a Python-only follow-up commit).
 MAIN="/home/jd/下载/code/eco65 pick and place"
 COMMIT=${COMMIT:?COMMIT required}; WAIT=${WAIT:?WAIT required}
 TREE=/home/jd/eco65-measure/20261205-$COMMIT
@@ -17,6 +19,7 @@ if [ ! -d "$TREE" ]; then
   [ -e "$TREE/assets/layout" ] || ln -s "$MAIN/assets/layout" "$TREE/assets/layout"
   cp -an "$MAIN/outputs/eco65_native/." "$TREE/outputs/eco65_native/"
 fi
+if [ -z "$SKIP_NATIVE" ]; then
 O="$Q/native-checks"; mkdir -p "$O"
 ( cd "$TREE" && source /opt/ros/humble/setup.bash
   for mode in optimized reference; do
@@ -25,7 +28,8 @@ O="$Q/native-checks"; mkdir -p "$O"
   M710_MOVEIT_INSTALL_PREFIX="$MAIN/install/moveit-dev14" PYTHONPATH="$TREE/src" timeout 3600 "$MAIN/.venv/bin/python" tools/check_eco65_single_carton_native.py \
     --output "$O/check_eco65_single_carton_native" > "$O/check_eco65_single_carton_native.log" 2>&1
   echo "check_eco65_single_carton_native exit $?" >> "$O/summary.log" )
-for v in kernel multi; do
+fi
+for v in ${VARIANTS:-kernel kernel_prepare multi}; do
   TREE="$TREE" CFG=outputs/workbench/single_carton.field_obsR_software_gap_20261205_$v.json O="$Q/0a-$v" REPS=1 \
     "$S/run_0a.sh" > "$Q/0a-$v.log" 2>&1
   "$PY" "$S/compare_equiv.py" "$MAIN/outputs/software-gap-20261203/q20261204-2f0f63f/0a-no-fast" "$Q/0a-$v" \

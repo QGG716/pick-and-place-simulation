@@ -529,8 +529,9 @@ def issues(c):
     # C++ planning kernels for the PYTHON flow (task 2026-12-03 step 5e, user decision 2026-12-05).
     from .native_kernels import validate as native_kernels_validate
     errors.extend(native_kernels_validate(c))
-    if c.get('planning_module')=='NATIVE' and any(c.get(k,'PYTHON')!='PYTHON' for k in ('payload_layout_implementation',)):
-        errors.append('payload_layout_implementation 仅 PYTHON 规划流程支持')
+    from .native_kernels import SWITCHES as native_kernel_switches
+    for k in native_kernel_switches:
+        if c.get('planning_module')=='NATIVE' and c.get(k,'PYTHON')!='PYTHON':errors.append(f'{k} 仅 PYTHON 规划流程支持')
     # multi_target_planning (task 2026-12-03 step 5c, user decision 2026-12-05; absent = off).
     from .multi_target import validate as multi_target_validate
     errors.extend(multi_target_validate(c))

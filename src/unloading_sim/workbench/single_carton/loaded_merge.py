@@ -126,9 +126,22 @@ def blended_path(waypoints, tcp, q_release, back_m, straight_min_m):
                 turn_angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.)))))
 
 
-def _topp(s, Q1, Q2, vmax, amax, xcap):
+def _topp(s, Q1, Q2, vmax, amax, xcap, implementation='PYTHON'):
     """Time-optimal parametrisation on grid ``s`` (rest at both ends): constraints
-    |Q1 u + Q2 x| <= amax and |Q1| sqrt(x) <= vmax per column, x <= xcap; returns (t, x, u)."""
+    |Q1 u + Q2 x| <= amax and |Q1| sqrt(x) <= vmax per column, x <= xcap; returns (t, x, u).
+
+    ``implementation`` NATIVE_LIBRARY (switch topp_implementation, task 2026-12-03
+    5e): the same loops in C++ (native_kernels.topp, src/topp.h), bitwise identical."""
+    if implementation == 'NATIVE_LIBRARY':
+        from .native_kernels import topp, verify
+        status, t, x, u = topp(s, Q1, Q2, vmax, amax, xcap)
+        reason = {'UNBOUNDED_SPEED': 'MERGE_UNBOUNDED_SPEED', 'STALLED': 'MERGE_TIMING_STALLED'}.get(status)
+        verify('topp', ('RESULT', (t, x, u)) if reason is None else ('RAISED', 'MergeUnavailable:'+reason),
+               lambda: _topp(s, Q1, Q2, vmax, amax, xcap),
+               lambda a, b: all(np.array_equal(p, q) for p, q in zip(a, b)))
+        if reason is not None:
+            raise MergeUnavailable(reason)
+        return t, x, u
     n = len(s)-1; d = np.diff(s)
     small = abs(Q1) < 1e-12
     with np.errstate(divide='ignore', invalid='ignore'):
@@ -202,7 +215,7 @@ def path_grid(path, tcp, grid_points=None, tcp_many=None):
                 samples=len(q), length=length, start=start, axis=axis)
 
 
-def _timed(grid, tcp, velocity, acceleration, cartesian, velocity_fraction, acceleration_fraction):
+def _timed(grid, tcp, velocity, acceleration, cartesian, velocity_fraction, acceleration_fraction, implementation='PYTHON'):
     vc, ac, wc = float(cartesian['velocity_m_s']), float(cartesian['acceleration_m_s2']), float(cartesian['rotation_rad_s'])
     if not (vc > 0 and ac > 0 and wc > 0):
         raise MergeUnavailable('MERGE_INVALID_CARTESIAN_LIMITS')
@@ -211,7 +224,7 @@ def _timed(grid, tcp, velocity, acceleration, cartesian, velocity_fraction, acce
     # The Cartesian limits are the LIN's own (never scaled down below them by the joint fractions).
     xcap = np.minimum(np.where(grid['rate'] > 1e-12, (wc/np.maximum(grid['rate'], 1e-12))**2, np.inf),
                       np.where(grid['tcp_speed'] > 1e-12, (vc/np.maximum(grid['tcp_speed'], 1e-12))**2, np.inf))
-    t, x, u = _topp(s, np.c_[q1, grid['T1']], np.c_[q2, grid['T2']], np.r_[vmax, vc], np.r_[amax, ac], xcap)
+    t, x, u = _topp(s, np.c_[q1, grid['T1']], np.c_[q2, grid['T2']], np.r_[vmax, vc], np.r_[amax, ac], xcap, implementation)
     root = np.sqrt(np.maximum(x, 0.))
     v = q1*root[:, None]; a = q2*x[:, None]+q1*u[:, None]
     v[[0, -1]] = 0.; a[[0, -1]] = 0.
@@ -237,7 +250,8 @@ def interpolation_peaks(points, velocity, acceleration, per_interval=12):
             float(np.max(abs(poly(ts, 2))/np.asarray(acceleration, float))))
 
 
-def retime(path, tcp, velocity, acceleration, cartesian, fraction=.95, grid_points=None, target=.97, rounds=4, tcp_many=None):
+def retime(path, tcp, velocity, acceleration, cartesian, fraction=.95, grid_points=None, target=.97, rounds=4, tcp_many=None,
+           implementation='PYTHON'):
     """Knots (t, q, v, a) of the one-segment parametrisation of ``path`` (blended_path)
     and the knot index where the turn starts.
 
@@ -251,7 +265,7 @@ def retime(path, tcp, velocity, acceleration, cartesian, fraction=.95, grid_poin
     grid = path_grid(path, tcp, grid_points, tcp_many)
     vf = af = float(fraction); tries = []
     for _ in range(rounds):
-        points, info = _timed(grid, tcp, velocity, acceleration, cartesian, vf, af)
+        points, info = _timed(grid, tcp, velocity, acceleration, cartesian, vf, af, implementation)
         pv, pa = interpolation_peaks(points, velocity, acceleration)
         tries.append(dict(velocity_fraction=vf, acceleration_fraction=af, duration_s=info['duration_s'],
                           interpolated_peak_velocity_ratio=pv, interpolated_peak_acceleration_ratio=pa))
@@ -294,13 +308,14 @@ def line_path(q_from, q_to):
                 line_start=[0., 0., 0.], line_axis=[1., 0., 0.])
 
 
-def joined_at_rest(waypoints, tcp, q_release, velocity, acceleration, cartesian, fraction=.95, tcp_many=None):
+def joined_at_rest(waypoints, tcp, q_release, velocity, acceleration, cartesian, fraction=.95, tcp_many=None, implementation='PYTHON'):
     """Fallback when no turn passes: the straight detach (TCP limits on it) and the
     joint line to q_release, each timed from rest to rest exactly as retime()
     times a path, joined at rest at the detach end; the knot index of the junction."""
-    first, a = retime(straight_path(waypoints, tcp), tcp, velocity, acceleration, cartesian, fraction, tcp_many=tcp_many)
+    first, a = retime(straight_path(waypoints, tcp), tcp, velocity, acceleration, cartesian, fraction, tcp_many=tcp_many,
+                      implementation=implementation)
     qe = np.asarray(first[-1]['q'], float)
-    second, b = retime(line_path(qe, q_release), tcp, velocity, acceleration, cartesian, fraction)
+    second, b = retime(line_path(qe, q_release), tcp, velocity, acceleration, cartesian, fraction, implementation=implementation)
     offset = first[-1]['t']
     points = first+[dict(p, t=float(p['t'])+offset) for p in second[1:]]
     return points, dict(method='STRAIGHT_DETACH_THEN_JOINT_LINE_EACH_PATH_TOPP_JOINED_AT_REST', knots=len(points),
