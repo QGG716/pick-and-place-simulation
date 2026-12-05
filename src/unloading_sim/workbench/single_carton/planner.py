@@ -4748,6 +4748,11 @@ class SinglePlanner(EmptyPlanner):
             raise
         finally:
             self.fast_tier=False   # a later reset / move plan is never in the fast tier
+            # Decision M: the record-only audits start once the plan record and the plan evidence are
+            # written (here, after the flush), never during them - they competed with the plan record
+            # write for the interpreter (0a kernels3: plan_record.write 0.44 s vs 0.12 s without them).
+            gate=getattr(self,'record_start_gate',None)
+            if gate is not None:self.record_start_gate=None;gate.set()
             # Deferred record-only audits release the workers themselves when done
             # (on their own process, round 2 DEDICATED_PROCESS, they hold none).
             if (getattr(self,'record_thread',None) is None or not self.record_thread.is_alive()
@@ -4784,7 +4789,9 @@ class SinglePlanner(EmptyPlanner):
         for key,value in list(self.__dict__.items()):   # methods bound to this task act on the copy (as lifecycle.run_task)
             if isinstance(value,_types.MethodType) and value.__self__ is self:setattr(rec,key,_types.MethodType(value.__func__,rec))
         holder=self.record_worker_holder
+        gate=self.record_start_gate=threading.Event()
         def run():
+            gate.wait()   # after the plan evidence is on disk (set at the end of _plan_cycle)
             results=[];started=time.monotonic();status=dict(worker='DEDICATED_PROCESS',nice=RECORD_WORKER_NICE)
             try:
                 with holder.setdefault('serial',threading.Lock()):   # one task's audits at a time on the one process
@@ -4818,7 +4825,9 @@ class SinglePlanner(EmptyPlanner):
         registered package digests, then release the workers. Never a decision;
         nothing enters a registered package."""
         if record_audit_worker(self.site)=='DEDICATED_PROCESS':return self.start_dedicated_record_audits(jobs,digests,folder,name)
+        gate=self.record_start_gate=threading.Event()
         def run():
+            gate.wait()   # after the plan evidence is on disk (set at the end of _plan_cycle)
             results=[];started=time.monotonic()
             try:
                 for kind,segment in jobs:

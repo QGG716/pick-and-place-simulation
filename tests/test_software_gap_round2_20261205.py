@@ -389,6 +389,41 @@ def test_dedicated_record_audits_do_not_block_the_next_plan(case, monkeypatch):
     assert all('mast_contact' not in s['package']['evidence'] for s in first['segments'])
 
 
+@pytest.mark.parametrize('worker', [None, 'DEDICATED_PROCESS'])
+def test_record_only_audits_start_after_the_plan_record_is_written(case, monkeypatch, worker):
+    """Decision M: the deferred audits run after PLAN_READY - not while the plan record is written."""
+    from unloading_sim.workbench import timing
+    p, obs, box, folder = _mast_case(case, 'AFTER_PLAN_READY_ASYNC')
+    if worker:
+        p.site['record_only_audits']['worker'] = dict(mode=worker, basis='round 2 section 2.4 (b)')
+        from unloading_sim.moveit2_backend import ResidentMoveItClient
+        inner = ResidentMoveItClient()
+        class Recorder:
+            name = 'record-main'
+            def request(self, r, **k):
+                return inner.request(r, **k)
+        always = threading.Event(); always.set()
+        pool = _RecordPool(Recorder(), always)
+        monkeypatch.setattr(type(p), 'record_worker', lambda self: pool)
+    original_write = timing.write_json
+
+    def slow_write(path, value, name, *a, **k):
+        if name == 'complete-plan.json':
+            time.sleep(.3)
+        return original_write(path, value, name, *a, **k)
+    monkeypatch.setattr(timing, 'write_json', slow_write)
+    original_record = type(p).record_mast_contacts
+    seen = []
+
+    def record(self, segment, f):
+        seen.append(any(f.glob('complete-plan*.json')))
+        return original_record(self, segment, f)
+    monkeypatch.setattr(type(p), 'record_mast_contacts', record)
+    plan = p.plan_cycle(obs, [box], folder)
+    assert plan['record_only_audits']['status'] == 'PENDING_AFTER_PLAN_READY'
+    assert p.wait_record_audits(60) and seen and all(seen)
+
+
 def test_record_audit_worker_setting_is_explicit():
     from unloading_sim.workbench.single_carton.planner import record_audit_worker, record_audits_after_plan_ready
     base = dict(mode='AFTER_PLAN_READY_ASYNC', basis='M')
