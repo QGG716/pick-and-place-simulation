@@ -62,6 +62,7 @@ def main():
                     help='round 2 2.4: as the job with fake IO and zero motion - promote each preplan at PLAN_READY without waiting for its '
                          'cleanup (record-only audits, pool hand-back) and start the next one at once')
     ap.add_argument('--record-worker', choices=('PLANNING_POOL', 'DEDICATED_PROCESS'), help='round 2 2.4: record_only_audits.worker override')
+    ap.add_argument('--pool-handback', action='store_true', help='round 2 2.4: preplan_pool_handback WAIT_FOR_RETURN')
     ap.add_argument('--warm-start', action='store_true',
                     help='round 2 3.5 (report only): carton k screens carton k-1\'s chosen release region point first')
     ap.add_argument('--repeat-last', type=int, default=0,
@@ -78,6 +79,8 @@ def main():
         config['detach_end_precheck'] = dict(mode='BEFORE_RELEASE_REGION', basis='task 2026-12-03 step 5f (offline 0f)')
     if a.warm_start:
         config['release_region_warm_start'] = dict(mode='PREVIOUS_POINT_FIRST')
+    if a.pool_handback:
+        config['preplan_pool_handback'] = dict(mode='WAIT_FOR_RETURN', timeout_s=30)
     if a.record_worker:
         config['record_only_audits'] = dict(config.get('record_only_audits') or dict(mode='AFTER_PLAN_READY_ASYNC', basis='offline 2.4'),
                                             worker=dict(mode=a.record_worker, basis='offline round 2 2.4 measurement'))
