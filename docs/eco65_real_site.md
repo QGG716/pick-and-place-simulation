@@ -3360,3 +3360,24 @@ physical acceptance NOT_RUN.
 - 5e 第 3 步按内核搬进 C++（`libm710_kernels.so`，每个内核一个开关，缺省 PYTHON；`ECO65_VERIFY_NATIVE_KERNELS=1` 逐次核对）：带载布局间隙（0a 25/25 相同，中位 7.69 → 7.08 s）、TOPP 核心（与 Python 逐位相同）、朝向检查（到舍入）。加已有 C++ prepare 中位 6.64 s。三个内核全开（`e7a7e38`）：与 payload + prepare 变体 25/25 相同，逐次核对 0 处不一致，中位 6.62 s（波动以内，后两个内核调用次数少）。
 - `e7a7e38` 上原生检查通过，定向 pytest 1342 + 32（界面文件各自单独进程）全过，测量 `measurements/0a_20261205_kernels3.json`。
 - 未运行 / 未验证：进程内候选循环未做；新开关都只在带日期的变体里，现场配置未改；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-05 软件间隙第二轮（用户决定 D1–D7）
+
+任务书 `docs/evidence/20261205_round2/task_eco65_software_gap_round2_20261205.md`，证据 `docs/evidence/20261205_round2/`（索引见其 README）。
+决定已写入 AGENTS.md 顶部一节。提交 37e2e68 起（本地，未推送）。
+
+- 第一批（已提交，每项单独提交带测试）：2.1 箱间复核"已取走空间"改为名义箱体内缩 10 mm 且不在剩余箱包络内（合成取走 18 帧误报 18 → 0，
+  邻箱移动/掉落一箱 162 例报出 160，漏报两例在说明里）；2.2 过期重规划后对新计划重做复核；2.3 落点包络未知时预规划等释放 + 清空时间，
+  否则 `DROP_ENVELOPE_UNKNOWN`；2.4 只记录审计可放独立 nice+10 进程（`record_only_audits.worker`），并修正预规划进程池归还窗口里冷启动
+  新进程池（`preplan_pool_handback`）；2.5 四处小问题；2.6 原生库启动时检查、计划记录 `native_libraries`；2.7 外拉补抬沿近竖直箱棱
+  （`detach_outward_rise`，不倾斜时逐位相同）；2.8 面朝 −X、偏差角只记录，STEP 挡板通道 [−0.210, 0.497] m；2.9；2.10 新变体
+  `outputs/workbench/single_carton.field_obsR_software_gap_20261206.json`（需要 `M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev14`，
+  配置校验无错误，与 12-02 现场配置逐键差异表在 `2_10_variant/README.md`）。
+- 第二批（已提交）：3.1 `cycle.ready` 0.58 s 的原因是任务副本的 Authority 没有签发 memo，已修（结果不变）；摘要优化实现 25 份逐位相同、
+  快 28%；PLAN_READY 前每条记录 202 个文件、29.6 MB，计划记录写 0.44 s（规则不改，收窄作为问题列出）。3.2 箱体恢复按检测并行
+  （`box_recovery_processes`，缺省串行）。3.3 两个尾部是同一件事：拉出不够远的脱垛档在释放网格上逐点试到带载直线；`LINE_FIRST`
+  结果不变、更早拒绝。3.4 原生逆解没有会改变解的墙钟预算（KDL 单次尝试），确定性模式只供测试。3.5 暖启动只做测量开关。
+- 第三批：第 0 步清单与设计已交（`4_0_design/README.md`，预计 6.62 → 约 2.9–3.3 s，到 2.4 s 差约 0.5–0.9 s）；第 1 步未开始编码。
+- 测量队列（现场 UI 关闭后自动开始，UI 再打开会自动停）：`outputs/software-gap-20261203/q20261205r2-ec84e1d`（原生检查已通过、
+  2.4、0f 补抬对比、0a 结果不变开关等价、变体 0f/0a、报告、pytest）和 `q20261205r2b-<最新提交>`（3.2 逐位核对、2.4 归还等待、
+  3.5、3.4 两遍、原生检查、pytest）。目标表等结果出来后更新。真机未运行，物理验收 NOT_RUN。
