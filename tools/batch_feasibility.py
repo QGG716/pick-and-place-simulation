@@ -175,7 +175,8 @@ def main():
         # Round 2 2.4: the waits and pool starts of this run (spans of this process).
         events, _ = timing.recorder.take(None)
         names = ('native.resident_wait_ready', 'plan_cycle.wait_previous_record_audits', 'native.resident_pool_created',
-                 'native.record_worker_pool_created', 'native.record_worker_wait_ready', 'plan_cycle.record_after_plan_ready')
+                 'native.record_worker_pool_created', 'native.record_worker_wait_ready', 'plan_cycle.record_after_plan_ready',
+                 'native.resident_handback_wait')
         report['scheduling_spans'] = {n: dict(count=sum(1 for e in events if e.get('name') == n),
                                               total_s=sum(e.get('duration_s', e.get('duration', 0.)) for e in events if e.get('name') == n),
                                               each_s=[round(e.get('duration_s', e.get('duration', 0.)), 3) for e in events if e.get('name') == n])
