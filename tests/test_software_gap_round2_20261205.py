@@ -539,3 +539,24 @@ def test_final_job_record_has_the_ended_state(tmp_path):
     run(job)
     record = json.loads((job.folder / 'job.json').read_text())
     assert record['state'] == 'ENDED' and record['end']['reason'] == 'NO_TARGET_DETECTED'
+
+
+# -- 2.10 / D5 5.5: in-batch preplans under the plan validity as their deadline -------------------
+
+def test_preplan_deadline_setting_and_call(tmp_path):
+    base = gate_config(tmp_path, batch=dict(mode='SINGLE_VIEW_BATCH', basis='b', frame_validity_s=300.))
+    assert 'preplan_deadline' not in J.settings(base)['batch']
+    with pytest.raises(ValueError, match='PREPLAN_DEADLINE_INVALID'):
+        J.settings(gate_config(tmp_path, batch=dict(mode='SINGLE_VIEW_BATCH', basis='b', preplan_deadline='SOON')))
+    m, job, head = _preplan_job(tmp_path)
+    job.settings = J.settings(gate_config(tmp_path, clearing=.15, plan_validity_s=60.,
+                                          batch=dict(mode='SINGLE_VIEW_BATCH', basis='b', preplan_deadline='PLAN_VALIDITY')))
+    seen = {}
+    def preplan(selected, **kw):
+        seen.update(kw); return dict(task_id='pre', preplan=NS(plan=dict(target=_box(selected[0]))))
+    m.preplan = preplan
+    carton = dict(id='c0', size=[.1, .1, .1], pose=np.eye(4).tolist(), category='released_carton')
+    plan = dict(segments=[dict(package=dict(evidence=dict(released_carton=dict(released_carton=carton))))], q_start=[0.] * 6)
+    started = time.monotonic()
+    state = job._start_preplan([1], head, [_box(0)], plan, 'current'); state['thread'].join(5)
+    assert 59. < seen['deadline'] - started <= 60.5 and state['deadline_s'] == 60.

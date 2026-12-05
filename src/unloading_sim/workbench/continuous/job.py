@@ -158,7 +158,13 @@ def settings(config):
         limit = batch.get('frame_validity_s', 300.)
         if type(limit) not in (int, float) or not 0 < limit <= 300:
             raise ValueError('CONTINUOUS_BATCH_FRAME_VALIDITY_INVALID: 0-300 s (B3)')
-        batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit))
+        # Round 2 (task 2026-12-05, user decision D5 5.5): with the fast tier off an in-batch preplan runs
+        # the full chain under one absolute deadline, the plan validity from its start (absent = NONE).
+        deadline = batch.get('preplan_deadline', 'NONE')
+        if deadline not in ('NONE', 'PLAN_VALIDITY'):
+            raise ValueError('CONTINUOUS_BATCH_PREPLAN_DEADLINE_INVALID: NONE|PLAN_VALIDITY')
+        batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit),
+                                                        **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)))
     timeout = value.get('observation_timeout_s', 90.)
     if type(timeout) not in (int, float) or not 10 <= timeout <= 600:
         raise ValueError('CONTINUOUS_OBSERVATION_TIMEOUT_INVALID: 10-600 s')
@@ -968,9 +974,14 @@ class ContinuousJob:
                     wait_receiver()
                 if planner is not None and before_transfer:
                     planner.next_drop_obstacle = drop
+                extra = {}
+                if self.settings['batch'].get('preplan_deadline') == 'PLAN_VALIDITY':
+                    # D5 5.5: one absolute deadline, the plan validity from the planning start.
+                    extra['deadline'] = time.monotonic() + self.settings['plan_validity_s']
+                    state['deadline_s'] = self.settings['plan_validity_s']
                 state['handle'] = m.preplan(list(queue), q_start=q_start, boxes=boxes, scene=scene, head=head,
                                             batch=dict(batch=self.batch_no, head_task_id=head['task_id'], taken=[b['id'] for b in taken]),
-                                            cancelled=state['cancel'].is_set)
+                                            cancelled=state['cancel'].is_set, **extra)
             except Exception as e:
                 state['error'] = f'{type(e).__name__}: {e}'
             finally:
@@ -1117,7 +1128,8 @@ class ContinuousJob:
                 handle = pre['handle']
                 self._event(kind='batch_preplan_finished', batch=self.batch_no, queue=pre['queue'], planned=handle is not None,
                             preplan_s=(pre.get('finished') or self.clock()) - pre['started'],
-                            waited_for_receiver=pre.get('waited_for_receiver'), drop_envelope=pre.get('drop', 'KNOWN'))
+                            waited_for_receiver=pre.get('waited_for_receiver'), drop_envelope=pre.get('drop', 'KNOWN'),
+                            deadline_s=pre.get('deadline_s'), error=pre.get('error'))
                 if handle is None:
                     self._event(kind='batch_next_not_planned', batch=self.batch_no, queue=pre['queue'], error=pre['error'])
                     end = 'DROP_ENVELOPE_UNKNOWN' if pre.get('drop_unknown_error') else 'NEXT_NOT_PLANNED'; break

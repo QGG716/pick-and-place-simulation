@@ -916,7 +916,7 @@ class TaskManager:
             self.batch_active=False;self.standing_hold=None;self.plan_validity_origin_s=None
         if live_inference_paused(self.config):self._resume_display(after_complete=True)
         self.notify_changed()
-    def preplan(self,selected,*,q_start,boxes,scene,head,batch,cancelled=lambda:False,progress=lambda _:None):
+    def preplan(self,selected,*,q_start,boxes,scene,head,batch,cancelled=lambda:False,progress=lambda _:None,deadline=None):
         """Plan a later carton of the batch in its own task (folder, journal, permits,
         planner context) while the current cycle may run. Nothing current is touched.
         ``head`` = dict(observation, task_id); the observation is the batch frame with
@@ -931,13 +931,14 @@ class TaskManager:
         timing.write_json(folder/'result.json',dict(task_id=task_id,physical_result='NOT_RUN'),'result.json')
         timing.write_json(folder/'site-scene.json',scene,'site-scene.json')
         journal(kind='batch_preplan',batch=batch,batch_head_task_id=head['task_id'],observation_id=observation.frame.observation_id,
+                deadline_remaining_s=None if deadline is None else deadline-time.monotonic(),
                 q_start=list(map(float,q_start)),selected=list(selected),boxes=[b['id'] for b in boxes],
                 predicted_scene=scene.get('batch_prediction'),physical_result='NOT_RUN')
         try:
             from .planner import fast_planning
             # In-batch plans use the fast tier only (decision N): no slow fallback inside a batch.
             pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
-                                                 fast_only=fast_planning(self.config) is not None)
+                                                 fast_only=fast_planning(self.config) is not None,deadline=deadline)
         except Exception as e:
             journal(kind='rejected',reason=str(e),evidence=getattr(e,'evidence',None),physical_result='NOT_RUN');journal.close()
             raise

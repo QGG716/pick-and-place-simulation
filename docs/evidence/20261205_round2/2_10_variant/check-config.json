@@ -1,0 +1,41 @@
+{
+  "single_carton_issues": [],
+  "continuous_job_issues": [],
+  "continuous_job": {
+    "max_cartons": 2,
+    "receiver_clearing": {
+      "mode": "USER_CONFIRMED_SELF_CLEARING",
+      "basis": "User decision 2026-11-26 \"落箱默认会被自动清空\" (field confirmation, not sensor evidence); clearing_time_s 3 s is the implementer's value pending the user's figure",
+      "clearing_time_s": 3.0,
+      "wait_position": "BEFORE_TRANSFER",
+      "wait_position_basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - L \"清空等待挪到'下一轮转运段开始前'\""
+    },
+    "plan_validity_s": 120.0,
+    "plan_validity_basis": "User decision 2026-11-30 \"作业也放宽\" (was 2026-11-26 \"30 s\"): observation+planning took 26-39 s on site (records a0339bbf, fa6a4af8), plans expired before execute; continuous job and manual preview use the single-carton 120 s from frozen exposure receipt to motion start",
+    "target_order": {
+      "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+      "layer_tolerance_m": 0.05,
+      "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+      "channel_lateral_bounds_m": [
+        -0.21,
+        0.497
+      ],
+      "channel_basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y",
+      "facing_base_xy": [
+        -1.0,
+        0.0
+      ],
+      "facing_basis": "User decision D3 2026-12-05 \"面朝方向，就是面朝 −X（不需正对）\": facing base -X, left = base -Y; deviation only recorded"
+    },
+    "max_plan_expiries": 2,
+    "observation_timeout_s": 90.0,
+    "batch": {
+      "mode": "SINGLE_VIEW_BATCH",
+      "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B1-B6; preplan deadline = plan validity: user decision D5 2026-12-05 (5.5)",
+      "frame_validity_s": 300.0,
+      "preplan_deadline": "PLAN_VALIDITY"
+    }
+  },
+  "plan_validity_s": null,
+  "hardware_execution": "NOT_RUN"
+}
