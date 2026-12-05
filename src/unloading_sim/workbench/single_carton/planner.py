@@ -731,6 +731,10 @@ class SinglePlanner(EmptyPlanner):
         # structured_plan_digest (2026-11-22, PYTHON flow): packages and the plan
         # are digested over the canonical tree form at issue and at check.
         elif self.site.get('structured_plan_digest') and hasattr(authority,'use_tree_digest'):authority.use_tree_digest()
+        # plan_digest_implementation (round 2 3.1; absent = REFERENCE): the same digest, optimized steps.
+        if self.site.get('plan_digest_implementation') is not None:
+            from .. import plan_digest as _plan_digest
+            _plan_digest.select(self.site['plan_digest_implementation'])
         # digest_memo (2026-11-23): issue-side subtree memo (Authority.use_signing_memo).
         if self.site.get('digest_memo') and hasattr(authority,'use_signing_memo'):authority.use_signing_memo()
     def digest_memo(self):
@@ -4424,6 +4428,8 @@ class SinglePlanner(EmptyPlanner):
         """Full search and permit registration; ``deadline`` is the optional absolute
         time.monotonic() planning deadline (None keeps the original behaviour)."""
         self.task_cancelled=cancelled
+        # Round 2 3.1: the steps before the search, timed one after another (measurement only).
+        lap=timing.Laps('plan_cycle.pre.')
         from ..contracts import Source,HOST_SESSION
         if (observation.frame.stamp.source!=Source.LIVE or observation.frame.stamp.host_session!=HOST_SESSION or
                 observation.robot_sample.get('source')!='LIVE'):
@@ -4441,6 +4447,7 @@ class SinglePlanner(EmptyPlanner):
             with timing.span('plan_cycle.wait_previous_record_audits'):pending.join(None if deadline is None else max(0.,deadline-time.monotonic()))
             if pending.is_alive():raise PlanningBudgetExhausted('PREVIOUS_RECORD_ONLY_AUDITS')
         self.record_thread=None
+        lap('start_and_previous_audits')
         if self.drop_obstacle is not None and self.native_planning():raise ValueError('RECEIVER_DROP_OBSTACLE_NEEDS_PYTHON_PLANNING_FLOW')
         from .size_policy import unmodeled_cartons
         if scene and unmodeled_cartons(scene):
@@ -4450,8 +4457,10 @@ class SinglePlanner(EmptyPlanner):
         # A global configuration failure is not 32 independent infeasible
         # grasps. Retain the explicit measured policy without silently deferring.
         if not qualification['qualification_deferred']:self.receiver()
+        lap('policy_build_receiver')
         if self.site.get('site') and scene is None:raise ValueError('FROZEN_REAL_SITE_SCENE_REQUIRED')
         world=deepcopy(scene['world']) if scene else [deepcopy(x) for x in self.world if x.get('category')!='carton']
+        lap('world_copy')
         if scene and scene['observation_id']!=observation.frame.observation_id:raise ValueError('REAL_SCENE_CAPTURE_MISMATCH')
         if self.site.get('site_layout') or any(o.get('category')=='site_layout_cad' for o in world):
             from .site_layout import load_layout
@@ -4460,10 +4469,12 @@ class SinglePlanner(EmptyPlanner):
                     or [o for o in world if o.get('category')=='site_layout_cad']!=layout['world']):
                 raise ValueError('LAYOUT_REGISTRATION_MISMATCH')
             for path in layout['inputs']:self.track(path)
+        lap('layout_check_and_track')
         world += [dict(id=b['id'],size=b['size_m'],pose=b['pose'],category='carton') for b in boxes]
         # User decision 2026-11-24 debug mode (default absent: unchanged).
         from .budget import selected_targets
         world=self.debug_world(world,selected_targets(boxes,selected),folder,progress)
+        lap('debug_world')
         self.task_world=world  # plan_reset (operator reset after a stop) plans in this task's scene
         self.task_world_folder=folder.name  # plan_move_to (move to the observation start) checks it
         q=np.array(observation.q_start);failures=[];self.task_failures=failures
@@ -4473,14 +4484,18 @@ class SinglePlanner(EmptyPlanner):
         if inheritance is not None:
             self.inherited,self.inheritance_evidence=inherit_load(inheritance,folder,q,self.cycle_mode())
             timing.write_json(folder/'cross-cycle-inheritance-input.json',self.inheritance_evidence,'cross-cycle-inheritance-input.json',ensure_ascii=False)
+        lap('inheritance')
         # Unified deadline for every native request of this plan (None: unchanged).
         self.deadline=deadline;self.deadline_reference=None if deadline is None else time.monotonic()
         self.start_task_services(world,folder)
+        lap('task_services')
         self.start_main_worker(folder)
         try:
             self.acquire_workers(folder,boxes)
+            lap('acquire_workers')
             from .site_layout import check_layout_start
             check_layout_start(self,q,world,boxes,folder,cancelled)
+            lap('layout_start_check')
             shared_world=world
             fast=fast_planning(self.site);self.fast_record=None
             targets=selected_targets(boxes,selected)

@@ -540,6 +540,9 @@ def issues(c):
         from .job_cache import policy as job_cache_policy
         if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('job_cache: '+str(e))
+    # plan_digest_implementation (round 2 3.1; absent = REFERENCE).
+    if c.get('plan_digest_implementation',None) not in (None,'REFERENCE','OPTIMIZED'):
+        errors.append('plan_digest_implementation: PLAN_DIGEST_IMPLEMENTATION_INVALID: REFERENCE|OPTIMIZED')
     # detach_outward_rise (round 2 2.7, user decision D5 5.7; absent = WORLD_Z, unchanged).
     try:
         from .planner import detach_outward_rise

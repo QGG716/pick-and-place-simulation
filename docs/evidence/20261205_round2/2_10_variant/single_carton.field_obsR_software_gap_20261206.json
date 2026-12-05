@@ -260,7 +260,7 @@
    "basis": "USER_DECISION_2026_12_02: \"释放位置可以不固定，在当前区域内就行\" - grid of the belt section in front of the robot where the offline direct transfers passed (x -0.16 .. -0.04, y -0.32 .. -0.28; 2 cm grid, 21 points; implementer's bounds pending field check of the drop)"
   }
  },
- "field_variant_basis": "Task eco65_software_gap_round2_20261205.md section 2.10 (user decisions D1-D7 2026-12-05): the 12-02 field configuration (single_carton.field_step_layout_v2_calib20261130_obsR_20261202.json, unchanged) plus the 4 s software-gap mechanisms: CONTINUOUS_STANDING observation (D2), SINGLE_VIEW_BATCH with frame validity 300 s and plan validity 120 s, TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT facing base -X (D3) inside the STEP side panels, receiver gate before the merged detach_transfer after the grip confirmation (D1), fast tier off for batch head and in-batch with in-batch preplans on the full chain under the plan validity as deadline (D5 5.5), 5f on, 5c and the job cache off, record-only audits on their own process (2.4), outward detach rise along the near-vertical edge (D5 5.7), C++ prepare and the three kernels. NATIVE PREFIX REQUIRED: M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev14 (libm710_kernels ABI 3, libm710_prepare ABI 1, worker built from e7a7e38); the planner refuses to start without it (round 2 2.6). Offline only until the user starts it; physical acceptance NOT_RUN.",
+ "field_variant_basis": "Task eco65_software_gap_round2_20261205.md section 2.10 (user decisions D1-D7 2026-12-05): the 12-02 field configuration (single_carton.field_step_layout_v2_calib20261130_obsR_20261202.json, unchanged) plus the 4 s software-gap mechanisms: CONTINUOUS_STANDING observation (D2), SINGLE_VIEW_BATCH with frame validity 300 s and plan validity 120 s, TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT facing base -X (D3) inside the STEP side panels, receiver gate before the merged detach_transfer after the grip confirmation (D1), fast tier off for batch head and in-batch with in-batch preplans on the full chain under the plan validity as deadline (D5 5.5), 5f on, 5c and the job cache off, record-only audits on their own process (2.4), outward detach rise along the near-vertical edge (D5 5.7), C++ prepare and the three kernels, the optimized plan digest (round 2 3.1, 25 plans bit-identical). NATIVE PREFIX REQUIRED: M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev14 (libm710_kernels ABI 3, libm710_prepare ABI 1, worker built from e7a7e38); the planner refuses to start without it (round 2 2.6). Offline only until the user starts it; physical acceptance NOT_RUN.",
  "site_layout": {
   "manifest": "assets/layout/derived/0b5be70827083977/site-layout.json",
   "roles": "configs/workcells/eco65_site_layout_roles_20261127.yaml",
@@ -380,5 +380,6 @@
  "detach_outward_rise": {
   "mode": "ALONG_NEAR_VERTICAL_EDGE",
   "basis": "User decision D5 2026-12-05 \"5.5–5.9 按你的意见来\" (5.7)"
- }
+ },
+ "plan_digest_implementation": "OPTIMIZED"
 }

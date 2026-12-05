@@ -160,6 +160,166 @@ def _digest(value, memo):
     return out
 
 
+# -- round 2 (task 2026-12-05 section 3.1): the same canonical tree digest, fewer Python steps ----------
+# ``plan_digest_implementation`` OPTIMIZED selects _digest_fast: the identical byte stream (same tags, key
+# order, table/array detection and scalar encodings), with key bytes cached, scalars encoded by exact type
+# first and the dict/list entries inlined; anything unusual (subclasses, non-str keys) takes the reference
+# helpers. REFERENCE (default) keeps _digest. ECO65_VERIFY_PLAN_DIGEST=1 computes both and compares.
+_KEY_CACHE = {}
+_PACK_D = struct.Struct('<d').pack
+_PACK_Q = _LEN.pack
+_sha256 = hashlib.sha256
+IMPLEMENTATIONS = ('REFERENCE', 'OPTIMIZED')
+_selected = ['REFERENCE']
+
+
+def _key_fast(k):
+    if type(k) is str:
+        out = _KEY_CACHE.get(k)
+        if out is None:
+            out = _key(k)
+            if len(_KEY_CACHE) < 200000:
+                _KEY_CACHE[k] = out
+        return out
+    return _key(k)
+
+
+def _scalar_fast(value):
+    kind = type(value)
+    if kind is float:
+        if value - value != 0.:                       # NaN and infinities, as _scalar
+            raise ValueError('Out of range float values are not JSON compliant')
+        return b'f'+_PACK_D(value)
+    if kind is str:
+        data = value.encode()
+        return b's'+_PACK_Q(len(data))+data
+    if kind is int:
+        data = int.__repr__(value).encode()
+        return b'i'+_PACK_Q(len(data))+data
+    if kind is bool:
+        return b't' if value else b'F'
+    if value is None:
+        return b'n'
+    return _scalar(value)
+
+
+import sys as _sys
+from array import array as _array
+from math import isfinite as _isfinite
+_LITTLE = _sys.byteorder == 'little'
+_SHAPE1 = struct.Struct('<BQ').pack
+_SHAPE2 = struct.Struct('<BQQ').pack
+
+
+def _column_fast(values):
+    """(shape, little-endian float64 bytes) of a column, as _column + _array_bytes would give, else None.
+    Non-finite values raise as _array_bytes does; unusual inputs take the reference path."""
+    first = values[0]; kind = type(first)
+    if kind is float:
+        if not _floats(values):
+            return None
+        flat = values; shape = (len(values),)
+    elif kind is list and first and type(first[0]) is float:
+        if set(map(type, values)) != _LIST or set(map(len, values)) != {len(first)}:
+            return None
+        flat = list(chain.from_iterable(values))
+        if not _floats(flat):
+            return None
+        shape = (len(values), len(first))
+    else:
+        column = _column(values)
+        if column is None:
+            return None
+        return column.shape, np.ascontiguousarray(column, dtype='<f8').tobytes(), column
+    if not all(map(_isfinite, flat)):
+        raise ValueError('Out of range float values are not JSON compliant')
+    data = _array('d', flat).tobytes()
+    return shape, data, None
+
+
+def _array_bytes_fast(tag, shape, data, column):
+    if column is not None:
+        return _array_bytes(tag, column)
+    return tag + (_SHAPE1(1, shape[0]) if len(shape) == 1 else _SHAPE2(2, shape[0], shape[1])) + data
+
+
+def _table_fast(rows):
+    keys = rows[0].keys()
+    if not keys:
+        return None
+    names = sorted(keys)
+    for row in rows:
+        if type(row) is not dict or row.keys() != keys:
+            return None
+    columns = []
+    for name in names:
+        column = _column_fast([row[name] for row in rows])
+        if column is None:
+            return None
+        columns.append((name, column))
+    h = _sha256(b'T'+_PACK_Q(len(rows)))
+    for name, column in columns:
+        h.update(_key_fast(name)); h.update(_array_bytes_fast(b'C', *column))
+    return h.digest()
+
+
+def _digest_fast(value, memo):
+    kind = type(value)
+    if kind is tuple:
+        value = list(value); kind = list
+    cached = memo.get(id(value))
+    if cached is not None and cached[0] is value:
+        return cached[1]
+    if kind is dict:
+        h = _sha256(b'D'); update = h.update
+        for k in sorted(value):
+            update(_key_fast(k))
+            v = value[k]; t = type(v)
+            if t is dict or t is list or t is tuple:
+                update(b'#'+_digest_fast(v, memo))
+            else:
+                update(_scalar_fast(v))
+        out = h.digest()
+    elif kind is list:
+        out = None
+        n = len(value)
+        if n >= TABLE_MIN and type(value[0]) is dict:
+            out = _table_fast(value) if _LITTLE else _table(value)
+        elif n >= ARRAY_MIN and (type(value[0]) is list or _is_float_type(type(value[0]))):
+            if _LITTLE:
+                column = _column_fast(value)
+                if column is not None:
+                    out = _sha256(_array_bytes_fast(b'A', *column)).digest()
+            else:
+                column = _column(value)
+                if column is not None:
+                    out = _sha256(_array_bytes(b'A', column)).digest()
+        if out is None:
+            h = _sha256(b'L'+_PACK_Q(n)); update = h.update
+            for x in value:
+                t = type(x)
+                if t is dict or t is list or t is tuple:
+                    update(b'#'+_digest_fast(x, memo))
+                else:
+                    update(_scalar_fast(x))
+            out = h.digest()
+    else:
+        out = _sha256(b'S'+_scalar_fast(value)).digest()
+    memo[id(value)] = (value, out)
+    return out
+
+
+def select(implementation):
+    """Process-wide digest implementation (both give identical digests)."""
+    if implementation not in IMPLEMENTATIONS:
+        raise ValueError('PLAN_DIGEST_IMPLEMENTATION_INVALID: ' + '|'.join(IMPLEMENTATIONS))
+    _selected[0] = implementation
+
+
+def tree_digest_reference(value, memo=None):
+    return _digest(value, {} if memo is None else memo).hex()
+
+
 def tree_digest(value, memo=None):
     """Hex SHA-256 of the canonical tree form of ``value`` (see the module docstring).
 
@@ -170,4 +330,19 @@ def tree_digest(value, memo=None):
     check (Authority.verify, Cycle.start) re-reads the whole content without
     a memo, so such a change makes the check fail instead of passing.
     """
+    if _selected[0] == 'OPTIMIZED':
+        if _VERIFY:
+            # Measurement only: the reference on a private memo; any difference refuses.
+            reference = _digest(value, {}).hex()
+            fast = _digest_fast(value, {} if memo is None else memo).hex()
+            if fast != reference:
+                raise ValueError('PLAN_DIGEST_IMPLEMENTATION_MISMATCH')
+            VERIFIED[0] += 1
+            return fast
+        return _digest_fast(value, {} if memo is None else memo).hex()
     return _digest(value, {} if memo is None else memo).hex()
+
+
+import os as _os
+_VERIFY = _os.environ.get('ECO65_VERIFY_PLAN_DIGEST') == '1'
+VERIFIED = [0]

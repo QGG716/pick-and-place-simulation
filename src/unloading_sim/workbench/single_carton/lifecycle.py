@@ -10,6 +10,10 @@ class StagedAuthority(Authority):
     def __init__(self,parent,guard):
         super().__init__(parent.schema)
         self.session=parent.session;self.digest_method=parent.digest_method;self.guard=guard
+        # digest_memo: the task registers into its owner's issue-side memo, so the owner's
+        # Cycle.ready reuses the package digests (round 2 3.1: the staged copy had none, and
+        # Cycle.ready re-read the whole plan). Digests are unchanged; checks never use it.
+        self.signing_memo=parent.signing_memo
     def invalidate(self):
         with self._lock:self._plans.clear()
     def register(self,*args,**kwargs):

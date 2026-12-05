@@ -560,3 +560,89 @@ def test_preplan_deadline_setting_and_call(tmp_path):
     started = time.monotonic()
     state = job._start_preplan([1], head, [_box(0)], plan, 'current'); state['thread'].join(5)
     assert 59. < seen['deadline'] - started <= 60.5 and state['deadline_s'] == 60.
+
+
+# -- 3.1: plan digest - optimized implementation bit-identical; the task copy shares the issue-side memo ----
+
+import random  # noqa: E402
+from unloading_sim.workbench import plan_digest as PD  # noqa: E402
+
+
+def _both(value):
+    return PD._digest(value, {}), PD._digest_fast(value, {})
+
+
+def _random_tree(rng, depth=0):
+    r = rng.random()
+    if depth > 3 or r < .3:
+        return rng.choice([rng.uniform(-5, 5), rng.randint(-9, 9), True, False, None, 'x' * rng.randint(0, 3), np.float64(rng.random()),
+                           -0.0, 1e-300])
+    if r < .45:
+        return [rng.uniform(-1, 1) for _ in range(rng.randint(0, 5))]
+    if r < .55:
+        k = rng.randint(1, 4)
+        return [[rng.uniform(-1, 1) for _ in range(k)] for _ in range(rng.randint(0, 4))]
+    if r < .65:
+        keys = rng.sample(['q', 't', 'v', 'a', 'id'], 3)
+        return [{k: rng.uniform(-1, 1) for k in keys} for _ in range(rng.choice([PD.TABLE_MIN - 1, PD.TABLE_MIN, 20]))]
+    if r < .8:
+        return tuple(_random_tree(rng, depth + 1) for _ in range(rng.randint(0, 3)))
+    return {rng.choice(['b', 'a', 'é', 'z1']) + str(i): _random_tree(rng, depth + 1) for i in range(rng.randint(0, 4))}
+
+
+def test_optimized_digest_is_bit_identical_on_random_trees():
+    rng = random.Random(20261205)
+    for _ in range(400):
+        tree = _random_tree(rng)
+        a, b = _both(tree)
+        assert a == b
+
+
+def test_optimized_digest_edge_cases():
+    cases = [dict(b=1, a=2.0), dict(a=2.0, b=1), [1.0, 2.0], [1, 2.0], [True, 1.0], [np.float64(1.5), 2.0],
+             [[np.float64(1.), 2.], [3., 4.]], [[1., 2.], [3.]], [[], []], {1: 'int key'}, ('t', 1), ['t', 1], [], {},
+             [dict(q=[0.] * 6, t=float(i)) for i in range(PD.TABLE_MIN)], [dict(q=[0.] * 6, t=i) for i in range(PD.TABLE_MIN)],
+             [dict(q=[0.] * 6, t=float(i)) for i in range(PD.TABLE_MIN - 1)], type('S', (str,), {})('sub'), -0.0, 0.0]
+    for c in cases:
+        a, b = _both(c)
+        assert a == b, c
+    assert _both(dict(b=1, a=2.0))[1] == _both(dict(a=2.0, b=1))[1]          # key order does not matter
+    assert _both([1, 2.0])[1] != _both([1.0, 2.0])[1]                         # an int never equals a float
+    assert _both(-0.0)[1] != _both(0.0)[1]
+    for bad in (float('nan'), [1.0, float('inf')], [[1.0, float('-inf')], [0.0, 0.0]], dict(x=float('nan')),
+                [dict(q=[0.] * 6, t=float('nan') if i == 3 else 0.) for i in range(PD.TABLE_MIN)]):
+        with pytest.raises(ValueError, match='Out of range float'):
+            PD._digest(bad, {})
+        with pytest.raises(ValueError, match='Out of range float'):
+            PD._digest_fast(bad, {})
+    with pytest.raises(TypeError):
+        PD._digest_fast(dict(x=object()), {})
+
+
+def test_digest_selection_and_verification(monkeypatch):
+    plan = dict(points=[dict(q=[float(i)] * 6, t=float(i)) for i in range(20)], name='p')
+    reference = PD.tree_digest_reference(plan)
+    try:
+        PD.select('OPTIMIZED'); assert PD.tree_digest(plan) == reference
+        monkeypatch.setattr(PD, '_VERIFY', True); before = PD.VERIFIED[0]
+        assert PD.tree_digest(plan) == reference and PD.VERIFIED[0] == before + 1
+        monkeypatch.setattr(PD, '_digest_fast', lambda value, memo: b'\0' * 32)
+        with pytest.raises(ValueError, match='PLAN_DIGEST_IMPLEMENTATION_MISMATCH'):
+            PD.tree_digest(plan)
+    finally:
+        PD.select('REFERENCE')
+    with pytest.raises(ValueError, match='INVALID'):
+        PD.select('GPU')
+
+
+def test_task_authority_shares_the_issue_side_memo():
+    from unloading_sim.workbench.controlled.trajectory import Authority
+    from unloading_sim.workbench.single_carton.lifecycle import StagedAuthority
+    a = Authority('eco65_single_carton_segment_v1'); a.use_tree_digest(); a.use_signing_memo()
+    staged = StagedAuthority(a, lambda stage: None)
+    assert staged.signing_memo is a.signing_memo
+    package = dict(points=[dict(q=[0.1] * 6, t=float(i)) for i in range(20)])
+    plan = dict(segments=[dict(stage='approach', package=package)])
+    PD.tree_digest(package, staged.signing_memo)                     # register side
+    assert id(package) in a.signing_memo                             # the owner's Cycle.ready sees it
+    assert PD.tree_digest(plan, a.signing_memo) == PD.tree_digest(plan)
