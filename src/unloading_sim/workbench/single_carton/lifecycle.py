@@ -48,7 +48,10 @@ class PrePlan:
             # (the session its packages carry is kept, so no rotation here).
             owner.authority._plans.clear();owner.authority._plans.update(task.authority._plans)
             previous=owner.evidence
-            excluded={'authority','task_lock','task_generation','last_task','last_task_context','resident','record_thread','prepare_holder'}
+            # resident_handback stays the owner's: the task copy carries the event of the task before it
+            # (already set), which would hide this task's own pending hand-back from the next preplan.
+            excluded={'authority','task_lock','task_generation','last_task','last_task_context','resident','record_thread','prepare_holder',
+                      'resident_handback'}
             owner.__dict__.update({k:v for k,v in task.__dict__.items() if k not in excluded})
             owner.record_thread=None;owner.deadline=None;owner.deadline_reference=None
             self.state='PROMOTED';self.status['status']='PROMOTED';self.status['promoted_s']=time.monotonic()
@@ -269,7 +272,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
             if owner.task_generation!=generation or owner.authority.session!=session:raise RuntimeError('PLAN_INVALIDATED')
             owner.authority._plans.update(task.authority._plans)
             # Only the successful current task may adopt its model/cache/pool.
-            excluded={'authority','task_lock','task_generation','last_task','last_task_context'}
+            excluded={'authority','task_lock','task_generation','last_task','last_task_context','resident_handback'}
             owner.__dict__.update({k:v for k,v in task.__dict__.items() if k not in excluded})
             owner.deadline=None;owner.deadline_reference=None
             status['status']='COMMITTED';settled.set()

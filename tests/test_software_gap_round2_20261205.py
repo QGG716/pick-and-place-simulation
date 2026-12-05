@@ -781,6 +781,30 @@ def test_without_the_wait_the_next_preplan_starts_without_the_pool(case):
     assert first.status['resident_pool_at_start'] is True and second.status['resident_pool_at_start'] is False
 
 
+def test_third_preplan_waits_for_the_second_hand_back(case, monkeypatch):
+    """Each preplan's cleanup is slow (as end_task); the promote of the second must not hand the owner
+    the first's (already set) hand-back event, or the third starts without the pool (0f run 28e56ca)."""
+    p, obs, box, folder, calls, opts = case
+    p.site['preplan_pool_handback'] = dict(mode='WAIT_FOR_RETURN', timeout_s=10)
+    original = type(p)._plan_cycle                      # the fixture's own subclass: patched on the class
+
+    def slow_cleanup(self, *args, **kwargs):
+        result = original(self, *args, **kwargs)
+        sleeper = threading.Thread(target=time.sleep, args=(.5,)); sleeper.start(); self.cleanup_threads.append(sleeper)
+        return result
+    monkeypatch.setattr(type(p), '_plan_cycle', slow_cleanup)
+    p.resident = _SlowPool(.01)
+    plans = []
+    for k in range(3):
+        sub = folder
+        if k:
+            sub = folder.parent / (('%x' % (10 + k)) * 32); sub.mkdir()
+        pre = p.plan_cycle_isolated(obs, [box], sub); plans.append(pre)
+        if k < 2:
+            pre.promote()
+    assert [pre.status['resident_pool_at_start'] for pre in plans] == [True, True, True]
+
+
 def test_pool_handback_setting():
     from unloading_sim.workbench.single_carton.lifecycle import pool_handback_wait
     assert pool_handback_wait({}) == 0. and pool_handback_wait(dict(preplan_pool_handback=dict(mode='WAIT_FOR_RETURN'))) == 30.
