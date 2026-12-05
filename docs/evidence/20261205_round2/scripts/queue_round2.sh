@@ -7,7 +7,12 @@
 #  4 2.10: 0f and 0a (25 records) with the round 2 variant; 0a compared with 0a-kernels3 (e7a7e38)
 #  5 directed pytest in the tree
 MAIN="/home/jd/下载/code/eco65 pick and place"
-COMMIT=${COMMIT:?COMMIT required}
+COMMIT=${COMMIT:?COMMIT required (LATEST: the main tree HEAD when the field UI has closed)}
+ui0() { pgrep -f "python (-u )?-m unloading_sim.workbench" >/dev/null; }
+if [ "$COMMIT" = LATEST ]; then
+  while ui0; do sleep 60; done
+  COMMIT=$(cd "$MAIN" && git rev-parse --short HEAD)
+fi
 TREE=/home/jd/eco65-measure/20261205-$COMMIT
 Q="$MAIN/outputs/software-gap-20261203/q20261205r2-$COMMIT"
 S="$MAIN/docs/evidence/20261203_software_gap/scripts"
@@ -78,6 +83,8 @@ TREE="$TREE" CFG="$CFG_V" O="$Q/0a-variant" REPS=1 "$S/run_0a.sh" > "$Q/0a-varia
 "$PY" "$S/compare_equiv.py" "$MAIN/outputs/software-gap-20261203/q20261205-e7a7e38/0a-kernels3" "$Q/0a-variant" \
   --output "$Q/0a-variant-vs-kernels3.json" >> "$Q/0a-variant.log" 2>&1
 "$PY" "$S/summarize_0a.py" "$Q/0a-variant" --output "$Q/0a-variant-summary.json" > "$Q/0a-variant-summary.log" 2>&1
+"$PY" "$R/report_3_1.py" "$Q/0a-variant" --output "$Q/report-3_1-0a-variant.json" > "$Q/report-3_1.log" 2>&1
+[ -f "$R/report_3_3.py" ] && "$PY" "$R/report_3_3.py" "$Q/0a-variant" --output "$Q/report-3_3-0a-variant.json" > "$Q/report-3_3.log" 2>&1
 # 5 directed pytest (killed if a field UI starts: planner tests start native workers)
 guarded() {  # guarded LOG cmd...
   local log="$1"; shift; idle
