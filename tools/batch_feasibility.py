@@ -58,6 +58,13 @@ def main():
     ap.add_argument('--max-cartons', type=int, default=6)
     ap.add_argument('--job-cache', action='store_true', help='5d: one job cache for the frame (decision P)')
     ap.add_argument('--detach-end-precheck', action='store_true', help='5f: detach end before the release region')
+    ap.add_argument('--overlap', action='store_true',
+                    help='round 2 2.4: as the job with fake IO and zero motion - promote each preplan at PLAN_READY without waiting for its '
+                         'cleanup (record-only audits, pool hand-back) and start the next one at once')
+    ap.add_argument('--record-worker', choices=('PLANNING_POOL', 'DEDICATED_PROCESS'), help='round 2 2.4: record_only_audits.worker override')
+    ap.add_argument('--repeat-last', type=int, default=0,
+                    help='round 2 2.4 pseudo batch: after the queue, plan the last carton again N times on the same predicted scene '
+                         '(scheduling measurement only: pool and record-audit waits; not a batch of distinct cartons)')
     a = ap.parse_args()
     record = Path(a.record).resolve(); out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
     config = load(Path(a.config)); config['record_root'] = str(out / 'workers')
@@ -67,6 +74,9 @@ def main():
         config['job_cache'] = dict(mode='PURE_FUNCTION_BYTE_IDENTICAL', basis='decision P 2026-12-03 (offline 0f)')
     if a.detach_end_precheck:
         config['detach_end_precheck'] = dict(mode='BEFORE_RELEASE_REGION', basis='task 2026-12-03 step 5f (offline 0f)')
+    if a.record_worker:
+        config['record_only_audits'] = dict(config.get('record_only_audits') or dict(mode='AFTER_PLAN_READY_ASYNC', basis='offline 2.4'),
+                                            worker=dict(mode=a.record_worker, basis='offline round 2 2.4 measurement'))
     obs = json.loads((record / 'observation.json').read_text())
     q = list(obs['q_start'])
     if a.start_arm_deg is not None:
@@ -86,12 +96,16 @@ def main():
     if config.get('resident_workers'):
         planner.resident_pool().wait_ready(240.)
     cache = planner.job_cache_begin('offline-0f-' + record.name[:8]) if a.job_cache else None
-    rows = []; taken = []; prev = None; stop = None; remaining = list(queue)
+    rows = []; taken = []; prev = None; stop = None; remaining = list(queue); repeats = 0; last = None
     report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q,
                   order=order, queue=queue, membership=membership, fast=a.fast, scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
     try:
-        while remaining and len(taken) < a.max_cartons:
-            k = len(taken) + 1
+        while (remaining and len(taken) < a.max_cartons) or (last is not None and repeats < a.repeat_last):
+            pseudo = not (remaining and len(taken) < a.max_cartons)
+            if pseudo:
+                # Pseudo batch (2.4 scheduling measurement): the last carton again, same predicted scene and start.
+                repeats += 1; taken, prev, remaining = last['taken'], last['prev'], last['remaining']
+            k = len(rows) + 1
             folder = out / f'carton-{k}'; folder.mkdir()
             if prev is None:
                 world_scene, world_boxes, prediction = scene, boxes, None
@@ -108,14 +122,24 @@ def main():
                 else:
                     pre = planner.plan_cycle_isolated(observation(start, model, world_scene, obs), world_boxes, folder, lambda _: None,
                                                       list(remaining), lambda: False, scene=world_scene, fast_only=a.fast)
-                    pre.wait_cleanup(120); plan = pre.promote()
+                    if not a.overlap:
+                        pre.wait_cleanup(120)
+                    plan = pre.promote()
             except Exception as e:
                 error = f'{type(e).__name__}: {e}'[:600]
             finally:
                 planner.next_drop_obstacle = None
             elapsed = time.monotonic() - started
             row = dict(carton=k, start=list(map(float, start)), remaining=list(remaining), planning_s=elapsed,
-                       outcome='PLAN_READY' if plan else 'NO_PLAN', error=error, predicted_scene=prediction)
+                       outcome='PLAN_READY' if plan else 'NO_PLAN', error=error, predicted_scene=prediction,
+                       **({} if not pseudo else dict(pseudo_repeat=repeats)))
+            if plan and not pseudo:
+                last = dict(taken=list(taken), prev=prev, remaining=list(remaining))
+            if plan and pseudo:
+                rows.append(row); taken = last['taken'] + [plan['target']]
+                print(json.dumps({x: row[x] for x in ('carton', 'outcome', 'planning_s')} | dict(pseudo_repeat=repeats)), flush=True)
+                remaining = []
+                continue
             if plan:
                 target = plan['target']; row.update(target=target['id'], detection_index=target['detection_index'],
                                                       fast_planning=plan.get('fast_planning'),
@@ -134,7 +158,18 @@ def main():
         if cache is not None:
             report['job_cache'] = dict(cache, **planner.job_cache_end('OFFLINE_FRAME_DONE'))
         planner.authority.invalidate(); planner.close()
-    report.update(cartons=rows, batch_size=len(taken), stop=stop, detach_end_precheck=a.detach_end_precheck)
+    report.update(cartons=rows, batch_size=len([r for r in rows if r['outcome'] == 'PLAN_READY' and 'pseudo_repeat' not in r]),
+                  stop=stop, detach_end_precheck=a.detach_end_precheck, overlap=a.overlap, record_worker=a.record_worker,
+                  pseudo_repeats=repeats)
+    if timing.ENABLED:
+        # Round 2 2.4: the waits and pool starts of this run (spans of this process).
+        events, _ = timing.recorder.take(None)
+        names = ('native.resident_wait_ready', 'plan_cycle.wait_previous_record_audits', 'native.resident_pool_created',
+                 'native.record_worker_pool_created', 'native.record_worker_wait_ready', 'plan_cycle.record_after_plan_ready')
+        report['scheduling_spans'] = {n: dict(count=sum(1 for e in events if e.get('name') == n),
+                                              total_s=sum(e.get('duration_s', e.get('duration', 0.)) for e in events if e.get('name') == n),
+                                              each_s=[round(e.get('duration_s', e.get('duration', 0.)), 3) for e in events if e.get('name') == n])
+                                      for n in names}
     (out / 'batch-feasibility.json').write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str))
     print(json.dumps(dict(batch_size=len(taken), stop=stop, planning_s=[round(r['planning_s'], 2) for r in rows])))
 
