@@ -406,6 +406,7 @@ class TaskManager:
                         self.self_filter=RobotSelfFilter(self.planner.init['parameters']['robot_description'],self.model)
                     self._scene_precompute()
                     self._rejected_contact_pool()
+                    self._box_recovery_pool()
             except Exception as e:
                 self.prewarm_error=f'{type(e).__name__}: {e}'
         threading.Thread(target=run,daemon=True,name='observation-prewarm').start()
@@ -418,6 +419,14 @@ class TaskManager:
                 from .scene_precompute import ScenePrecompute
                 self.scene_pool=ScenePrecompute(self.planner.init['parameters']['robot_description'],self.model)
             return self.scene_pool
+    def _box_recovery_pool(self):
+        """box_recovery_processes > 0 (round 2 3.2): the resident children (created once), else None."""
+        from .box_recovery_pool import settings as box_processes,BoxRecoveryPool
+        processes=box_processes(self.config)
+        if processes<=0:return None
+        with self.precompute_lock:
+            if getattr(self,'box_pool',None) is None:self.box_pool=BoxRecoveryPool(processes)
+            return self.box_pool
     def _rejected_contact_pool(self):
         """rejected_contact_check_processes > 0: the resident children (created once), else None."""
         processes=int(self.config.get('rejected_contact_check_processes') or 0)
@@ -441,9 +450,20 @@ class TaskManager:
         """
         if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
         progress('本次同帧检测 / 分割已完成；恢复箱体与实测接触面')
-        with timing.span('observe.reconstruct'):
-            target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
-                (self.config.get('site') or {}).get('workspace_bounds_m'))
+        pool=None
+        try:pool=self._box_recovery_pool()
+        except Exception as error:progress(f'箱体恢复子进程不可用，改在本线程串行计算：{error}')
+        with timing.span('observe.reconstruct',parallel=pool is not None):
+            try:
+                target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
+                    (self.config.get('site') or {}).get('workspace_bounds_m'),pool=pool)
+            except Exception as error:
+                from concurrent.futures.process import BrokenProcessPool
+                if pool is None or not isinstance(error,BrokenProcessPool):raise
+                # A broken child is replaced for the next observation; this one is recovered serially.
+                with self.precompute_lock:self.box_pool=None
+                target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
+                    (self.config.get('site') or {}).get('workspace_bounds_m'))
         # Persist the verified same-frame inference before scene/model work.
         # A later scene failure must not lose the original masks or require
         # another inference just to diagnose the failed frozen observation.
@@ -1090,6 +1110,7 @@ class TaskManager:
         if self.standing_observer is not None:self.standing_observer.close()
         if self.scene_pool is not None:self.scene_pool.close()
         if getattr(self,'contact_pool',None) is not None:self.contact_pool.close()
+        if getattr(self,'box_pool',None) is not None:self.box_pool.close()
         if self.journal:self.journal.close()
         if self.evidence is not None:self.evidence.close();self.evidence=None
         self.planner.close();self.service.close()

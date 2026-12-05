@@ -241,18 +241,82 @@ def freeze(backend,service,model,calibration,*,cancelled=lambda:False,clock=mono
                           '\nNO_FRESH_STATIONARY_RGBD_JOINT_PAIR_WITHIN_30_MS',diagnostic)
 
 
-def reconstruct(observation,result,geometry=None,workspace_bounds_m=None):
+def reconstruct(observation,result,geometry=None,workspace_bounds_m=None,pool=None):
     f=observation.frame
     if result.source!=Source.LIVE or result.observation_id!=f.observation_id or len(result.masks)!=len(result.detections):
         raise ValueError('SAME_FRAME_REAL_SEGMENTATION_REQUIRED')
-    return recover_boxes(f,observation.world_camera,result.detections,result.masks,geometry,workspace_bounds_m)
+    return recover_boxes(f,observation.world_camera,result.detections,result.masks,geometry,workspace_bounds_m,pool=pool)
 
 
-def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds_m=None):
-    """Recover boxes from one frame's masks; callers own the frame provenance."""
+def _recover_one(f,points,world_camera,item,masks,i,geometry,policy):
+    """One detection's box: ('BOX', box) or ('REJECTED', reason, evidence). A pure function of its
+    inputs (round 2 3.2: the serial loop and the box_recovery_processes children both run it)."""
+    mask=masks[i]
+    try:
+        with timing.span('reconstruct.box',detection_index=i,mask_pixels=int(np.count_nonzero(mask)) if timing.ENABLED else None):
+            if policy=='UNKNOWN_PER_INSTANCE':
+                from .observed_surface import observed_surface
+                from .geometry import GeometryRejected
+                evidence=observed_surface(points,mask,world_camera)
+                evidence.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'])
+                raise GeometryRejected('INSTANCE_FULL_EXTENT_UNBOUNDED',evidence)
+            elif policy=='MEASURED_PER_INSTANCE':
+                # An inactive historical prior can still be present in the
+                # field file. Never let it select or fill this route.
+                try:
+                    from .measured_envelope import max_carton_extent,single_face_policy,continuation_policy
+                    from .site_scene import own_mask_claim_policy
+                    from .instance_fit import measured_instance
+                    from .coplanar_seam import policy as seam_policy
+                    from .stereo_shadow import policy as shadow_policy
+                    from .rgb_color_boundary import policy as colour_policy
+                    box=measured_instance(points,masks,i,world_camera,rgb=f.rgb,
+                        maximum=max_carton_extent(geometry),seam_policy=seam_policy(geometry),
+                        bbox=item.get('bbox_xyxy'),shadow_policy=shadow_policy(geometry),
+                        colour_policy=colour_policy(geometry),single_face=single_face_policy(geometry),
+                        continuation_policy=continuation_policy(geometry),
+                        own_mask_first=own_mask_claim_policy(geometry) is not None)
+                except ValueError as failure:
+                    from .observed_surface import observed_surface
+                    from .geometry import GeometryRejected
+                    evidence=dict(getattr(failure,'evidence',None) or {})
+                    try:evidence.update(observed_surface(points,mask,world_camera))
+                    except ValueError as patch_error:evidence['observed_surface_error']=str(patch_error)
+                    evidence.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],
+                        prior_applied=False,full_extent_bounded=False,full_dimensions_m=None,
+                        measurement_failure=str(failure))
+                    box=None
+                    if evidence.get('observed_face'):
+                        from .visibility_geometry import bound_visible_carton
+                        box,bounds=bound_visible_carton(f,world_camera,evidence)
+                        evidence['visibility_bounds']=bounds
+                    if box is None:
+                        raise GeometryRejected('HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence) from failure
+                box.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],prior_applied=False)
+            elif geometry and geometry.get('prior_size_m'):
+                from .partial_geometry import recover_partial
+                box=recover_partial(points,mask,world_camera,rgb=f.rgb,
+                    prior=geometry['prior_size_m'],dimension_tolerance_m=geometry.get('dimension_tolerance_m',.008))
+            else:box=recover(points,mask,world_camera,rgb=f.rgb)
+        box.update(id=f.observation_id+'-carton-'+str(i),detection_index=i,detection=item)
+        return ('BOX',box)
+    except ValueError as e:return ('REJECTED',str(e),getattr(e,'evidence',None))
+
+
+def _recover_one_child(frame,world_camera,item,masks,i,geometry,policy):
+    """box_recovery_processes child: the same metric points from the same frame, then _recover_one."""
+    return _recover_one(frame,metric_points(frame),world_camera,item,masks,i,geometry,policy)
+
+
+def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds_m=None,pool=None):
+    """Recover boxes from one frame's masks; callers own the frame provenance.
+
+    ``pool`` (box_recovery_processes, round 2 3.2; None = serial, unchanged): a BoxRecoveryPool whose
+    children run _recover_one for every kept detection at once; the results are taken in detection
+    order and the steps after (duplicates, cuts, demotion) run here exactly as in the serial loop."""
     from .size_policy import size_policy
     policy=size_policy(geometry)
-    points=metric_points(f);boxes=[];rejected=[];seen=[]
+    points=metric_points(f);boxes=[];rejected=[];seen=[];work=[]
     for i,(item,mask) in enumerate(zip(detections,masks)):
         # Also handle old saved observations produced before detector NMS.
         if any(np.count_nonzero(mask&previous)/max(1,np.count_nonzero(mask|previous))>=.95 for previous in seen):continue
@@ -262,59 +326,19 @@ def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds
             valid=mask&np.isfinite(points).all(-1)&(points[...,2]>.1)&(points[...,2]<3.)
             surface=transform(world_camera,points[valid]);lo,hi=np.asarray(workspace_bounds_m)
             if len(surface) and not np.any(np.all((surface>=lo)&(surface<=hi),axis=1)):
-                rejected.append(dict(detection_index=i,reason='OUTSIDE_WORKSPACE_IGNORED',
+                work.append((i,('REJECTED_OUTSIDE',dict(detection_index=i,reason='OUTSIDE_WORKSPACE_IGNORED',
                     evidence=dict(valid_depth_points=len(surface),all_valid_depth_outside_workspace=True,
-                        workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)))
+                        workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)))))
                 continue
-        try:
-            with timing.span('reconstruct.box',detection_index=i,mask_pixels=int(np.count_nonzero(mask)) if timing.ENABLED else None):
-                if policy=='UNKNOWN_PER_INSTANCE':
-                    from .observed_surface import observed_surface
-                    from .geometry import GeometryRejected
-                    evidence=observed_surface(points,mask,world_camera)
-                    evidence.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'])
-                    raise GeometryRejected('INSTANCE_FULL_EXTENT_UNBOUNDED',evidence)
-                elif policy=='MEASURED_PER_INSTANCE':
-                    # An inactive historical prior can still be present in the
-                    # field file. Never let it select or fill this route.
-                    try:
-                        from .measured_envelope import max_carton_extent,single_face_policy,continuation_policy
-                        from .site_scene import own_mask_claim_policy
-                        from .instance_fit import measured_instance
-                        from .coplanar_seam import policy as seam_policy
-                        from .stereo_shadow import policy as shadow_policy
-                        from .rgb_color_boundary import policy as colour_policy
-                        box=measured_instance(points,masks,i,world_camera,rgb=f.rgb,
-                            maximum=max_carton_extent(geometry),seam_policy=seam_policy(geometry),
-                            bbox=item.get('bbox_xyxy'),shadow_policy=shadow_policy(geometry),
-                            colour_policy=colour_policy(geometry),single_face=single_face_policy(geometry),
-                            continuation_policy=continuation_policy(geometry),
-                            own_mask_first=own_mask_claim_policy(geometry) is not None)
-                    except ValueError as failure:
-                        from .observed_surface import observed_surface
-                        from .geometry import GeometryRejected
-                        evidence=dict(getattr(failure,'evidence',None) or {})
-                        try:evidence.update(observed_surface(points,mask,world_camera))
-                        except ValueError as patch_error:evidence['observed_surface_error']=str(patch_error)
-                        evidence.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],
-                            prior_applied=False,full_extent_bounded=False,full_dimensions_m=None,
-                            measurement_failure=str(failure))
-                        box=None
-                        if evidence.get('observed_face'):
-                            from .visibility_geometry import bound_visible_carton
-                            box,bounds=bound_visible_carton(f,world_camera,evidence)
-                            evidence['visibility_bounds']=bounds
-                        if box is None:
-                            raise GeometryRejected('HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence) from failure
-                    box.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],prior_applied=False)
-                elif geometry and geometry.get('prior_size_m'):
-                    from .partial_geometry import recover_partial
-                    box=recover_partial(points,mask,world_camera,rgb=f.rgb,
-                        prior=geometry['prior_size_m'],dimension_tolerance_m=geometry.get('dimension_tolerance_m',.008))
-                else:box=recover(points,mask,world_camera,rgb=f.rgb)
-            box.update(id=f.observation_id+'-carton-'+str(i),detection_index=i,detection=item)
-            boxes.append(box)
-        except ValueError as e:rejected.append(dict(detection_index=i,reason=str(e),evidence=getattr(e,'evidence',None)))
+        work.append((i,None))
+    if pool is not None:
+        futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy) for i,done in work if done is None}
+    for i,done in work:
+        if done is not None:
+            rejected.append(done[1]);continue
+        out=futures[i].result() if pool is not None else _recover_one(f,points,world_camera,detections[i],masks,i,geometry,policy)
+        if out[0]=='BOX':boxes.append(out[1])
+        else:rejected.append(dict(detection_index=i,reason=out[1],evidence=out[2]))
     from .site_scene import own_mask_claim_policy
     if policy=='MEASURED_PER_INSTANCE' and own_mask_claim_policy(geometry) is not None:
         # Same carton measured twice (field 8af1e4ef); with the own-mask claim

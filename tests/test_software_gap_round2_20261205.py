@@ -704,3 +704,45 @@ def test_deterministic_search_ignores_the_wall_clock_deadline(case):
     other = folder.parent / ('d' * 32); other.mkdir()
     plan = p.plan_cycle(obs, [box], other, deadline=expired)
     assert plan['full_path_validated']
+
+
+# -- 3.2: box recovery in parallel children - the serial boxes, in detection order ---------------
+
+class _SyncPool:
+    """In-process stand-in for BoxRecoveryPool: runs each submission at once (same function, same inputs)."""
+    def __init__(self, points):
+        self.points, self.calls = points, []
+
+    def submit(self, frame, world_camera, item, masks, index, geometry, policy):
+        from concurrent.futures import Future
+        from unloading_sim.workbench.single_carton import perception as P
+        self.calls.append(index)
+        out = Future(); out.set_result(P._recover_one(frame, self.points, world_camera, item, masks, index, geometry, policy))
+        return out
+
+
+def test_parallel_box_recovery_returns_the_serial_boxes_in_order(monkeypatch):
+    from test_single_carton_measured_policy import MEASURED
+    from test_single_carton_variable_geometry import measured_box
+    from unloading_sim.workbench.single_carton import perception as P
+    a, ma, _, _ = measured_box((.24, .18, .12)); b, mb, _, _ = measured_box((.32, .21, .16))
+    points = np.concatenate([a, b], axis=1)
+    masks = [np.concatenate([ma, np.zeros_like(mb)], axis=1), np.concatenate([np.zeros_like(ma), mb], axis=1),
+             np.concatenate([ma, np.zeros_like(mb)], axis=1)]                     # the third duplicates the first
+    monkeypatch.setattr(P, 'metric_points', lambda _: points)
+    monkeypatch.setattr('unloading_sim.workbench.single_carton.visibility_geometry.bound_visible_carton',
+                        lambda *a: (None, dict(reason='POINT_FIXTURE')))
+    frame = NS(rgb=np.zeros(points.shape, dtype=np.uint8), observation_id='fixture')
+    geometry = dict(MEASURED)
+    serial = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry)
+    pool = _SyncPool(points)
+    parallel = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry, pool=pool)
+    assert pool.calls == [0, 1] and len(serial[0]) == 2
+    assert json.dumps(serial, default=str, sort_keys=True) == json.dumps(parallel, default=str, sort_keys=True)
+
+
+def test_box_recovery_processes_setting():
+    from unloading_sim.workbench.single_carton.box_recovery_pool import settings
+    assert settings({}) == 0 and settings(dict(box_recovery_processes=4)) == 4
+    with pytest.raises(ValueError, match='BOX_RECOVERY_PROCESSES_INVALID'):
+        settings(dict(box_recovery_processes=40))
