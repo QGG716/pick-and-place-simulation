@@ -1,3 +1,53 @@
+# December 5 software gap round 2 (current active override)
+
+User decisions 2026-12-05 on the review of the 4 s software-gap task (task file
+`eco65_software_gap_round2_20261205.md`); everything of the December 3 section
+below stays in force unless named here.
+
+- D1 "合成一段时清空门的位置，按你的意见来": with DETACH_TRANSFER_ONE_SEGMENT the
+  receiver gate sits after the grip pressure confirmation and before the
+  detach_transfer segment is committed (the arm waits at rest at the contact
+  pose with the holding monitor on); approach and contact never wait. Already
+  implemented that way on 2026-12-03 (Cycle._advance, GATED_MOVEMENTS); tests
+  `test_software_gap_20261203.py::test_closed_gate_waits_at_rest_holding_then_opens`
+  and `test_software_gap_round2_20261205.py::test_d1_gate_after_grip_confirmation`.
+- D2 "用 CONTINUOUS_STANDING（常驻观测）": the new dated field variant observes
+  with `observation_mode=CONTINUOUS_STANDING`.
+- D3 "面朝方向，就是面朝 −X（不需正对）": `target_order.facing_base_xy=[-1, 0]`
+  (facing base -X, left = base -Y). Middle/left/right sort only by the
+  projection on base Y; a stack whose detected direction deviates from -X is
+  neither rejected nor re-oriented, the deviation angle is only recorded in
+  the job record.
+- D4 "5.4 按你的意见来": unchanged - equal distance takes the left one first;
+  both sides from the middle outwards; the space behind a taken carton is an
+  obstacle.
+- D5 "5.5–5.9 按你的意见来": 5.5 fast tier off for batch head and in-batch in the
+  variant, in-batch preplans run the full chain with the plan validity as
+  their deadline; 5.6 no joint-identical self-filter cache, no relaxed
+  criterion; 5.7 the outward detach's added rise (1 cm, unchanged amount)
+  goes along the near-vertical carton edge like the vertical exit profile
+  (bit-identical for an untilted carton) - the only criterion change of this
+  round; 5.8 wall-clock IK budget: report first, a deterministic attempt-count
+  mode for tests only; 5.9 carton reconstruction + scene speed-up is in scope.
+- D6 "其余我没提到的，都按你的 review 20261205 的意见来": the batch recheck counts
+  "taken space" only inside a taken carton's nominal measured box shrunk by
+  10 mm and outside every remaining carton's envelope (else unchanged); a plan
+  re-made after expiry is rechecked on the same frame before promotion; a
+  preplan whose previous drop envelope is unknown waits clearing_time_s or
+  ends the batch (DROP_ENVELOPE_UNKNOWN); record-only audits never hold the
+  planning pool; native kernel libraries are loaded and version-checked at
+  worker start; 5c and the job cache stay off.
+- D7 "要做到批首 3.8 s，还得靠把整段候选检查搬进 C++，这也要开始做":
+  `candidate_loop_implementation: PYTHON | NATIVE_IN_PROCESS` (default
+  PYTHON, Python kept as the reference; equivalence per the round-2 task
+  section 4.1, compared under the deterministic IK mode).
+
+Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold,
+geometry rule and audit semantics except D5 5.7; every new mechanism is an
+explicit switch, default off; the active field configuration is not changed;
+native changes go only into new development prefixes (`install/moveit-dev15`
+on), never `install/moveit`. Physical acceptance stays NOT_RUN.
+
 # December 3 batch pick from one observation, software gap per carton (current active override)
 
 User decisions 2026-12-03 with the task "ECO65 批量抓放——一次观测规划多箱、按视角表
