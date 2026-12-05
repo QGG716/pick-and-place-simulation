@@ -767,6 +767,12 @@ class SinglePlanner(EmptyPlanner):
         # at entry start; a missing or mismatched one refuses the start (prefix and path named).
         from . import native_kernels as _kernels
         self.native_library_identities=_kernels.startup_check(config) if _kernels.needed_libraries(config) else []
+        # tcp_fk_implementation NATIVE_LIBRARY (round 2 section 4 step 1, decision D8): the bitwise
+        # self-test of the C++ TCP kinematics runs here, at start, never in the first plan.
+        if _kernels.implementation(config,'tcp_fk_implementation')=='NATIVE_LIBRARY' and getattr(getattr(coordinate_model,'robot',None),'joints',None) is not None:
+            _kernels.tcp_self_test(coordinate_model)
+            for x in self.native_library_identities:
+                if x.get('name')=='m710_kernels':x['tcp_fk_self_test']=f'BITWISE_EQUAL_{_kernels.SELF_TEST_STATES}_STATES'
         super().__init__(config['execution'],mapping,authority)
         # planning_module NATIVE: packages are digested over the canonical binary form (AGENTS 3g).
         if self.native_planning() and hasattr(authority,'use_canonical_binary_digest'):authority.use_canonical_binary_digest()
@@ -2848,9 +2854,16 @@ class SinglePlanner(EmptyPlanner):
         cartesian=self.lin_cartesian_limits()
         _,_,vmax,amax=self.limits.arrays()
         from .native_kernels import implementation
+        # tcp_fk_implementation NATIVE_LIBRARY (decision D8): every waypoint and knot pose in one C++
+        # call (bitwise identical to coordinate_model.tcp, self-tested at start).
+        tcp_many=None
+        if implementation(self.site,'tcp_fk_implementation')=='NATIVE_LIBRARY':
+            from .native_kernels import tcp_poses
+            tcp_many=lambda qs:tcp_poses(self.coordinate_model,qs)
         with timing.span('plan.lin_retime',waypoints=len(points)):
             return retime([p['q'] for p in points],self.coordinate_model.tcp,vmax,amax,cartesian,
-                          fraction=float(policy.get('joint_limit_fraction',.95)),implementation=implementation(self.site,'topp_implementation'))
+                          fraction=float(policy.get('joint_limit_fraction',.95)),implementation=implementation(self.site,'topp_implementation'),
+                          tcp_many=tcp_many)
     def sent_check_chunks(self,segment,folder,count):
         """The sent-path audit of one segment as ``count`` contiguous chunk requests.
 

@@ -6,6 +6,8 @@
 #include "payload_clearance.h"
 #include "topp.h"
 #include "reach_over.h"
+#include "tcp_fk.h"
+#include <vector>
 #include <exception>
 
 extern "C" {
@@ -56,7 +58,27 @@ int m710_reach_over(const double* base, const double* origins, const double* axe
     return 1;
   }
 }
+// Task TCP poses on the source URDF chain (tcp_fk.h): base 4x4; per joint origin 4x4, state index
+// (-1 none), normalised axis 3, type (0 fixed, 1 revolute, 2 prismatic), child-is-link_6 flag;
+// world_from_base 4x4, tool 4x4; states n x 6; out n x 16. Returns 0, or 1 on failure.
+int m710_tcp_poses(const double* base, size_t joint_count, const double* origins, const long* q_index, const double* axes,
+                   const int* types, const int* link6, const double* world, const double* tool, const double* states, size_t n,
+                   double* out) {
+  try {
+    std::vector<m710::FkJoint> J(joint_count);
+    for (size_t j = 0; j < joint_count; ++j) {
+      for (int k = 0; k < 16; ++k) J[j].origin[k] = origins[16 * j + k];
+      for (int k = 0; k < 3; ++k) J[j].axis[k] = axes[3 * j + k];
+      J[j].q_index = q_index[j]; J[j].type = types[j]; J[j].link6 = link6[j] != 0;
+      if (J[j].q_index > 5 || (J[j].type != m710::FK_FIXED && J[j].type != m710::FK_REVOLUTE && J[j].type != m710::FK_PRISMATIC)) return 1;
+    }
+    return m710::tcpPoses(base, J.data(), joint_count, world, tool, states, n, out) ? 0 : 1;
+  } catch (...) {
+    return 1;
+  }
+}
 // Interface version (additive: a version only adds functions; a changed signature gets a new
-// name). Callers refuse a lower version. 2: m710_topp, 3: m710_reach_over (2026-12-05).
-int m710_kernels_abi_version() { return 3; }
+// name). Callers refuse a lower version. 2: m710_topp, 3: m710_reach_over (2026-12-05),
+// 4: m710_tcp_poses (2026-12-05, round 2 section 4 step 1, decision D8).
+int m710_kernels_abi_version() { return 4; }
 }

@@ -21,6 +21,10 @@ Kernels:
   identical to the Python loops.
 - ``reach_over_implementation=NATIVE_LIBRARY``: posture.reach_over_violation
   (src/reach_over.h), values to rounding.
+- ``tcp_fk_implementation=NATIVE_LIBRARY`` (round 2 section 4 step 1, user decision D8
+  2026-12-05): the task TCP forward kinematics of the LIN retime (CoordinateModel.tcp for
+  every waypoint and knot, src/tcp_fk.h), bitwise identical; interface version 4; a
+  bitwise self-test (tcp_self_test, 4096 states) runs at planner start and fails closed.
 """
 import ctypes
 import hashlib
@@ -37,7 +41,10 @@ LOCK = threading.Lock()
 LIBRARY = {}
 STATS = Counter()
 MISMATCHES = []
-SWITCHES = ('payload_layout_implementation', 'topp_implementation', 'reach_over_implementation')
+SWITCHES = ('payload_layout_implementation', 'topp_implementation', 'reach_over_implementation', 'tcp_fk_implementation')
+# Interface version a switch needs beyond ABI_VERSION (additive versions).
+SWITCH_ABI = {'tcp_fk_implementation': 4}
+SELF_TESTS = {}
 
 
 def implementation(site, name):
@@ -84,6 +91,10 @@ def load():
         lib.m710_topp.argtypes = [d, ctypes.c_size_t, ctypes.c_size_t, d, d, d, d, d, d, d, d]
         lib.m710_reach_over.restype = ctypes.c_int
         lib.m710_reach_over.argtypes = [d, d, d, d, ctypes.c_size_t, ctypes.c_double, ctypes.POINTER(ctypes.c_long), d]
+        if lib.m710_kernels_abi_version() >= 4:
+            lib.m710_tcp_poses.restype = ctypes.c_int
+            lib.m710_tcp_poses.argtypes = [d, ctypes.c_size_t, d, ctypes.POINTER(ctypes.c_long), d, ctypes.POINTER(ctypes.c_int),
+                                           ctypes.POINTER(ctypes.c_int), d, d, d, ctypes.c_size_t, d]
         identity = dict(name='m710_kernels', abi_version=lib.m710_kernels_abi_version(), caller_abi_version=ABI_VERSION, path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         LIBRARY[str(path)] = cached = (lib, identity)
         return cached
@@ -117,6 +128,10 @@ def startup_check(site):
         path = native_prepare.library_path() if module is not None else library_path()
         try:
             _, identity = (module.load() if module is not None else load())
+            need = max([SWITCH_ABI.get(k, 0) for k in switches] or [0])
+            if module is None and identity['abi_version'] < need:
+                raise RuntimeError(f'NATIVE_KERNELS_LIBRARY_ABI_MISMATCH: library {identity["abi_version"]} < required {need} '
+                                   f'for {",".join(k for k in switches if SWITCH_ABI.get(k, 0) > identity["abi_version"])}')
         except Exception as e:
             raise RuntimeError(f'NATIVE_LIBRARY_STARTUP_CHECK_FAILED: {name} ({",".join(switches)}): {e}; '
                                f'prefix={install_prefix()} (M710_MOVEIT_INSTALL_PREFIX); path={path}') from e
@@ -173,6 +188,98 @@ def reach_over(policy, states, min_radius):
     if lib.m710_reach_over(_ptr(base), _ptr(origins), _ptr(axes), _ptr(Q), len(Q), float(min_radius), index, _ptr(values)):
         raise RuntimeError('NATIVE_REACH_OVER_FAILED')
     return int(index[0]), float(values[0]), float(values[1]), float(values[2])
+
+
+def _tcp_chain(model):
+    """The source URDF chain of ``model`` as C arrays (axis normalised as robot._axis_angle_transform)."""
+    robot = model.robot
+    index = {name: k for k, name in enumerate(robot.active_joint_names)}
+    origins, qi, axes, types, link6 = [], [], [], [], []
+    for joint in robot.joints:
+        origins.append(np.asarray(joint.origin, float).reshape(16))
+        active = joint.name in index
+        qi.append(index[joint.name] if active else -1)
+        axis = np.asarray(joint.axis if joint.axis is not None else (0., 0., 1.), dtype=float)
+        if active:
+            norm = float(np.linalg.norm(axis))
+            if norm < 1e-12:
+                raise ValueError('joint axis must be non-zero')
+            axis = axis / norm
+        axes.append(axis.reshape(3))
+        types.append(0 if not active else (2 if joint.joint_type == 'prismatic' else 1))
+        link6.append(1 if joint.child == 'link_6' else 0)
+    if not any(link6):
+        raise ValueError('LINK_6_NOT_ON_CHAIN')
+    c = np.ascontiguousarray
+    return dict(base=c(np.asarray(robot.base_transform, float).reshape(16)), origins=c(np.asarray(origins).reshape(-1)),
+                q_index=(ctypes.c_long * len(qi))(*qi), axes=c(np.asarray(axes).reshape(-1)), types=(ctypes.c_int * len(types))(*types),
+                link6=(ctypes.c_int * len(link6))(*link6), count=len(qi),
+                world=c(np.asarray(getattr(model, 'world_from_base', np.eye(4)), float).reshape(16)),
+                tool=c(np.asarray(model.tool.matrix, float).reshape(16)), limits=np.asarray(robot.joint_limits, float))
+
+
+def _tcp_native(chain, Q):
+    lib, identity = load()
+    if identity['abi_version'] < 4:
+        raise RuntimeError(f'NATIVE_KERNELS_LIBRARY_ABI_MISMATCH: library {identity["abi_version"]} < required 4 for tcp_fk_implementation')
+    Q = np.ascontiguousarray(np.asarray(Q, float).reshape(-1, 6)); out = np.empty((len(Q), 16))
+    if lib.m710_tcp_poses(_ptr(chain['base']), chain['count'], _ptr(chain['origins']), chain['q_index'], _ptr(chain['axes']),
+                          chain['types'], chain['link6'], _ptr(chain['world']), _ptr(chain['tool']), _ptr(Q), len(Q), _ptr(out)):
+        raise RuntimeError('NATIVE_TCP_POSES_FAILED')
+    return out.reshape(-1, 4, 4)
+
+
+SELF_TEST_STATES = 4096
+SELF_TEST_PER_CALL = 64
+
+
+def tcp_self_test(model):
+    """The bitwise self-test of the C++ TCP kinematics for ``model`` (once per model; the planner
+    runs it at start-up when tcp_fk_implementation is NATIVE_LIBRARY): 4096 fixed states in the
+    joint limits against holding_capacity.tcp_batch (bitwise equal to CoordinateModel.tcp, its
+    directed test) and the first 64 also against CoordinateModel.tcp itself. Any differing bit
+    raises NATIVE_KERNEL_SELF_TEST_FAILED. Returns the cached chain."""
+    from .holding_capacity import tcp_batch
+    key = id(model)
+    with LOCK:
+        entry = SELF_TESTS.get(key)
+    if entry is not None and entry[0] is model:
+        return entry[1]
+    chain = _tcp_chain(model)
+    lo, hi = chain['limits'][:, 0], chain['limits'][:, 1]
+    probe = np.random.default_rng(20261205).uniform(lo, hi, size=(SELF_TEST_STATES, 6))
+    native = _tcp_native(chain, probe)
+    references = (tcp_batch(model, probe), np.asarray([model.tcp(q) for q in probe[:SELF_TEST_PER_CALL]]))
+    for reference, label in zip(references, ('tcp_batch', 'CoordinateModel.tcp')):
+        mine = native[:len(reference)]
+        if mine.shape != reference.shape or not np.array_equal(mine.view(np.uint64), reference.view(np.uint64)):
+            bad = int(np.sum(mine != reference))
+            raise RuntimeError(f'NATIVE_KERNEL_SELF_TEST_FAILED: tcp_fk differs from {label} in {bad} values of {len(reference)} states '
+                               f'(library {load()[1]["path"]})')
+    with LOCK:
+        SELF_TESTS[key] = (model, chain)
+        STATS['tcp_fk:self_test_pass'] += 1
+    return chain
+
+
+def tcp_poses(model, qs):
+    """``model.tcp(q)`` for every row of ``qs`` in C++ (tcp_fk_implementation NATIVE_LIBRARY):
+    the same finiteness and official-limit checks as holding_capacity.tcp_batch, bitwise
+    identical poses. tcp_self_test runs before the first use per model (fails closed). A model without a parsed chain (test
+    doubles) is evaluated per state."""
+    robot = getattr(model, 'robot', None)
+    if robot is None or not hasattr(robot, 'joints') or getattr(robot, 'validation_kernel', None) is not None:
+        return np.asarray([model.tcp(q) for q in qs])
+    qs = np.asarray(qs, dtype=float)
+    if qs.ndim != 2 or qs.shape[1] != 6 or not np.isfinite(qs).all():
+        raise ValueError('q_rad must be finite 6-vectors')
+    chain = tcp_self_test(model); limits = chain['limits']
+    if not (np.all(qs >= limits[:, 0] - 1e-9) and np.all(qs <= limits[:, 1] + 1e-9)):
+        raise ValueError("Measured or replay joints exceed official URDF limits")
+    out = _tcp_native(chain, qs)
+    verify('tcp_fk', ('RESULT', out), lambda: np.asarray([model.tcp(q) for q in qs]),
+           lambda a, b: a.shape == b.shape and np.array_equal(a.view(np.uint64), b.view(np.uint64)))
+    return out
 
 
 def verifying():

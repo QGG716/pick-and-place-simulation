@@ -862,3 +862,82 @@ def test_warm_start_screens_the_previous_point_first(tmp_path):
     seg, r = transfer(off, tmp_path / 'off')
     assert r['release_region']['chosen']['point'] == list(points[0])                 # the switch is off: unchanged
     assert release_region_warm_start({}) is False
+
+
+# -- D8 slice: task TCP kinematics in C++ (tcp_fk_implementation) --------------------------------
+
+def _kernels4(monkeypatch):
+    """A kernels library with interface version >= 4 (install/moveit-dev15 or ECO65_TEST_KERNELS_PREFIX)."""
+    import os
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    prefix = Path(os.environ.get('ECO65_TEST_KERNELS_PREFIX') or root / 'install' / 'moveit-dev15')
+    if not (prefix / 'lib' / 'libm710_kernels.so').is_file():
+        pytest.skip('libm710_kernels.so (interface 4) not built')
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(prefix))
+    from unloading_sim.workbench.single_carton import native_kernels as NK
+    if NK.load()[1]['abi_version'] < 4:
+        pytest.skip('kernels library older than interface 4')
+    return NK
+
+
+def _field_model():
+    from pathlib import Path
+    from unloading_sim.workbench.coordinates import Installation, CoordinateModel
+    from unloading_sim.workbench.ui import URDF, URDF_SHA
+    from unloading_sim.workbench.single_carton.config import load
+    root = Path(__file__).resolve().parents[1]
+    path = Path(load(root / 'configs/workbench/single_carton.example.json', code_defaults=False)['execution']['installation'])
+    if not path.is_file():
+        pytest.skip('installation file not present')
+    installation = Installation.load(path)
+    return CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
+
+
+def test_tcp_fk_native_is_bitwise_identical(monkeypatch):
+    NK = _kernels4(monkeypatch)
+    from unloading_sim.workbench.single_carton.holding_capacity import tcp_batch
+    model = _field_model()
+    limits = np.asarray(model.robot.joint_limits)
+    Q = np.random.default_rng(3).uniform(limits[:, 0], limits[:, 1], size=(5000, 6))
+    native = NK.tcp_poses(model, Q)
+    assert np.array_equal(native.view(np.uint64), tcp_batch(model, Q).view(np.uint64))
+    assert np.array_equal(native[:200].view(np.uint64), np.asarray([model.tcp(q) for q in Q[:200]]).view(np.uint64))
+    with pytest.raises(ValueError, match='exceed official URDF limits'):
+        NK.tcp_poses(model, [limits[:, 1] + .1])
+
+
+def test_lin_retime_with_native_fk_is_bitwise_identical(monkeypatch):
+    NK = _kernels4(monkeypatch)
+    from unloading_sim.workbench.single_carton.lin_retiming import retime
+    model = _field_model()
+    q0 = np.array([.9, .5, -1.9, -.1, 1.5, -1.6]); q1 = q0 + np.array([.05, .1, -.1, .02, .05, .03])
+    for count in (2, 7, 66, 258):
+        waypoints = np.linspace(q0, q1, count)
+        args = (waypoints, model.tcp, np.full(6, .1), np.full(6, .2), dict(velocity_m_s=.2, acceleration_m_s2=.4, rotation_rad_s=.5))
+        reference = retime(*args)
+        native = retime(*args, tcp_many=lambda Q: NK.tcp_poses(model, Q))
+        assert json.dumps(reference) == json.dumps(native)
+
+
+def test_tcp_fk_self_test_fails_closed(monkeypatch):
+    NK = _kernels4(monkeypatch)
+    model = _field_model()
+    original = NK._tcp_native
+
+    def perturbed(chain, Q):
+        out = original(chain, Q); out[len(out) // 2, 0, 3] = np.nextafter(out[len(out) // 2, 0, 3], 1.)
+        return out
+    monkeypatch.setattr(NK, '_tcp_native', perturbed)
+    monkeypatch.setattr(NK, 'SELF_TESTS', {})
+    with pytest.raises(RuntimeError, match='NATIVE_KERNEL_SELF_TEST_FAILED'):
+        NK.tcp_poses(model, [[.9, .5, -1.9, -.1, 1.5, -1.6]])
+
+
+def test_tcp_fk_switch_needs_interface_4(monkeypatch):
+    from unloading_sim.workbench.single_carton import native_kernels as NK
+    monkeypatch.setattr(NK, 'load', lambda: (None, dict(name='m710_kernels', abi_version=3, path='/x/libm710_kernels.so', sha256='0')))
+    assert NK.validate(dict(tcp_fk_implementation='NATIVE_LIBRARY')) == []
+    with pytest.raises(RuntimeError, match='ABI_MISMATCH.*tcp_fk_implementation'):
+        NK.startup_check(dict(tcp_fk_implementation='NATIVE_LIBRARY'))
+    assert NK.startup_check(dict(topp_implementation='NATIVE_LIBRARY'))[0]['abi_version'] == 3

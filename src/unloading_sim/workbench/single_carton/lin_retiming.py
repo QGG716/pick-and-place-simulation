@@ -38,7 +38,7 @@ def _rotation_angle(a, b):
     return float(np.arccos(np.clip(cos, -1., 1.)))
 
 
-def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid_points=None, implementation='PYTHON'):
+def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid_points=None, implementation='PYTHON', tcp_many=None):
     """Knots (t, q, v, a) of the time-optimal parametrisation of ``waypoints`` (K x 6).
 
     ``tcp(q)`` is the 4x4 task-TCP pose; ``velocity`` / ``acceleration`` the
@@ -47,12 +47,14 @@ def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid
     NATIVE_LIBRARY (switch topp_implementation, task 2026-12-03 5e): the
     backward/forward passes in C++ (native_kernels.topp) with the TCP column
     appended (Q1 = 1, Q2 = 0) and the rotation bound as the squared-speed cap,
-    which is the same arithmetic (bitwise identical knots).
+    which is the same arithmetic (bitwise identical knots). ``tcp_many(Q)`` (N x 4 x 4), when
+    given, are the poses ``tcp`` gives for every row of Q (tcp_fk_implementation, decision D8:
+    the C++ kinematics, bitwise identical), used for the waypoints and the knots.
     """
     q = np.asarray(waypoints, float)
     if q.ndim != 2 or q.shape[1] != 6 or len(q) < 2 or not np.isfinite(q).all():
         raise RetimingUnavailable('LIN_RETIME_INVALID_WAYPOINTS')
-    poses = [np.asarray(tcp(x), float) for x in q]
+    poses = list(np.asarray(tcp_many(q), float)) if tcp_many is not None else [np.asarray(tcp(x), float) for x in q]
     step = np.array([np.linalg.norm(poses[k+1][:3, 3]-poses[k][:3, 3]) for k in range(len(q)-1)])
     turn = np.array([_rotation_angle(poses[k][:3, :3], poses[k+1][:3, :3]) for k in range(len(q)-1)])
     keep = np.r_[True, step > 1e-9]
@@ -82,7 +84,7 @@ def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid
         result = None
         if reason is None:
             root = np.sqrt(np.maximum(x, 0.))
-            result = _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian)
+            result = _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian, tcp_many)
         verify('lin_retime', ('RESULT', result) if reason is None else ('RAISED', 'RetimingUnavailable:'+reason),
                lambda: retime(waypoints, tcp, velocity, acceleration, cartesian, fraction, grid_points),
                lambda a, b: json.dumps(a) == json.dumps(b))
@@ -135,10 +137,10 @@ def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid
         raise RetimingUnavailable('LIN_RETIME_STALLED')
     t = np.r_[0., np.cumsum(2*d/denominators)]
     accel = np.r_[u, 0.]
-    return _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian)
+    return _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian, tcp_many)
 
 
-def _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian):
+def _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian, tcp_many=None):
     v = q1*root[:, None]; a = q2*x[:, None]+q1*accel[:, None]
     v[[0, -1]] = 0.; a[[0, -1]] = 0.
     positions = spline(s)
@@ -146,14 +148,22 @@ def _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fract
     count = int(min(n+1, max(len(q), 50, int(np.ceil(t[-1]/max(t[-1]/300., 1e-3))))))
     index = np.unique(np.r_[np.round(np.linspace(0, n, count)).astype(int), 0, n])
     points = [dict(t=float(t[i]), q=positions[i].tolist(), v=v[i].tolist(), a=a[i].tolist()) for i in index]
-    deviation = max(_line_deviation(tcp, positions[i], poses[0][:3, 3], poses[-1][:3, 3]) for i in index)
+    if tcp_many is not None:
+        at = np.asarray(tcp_many(positions[index]), float)
+        deviation = max(_deviation_of(at[k][:3, 3], poses[0][:3, 3], poses[-1][:3, 3]) for k in range(len(index)))
+    else:
+        deviation = max(_line_deviation(tcp, positions[i], poses[0][:3, 3], poses[-1][:3, 3]) for i in index)
     return points, dict(method='PATH_TOPP_CUBIC_SPLINE_IN_TCP_DISTANCE', grid_points=n+1, knots=len(points),
                         duration_s=float(t[-1]), path_length_m=length, joint_limit_fraction=fraction,
                         cartesian_limits=dict(cartesian), knot_max_line_deviation_m=deviation)
 
 
 def _line_deviation(tcp, q, start, end):
-    p = np.asarray(tcp(q), float)[:3, 3]; axis = end-start; length = np.linalg.norm(axis)
+    return _deviation_of(np.asarray(tcp(q), float)[:3, 3], start, end)
+
+
+def _deviation_of(p, start, end):
+    axis = end-start; length = np.linalg.norm(axis)
     if length < 1e-12:
         return float(np.linalg.norm(p-start))
     axis = axis/length; r = p-start
