@@ -307,6 +307,54 @@ def detach_profile_policy(site):
     return value
 
 
+DETACH_RISE_MODES=('WORLD_Z','ALONG_NEAR_VERTICAL_EDGE')
+DETACH_RISE_DECISION='User decision D5 2026-12-05 "5.5–5.9 按你的意见来" (5.7: the outward detach rise along the near-vertical carton edge)'
+NEAR_VERTICAL_EDGE_DEG=10.
+
+
+def detach_outward_rise(site):
+    """detach_outward_rise (round 2, task 2026-12-05 section 2.7, user decision D5 5.7; absent =
+    WORLD_Z, unchanged): the at-least-10 mm rise added to the OUTWARD detach profiles goes along
+    world Z (WORLD_Z) or, like the vertical exit profiles, along the carton's near-vertical edge
+    when one lies within 10 deg of vertical (ALONG_NEAR_VERTICAL_EDGE; same amount)."""
+    value=(site or {}).get('detach_outward_rise')
+    if value is None:return 'WORLD_Z'
+    if not isinstance(value,dict) or value.get('mode') not in DETACH_RISE_MODES:raise ValueError('DETACH_OUTWARD_RISE_INVALID: '+'|'.join(DETACH_RISE_MODES))
+    if value['mode']!='WORLD_Z' and not str(value.get('basis','')).strip():raise ValueError('DETACH_OUTWARD_RISE_BASIS_REQUIRED')
+    return value['mode']
+
+
+def near_vertical_lift_axis(box):
+    """The carton's edge within 10 deg of world +Z (pointing up), else world +Z (the vertical exit profiles' rule)."""
+    up=np.array([0.,0.,1.])
+    R=rigid(box['pose'])[:3,:3];axis=int(np.argmax(abs(R[2])))
+    edge=R[:,axis]*np.sign(R[2,axis])
+    return edge if edge[2]>=np.cos(np.deg2rad(NEAR_VERTICAL_EDGE_DEG)) else up
+
+
+def add_outward_rise(goal,actual,box,rise):
+    """In place: the OUTWARD goal's rise up to 10 mm world Z, along world Z or the near-vertical edge
+    (same amount). An exactly vertical edge or the world-Z fallback keeps the original arithmetic."""
+    amount=max(0.,.01-(goal[2,3]-actual[2,3]))
+    if rise=='ALONG_NEAR_VERTICAL_EDGE':
+        axis=near_vertical_lift_axis(box)
+        if not np.array_equal(axis,np.array([0.,0.,1.])):
+            goal[:3,3]+=axis*amount
+            return dict(direction_world=axis.tolist(),amount_m=amount)
+    goal[2,3]+=amount
+    return dict(direction_world=[0.,0.,1.],amount_m=amount)
+
+
+def detach_rise_record(site,box):
+    """The rise rule of a plan's OUTWARD detach profiles, for its evidence."""
+    rise=detach_outward_rise(site)
+    out=dict(mode=rise,amount_rule='UP_TO_10_MM_WORLD_Z_RISE_UNCHANGED_AMOUNT',direction_world=[0.,0.,1.])
+    if rise=='ALONG_NEAR_VERTICAL_EDGE':
+        out.update(direction_world=near_vertical_lift_axis(box).tolist(),user_decision=DETACH_RISE_DECISION,user_decision_date='2026-12-05',
+                   basis=str((site.get('detach_outward_rise') or {}).get('basis')))
+    return out
+
+
 FAST_TIER_NO_OMPL='FAST_TIER_OMPL_NOT_STARTED'
 FAST_TIER_TIME_BOX='FAST_TIER_TIME_BOX_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION'
 
@@ -3027,7 +3075,7 @@ class SinglePlanner(EmptyPlanner):
         self.sent_check(segment,folder,progress,cancelled)
         return dict(stage=stage,prepared=segment['prepared'],evidence=segment['evidence'])
     @staticmethod
-    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=()):
+    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=(),rise='WORLD_Z'):
         """Deterministic detach TCP goals, tried in order.
 
         OUTWARD separates along the face normal by the box's largest extent with
@@ -3040,11 +3088,12 @@ class SinglePlanner(EmptyPlanner):
         """
         outward=np.asarray(candidate['face']['normal'],float);up=np.array([0.,0.,1.])
         far=rigid(actual).copy();far[:3,3]+=outward*(max(box['size_m'])+outward_clearance_m)
-        far[2,3]+=max(0.,.01-(far[2,3]-actual[2,3]))
+        # detach_outward_rise (round 2, D5 5.7): the rise along world Z or the near-vertical edge.
+        add_outward_rise(far,actual,box,rise)
         goals=[('OUTWARD',far)]
         for extra in more_outward_m:
             # Further straight profiles (detach_outward_clearance_m list, 2026-12-02).
-            goal=rigid(actual).copy();goal[:3,3]+=outward*(max(box['size_m'])+extra);goal[2,3]+=max(0.,.01-(goal[2,3]-actual[2,3]))
+            goal=rigid(actual).copy();goal[:3,3]+=outward*(max(box['size_m'])+extra);add_outward_rise(goal,actual,box,rise)
             goals.append((f'OUTWARD_{int(round(extra*1000)):03d}MM',goal))
         for name,out,lift in DETACH_ALTERNATIVES:
             goal=rigid(actual).copy();goal[:3,3]+=outward*out+up*lift
@@ -3065,7 +3114,9 @@ class SinglePlanner(EmptyPlanner):
     def allowed_detach_goals(self,actual,box,candidate):
         """detach_goals, filtered by detach_profile_policy (2026-11-28)."""
         clearances=detach_outward_clearances(self.site)
-        goals=self.detach_goals(actual,box,candidate,clearances[0],clearances[1:])
+        rise=detach_outward_rise(self.site)
+        goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
+               self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
         policy=detach_profile_policy(self.site)
         if policy is None:return goals
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
@@ -3862,9 +3913,15 @@ class SinglePlanner(EmptyPlanner):
     def loaded_evidence(self,planned,segments):
         """Detach profile and rejected profiles on the segment that carries the detach."""
         planned['extraction']['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'])
+        rise=None
+        if detach_outward_rise(self.site)!='WORLD_Z' and str(planned['profile']).startswith('OUTWARD'):
+            # Round 2 (2.7): the rise direction and the user decision date are recorded with the profile.
+            rise=detach_rise_record(self.site,planned.get('capacity_box') or {})
+            planned['extraction']['evidence']['detach_outward_rise']=rise
         merged=planned['returning'] if planned['returning'].get('stage')==cycle_structure.MERGED_STAGE else None
         if merged is not None:
             ev=planned['extraction']['evidence']
+            if rise is not None:merged['evidence']['detach_outward_rise']=rise
             merged['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'],
                 straight_detach_lin=dict(record=planned['extraction']['record'],executed=False,sent_path_collision=ev.get('sent_path_collision'),
                                          rule='THE_PROFILE_LIN_AUDITED_AS_PLANNED_ITS_STRAIGHT_PART_EXECUTED_INSIDE_DETACH_TRANSFER'))

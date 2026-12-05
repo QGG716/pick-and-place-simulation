@@ -431,3 +431,63 @@ def test_planner_refuses_to_start_without_its_library_and_records_identities(cas
                                         switches=['topp_implementation'], prefix='/x')]
     plan = p.plan_cycle(obs, [box], folder)
     assert plan['native_libraries'][0]['sha256'] == 'ab' and plan['native_libraries'][0]['prefix'] == '/x'
+
+
+# -- 2.7: the outward detach rise along the near-vertical carton edge (D5 5.7) ----------------
+
+def _tilted_box(tilt_deg, about=(0., 1., 0.)):
+    from unloading_sim.workbench.single_carton.geometry import corners
+    a = np.asarray(about, float); a /= np.linalg.norm(a); th = np.deg2rad(tilt_deg)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    T = np.eye(4); T[:3, :3] = np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K; T[:3, 3] = [-.6, .1, .3]
+    size = [.15, .2, .12]
+    return dict(pose=T.tolist(), size_m=size, corners_m=corners(T, size).tolist())
+
+
+def _goals(box, rise):
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    actual = np.eye(4); actual[:3, 3] = [-.52, .1, .3]
+    kw = {} if rise is None else dict(rise=rise)
+    return dict(SinglePlanner.detach_goals(actual, box, dict(face=dict(normal=[1., 0., 0.])), .06, [.10], **kw)), actual
+
+
+def test_untilted_carton_rise_is_bit_identical():
+    box = _tilted_box(0.)
+    old, _ = _goals(box, None); new, _ = _goals(box, 'ALONG_NEAR_VERTICAL_EDGE')
+    assert old.keys() == new.keys()
+    for k in old:
+        assert old[k].tobytes() == new[k].tobytes()
+    # beyond 10 deg the edge is not near vertical: the world-Z rule, also bit identical
+    steep = _tilted_box(25.)
+    a, _ = _goals(steep, None); b, _ = _goals(steep, 'ALONG_NEAR_VERTICAL_EDGE')
+    assert all(a[k].tobytes() == b[k].tobytes() for k in a)
+
+
+def test_tilted_carton_rises_along_its_edge_with_the_same_amount():
+    from unloading_sim.workbench.single_carton.planner import near_vertical_lift_axis
+    box = _tilted_box(4., about=(1., 0., 0.))          # leaning sideways (towards a lateral neighbour)
+    old, actual = _goals(box, None); new, _ = _goals(box, 'ALONG_NEAR_VERTICAL_EDGE')
+    edge = near_vertical_lift_axis(box)
+    for k in ('OUTWARD', 'OUTWARD_100MM'):
+        d_old = old[k][:3, 3] - new[k][:3, 3]
+        rise_old = old[k][2, 3] - (actual[2, 3])
+        added = new[k][:3, 3] - (old[k][:3, 3] - np.array([0., 0., rise_old]))   # the same outward base point
+        assert np.linalg.norm(added) == pytest.approx(rise_old, abs=1e-12)    # same amount
+        assert np.allclose(added / np.linalg.norm(added), edge)              # along the near-vertical edge
+        assert abs(new[k][1, 3] - actual[1, 3]) > 1e-4 and abs(d_old[1]) > 1e-4   # follows the lean laterally
+    # the other profiles are unchanged
+    for k in old:
+        if not k.startswith('OUTWARD'):
+            assert old[k].tobytes() == new[k].tobytes()
+
+
+def test_detach_rise_setting_and_record():
+    from unloading_sim.workbench.single_carton.planner import detach_outward_rise, detach_rise_record
+    assert detach_outward_rise({}) == 'WORLD_Z'
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        detach_outward_rise(dict(detach_outward_rise=dict(mode='ALONG_NEAR_VERTICAL_EDGE')))
+    with pytest.raises(ValueError, match='INVALID'):
+        detach_outward_rise(dict(detach_outward_rise=dict(mode='DIAGONAL', basis='x')))
+    site = dict(detach_outward_rise=dict(mode='ALONG_NEAR_VERTICAL_EDGE', basis='D5 5.7'))
+    rec = detach_rise_record(site, _tilted_box(4., about=(1., 0., 0.)))
+    assert rec['user_decision_date'] == '2026-12-05' and rec['mode'] == 'ALONG_NEAR_VERTICAL_EDGE' and rec['direction_world'][2] < 1.

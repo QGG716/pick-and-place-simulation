@@ -540,6 +540,11 @@ def issues(c):
         from .job_cache import policy as job_cache_policy
         if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('job_cache: '+str(e))
+    # detach_outward_rise (round 2 2.7, user decision D5 5.7; absent = WORLD_Z, unchanged).
+    try:
+        from .planner import detach_outward_rise
+        detach_outward_rise(c)
+    except ValueError as e:errors.append('detach_outward_rise: '+str(e))
     # Round 2 (2.6): a switched-on C++ library must load with the right interface version now.
     try:
         from .native_kernels import needed_libraries,startup_check
