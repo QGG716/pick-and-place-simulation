@@ -332,11 +332,17 @@ def layer_line(top, band, order_settings, layers_state=None):
         for line in layers_state:
             if abs(line['top_m'] - top) <= tolerance:
                 return dict(line, reused=True)
+    centre = np.mean([o['centre'] for o in band], axis=0)
+    detected = centre / np.linalg.norm(centre) if np.linalg.norm(centre) > 1e-6 else np.array([1., 0.])
+    deviation = None
     if order_settings.get('facing_base_xy') is not None:
         facing = np.asarray(order_settings['facing_base_xy'], float); facing_source = 'CONFIGURED'
+        # Round 2, user decision D3 2026-12-05 "面朝 −X（不需正对）": the configured facing is used as
+        # it is; the angle to the base -> detections direction is recorded only (never a rejection,
+        # never a switch to the detected direction).
+        deviation = float(np.rad2deg(np.arctan2(facing[0] * detected[1] - facing[1] * detected[0], float(np.dot(facing, detected)))))
     else:
-        centre = np.mean([o['centre'] for o in band], axis=0)
-        facing = centre / np.linalg.norm(centre) if np.linalg.norm(centre) > 1e-6 else np.array([1., 0.])
+        facing = detected
         facing_source = 'BASE_TO_FIRST_FRAME_LAYER_DETECTIONS'
     left = np.array([-facing[1], facing[0]])
     spans = [float(np.dot(c, left)) for o in band for c in np.asarray(o['xy'], float)]
@@ -352,6 +358,10 @@ def layer_line(top, band, order_settings, layers_state=None):
                 middle_m=round((lo + hi) / 2, 4), span_m=[round(lo, 4), round(hi, 4)],
                 channel=None if channel is None else dict(bounds_m=channel, basis=order_settings.get('channel_basis')),
                 detections=sorted(o['detection_index'] for o in band), reused=False)
+    if deviation is not None:
+        line.update(detected_facing_base_xy=detected.round(6).tolist(), facing_deviation_deg=round(deviation, 3),
+                    facing_deviation_sign='POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z',
+                    facing_rule='CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05')
     if layers_state is not None:
         layers_state.append({k: v for k, v in line.items() if k != 'reused'})
     return line
@@ -571,8 +581,11 @@ class ContinuousJob:
         if self.stop_requested.is_set() and reason not in ('OPERATOR_STOP',):
             detail = f'{reason} {detail}'.strip()
             reason = 'OPERATOR_STOP'
+        label = END_REASONS.get(reason, reason) + (f'：{detail}' if detail else '')
         with self.lock:
             self.end = dict(reason=reason, label=END_REASONS.get(reason, reason), detail=detail, utc_ns=time.time_ns())
+            # The final job.json records the ended state (it used to keep the last running state, e.g. PLANNING).
+            self.state = 'ENDED'; self.detail = label
         planner = getattr(self.manager, 'planner', None)
         cache = planner.job_cache_end(reason) if planner is not None and hasattr(planner, 'job_cache_end') else None
         try:
@@ -583,7 +596,7 @@ class ContinuousJob:
         except JobEnded as e:
             with self.lock:
                 self.end['record_error'] = e.detail
-        self._set('ENDED', END_REASONS.get(reason, reason) + (f'：{detail}' if detail else ''))
+        self._set('ENDED', label)
 
     def _check_stop(self):
         if self.stop_requested.is_set():

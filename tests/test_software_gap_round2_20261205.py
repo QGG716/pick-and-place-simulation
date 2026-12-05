@@ -491,3 +491,33 @@ def test_detach_rise_setting_and_record():
     site = dict(detach_outward_rise=dict(mode='ALONG_NEAR_VERTICAL_EDGE', basis='D5 5.7'))
     rec = detach_rise_record(site, _tilted_box(4., about=(1., 0., 0.)))
     assert rec['user_decision_date'] == '2026-12-05' and rec['mode'] == 'ALONG_NEAR_VERTICAL_EDGE' and rec['direction_world'][2] < 1.
+
+
+# -- 2.8: facing -X, no need to face squarely (D3) -----------------------------------------------
+
+def test_configured_facing_is_used_and_its_deviation_only_recorded():
+    from unloading_sim.workbench.continuous.job import target_order
+    from test_continuous_job import box
+    # a stack whose detections lie 20 deg off base -X (rotated towards -Y)
+    boxes = [box(i, (-.6 * np.cos(np.deg2rad(20)) - .02 * i, -.6 * np.sin(np.deg2rad(20)) + .16 * (i - 1), .05)) for i in range(3)]
+    settings = dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', layer_tolerance_m=.05, basis='B7',
+                    facing_base_xy=[-1., 0.], facing_basis='D3 2026-12-05')
+    order = target_order(boxes, [], settings, camera_position=None)
+    line = order['layers'][0]['line']
+    assert line['facing_source'] == 'CONFIGURED' and line['left_axis_base_xy'] == [-0.0, -1.0]
+    assert line['facing_deviation_deg'] == pytest.approx(20., abs=3.)   # counterclockwise seen from +Z and line['facing_rule'].startswith('CONFIGURED_FACING_USED')
+    # middle / left / right purely by the projection on base Y (left = -Y)
+    lateral = {i: -float(np.mean(np.asarray(b['corners_m'])[:, 1])) for i, b in enumerate(boxes)}
+    middle = min(lateral, key=lambda i: abs(lateral[i] - line['middle_m']))
+    assert order['order'][0] == middle
+    sides = order['layers'][0]['side']
+    assert all((sides[i] == 'LEFT') == (lateral[i] - line['middle_m'] >= 0) for i in sides if i != middle)
+
+
+def test_final_job_record_has_the_ended_state(tmp_path):
+    from test_continuous_job import FakeManager, frame, config, run
+    m = FakeManager([frame(0), ([], [], 0)])
+    job = J.ContinuousJob(m, config(tmp_path))
+    run(job)
+    record = json.loads((job.folder / 'job.json').read_text())
+    assert record['state'] == 'ENDED' and record['end']['reason'] == 'NO_TARGET_DETECTED'
