@@ -372,6 +372,19 @@ def fast_planning(site):
     return dict(mode=value['mode'],per_target_budget_s=float(budget),basis=str(value['basis']))
 
 
+def release_region_screen_order(site):
+    """release_region_screen_order (round 2, task 2026-12-05 section 3.3; absent = ENDPOINT_FIRST, unchanged):
+    LINE_FIRST screens a release region point's loaded endpoint state after its transfer line (and the
+    line's J1, arm-facing and layout checks) instead of before: the same checks and the same accepted
+    point; a rejected point no longer pays for the endpoint request (all 130 rejections of the 0a
+    kernels3 set were at the transfer line)."""
+    value=(site or {}).get('release_region_screen_order')
+    if value is None:return 'ENDPOINT_FIRST'
+    if not isinstance(value,dict) or value.get('mode') not in ('ENDPOINT_FIRST','LINE_FIRST'):raise ValueError('RELEASE_REGION_SCREEN_ORDER_INVALID: ENDPOINT_FIRST|LINE_FIRST')
+    if value['mode']!='ENDPOINT_FIRST' and not str(value.get('basis','')).strip():raise ValueError('RELEASE_REGION_SCREEN_ORDER_BASIS_REQUIRED')
+    return value['mode']
+
+
 def detach_end_precheck(site):
     """detach_end_precheck (task 2026-12-03 step 5f; absent = off, unchanged): BEFORE_RELEASE_REGION with a basis.
 
@@ -3633,12 +3646,20 @@ class SinglePlanner(EmptyPlanner):
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
-                at_release=self.native_call(dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate'),
-                                            sub,'release-region-loaded-'+tag,120,cancelled,client)
-                valid=bool(at_release.get('native_valid') and at_release.get('legacy_intersection_valid'))
-                row['screen']['loaded_endpoint']='PASS' if valid else at_release.get('failure')
-                if not valid and not self.loaded_return_record_only('transfer'):
-                    reject(row,'LOADED_ENDPOINT:'+str(at_release.get('failure')));return row
+                def loaded_endpoint():
+                    at_release=self.native_call(dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate'),
+                                                sub,'release-region-loaded-'+tag,120,cancelled,client)
+                    valid=bool(at_release.get('native_valid') and at_release.get('legacy_intersection_valid'))
+                    row['screen']['loaded_endpoint']='PASS' if valid else at_release.get('failure')
+                    if not valid and not self.loaded_return_record_only('transfer'):
+                        reject(row,'LOADED_ENDPOINT:'+str(at_release.get('failure')));return False
+                    return True
+                # release_region_screen_order LINE_FIRST (round 2 3.3): the same checks, the loaded
+                # endpoint state after the transfer line and its cheap checks; a point passes iff
+                # every check passes, the first passing point in order is kept, as before.
+                line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
+                if line_first:row['screen_order']='LINE_FIRST'
+                if not line_first and not loaded_endpoint():return row
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
                 if wrong:reject(row,'TRANSFER_J1:'+json.dumps(wrong));return row
                 line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
@@ -3652,6 +3673,7 @@ class SinglePlanner(EmptyPlanner):
                 if verdict is not None:
                     row['screen']['layout_clearance']={k:verdict.get(k) for k in ('status','min_lower_bound_m','nearest')}
                     if verdict['status']=='BELOW_MINIMUM':reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM');return row
+                if line_first and not loaded_endpoint():return row
                 rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,release['pose'])
                 if cycle_structure.withdraws(self.cycle_policy):
                     withdraw=cycle_structure.withdraw_goal(self.coordinate_model.tcp(qR),r['actual'],candidate['face']['normal'],standoff)

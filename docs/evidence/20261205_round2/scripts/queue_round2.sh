@@ -75,6 +75,14 @@ done
 for t in $TASKS; do batch "$Q/0f-rise/$t" "$CFG_RISE" "$t" --detach-end-precheck --job-cache; done
 "$PY" "$R/compare_0f.py" "$MAIN/outputs/software-gap-20261203/q20261205-d427299/0f" "$Q/0f-rise" --src "$TREE/src" \
   --output "$Q/0f-rise-vs-d427299.json" >> "$Q/queue.log" 2>&1
+# 4a result-identical round 2 switches only (3.1 digest, 3.3 screen order, 2.4 record worker): 0a vs 0a-kernels3, expect 25/25
+CFG_SAME=outputs/workbench/single_carton.field_obsR_software_gap_20261205_kernels3_r2same.json
+TREE="$TREE" CFG="$CFG_SAME" O="$Q/0a-r2same" REPS=1 "$S/run_0a.sh" > "$Q/0a-r2same.log" 2>&1
+"$PY" "$S/compare_equiv.py" "$MAIN/outputs/software-gap-20261203/q20261205-e7a7e38/0a-kernels3" "$Q/0a-r2same" \
+  --output "$Q/0a-r2same-vs-kernels3.json" >> "$Q/0a-r2same.log" 2>&1
+"$PY" "$S/summarize_0a.py" "$Q/0a-r2same" --output "$Q/0a-r2same-summary.json" > "$Q/0a-r2same-summary.log" 2>&1
+"$PY" "$R/report_3_1.py" "$Q/0a-r2same" --output "$Q/report-3_1-0a-r2same.json" >> "$Q/report-3_1.log" 2>&1
+"$PY" "$R/report_3_3.py" "$Q/0a-r2same" --output "$Q/report-3_3-0a-r2same.json" >> "$Q/report-3_3.log" 2>&1
 # 4 the round 2 variant (2.10): 0f and 0a
 for t in $TASKS; do batch "$Q/0f-variant/$t" "$CFG_V" "$t"; done
 "$PY" "$S/summarize_0f.py" variant="$Q/0f-variant" d427299="$MAIN/outputs/software-gap-20261203/q20261205-d427299/0f" \

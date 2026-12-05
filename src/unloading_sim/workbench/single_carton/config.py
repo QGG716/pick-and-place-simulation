@@ -540,6 +540,11 @@ def issues(c):
         from .job_cache import policy as job_cache_policy
         if job_cache_policy(c) is not None and c.get('planning_module')=='NATIVE':errors.append('job_cache 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('job_cache: '+str(e))
+    # release_region_screen_order (round 2 3.3; absent = ENDPOINT_FIRST).
+    try:
+        from .planner import release_region_screen_order
+        release_region_screen_order(c)
+    except ValueError as e:errors.append('release_region_screen_order: '+str(e))
     # plan_digest_implementation (round 2 3.1; absent = REFERENCE).
     if c.get('plan_digest_implementation',None) not in (None,'REFERENCE','OPTIMIZED'):
         errors.append('plan_digest_implementation: PLAN_DIGEST_IMPLEMENTATION_INVALID: REFERENCE|OPTIMIZED')

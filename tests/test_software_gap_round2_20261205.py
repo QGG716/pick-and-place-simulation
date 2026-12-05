@@ -646,3 +646,37 @@ def test_task_authority_shares_the_issue_side_memo():
     PD.tree_digest(package, staged.signing_memo)                     # register side
     assert id(package) in a.signing_memo                             # the owner's Cycle.ready sees it
     assert PD.tree_digest(plan, a.signing_memo) == PD.tree_digest(plan)
+
+
+# -- 3.3: release region screen LINE_FIRST - same accepted point, fewer endpoint requests -----------
+
+def test_line_first_screen_keeps_the_accepted_point_and_saves_endpoint_requests(tmp_path):
+    from test_observation_release_separate_20261202 import FakeRegionPlanner, transfer
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    from test_observation_release_separate_20261202 import RELEASE
+    points = rp.region_points(RELEASE)
+    results = {}
+    for order in ('ENDPOINT_FIRST', 'LINE_FIRST'):
+        fake = FakeRegionPlanner(blocked=set(points[:4]))
+        fake.site = {} if order == 'ENDPOINT_FIRST' else dict(release_region_screen_order=dict(mode='LINE_FIRST', basis='3.3'))
+        calls = []
+        endpoint_bad = {points[4]}
+        def native_call(request, folder, name, timeout, cancelled=None, client=None, fake=fake, calls=calls):
+            calls.append(name)
+            bad = name.startswith('release-region-loaded') and fake.point_of(request['q_start']) in endpoint_bad
+            return dict(native_valid=not bad, legacy_intersection_valid=not bad, failure=dict(reason='X') if bad else None)
+        fake.native_call = native_call
+        seg, r = transfer(fake, tmp_path / order)
+        results[order] = (r['release_region']['chosen']['point'], fake.planned, sum(c.startswith('release-region-loaded') for c in calls),
+                          [t['reason'].split(':')[0] for t in r['region_tried']])
+    assert results['ENDPOINT_FIRST'][0] == results['LINE_FIRST'][0] == list(points[5])
+    assert results['ENDPOINT_FIRST'][1] == results['LINE_FIRST'][1]
+    assert results['ENDPOINT_FIRST'][2] == 6 and results['LINE_FIRST'][2] == 2       # only the line-passing points pay for it
+    assert results['LINE_FIRST'][3] == ['TRANSFER_LINE'] * 4 + ['LOADED_ENDPOINT']
+
+
+def test_release_region_screen_order_setting():
+    from unloading_sim.workbench.single_carton.planner import release_region_screen_order
+    assert release_region_screen_order({}) == 'ENDPOINT_FIRST'
+    with pytest.raises(ValueError, match='BASIS_REQUIRED'):
+        release_region_screen_order(dict(release_region_screen_order=dict(mode='LINE_FIRST')))

@@ -381,5 +381,9 @@
   "mode": "ALONG_NEAR_VERTICAL_EDGE",
   "basis": "User decision D5 2026-12-05 \"5.5–5.9 按你的意见来\" (5.7)"
  },
- "plan_digest_implementation": "OPTIMIZED"
+ "plan_digest_implementation": "OPTIMIZED",
+ "release_region_screen_order": {
+  "mode": "LINE_FIRST",
+  "basis": "Round 2 task section 3.3: result-identical earlier rejection of release region points"
+ }
 }
