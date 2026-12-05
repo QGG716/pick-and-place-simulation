@@ -979,28 +979,12 @@ class ContinuousJob:
         index = plan['target']['detection_index']
         mask = np.asarray(masks[index], bool) if index < len(masks) else np.zeros(current.frame.depth.shape, bool)
         taken_masks = [np.asarray(masks[b['detection_index']], bool) for b in taken if b['detection_index'] < len(masks)]
-        stages = [s['stage'] for s in plan['segments']]
-        from ..single_carton import cycle_structure as cs
-        policy = cs.from_plan(plan.get('cycle_structure'))
-        release = cs.release_index(stages) if policy is not None else len(stages) - 1
-        states, loaded_from = [], None
-        for k, s in enumerate(plan['segments'][:release + 1]):
-            pts = [p['q'] for p in s['package']['prepared']['points']]
-            step = max(1, len(pts) // 40)
-            if s['stage'] in ('detach', 'detach_transfer') and loaded_from is None:
-                loaded_from = len(states)
-            states += pts[::step] + [pts[-1]]
         f = getattr(m, 'self_filter', None)
-        model = m.model
-        if f is None:
-            sweep = None
-        else:
-            attachment = ((plan.get('binding') or {}).get('physical_cycle') or {}).get('attachment')
-            sweep = B.swept_voxels(states, f.world_solids, attachment=attachment, payload_size=plan['target']['size_m'],
-                                   loaded_from=loaded_from, tcp_at=lambda q: model.world_from_base @ model.frames(q)['link_6'])
+        sweep = None if f is None else B.plan_sweep(plan, f, m.model)
         world = list(plan.get('binding', {}).get('physical_cycle', {}).get('site_scene', {}).get('world') or head['scene']['world'])
         removed = [b for b in head['boxes'] if b['id'] in {t['id'] for t in taken}]
-        world += [dict(id=b['id'], pose=b['pose'], size=b['size_m']) for b in head['boxes'] if b['id'] not in {r['id'] for r in removed}]
+        remaining = [b for b in head['boxes'] if b['id'] not in {r['id'] for r in removed}]
+        world += [dict(id=b['id'], pose=b['pose'], size=b['size_m']) for b in remaining]
         tolerance, hard_cap = start_limits(start_joint_check(self.config))
         cycle_ok = dict(ok=cycle_status.get('state') == 'COMPLETE' and bool(cycle_status.get('release_confirmed')) and not cycle_status.get('grip_failed'),
                         state=cycle_status.get('state'), release_confirmed=cycle_status.get('release_confirmed'), grip_failed=cycle_status.get('grip_failed'))
@@ -1009,7 +993,7 @@ class ContinuousJob:
         return B.recheck(head['observation'], current, T_head=head['observation'].world_camera, T_current=current.world_camera,
                          cycle_ok=cycle_ok, mask_next=mask, taken_masks=taken_masks, sweep=sweep, predicted_world=world,
                          removed=removed, q_plan_start=plan['q_start'], q_current=current.q_start,
-                         start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f)
+                         start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f, remaining=remaining)
 
     def _batch(self):
         m = self.manager

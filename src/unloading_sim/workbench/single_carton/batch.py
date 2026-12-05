@@ -157,6 +157,16 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
 # -- 6d: local depth recheck between cartons --------------------------------------------
 
 SAME_VIEW_J1_RAD = np.deg2rad(.02)          # the existing stationary range: same view, compare pixel by pixel
+# Round 2 (task 2026-12-05 section 2.1, user decision D6): a current point counts as
+# "inside the taken space" only inside the taken carton's NOMINAL measured box shrunk
+# inwards by 10 mm and outside every remaining carton's envelope. The padded collision
+# envelope (pad, interval bounds, conservative hidden depth) contains the neighbour's
+# side face that the pick has just exposed, so the envelope rule rejected the most
+# common case (same row, adjacent carton). A neighbour sliding into the slot or a
+# carton dropping into it still lies inside the nominal volume.
+TAKEN_INNER_SHRINK_M = .010
+TAKEN_RULE = 'NOMINAL_MEASURED_BOX_SHRUNK_10MM_OUTSIDE_REMAINING_ENVELOPES'
+TAKEN_RULE_LEGACY = 'COLLISION_ENVELOPE'     # 12-03 rule; kept only to evaluate old against new on saved frames
 NEW_POINT_DEPTH_M = .004                    # target_unchanged depth criterion, reused for "in front of what was seen"
 COHERENT_PIXELS = 9                         # unchanged(): isolated speckles ignored, >= 9 connected pixels rejected
 SWEEP_VOXEL_M = .01
@@ -228,6 +238,26 @@ def swept_voxels(states, solids_at, attachment=None, payload_size=None, loaded_f
     return lo, voxel_m, grid
 
 
+def plan_sweep(plan, self_filter, model, stride=40):
+    """The swept voxels of ``plan`` up to its release (the robot/tool at about ``stride``
+    states per segment plus each segment's end, the carried carton from the first loaded
+    segment on), as the job's recheck uses them."""
+    from . import cycle_structure as cs
+    stages = [s['stage'] for s in plan['segments']]
+    policy = cs.from_plan(plan.get('cycle_structure'))
+    release = cs.release_index(stages) if policy is not None else len(stages) - 1
+    states, loaded_from = [], None
+    for s in plan['segments'][:release + 1]:
+        pts = [p['q'] for p in s['package']['prepared']['points']]
+        step = max(1, len(pts) // stride)
+        if s['stage'] in ('detach', 'detach_transfer') and loaded_from is None:
+            loaded_from = len(states)
+        states += pts[::step] + [pts[-1]]
+    attachment = ((plan.get('binding') or {}).get('physical_cycle') or {}).get('attachment')
+    return swept_voxels(states, self_filter.world_solids, attachment=attachment, payload_size=plan['target']['size_m'],
+                        loaded_from=loaded_from, tcp_at=lambda q: model.world_from_base @ model.frames(q)['link_6'])
+
+
 def in_voxels(points, origin, voxel_m, grid):
     idx = np.floor((np.asarray(points, float) - origin) / voxel_m).astype(int)
     ok = np.all((idx >= 0) & (idx < np.asarray(grid.shape)), axis=1)
@@ -261,12 +291,42 @@ def coherent(mask):
     return int(stats[1:, cv2.CC_STAT_AREA].max()) if len(stats) > 1 else 0
 
 
-def free_space_check(head, current, T_head, T_current, sweep, predicted_world, removed, self_filter=None, q_current=None):
+def taken_volumes(removed, shrink_m=TAKEN_INNER_SHRINK_M):
+    """[(pose, size)] of the taken cartons' nominal measured boxes shrunk by ``shrink_m`` on every face
+    (an axis that becomes <= 0 leaves no volume). A box without a measured box falls back to its envelope,
+    shrunk the same way (recorded by the caller)."""
+    out = []
+    for b in removed:
+        nominal = b.get('measured_box') if isinstance(b.get('measured_box'), dict) else None
+        source = nominal if nominal is not None and 'pose' in nominal and 'size_m' in nominal else b
+        size = np.asarray(source['size_m'], float) - 2 * shrink_m
+        if np.all(size > 0):
+            out.append(dict(pose=source['pose'], size=size.tolist(), id=b.get('id'),
+                            source='MEASURED_BOX' if source is nominal else 'ENVELOPE_NO_MEASURED_BOX'))
+    return out
+
+
+def taken_points(points, removed, remaining, rule=TAKEN_RULE):
+    """Points of ``points`` counted as inside the taken space (see TAKEN_RULE)."""
+    if rule == TAKEN_RULE_LEGACY:
+        return inside_objects(points, [dict(pose=b['pose'], size=b['size_m']) for b in removed])
+    if rule != TAKEN_RULE:
+        raise ValueError('BATCH_TAKEN_RULE_UNKNOWN:' + str(rule))
+    inside = inside_objects(points, taken_volumes(removed))
+    if inside.any() and remaining:
+        idx = np.flatnonzero(inside)
+        inside[idx[inside_objects(np.asarray(points, float)[idx], [dict(pose=b['pose'], size=b['size_m']) for b in remaining])]] = False
+    return inside
+
+
+def free_space_check(head, current, T_head, T_current, sweep, predicted_world, removed, self_filter=None, q_current=None,
+                     remaining=(), taken_rule=TAKEN_RULE):
     """6d item 4: no new depth point inside the planned sweep where the predicted scene had free space.
 
     A current point inside the sweep voxels (and not the robot itself at q_current) is NEW when it lies
-    inside a taken carton's envelope, or - outside every predicted obstacle - lies more than 4 mm in
-    front of the surface the batch-head frame saw along the same ray (space seen free there). Points
+    inside the taken space (round 2, D6: a taken carton's nominal measured box shrunk 10 mm, outside every
+    remaining carton's envelope ``remaining``), or - outside every predicted obstacle - lies more than 4 mm
+    in front of the surface the batch-head frame saw along the same ray (space seen free there). Points
     behind/at that surface or without a head return were unknown in the head frame and are not counted.
     Coherent new regions (>= 9 connected pixels) fail.
     """
@@ -278,9 +338,10 @@ def free_space_check(head, current, T_head, T_current, sweep, predicted_world, r
         own = self_filter.contains(pts[cand], q_current)
         idx = np.flatnonzero(cand); cand[idx[own]] = False
     new = np.zeros(f.depth.shape, bool)
+    parts = dict(taken=np.zeros(f.depth.shape, bool), seen_free=np.zeros(f.depth.shape, bool))
     if cand.any():
         p = pts[cand]; pv, pu = v[cand], u[cand]
-        taken = inside_objects(p, [dict(pose=b['pose'], size=b['size_m']) for b in removed])
+        taken = taken_points(p, removed, list(remaining), taken_rule)
         explained = inside_objects(p, predicted_world)
         hu, hv, hz, hin = project(p, T_head, head.frame.intrinsics, head.frame.depth.shape)
         hd = np.zeros(len(p))
@@ -288,13 +349,19 @@ def free_space_check(head, current, T_head, T_current, sweep, predicted_world, r
         seen_free = hin & (hd > 0) & (hz < hd - NEW_POINT_DEPTH_M)
         flag = taken | (~explained & seen_free)
         new[pv[flag], pu[flag]] = True
+        parts['taken'][pv[taken], pu[taken]] = True
+        free = ~explained & seen_free; parts['seen_free'][pv[free], pu[free]] = True
     largest = coherent(new)
     return dict(status='FAIL' if largest >= COHERENT_PIXELS else 'PASS', sweep_points=int(cand.sum()), new_pixels=int(new.sum()),
-                largest_new_region_px=largest, rule='NEW_DEPTH_IN_SWEEP_WHERE_PREDICTED_FREE_COHERENT_GE_9_PX'), new
+                largest_new_region_px=largest, rule='NEW_DEPTH_IN_SWEEP_WHERE_PREDICTED_FREE_COHERENT_GE_9_PX',
+                taken_space_pixels=int(parts['taken'].sum()), taken_space_largest_px=coherent(parts['taken']),
+                seen_free_pixels=int(parts['seen_free'].sum()), seen_free_largest_px=coherent(parts['seen_free']),
+                taken_rule=taken_rule, taken_volumes=[dict(id=v['id'], source=v['source']) for v in taken_volumes(removed)]
+                if taken_rule == TAKEN_RULE else None), new
 
 
 def recheck(head, current, *, T_head, T_current, cycle_ok, mask_next, taken_masks, sweep, predicted_world, removed,
-            q_plan_start, q_current, start_tolerance_rad, start_hard_cap_rad, self_filter=None):
+            q_plan_start, q_current, start_tolerance_rad, start_hard_cap_rad, self_filter=None, remaining=()):
     """6d: every item; PASS only when all pass. Returns (record, images) - images saved by the caller on failure."""
     import time
     from .perception import target_unchanged
@@ -317,7 +384,8 @@ def recheck(head, current, *, T_head, T_current, cycle_ok, mask_next, taken_mask
     except ValueError as e:
         items['target_unchanged'] = dict(status='FAIL', reason=str(e))
         images['target_mask'] = mask
-    fs, new = free_space_check(head, current, T_head, T_current, sweep, predicted_world, removed, self_filter, q_current)
+    fs, new = free_space_check(head, current, T_head, T_current, sweep, predicted_world, removed, self_filter, q_current,
+                               remaining=remaining)
     items['free_space'] = fs
     if fs['status'] == 'FAIL':
         images['new_points'] = new
