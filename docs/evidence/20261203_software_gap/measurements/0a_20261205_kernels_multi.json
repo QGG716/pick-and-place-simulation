@@ -1,0 +1,465 @@
+{
+ "schema": "eco65_software_gap_20261205_kernels_and_multi_v1",
+ "reference": "q20261204-2f0f63f/0a-no-fast",
+ "runs": {
+  "kernel": {
+   "root": "q20261205-2afa5cc/0a-kernel",
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 7.081,
+    "p95": 13.342,
+    "max": 14.905,
+    "mean": 8.202,
+    "share_of_median_total": 1.0
+   },
+   "search_box_s": {
+    "n": 25,
+    "median": 5.297,
+    "p95": 11.39,
+    "max": 13.282,
+    "mean": 6.511,
+    "share_of_median_total": 0.748
+   },
+   "payload_layout_clearance_s": {
+    "n": 25,
+    "median": 0.021,
+    "p95": 0.048,
+    "max": 0.062,
+    "mean": 0.023,
+    "share_of_median_total": 0.003
+   },
+   "prepare_send_s": {
+    "n": 25,
+    "median": 0.553,
+    "p95": 1.272,
+    "max": 1.299,
+    "mean": 0.654,
+    "share_of_median_total": 0.078
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": 0.232,
+    "p95": 1.029,
+    "max": 1.124,
+    "mean": 0.3,
+    "share_of_median_total": 0.033
+   },
+   "outcomes": {
+    "PLAN_READY": 25
+   },
+   "identical_to_reference": 25,
+   "per_record": {
+    "0289b141": 14.90478251100285,
+    "16729295": 6.695783820003271,
+    "21610fb9": 11.736423037014902,
+    "351f1175": 6.305849915952422,
+    "3709759c": 7.0808785450062715,
+    "3ce03836": 7.0023434779723175,
+    "3d6ec7b8": 7.9694969989941455,
+    "420ff275": 13.341835727973375,
+    "4503c9b9": 8.082524358003866,
+    "605c05c3": 6.181423971022014,
+    "8e3bee4a": 5.744106839003507,
+    "98dc1d9d": 6.954666532983538,
+    "a4fd78b6": 8.483017728023697,
+    "bf0ab8b6": 10.39083725400269,
+    "c2d4e64c": 6.897457710991148,
+    "c3752a7c": 5.8984415759914555,
+    "ca7a7716": 6.073544923972804,
+    "ca7aee32": 9.911755059030838,
+    "cbf75e19": 6.618005444004666,
+    "cd9da9ce": 6.211109282041434,
+    "ee697260": 8.234425559989177,
+    "f11ee239": 6.1504030539654195,
+    "f2482243": 12.214123537007254,
+    "f3af28e1": 8.61584986600792,
+    "ffbc8032": 7.347702072001994
+   }
+  },
+  "kernel_prepare": {
+   "root": "q20261205-2afa5cc/0a-kernel_prepare",
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 6.64,
+    "p95": 12.106,
+    "max": 13.107,
+    "mean": 7.672,
+    "share_of_median_total": 1.0
+   },
+   "search_box_s": {
+    "n": 25,
+    "median": 5.029,
+    "p95": 10.464,
+    "max": 11.14,
+    "mean": 6.065,
+    "share_of_median_total": 0.757
+   },
+   "payload_layout_clearance_s": {
+    "n": 25,
+    "median": 0.019,
+    "p95": 0.045,
+    "max": 0.059,
+    "mean": 0.022,
+    "share_of_median_total": 0.003
+   },
+   "prepare_send_s": {
+    "n": 25,
+    "median": 0.182,
+    "p95": 0.415,
+    "max": 0.497,
+    "mean": 0.202,
+    "share_of_median_total": 0.027
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": 0.227,
+    "p95": 0.64,
+    "max": 0.899,
+    "mean": 0.291,
+    "share_of_median_total": 0.034
+   },
+   "outcomes": {
+    "PLAN_READY": 25
+   },
+   "identical_to_reference": 17,
+   "per_record": {
+    "0289b141": 12.105809047992807,
+    "16729295": 6.314001311024185,
+    "21610fb9": 9.158995369973127,
+    "351f1175": 6.164134810038377,
+    "3709759c": 5.584816023998428,
+    "3ce03836": 6.758605093986262,
+    "3d6ec7b8": 7.347250431019347,
+    "420ff275": 13.106759172980674,
+    "4503c9b9": 6.475902021978982,
+    "605c05c3": 4.944315566972364,
+    "8e3bee4a": 6.397661825001705,
+    "98dc1d9d": 6.104207405005582,
+    "a4fd78b6": 9.86625559598906,
+    "bf0ab8b6": 9.3344454439939,
+    "c2d4e64c": 5.307978676981293,
+    "c3752a7c": 7.11391283699777,
+    "ca7a7716": 4.916467689967249,
+    "ca7aee32": 11.649445137009025,
+    "cbf75e19": 6.24351044499781,
+    "cd9da9ce": 5.9202535939984955,
+    "ee697260": 9.22306602896424,
+    "f11ee239": 5.962204143987037,
+    "f2482243": 9.381809276004788,
+    "f3af28e1": 9.772848700056784,
+    "ffbc8032": 6.63969870301662
+   }
+  },
+  "multi_bug_2afa5cc": {
+   "root": "q20261205-2afa5cc/0a-multi",
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 8.574,
+    "p95": 13.899,
+    "max": 14.007,
+    "mean": 8.905,
+    "share_of_median_total": 1.0
+   },
+   "search_box_s": {
+    "n": 25,
+    "median": 6.637,
+    "p95": 12.001,
+    "max": 12.101,
+    "mean": 6.911,
+    "share_of_median_total": 0.774
+   },
+   "payload_layout_clearance_s": {
+    "n": 25,
+    "median": 0.05,
+    "p95": 0.119,
+    "max": 0.135,
+    "mean": 0.056,
+    "share_of_median_total": 0.006
+   },
+   "prepare_send_s": {
+    "n": 25,
+    "median": 1.612,
+    "p95": 2.213,
+    "max": 2.249,
+    "mean": 1.584,
+    "share_of_median_total": 0.188
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": 1.083,
+    "p95": 1.738,
+    "max": 2.003,
+    "mean": 1.095,
+    "share_of_median_total": 0.126
+   },
+   "outcomes": {
+    "PLAN_READY": 19,
+    "NO_PLAN": 6
+   },
+   "identical_to_reference": 15,
+   "per_record": {
+    "0289b141": 11.8746852609911,
+    "16729295": 6.620641606976278,
+    "21610fb9": 13.644444779027253,
+    "351f1175": 8.581923969031777,
+    "3709759c": 6.91907949896995,
+    "3ce03836": 6.7995977840037085,
+    "3d6ec7b8": 6.9980122040142305,
+    "420ff275": 8.967813421040773,
+    "4503c9b9": 9.263460345042404,
+    "605c05c3": 6.4384302599937655,
+    "8e3bee4a": 9.230868740007281,
+    "98dc1d9d": 8.413293912017252,
+    "a4fd78b6": 12.168072080006823,
+    "bf0ab8b6": 11.97836491203634,
+    "c2d4e64c": 6.693000498984475,
+    "c3752a7c": 8.839731158979703,
+    "ca7a7716": 4.682209505990613,
+    "ca7aee32": 14.006961603998207,
+    "cbf75e19": 6.792919642990455,
+    "cd9da9ce": 8.262872184976004,
+    "ee697260": 6.223175009014085,
+    "f11ee239": 8.574382185994182,
+    "f2482243": 13.898701282974798,
+    "f3af28e1": 7.852735141990706,
+    "ffbc8032": 8.890310613962356
+   }
+  },
+  "multi_k3_043688e": {
+   "root": "q20261205-043688e/0a-multi",
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 8.967,
+    "p95": 14.381,
+    "max": 14.825,
+    "mean": 9.715,
+    "share_of_median_total": 1.0
+   },
+   "search_box_s": {
+    "n": 25,
+    "median": 7.031,
+    "p95": 12.091,
+    "max": 12.453,
+    "mean": 7.244,
+    "share_of_median_total": 0.784
+   },
+   "payload_layout_clearance_s": {
+    "n": 25,
+    "median": 0.054,
+    "p95": 0.174,
+    "max": 0.198,
+    "mean": 0.066,
+    "share_of_median_total": 0.006
+   },
+   "prepare_send_s": {
+    "n": 25,
+    "median": 1.776,
+    "p95": 2.472,
+    "max": 2.491,
+    "mean": 1.671,
+    "share_of_median_total": 0.198
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": 1.104,
+    "p95": 2.046,
+    "max": 2.057,
+    "mean": 1.207,
+    "share_of_median_total": 0.123
+   },
+   "outcomes": {
+    "PLAN_READY": 25
+   },
+   "identical_to_reference": 25,
+   "per_record": {
+    "0289b141": 14.8251889370149,
+    "16729295": 10.454527302994393,
+    "21610fb9": 14.039324564975686,
+    "351f1175": 8.331334868969861,
+    "3709759c": 9.19809278199682,
+    "3ce03836": 8.96670296904631,
+    "3d6ec7b8": 7.133051318989601,
+    "420ff275": 10.698931616963819,
+    "4503c9b9": 9.198801632039249,
+    "605c05c3": 8.182376291020773,
+    "8e3bee4a": 8.806142718007322,
+    "98dc1d9d": 6.953590716002509,
+    "a4fd78b6": 11.927978630003054,
+    "bf0ab8b6": 11.630015973001719,
+    "c2d4e64c": 8.936141549027525,
+    "c3752a7c": 6.841278072970454,
+    "ca7a7716": 6.343988197972067,
+    "ca7aee32": 14.381240589020308,
+    "cbf75e19": 8.7635610710131,
+    "cd9da9ce": 8.11826838896377,
+    "ee697260": 8.9873402150115,
+    "f11ee239": 8.496330397960264,
+    "f2482243": 13.723700780014042,
+    "f3af28e1": 8.99387971003307,
+    "ffbc8032": 8.952538456011098
+   }
+  },
+  "multi_k2_043688e": {
+   "root": "q20261205-043688e/0a-multi_k2",
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 8.892,
+    "p95": 13.886,
+    "max": 13.891,
+    "mean": 9.484,
+    "share_of_median_total": 1.0
+   },
+   "search_box_s": {
+    "n": 25,
+    "median": 6.905,
+    "p95": 11.779,
+    "max": 12.0,
+    "mean": 7.047,
+    "share_of_median_total": 0.776
+   },
+   "payload_layout_clearance_s": {
+    "n": 25,
+    "median": 0.051,
+    "p95": 0.199,
+    "max": 0.212,
+    "mean": 0.072,
+    "share_of_median_total": 0.006
+   },
+   "prepare_send_s": {
+    "n": 25,
+    "median": 1.627,
+    "p95": 2.028,
+    "max": 2.324,
+    "mean": 1.598,
+    "share_of_median_total": 0.183
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": 1.141,
+    "p95": 1.773,
+    "max": 1.926,
+    "mean": 1.136,
+    "share_of_median_total": 0.128
+   },
+   "outcomes": {
+    "PLAN_READY": 25
+   },
+   "identical_to_reference": 25,
+   "per_record": {
+    "0289b141": 10.355496974952985,
+    "16729295": 6.540162497025449,
+    "21610fb9": 13.456954235967714,
+    "351f1175": 8.083978412963916,
+    "3709759c": 9.037481578998268,
+    "3ce03836": 9.277628178999294,
+    "3d6ec7b8": 8.519113385002129,
+    "420ff275": 11.116774806985632,
+    "4503c9b9": 9.384359478019178,
+    "605c05c3": 8.132951686973684,
+    "8e3bee4a": 8.999597389018163,
+    "98dc1d9d": 6.932899684004951,
+    "a4fd78b6": 11.802306302008219,
+    "bf0ab8b6": 11.586773773015011,
+    "c2d4e64c": 8.89210857602302,
+    "c3752a7c": 8.857742508989759,
+    "ca7a7716": 6.481239712971728,
+    "ca7aee32": 13.886021443991922,
+    "cbf75e19": 8.547914086957462,
+    "cd9da9ce": 8.475548959046137,
+    "ee697260": 7.953272859973367,
+    "f11ee239": 8.414185294008348,
+    "f2482243": 13.891495473973919,
+    "f3af28e1": 9.616450236993842,
+    "ffbc8032": 8.86629998096032
+   }
+  },
+  "no_fast_reference": {
+   "root": "q20261204-2f0f63f/0a-no-fast",
+   "entry_to_plan_ready_s": {
+    "n": 25,
+    "median": 7.686,
+    "p95": 13.146,
+    "max": 14.2,
+    "mean": 8.515,
+    "share_of_median_total": 1.0
+   },
+   "search_box_s": {
+    "n": 25,
+    "median": 6.044,
+    "p95": 11.804,
+    "max": 12.249,
+    "mean": 6.93,
+    "share_of_median_total": 0.786
+   },
+   "payload_layout_clearance_s": {
+    "n": 25,
+    "median": 0.868,
+    "p95": 1.034,
+    "max": 1.2,
+    "mean": 0.806,
+    "share_of_median_total": 0.113
+   },
+   "prepare_send_s": {
+    "n": 25,
+    "median": 0.549,
+    "p95": 1.154,
+    "max": 1.409,
+    "mean": 0.626,
+    "share_of_median_total": 0.071
+   },
+   "lin_retime_s": {
+    "n": 25,
+    "median": 0.211,
+    "p95": 0.77,
+    "max": 1.021,
+    "mean": 0.27,
+    "share_of_median_total": 0.027
+   },
+   "outcomes": {
+    "PLAN_READY": 25
+   },
+   "identical_to_reference": null,
+   "per_record": {
+    "0289b141": 13.146101300982991,
+    "16729295": 7.677998072991613,
+    "21610fb9": 10.635091634001583,
+    "351f1175": 7.1992366230115294,
+    "3709759c": 6.740013700007694,
+    "3ce03836": 7.6862287529802416,
+    "3d6ec7b8": 8.730438230995787,
+    "420ff275": 14.200462274020538,
+    "4503c9b9": 8.424845834000735,
+    "605c05c3": 6.061170195986051,
+    "8e3bee4a": 8.154377586004557,
+    "98dc1d9d": 5.891574248002144,
+    "a4fd78b6": 9.288005958980648,
+    "bf0ab8b6": 10.712819160980871,
+    "c2d4e64c": 7.09774650199688,
+    "c3752a7c": 6.344804313994246,
+    "ca7a7716": 6.959689901996171,
+    "ca7aee32": 10.904859917005524,
+    "cbf75e19": 6.01094148500124,
+    "cd9da9ce": 7.230272821994731,
+    "ee697260": 8.919335635990137,
+    "f11ee239": 7.169678310019663,
+    "f2482243": 10.459939938009484,
+    "f3af28e1": 10.917941867024638,
+    "ffbc8032": 6.304135338985361
+   }
+  }
+ },
+ "notes": {
+  "kernel_prepare_differences": "8 records differ only in send points (max |dq| 1.2e-14 rad, |dv| 4e-13, |da| 3e-11), same durations and audit conclusions: C++ prepare to rounding",
+  "multi_bug": "2afa5cc: adopting a speculative target copied _last_blend, absent on the planner copy -> AttributeError -> NO_PLAN in the 6 records whose first target fails; fixed 043688e",
+  "multi_2afa5cc_first_target_differences": "4 records (c2d4e64c c3752a7c f11ee239 ffbc8032) planned their first target on the task pool with |dq| 4e-8..3e-7 rad: the same native IK request and seed returned different solutions (68 vs 69 replies in release-endpoint IK) under the extra CPU load; not reproduced in the 043688e rerun (25/25 identical)",
+  "multi_timing": "first target succeeds (19): kernel 6.95 s median -> multi k3 8.95 / k2 8.89 s; first target fails (6): kernel 8.43 s median (mean 9.86) -> 8.99 / 9.07 s (mean 9.50 / 9.01); speculative pools compete with the 13-process task pool on 16 cores",
+  "first_target_failed_records": [
+   "0289b141",
+   "3d6ec7b8",
+   "420ff275",
+   "ca7a7716",
+   "ee697260",
+   "f3af28e1"
+  ]
+ }
+}
