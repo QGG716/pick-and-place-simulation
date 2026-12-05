@@ -683,6 +683,49 @@ def test_taken_cartons_support_body_is_clipped_laterally_to_its_footprint_only()
     assert o is narrow and r['result'] == 'UNCHANGED_WITHIN_TAKEN_ENVELOPE'
 
 
+def test_taken_carton_stays_an_other_upper_for_the_shared_lower_rule_in_a_batch():
+    """User decision 2026-12-05 "可以，按共用下层箱裁": after the footprint clip, the taken carton's body is cut
+    at the next target's side facing it and becomes that target's adjacent contact; single frame unchanged."""
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton import batch as B
+    from unloading_sim.workbench.single_carton.geometry import corners
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+
+    def upper(ident, y):
+        T = np.eye(4); T[:3, :3] = [[0., 0., 1.], [1., 0., 0.], [0., 1., 0.]]; T[:3, 3] = [-.5, y, .35]
+        size = [.13, .1, .2]
+        return dict(id=ident, detection_index=0 if ident == 'a' else 1, pose=T.tolist(), size_m=size,
+                    corners_m=corners(T, size).tolist())
+
+    def body(for_id, top):
+        T = np.eye(4); T[:3, :3] = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]; T[:3, 3] = [-.5, 0., top - .15]
+        return dict(id=f'support_2_for_{for_id}', category='confirmed_stack_support', pose=T.tolist(), size=[.6, 1., .3],
+                    supports_target_id=for_id, detection_index=2, support_plane=dict(normal_world=[0., 0., 1.], offset_m=top))
+    # a (taken) spans y 0.005..0.135 and b (next) -0.135..-0.005 -> a 1 cm gap; make them overlap like 16729295
+    a, b = upper('a', .062), upper('b', -.062)                       # a: -0.003..0.127, b: -0.127..0.003 (6 mm overlap)
+    scene = dict(observation_id='o', world=[body('a', .30), body('b', .31)])
+    out, left, ev = B.predicted_scene(scene, [a, b], ['a'], camera_position=[0., 0., 0.5])
+    assert [t['id'] for t in out['batch_taken_boxes']] == ['a'] and '可以，按共用下层箱裁' in ev['taken_shared_lower_basis']
+    footprint = next(o for o in out['world'] if o['id'] == 'support_2_for_a')
+    lateral = (np.asarray(footprint['pose'])[1, 3] - footprint['size'][1] / 2, np.asarray(footprint['pose'])[1, 3] + footprint['size'][1] / 2)
+    assert lateral == pytest.approx((-.003, .127))                    # footprint clip still reaches under b
+    stub = SimpleNamespace(site=None, enabled=lambda name: False, scene_world=None, written=[],
+                           detach_supports=lambda world, box: [])
+    stub.write_evidence = lambda path, data, *args, **kw: stub.written.append(data)
+    world = SinglePlanner.target_world(stub, out['world'], left[0], left, out, Path('/nonexistent'))
+    clipped = next(o for o in world if o.get('shared_lower_clip'))
+    v = np.asarray(clipped['convex_mesh']['vertices'])
+    assert v[:, 1].min() == pytest.approx(.003, abs=1e-9)            # cut at b's envelope side facing a
+    assert clipped['category'] == 'adjacent_contact' and clipped['supports_target_id'] == 'b'
+    assert not any(o['id'] == 'support_2_for_a' for o in world)
+    rec = stub.written[0]['shared_lower_support'][0]
+    assert rec['bound_to'] == 'a' and rec['bound_to_taken_carton'] is True and rec['boundary'] == 'TARGET_ENVELOPE_LATERAL_SIDE'
+    # single-frame scene (no batch_taken_boxes) with only b among the boxes: the body passes unchanged
+    stub.written.clear()
+    plain = SinglePlanner.target_world(stub, out['world'], left[0], left, dict(scene, world=out['world']), Path('/nonexistent'))
+    assert plain is out['world'] and not stub.written
+
+
 # -- 6d: local depth recheck --------------------------------------------------------------
 
 def _obs(depth_m, q0=0., rgb=None, ident='f'):

@@ -59,6 +59,15 @@ SUPPORT_CLIP_BASIS = ('User decision 2026-12-04 "可以，按建议裁" (0f: 14/
                       "cartons' own supports")
 
 
+TAKEN_SHARED_LOWER_BASIS = ('User decision 2026-12-05 "可以，按共用下层箱裁" (0f with the footprint clip: 7/25 second '
+                            "cartons still rejected by the 7 mm strip of the taken carton's clipped support body, carrying "
+                            "the taken carton's support plane): inside a batch a taken carton stays an other upper of the "
+                            'same lower for the 11-26 shared-lower rule (stack_support.shared_lower_world): its support body '
+                            "is kept only on its own side of the next target's adjacent contact plane facing it (else the "
+                            "target envelope's lateral side) and is the target's adjacent contact there (payload only, "
+                            'detach only, 0.4 mm)')
+
+
 def _support_body(o):
     """A complete support body (not a measured beside/interface piece, not a rest-overlap piece)."""
     return (o.get('category') == 'confirmed_stack_support' and 'pose' in o and 'size' in o and o.get('supports_target_id')
@@ -101,6 +110,9 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
     - a support body bound to a taken carton is clipped laterally to that
       carton's envelope footprint and kept (``clip_support_to_footprint``;
       user decision 2026-12-04);
+    - the taken boxes' geometry is carried as ``batch_taken_boxes`` so that the
+      planner keeps applying the 11-26 shared-lower rule to their support
+      bodies (user decision 2026-12-05; planner.target_world);
     - every other object (measured support pieces, adjacent pieces, layout,
       boundaries, shadows, unknown policy) is kept unchanged.
     """
@@ -130,7 +142,15 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
     out['world'] = world + hidden
     out['batch_prediction'] = dict(taken=sorted(taken), removed_geometry_only=removed, hidden_volumes=[h['id'] for h in hidden],
                                    basis=HIDDEN_BASIS, rule='TAKEN_ENVELOPES_REMOVED_HIDDEN_SPACE_KEPT_AS_OBSTACLE',
-                                   taken_support_bodies=clipped, taken_support_rule='CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT')
+                                   taken_support_bodies=clipped, taken_support_rule='CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT',
+                                   taken_shared_lower_rule='SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS',
+                                   taken_shared_lower_basis=TAKEN_SHARED_LOWER_BASIS)
+    # User decision 2026-12-05: the planner keeps applying the 11-26
+    # shared-lower rule to a taken carton's support body
+    # (planner.target_world); only the geometry that rule reads is carried.
+    out['batch_taken_boxes'] = [dict(id=b['id'], pose=deepcopy(b['pose']), size_m=deepcopy(b['size_m']),
+                                     corners_m=deepcopy(b['corners_m']) if 'corners_m' in b else
+                                     _obb_corners(b['pose'], b['size_m']).tolist()) for b in gone]
     return out, left, out['batch_prediction']
 
 

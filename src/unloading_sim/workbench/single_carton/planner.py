@@ -1907,7 +1907,16 @@ class SinglePlanner(EmptyPlanner):
             world,neighbour=measured_neighbour_world(world,box,boxes,planes,adjacent['policy'])
         # A lower carrying several measured uppers (user decision 2026-11-26).
         from .stack_support import shared_lower_world
-        world,lower=shared_lower_world(world,box,boxes,planes,adjacent.get('policy'))
+        # Batch predicted scene (user decision 2026-12-05 "可以，按共用下层箱裁"):
+        # the cartons taken earlier in the batch stay other uppers of their
+        # lower for this rule; a single-frame scene has no batch_taken_boxes.
+        taken=list((scene or {}).get('batch_taken_boxes') or ())
+        world,lower=shared_lower_world(world,box,list(boxes)+taken,planes,adjacent.get('policy'))
+        if taken:
+            from .batch import TAKEN_SHARED_LOWER_BASIS
+            ids={b['id'] for b in taken}
+            lower=[dict(r,bound_to_taken_carton=True,batch_basis=TAKEN_SHARED_LOWER_BASIS) if r['bound_to'] in ids else r
+                   for r in lower]
         # Unresolved volumes at the target's rest pose (user decision
         # 2026-11-26 "重叠部分都忽略"): the overlap is ignored, the rest is
         # bound to the target's faces as payload-only detach contacts.
