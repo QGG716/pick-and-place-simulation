@@ -995,6 +995,23 @@ class ContinuousJob:
                          removed=removed, q_plan_start=plan['q_start'], q_current=current.q_start,
                          start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f, remaining=remaining)
 
+    def _recheck_recorded(self, head, current, handle, taken, status, captured, after=None):
+        """The 6d recheck of ``handle``'s plan on the recheck frame ``current``, recorded (event, failure images)."""
+        plan = handle['preplan'].plan
+        rec, images = self._recheck(head, current, plan, taken, status)
+        rec.update(batch=self.batch_no, next_target=plan['target']['id'], preplan_task_id=handle['task_id'],
+                   capture_after_terminal_s=captured - (self.release_s or captured))
+        if after is not None:
+            rec['plan_source'] = after
+        if images:
+            try:
+                np.savez_compressed(handle['folder'] / 'batch-recheck-failure.npz', **{k: np.asarray(v) for k, v in images.items()},
+                                    depth=current.frame.depth)
+            except Exception as e:
+                rec['image_write_error'] = str(e)
+        self._event(kind='box_recheck', **rec)
+        return rec
+
     def _batch(self):
         m = self.manager
         batch = self.settings['batch']
@@ -1061,16 +1078,7 @@ class ContinuousJob:
                     self._event(kind='batch_next_not_planned', batch=self.batch_no, queue=pre['queue'], error=pre['error'])
                     end = 'NEXT_NOT_PLANNED'; break
                 next_plan = handle['preplan'].plan
-                rec, images = self._recheck(head, current, next_plan, taken, status)
-                rec.update(batch=self.batch_no, next_target=next_plan['target']['id'], preplan_task_id=handle['task_id'],
-                           capture_after_terminal_s=captured - (self.release_s or captured))
-                if images:
-                    try:
-                        np.savez_compressed(handle['folder'] / 'batch-recheck-failure.npz', **{k: np.asarray(v) for k, v in images.items()},
-                                            depth=current.frame.depth)
-                    except Exception as e:
-                        rec['image_write_error'] = str(e)
-                self._event(kind='box_recheck', **rec)
+                rec = self._recheck_recorded(head, current, handle, taken, status, captured)
                 if rec['result'] != 'PASS':
                     self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
                     end = 'RECHECK_FAILED'; break
@@ -1089,6 +1097,12 @@ class ContinuousJob:
                         end = 'PLAN_EXPIRED_REPLAN_FAILED'; break
                     self._event(kind='plan_expired_replanned', batch=self.batch_no, target=next_plan['target']['id'])
                     handle = again['handle']; pre = again
+                    # Round 2 (task 2026-12-05 section 2.2): the re-made plan has its own sweep;
+                    # the same recheck frame checks it before it may be promoted.
+                    rec = self._recheck_recorded(head, current, handle, taken, status, captured, after=source)
+                    if rec['result'] != 'PASS':
+                        self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
+                        end = 'RECHECK_FAILED'; break
                 try:
                     plan = m.promote_preplan(handle); pre['handle'] = None
                 except Exception as e:

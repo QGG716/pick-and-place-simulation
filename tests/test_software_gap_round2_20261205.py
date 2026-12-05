@@ -114,3 +114,98 @@ def test_taken_volume_falls_back_to_the_envelope_and_vanishes_when_too_thin():
     assert B.taken_volumes([dict(id='b', pose=T, size_m=[.1, .1, .1], measured_box=dict(pose=T, size_m=[.1, .1, .015]))]) == []
     with pytest.raises(ValueError, match='BATCH_TAKEN_RULE_UNKNOWN'):
         B.taken_points(np.zeros((1, 3)), [], [], rule='OTHER')
+
+
+# -- 2.2 / 2.3: the batch loop with a scripted manager -----------------------------------
+
+import threading
+import time
+from pathlib import Path
+
+from unloading_sim.workbench.continuous import job as J
+from test_continuous_job import FakeCycle, events
+from test_software_gap_20261203 import GateManager, gate_config
+
+
+def _box(i):
+    T = np.eye(4); T[:3, 3] = [-.5, .15 * i, .05]
+    c = T[:3, 3]; h = np.array([.075, .05, .05])
+    corners = [list(c + np.array([sx, sy, sz]) * h) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    return dict(detection_index=i, id=f'carton-{i}', corners_m=corners, measured_box=dict(corners_m=corners, pose=T.tolist(),
+                size_m=[.15, .1, .1]), pose=T.tolist(), size_m=[.15, .1, .1])
+
+
+class BatchManager(GateManager):
+    def __init__(self, frames, **k):
+        super().__init__(frames, **k)
+        self.scene = dict(observation_id='obs', world=[])
+        self.discarded = []; self.promoted = []
+        self.model = None; self.self_filter = None
+
+    def batch_begin(self, limit):
+        pass
+
+    def batch_end(self):
+        pass
+
+    def promote_preplan(self, handle):
+        plan = handle['preplan'].plan
+        self.promoted.append(plan['target']['id'])
+        self.plan = plan; self.task_id = handle['task_id']
+        self.cycle = FakeCycle(); self.cycle.state = 'PLAN_READY'; self.cycle.transfer_gate = None
+        return plan
+
+    def discard_preplan(self, handle, reason):
+        self.discarded.append((handle['task_id'], reason))
+
+
+def _batch_frame(*indices):
+    return ([_box(i) for i in indices], [], len(indices))
+
+
+def _batch_job(tmp_path, manager, recheck_results, ages, monkeypatch):
+    config = gate_config(tmp_path, clearing=0., max_cartons=2,
+                         batch=dict(mode='SINGLE_VIEW_BATCH', basis='B1-B6', frame_validity_s=300.),
+                         target_order=dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', facing_base_xy=[-1, 0], facing_basis='D3'))
+    job = J.ContinuousJob(manager, config)
+    J.ContinuousJob.POLL_S = 0.002
+    checked = []; starts = []
+    def start_preplan(queue, head, taken, current_plan, current_task, q_start=None):
+        k = len(starts); starts.append(dict(queue=list(queue), q_start=q_start))
+        box = next(b for b in head['boxes'] if b['detection_index'] == queue[0])
+        thread = threading.Thread(target=lambda: None); thread.start(); thread.join()
+        handle = dict(task_id=f'pre-{k}', folder=tmp_path, plan_ready_s=job.clock() - ages[k],
+                      preplan=NS(plan=dict(target=box, q_start=[0.] * 6, tag=k)), batch=1)
+        return dict(cancel=threading.Event(), handle=handle, error=None, started=job.clock(), queue=list(queue),
+                    q_start=[0.] * 6, thread=thread, finished=job.clock())
+    def recheck(head, current, plan, taken, status):
+        checked.append(plan['tag'])
+        ok = recheck_results[len(checked) - 1]
+        return dict(result='PASS' if ok else 'FAIL', failed=[] if ok else ['free_space'],
+                    items=dict(start=dict(status='PASS', action='NONE'))), {}
+    monkeypatch.setattr(job, '_start_preplan', start_preplan)
+    monkeypatch.setattr(job, '_recheck', recheck)
+    monkeypatch.setattr(job, '_capture_rest_frame', lambda *a, **k: NS(frame=NS(observation_id='rest', depth=np.zeros((2, 2))),
+                                                                        q_start=[0.] * 6))
+    return job, checked, starts
+
+
+def test_expired_plan_is_replanned_and_rechecked_before_promotion(tmp_path, monkeypatch):
+    m = BatchManager([_batch_frame(0, 1), _batch_frame(1)])
+    job, checked, starts = _batch_job(tmp_path, m, [True, True], ages=[500., 0.], monkeypatch=monkeypatch)
+    job.start(); job.thread.join(5)
+    assert checked == [0, 1]                         # the expired preplan, then the re-made plan on the same frame
+    assert m.discarded == [('pre-0', 'PLAN_EXPIRED_REPLANNED')] and m.promoted == ['carton-1']
+    rechecks = [e for e in events(job) if e['kind'] == 'box_recheck']
+    assert len(rechecks) == 2 and rechecks[1]['plan_source'] == 'PLAN_EXPIRED_REPLANNED' and rechecks[1]['preplan_task_id'] == 'pre-1'
+    assert [e['plan_source'] for e in events(job) if e['kind'] == 'round_plan_ready'] == ['BATCH_HEAD', 'PLAN_EXPIRED_REPLANNED']
+
+
+def test_failed_recheck_of_the_replanned_plan_ends_the_batch(tmp_path, monkeypatch):
+    m = BatchManager([_batch_frame(0, 1), _batch_frame(1)])
+    job, checked, starts = _batch_job(tmp_path, m, [True, False, True], ages=[500., 0.], monkeypatch=monkeypatch)
+    job.start(); job.thread.join(5)
+    assert checked[:2] == [0, 1] and 'carton-1' not in m.promoted[:1]
+    assert ('pre-1', 'RECHECK_FAILED') in m.discarded
+    ended = [e for e in events(job) if e['kind'] == 'batch_ended']
+    assert ended[0]['reason'] == 'RECHECK_FAILED' and ended[0]['cartons'] == 1
