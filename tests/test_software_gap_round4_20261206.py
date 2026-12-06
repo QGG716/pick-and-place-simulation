@@ -1,6 +1,9 @@
 """Round 4 (user decision D12 2026-12-06): result-identical speed-ups behind explicit switches.
 
 - candidate_generation_implementation PYTHON_BATCHED: valid_cups_many == [valid_cups(T) ...] bit for bit.
+- box_recovery_implementation NATIVE_LIBRARY: accepted by the options; the C++ library fails closed when
+  missing; with a built library (M710_MOVEIT_INSTALL_PREFIX or ECO65_TEST_PERCEPTION_PREFIX) the RANSAC
+  kernel equals the Python loop and _visible_planes gives the same planes as PYTHON.
 """
 import os
 from pathlib import Path
@@ -10,6 +13,8 @@ import pytest
 from scipy.spatial import cKDTree
 
 from unloading_sim.workbench.single_carton import geometry as G
+from unloading_sim.workbench.single_carton import box_recovery_options as BO
+from unloading_sim.workbench.single_carton import perception_native as PN
 
 
 def _face_and_rings(rng):
@@ -57,6 +62,61 @@ def test_valid_cups_many_is_valid_cups_bit_for_bit(workers):
     single = [G.valid_cups(T, face, rings, normal, .003, support_tree=tree, batch=batch) for T in poses]
     assert many == single
     assert any(any(d.values()) for d in single) and any(not all(d.values()) for d in single)
+
+
+def test_box_recovery_native_library_option_accepted():
+    cfg = {'box_recovery_implementation': 'NATIVE_LIBRARY'}
+    assert BO.options(cfg) == {'implementation': 'NATIVE_LIBRARY'}
+    assert BO.native(cfg) is True
+    assert BO.native({}) is False
+
+
+def test_native_perception_library_fails_closed_when_missing(tmp_path, monkeypatch):
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(tmp_path))
+    PN._STATE.clear()
+    with pytest.raises(RuntimeError, match='NATIVE_PERCEPTION_LIBRARY_MISSING'):
+        PN.load()
+    PN._STATE.clear()
+
+
+def _built_prefix():
+    for p in (os.environ.get('ECO65_TEST_PERCEPTION_PREFIX'), os.environ.get('M710_MOVEIT_INSTALL_PREFIX'),
+              str(Path(__file__).resolve().parents[1] / 'install' / 'moveit-dev19')):
+        if p and (Path(p) / 'lib' / 'libm710_perception.so').is_file():
+            return p
+    return None
+
+
+@pytest.mark.skipif(_built_prefix() is None, reason='libm710_perception.so not built (install/moveit-dev19)')
+def test_native_ransac_equals_python_and_visible_planes(monkeypatch):
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', _built_prefix())
+    PN._STATE.clear()
+    state = PN.load()
+    assert state['self_test']['failures'] == 0 and state['self_test']['boundary_cases'] > 0
+    rng = np.random.default_rng(9)
+    for _ in range(20):
+        n = int(rng.integers(30, 3000)); fit = rng.normal(size=(n, 3)) * .05 + [0, 0, 1.]
+        tri = np.array([rng.choice(n, 3, replace=False) for _ in range(180)], dtype=np.int64)
+        a, b = PN.ransac_best(fit, tri, .003), PN.python_best(fit, tri, .003)
+        assert (a is None and b is None) or np.array_equal(a, b)
+    # A synthetic two-face carton seen by a pinhole: identical planes under both implementations.
+    h, w = 120, 160; fx = 200.
+    ys, xs = np.mgrid[0:h, 0:w]
+    ray = np.dstack(((xs - w / 2) / fx, (ys - h / 2) / fx, np.ones((h, w))))
+    depth = np.where(xs < 100, 1.0, 1.0 + (xs - 100) * .004) + rng.normal(scale=.0005, size=(h, w))
+    points = ray * depth[..., None]
+    mask = (ys > 20) & (ys < 100) & (xs > 30) & (xs < 140)
+    from unloading_sim.workbench.single_carton.measured_envelope import IMPLEMENTATION
+    out = {}
+    for impl in ('PYTHON', 'NATIVE_LIBRARY'):
+        token = IMPLEMENTATION.set(impl)
+        try:
+            valid, planes = G._visible_planes(points, mask, 7, 200, .002)
+        finally:
+            IMPLEMENTATION.reset(token)
+        out[impl] = [(p['center'].tobytes(), p['normal'].tobytes(), p['count'], p['support_mask'].tobytes()) for p in planes]
+    assert out['PYTHON'] == out['NATIVE_LIBRARY'] and out['PYTHON']
+    PN._STATE.clear()
 
 
 def test_scene_build_python_fast_cache_is_the_same_function():

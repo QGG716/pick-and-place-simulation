@@ -27,8 +27,11 @@ TRANSPORTS = ('PICKLE', 'SHARED_MEMORY')
 _CHILD = dict(name=None, frame=None, masks=None, points=None)
 
 
-def _ready():
+def _ready(native=False):
     from . import perception  # noqa: F401  (import cost paid at start)
+    if native:   # box_recovery_implementation NATIVE_LIBRARY (round 4): library loaded and self-tested at start
+        from .perception_native import load
+        load()
     return os.getpid()
 
 
@@ -87,9 +90,9 @@ def settings(config):
 class BoxRecoveryPool:
     """``processes`` resident spawn children; submit() returns a Future of ('BOX', box) | ('REJECTED', reason, evidence)."""
 
-    def __init__(self, processes, *, timeout_s=120, transport='PICKLE'):
+    def __init__(self, processes, *, timeout_s=120, transport='PICKLE', native=False):
         self.executor = ProcessPoolExecutor(max_workers=processes, mp_context=multiprocessing.get_context('spawn'))
-        self.pids = sorted({f.result(timeout=timeout_s) for f in [self.executor.submit(_ready) for _ in range(processes)]})
+        self.pids = sorted({f.result(timeout=timeout_s) for f in [self.executor.submit(_ready, native) for _ in range(processes)]})
         self.transport = transport
 
     def submit_frame(self, frame, world_camera, detections, masks, indices, geometry, policy, options=None):

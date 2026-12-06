@@ -23,7 +23,7 @@ def _fast_copy(x):
 
 
 def deepcopy(x):
-    return _fast_copy(x) if IMPLEMENTATION.get()=='PYTHON_VECTORIZED' else _deepcopy(x)
+    return _fast_copy(x) if IMPLEMENTATION.get() in ('PYTHON_VECTORIZED','NATIVE_LIBRARY') else _deepcopy(x)
 import cv2
 import numpy as np
 from .geometry import transform, corners
@@ -145,6 +145,9 @@ def plane_free_witnesses(points,camera_pose,face_axis,face_position,measured_lo,
     inward=FREE_PLANE_INWARD_M if face_position>0 else -FREE_PLANE_INWARD_M
     face_position=face_position-inward
     on_face=camera_pose[:3,3]+normal*face_position
+    if IMPLEMENTATION.get()=='NATIVE_LIBRARY':
+        # box_recovery_implementation NATIVE_LIBRARY (round 4 task 2.2): the whole-image part in C++, bitwise identical.
+        return _plane_free_witnesses_native(p,camera_pose,face_axis,face_position,on_face,normal,measured_lo,measured_hi,pad)
     valid=np.isfinite(p).all(-1)&(p[...,2]>.1)&(p[...,2]<3.)
     with np.errstate(divide='ignore',invalid='ignore'):
         denominator=(p@normal)/p[...,2]
@@ -176,6 +179,33 @@ def plane_free_witnesses(points,camera_pose,face_axis,face_position,measured_lo,
                 free_margin_m=FREE_MARGIN_M,pixel_guard=PIXEL_GUARD,
                 method='SENSOR_FREE_POINT_IN_OBSERVED_RECTANGLE_SPAN',
                 mask_boundary_used_as_carton_edge=False)
+    return witnesses
+
+
+def _plane_free_witnesses_native(p,camera_pose,face_axis,face_position,on_face,normal,measured_lo,measured_hi,pad):
+    """plane_free_witnesses' result from perception_native.free_witnesses (same queries, same order, same dicts)."""
+    from .visibility_geometry import FREE_MARGIN_M,PIXEL_GUARD
+    from .perception_native import free_witnesses
+    R=camera_pose[:3,:3];in_plane=[a for a in range(3) if a!=face_axis];queries=[]
+    for axis in in_plane:
+        other=in_plane[0] if axis==in_plane[1] else in_plane[1]
+        for sign in (-1,1):
+            edge=measured_lo[axis] if sign<0 else measured_hi[axis]
+            queries.append((axis,other,sign,measured_lo[other]+pad[other],measured_hi[other]-pad[other],
+                            edge-pad[axis] if sign<0 else edge+pad[axis]))
+    results=free_witnesses(p,normal,on_face@normal,FREE_MARGIN_M,PIXEL_GUARD,camera_pose[:3,3],R,queries)
+    witnesses={}
+    for (axis,other,sign,_,_,_),(count,found,y,x,value,z,local) in zip(queries,results):
+        if not found:continue
+        outer=float(value+sign*pad[axis])
+        witnesses[(axis,sign)]=dict(outer_m=outer,pixel_xy=[x,y],
+            observed_depth_m=float(p[y,x,2]),plane_depth_m=float(z),
+            query_face_local_m=list(local),face_axis=int(face_axis),
+            face_position_m=float(face_position),witness_pixels=int(count),
+            interior_other_axis_m=[float(measured_lo[other]+pad[other]),float(measured_hi[other]-pad[other])],
+            free_margin_m=FREE_MARGIN_M,pixel_guard=PIXEL_GUARD,
+            method='SENSOR_FREE_POINT_IN_OBSERVED_RECTANGLE_SPAN',
+            mask_boundary_used_as_carton_edge=False)
     return witnesses
 
 

@@ -19,7 +19,11 @@ Switches (top level, absent = unchanged):
 - ``box_recovery_implementation: PYTHON | PYTHON_VECTORIZED | NATIVE_LIBRARY`` (task 5.3; absent =
   PYTHON): PYTHON_VECTORIZED evaluates inward_bound's patch tests of one inward step for all seeds at
   once (the same float values, the same first witness in the same order: bitwise identical).
-  NATIVE_LIBRARY is reserved for the C++ port and refused until it exists.
+  NATIVE_LIBRARY (round 4 task 2.2, user decision D12): PYTHON_VECTORIZED plus the C++ kernels of
+  perception_native (libm710_perception.so of the configured install prefix, interface version, self-test
+  at the first use in each process and at the pool children's start; refused on any difference): the
+  inner RANSAC loop of geometry._visible_planes, bitwise identical. The library identity goes into
+  geometry.json (box_recovery_native); boxes and rejected are unchanged.
 - ``ECO65_VERIFY_BOX_RECOVERY=1`` (measurement only): recover_boxes also runs the unchanged PYTHON
   path without early reject and compares (D9 carton tolerances: positions and sizes 1e-9 m,
   orientations 1e-9 rad; accept/reject, detection indices and reason labels identical; for a
@@ -56,11 +60,14 @@ def options(config):
     impl = c.get('box_recovery_implementation', 'PYTHON')
     if impl not in IMPLEMENTATIONS:
         raise ValueError('BOX_RECOVERY_IMPLEMENTATION_INVALID: ' + '|'.join(IMPLEMENTATIONS))
-    if impl == 'NATIVE_LIBRARY':
-        raise ValueError('BOX_RECOVERY_IMPLEMENTATION_NATIVE_LIBRARY_NOT_BUILT')
     if impl != 'PYTHON':
         out['implementation'] = impl
     return out or None
+
+
+def native(config):
+    """True when box_recovery_implementation is NATIVE_LIBRARY (the library is loaded and self-tested at first use)."""
+    return (options(config) or {}).get('implementation') == 'NATIVE_LIBRARY'
 
 
 def verifying():

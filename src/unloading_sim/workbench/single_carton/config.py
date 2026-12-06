@@ -619,6 +619,12 @@ def issues(c):
         box_options(c)
         from .box_recovery_pool import transport as box_transport
         box_transport(c)
+        from .box_recovery_options import native as box_native
+        if box_native(c):
+            # NATIVE_LIBRARY (round 4 task 2.2): the library of the configured prefix, loaded and self-tested now.
+            from .perception_native import load as load_perception
+            try:load_perception()
+            except RuntimeError as error:raise ValueError(str(error)) from error
     except ValueError as e:errors.append('box_recovery: '+str(e))
     # scene_build_implementation (round 3 task 5.5; absent = PYTHON).
     try:

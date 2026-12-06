@@ -37,6 +37,12 @@ target_link_libraries(m710_kernels Eigen3::Eigen nlohmann_json::nlohmann_json)
 # -fno-builtin-pow: loaded_merge.h calls libm pow where numpy/scipy do (never folded into products).
 target_compile_options(m710_kernels PRIVATE -ffp-contract=off -fno-builtin-sin -fno-builtin-cos -fno-builtin-pow)
 install(TARGETS m710_kernels LIBRARY DESTINATION lib)
+# Round 4 task 2.2 (user decision D12 2026-12-06): box recovery kernels for the box recovery children
+# (ctypes, workbench/single_carton/perception_native.py); no ROS / MoveIt dependency. -ffp-contract=off:
+# only the explicit std::fma calls that reproduce numpy's matmul are fused.
+add_library(m710_perception SHARED src/perception_capi.cpp)
+target_compile_options(m710_perception PRIVATE -ffp-contract=off)
+install(TARGETS m710_perception LIBRARY DESTINATION lib)
 add_executable(m710_clearance_test src/clearance_test.cpp)
 ament_target_dependencies(m710_clearance_test moveit_ros_planning)
 target_link_libraries(m710_clearance_test nlohmann_json::nlohmann_json)

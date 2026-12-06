@@ -446,6 +446,11 @@ class TaskManager:
                     self._scene_precompute()
                     self._rejected_contact_pool()
                     self._box_recovery_pool()
+                    from .box_recovery_options import native as box_native
+                    if box_native(self.config):
+                        # round 4: this process's own load + self-test (serial path and the identity record).
+                        from .perception_native import load as load_perception
+                        load_perception()
             except Exception as e:
                 self.prewarm_error=f'{type(e).__name__}: {e}'
         threading.Thread(target=run,daemon=True,name='observation-prewarm').start()
@@ -464,7 +469,9 @@ class TaskManager:
         processes=box_processes(self.config)
         if processes<=0:return None
         with self.precompute_lock:
-            if getattr(self,'box_pool',None) is None:self.box_pool=BoxRecoveryPool(processes,transport=box_transport(self.config))
+            if getattr(self,'box_pool',None) is None:
+                from .box_recovery_options import native as box_native
+                self.box_pool=BoxRecoveryPool(processes,transport=box_transport(self.config),native=box_native(self.config))
             return self.box_pool
     def _rejected_contact_pool(self):
         """rejected_contact_check_processes > 0: the resident children (created once), else None."""
@@ -594,8 +601,13 @@ class TaskManager:
                     detections=[i for i,_ in target.rejected_contact_faces],scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN')
             if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             with timing.span('observe.record_scene'):record('site-scene.json',target.scene)   # round 4 2.1: measurement only
-        with timing.span('observe.record_geometry'):   # round 4 2.1: measurement only
-            record('geometry.json',dict(boxes=target.boxes,rejected=rejected,detections=result.detections),indent=2)
+        geometry_record=dict(boxes=target.boxes,rejected=rejected,detections=result.detections)
+        from .box_recovery_options import native as box_native
+        if box_native(self.config):
+            # box_recovery_implementation NATIVE_LIBRARY (round 4): the C++ library this frame's boxes came from.
+            from .perception_native import identity
+            geometry_record['box_recovery_native']=identity()
+        with timing.span('observe.record_geometry'):record('geometry.json',geometry_record,indent=2)   # round 4 2.1
         return rejected
     def classify(self,boxes,rejected,scene):
         """(phase, reason) after perception, or the same refusal as before."""

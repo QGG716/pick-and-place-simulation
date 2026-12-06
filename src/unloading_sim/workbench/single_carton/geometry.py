@@ -78,15 +78,23 @@ def _visible_planes(points, mask, seed, min_points, residual_m, diagnostics=None
         raise ValueError('INSUFFICIENT_INTERIOR_DEPTH')
     fit = fit[rng.choice(len(fit), min(len(fit), 6000), replace=False)]
     original = len(fit); planes = []
+    # box_recovery_implementation NATIVE_LIBRARY (round 4 task 2.2): the 180 triplets are drawn by the same
+    # Generator calls in the same order, the inner loop runs in C++ (perception_native), bitwise identical.
+    from .measured_envelope import IMPLEMENTATION
+    native = IMPLEMENTATION.get() == 'NATIVE_LIBRARY'
     for _ in range(5):
         if len(fit) < min_points: break
-        best = None
-        for _ in range(180):
-            a, b, c = fit[rng.choice(len(fit), 3, replace=False)]
-            n = np.cross(b-a, c-a); length = np.linalg.norm(n)
-            if length < 1e-9: continue
-            n /= length; inliers = abs((fit-a)@n) <= residual_m
-            if best is None or inliers.sum() > best.sum(): best = inliers
+        if native:
+            from .perception_native import ransac_best
+            best = ransac_best(fit, np.array([rng.choice(len(fit), 3, replace=False) for _ in range(180)], dtype=np.int64), residual_m)
+        else:
+            best = None
+            for _ in range(180):
+                a, b, c = fit[rng.choice(len(fit), 3, replace=False)]
+                n = np.cross(b-a, c-a); length = np.linalg.norm(n)
+                if length < 1e-9: continue
+                n /= length; inliers = abs((fit-a)@n) <= residual_m
+                if best is None or inliers.sum() > best.sum(): best = inliers
         if best is None or best.sum() < min_points: break
         sample = fit[best]; center = sample.mean(0)
         _, _, vh = np.linalg.svd(sample-center, full_matrices=False)

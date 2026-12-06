@@ -145,7 +145,7 @@ def bound_visible_carton(frame, world_camera, evidence, implementation='PYTHON')
     No unique size, center or in-plane carton direction is claimed.
     """
     front=face_bounds(frame,world_camera,evidence)
-    depth=(inward_bound_vectorized if implementation=='PYTHON_VECTORIZED' else inward_bound)(frame,world_camera,evidence)
+    depth=(inward_bound_vectorized if implementation in ('PYTHON_VECTORIZED','NATIVE_LIBRARY') else inward_bound)(frame,world_camera,evidence)
     record=dict(front=front,depth=depth,prior_applied=False,
         bound_basis='SAME_FRAME_RGBD_FREE_SPACE_AND_OBSERVED_CONVEX_CUBOID_FACE',
         observed_normal_model='RELIABLE_LOCAL_PLANE_FIT',workspace_used_as_size_bound=False)
