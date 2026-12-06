@@ -5525,6 +5525,7 @@ class SinglePlanner(EmptyPlanner):
                 # Round 3 4.3 step 3: the numeric library versions this plan ran with (record only).
                 from .numeric_versions import identity as numeric_identity
                 plan['numeric_libraries']=numeric_identity()
+                if getattr(self,'cpu_roles_record',None) is not None:plan['cpu_roles']=self.cpu_roles_record
                 if self.site.get('structured_plan_digest'):plan['plan_digest_method']='CANONICAL_TREE_SHA256'
                 record_path=getattr(self,'complete_plan_path',folder/'complete-plan.json')
                 binary=bool(self.site.get('binary_plan_record'))
@@ -5627,6 +5628,10 @@ class SinglePlanner(EmptyPlanner):
                 waited=time.monotonic()
                 pool=rec.record_worker()
                 with timing.span('native.record_worker_wait_ready'):pool.wait_ready(240.)
+                # cpu_affinity (round 3 4.2): the record-only audit worker on the audit CPUs.
+                from .cpu_roles import policy as cpu_policy,assign as cpu_assign
+                setting=cpu_policy(self.site)
+                if setting is not None:status['cpu_roles']=cpu_assign(setting,(),[pool.main])
                 status['task_start']=pool.begin_task()
                 workers=[pool.main]*count
                 rec.checkers=lambda:workers

@@ -613,6 +613,11 @@ def issues(c):
         from .planner import record_audits_after_plan_ready
         record_audits_after_plan_ready(c)
     except ValueError as e:errors.append('record_only_audits: '+str(e))
+    # cpu_affinity (round 3 task 4.2; absent = unchanged).
+    try:
+        from .cpu_roles import policy as cpu_policy
+        cpu_policy(c)
+    except ValueError as e:errors.append('cpu_affinity: '+str(e))
     # ui_gc (round 3 task 3.2; absent = unchanged).
     try:
         from .ui_gc import policy as ui_gc_policy

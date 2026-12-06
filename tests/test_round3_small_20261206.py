@@ -144,3 +144,28 @@ def test_detach_profile_switch_setting_and_rule():
     assert not own_support_transfer_reject(row('site_layout_layout_part_072'), box)
     assert not own_support_transfer_reject(dict(result='REJECTED', reason='LOADED_ENDPOINT:x'), box)
     assert not own_support_transfer_reject(dict(result='CHOSEN'), box)
+
+
+# -- round 3 4.2: CPU roles (scheduling only) ---------------------------------------------------------
+
+def test_cpu_affinity_policy_and_assignment():
+    import os, subprocess, sys
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton import cpu_roles as C
+    from unloading_sim.workbench.single_carton.config import issues
+    n = os.cpu_count()
+    assert C.policy({}) is None
+    good = dict(mode='P_LANES_E_AUDITS', lane_cpus=[0], audit_cpus=[n - 1], keep_free_cpus=[], basis='4.2')
+    assert C.policy(dict(cpu_affinity=good))['lane_cpus'] == [0]
+    for bad in (dict(good, lane_cpus=[]), dict(good, audit_cpus=[n]), dict(good, basis=''), dict(good, keep_free_cpus=[0]),
+                dict(good, mode='X'), dict(good, extra=1)):
+        with pytest.raises(ValueError):
+            C.policy(dict(cpu_affinity=bad))
+    assert any(e.startswith('cpu_affinity') for e in issues(dict(cpu_affinity=dict(good, lane_cpus=[n]))))
+    child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(5)'])
+    try:
+        record = C.assign(C.policy(dict(cpu_affinity=good)), [SimpleNamespace(process=child)], [SimpleNamespace(process=None)])
+        assert record['workers'] == [dict(role='lane', pid=child.pid, cpus=[0], threads=record['workers'][0]['threads'])]
+        assert os.sched_getaffinity(child.pid) == {0}
+    finally:
+        child.kill(); child.wait()
