@@ -103,3 +103,20 @@ def test_kernel_verify_counts_rounding_and_refuses_beyond_tolerance(monkeypatch)
     with pytest.raises(RuntimeError):
         K.verify('k', ('RAISED', 'E:a'), lambda: x, lambda a, b: T.compare(a, b))   # a different decision
     assert K.STATS['k:mismatch'] == 2
+
+
+# -- round 3 4.3 step 3: numeric library versions in every plan record -------------------------------
+
+from test_single_carton_planner import case  # noqa: E402,F401  (fixture reuse)
+
+
+def test_every_plan_records_the_numeric_libraries(case):
+    import scipy
+    from pathlib import Path
+    p, obs, box, folder, calls, opts = case
+    plan = p.plan_cycle(obs, [box], folder)
+    numeric = plan['numeric_libraries']
+    assert numeric['numpy'] == np.__version__ and numeric['scipy'] == scipy.__version__
+    assert numeric['numpy_openblas'] and 'OpenBLAS' in numeric['numpy_openblas'][0].get('config', '')
+    lock = (Path(__file__).resolve().parents[1] / 'configs/workbench/numeric_lock.txt').read_text()
+    assert f'numpy=={np.__version__}' in lock and f'scipy=={scipy.__version__}' in lock   # the lock is the installed version

@@ -5480,6 +5480,9 @@ class SinglePlanner(EmptyPlanner):
                 if self.task_start is not None:plan['resident_task_start']=self.task_start
                 # Round 2 (2.6): the C++ libraries this plan was made with (path, SHA-256, interface version).
                 if getattr(self,'native_library_identities',None):plan['native_libraries']=[dict(x) for x in self.native_library_identities]
+                # Round 3 4.3 step 3: the numeric library versions this plan ran with (record only).
+                from .numeric_versions import identity as numeric_identity
+                plan['numeric_libraries']=numeric_identity()
                 if self.site.get('structured_plan_digest'):plan['plan_digest_method']='CANONICAL_TREE_SHA256'
                 record_path=getattr(self,'complete_plan_path',folder/'complete-plan.json')
                 binary=bool(self.site.get('binary_plan_record'))
