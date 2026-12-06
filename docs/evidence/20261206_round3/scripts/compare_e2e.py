@@ -41,11 +41,19 @@ def boundaries(run):
                 in_batch=st([x['G_s'] for x in out if x['next_plan_source'] != 'BATCH_HEAD']))
 
 
+import re
+_OBS = re.compile(r'e2e-([0-9a-f]{8})-\d+-')
+
+
 def strip(x):
+    """Records without run-specific fields; the frame counter inside observation ids normalised (each run's synthetic
+    camera numbers its frames from its own start)."""
     if isinstance(x, dict):
         return {k: strip(v) for k, v in x.items() if k not in ('wall_s', 'worker', 'handed_over_utc_ns', 'writer', 'writer_pid')}
     if isinstance(x, list):
         return [strip(v) for v in x]
+    if isinstance(x, str):
+        return _OBS.sub(r'e2e-\1-N-', x)
     return x
 
 
