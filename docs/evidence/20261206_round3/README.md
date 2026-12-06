@@ -6,8 +6,8 @@
 | 项 | 状态 | 证据 / 开关 |
 |---|---|---|
 | 0 决定写进 AGENTS | 完成 | AGENTS.md |
-| 3.1 合并独立进程分支、合并变体 | 合并完成，原生检查通过，0a 24/24 相同；0f、独立进程核对见 `3_1_merge/` | `3_1_merge/`；变体 `..._20261207.json`（dev18） |
-| 3.2 运动期间界面进程的 Python 工作 | 代码完成；假 IO 验收见 `3_2_ui_process/` | `record_only_audits.runner`、`rejected_contact_evidence.writer`、`ui_gc`；`tools/e2e_fake_io_job.py` |
+| 3.1 合并独立进程分支、合并变体 | 完成：原生检查（dev18）通过；0a 24/24、0f 25/25 与上一轮变体相同（0a 第 25 条在长队列补跑）；独立进程 nice 5 计划逐位相同，界面侧最大间隔 117–164 → 32–33 ms | `3_1_merge/`；变体 `..._20261207.json`（dev18） |
+| 3.2 运动期间界面进程的 Python 工作 | **完成**：改后变体 `_ui` 6 箱 3 批全过（活动期间 tick ≤ 26.8 ms，无 > 20 ms 回收，0 次过期）；改前（合并变体）第 1 箱被 124 ms 回收卡住停车 → 现场树 1cf8fed 临时 INLINE 变体；另发现批内箱间 3 s（复核扫掠），加 `batch_recheck_sweep` | `record_only_audits.runner`、`rejected_contact_evidence.writer`、`ui_gc`、`batch_recheck_sweep`；`tools/e2e_fake_io_job.py` |
 | 4.1 三片 25 条实测 | 排在 `queue_4_round3.sh` | `4_slices/` |
 | 4.2 核心分配 | 代码完成；0a 前后对比排在队列 | `cpu_affinity` |
 | 4.3 剩余切片 | 第 2 步（启动自检、核对改容差）、第 3 步（锁版本）完成；第 1 步只出分析；round2 第 2/3 步未开始 | `tolerance.py`、`configs/workbench/numeric_lock.txt`、`numeric_libraries` |
