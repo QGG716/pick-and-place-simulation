@@ -181,3 +181,21 @@ def test_child_side_file_has_the_same_records(tmp_path, monkeypatch):
     assert record['records'] == [dict(detection_index=0, contact_candidate_check=dict(count=2, scope=RC.SCOPE)),
                                  dict(detection_index=3, contact_candidate_check=dict(count=3, scope=RC.SCOPE))]
     assert record['status'] == 'WRITTEN_AFTER_PLAN_READY' and record['scope'] == RC.SCOPE and record['writer'] == 'CHILD_PROCESS'
+
+
+# -- batch_recheck_sweep PLAN_PROCESS: the recheck sweep of a preplan comes with it -------------------------
+
+def test_recheck_sweep_policy_and_reply():
+    proc = dict(mode='SEPARATE_PROCESS', nice=5, basis=BASIS)
+    assert P.sweep_policy({}) is None and P.sweep_policy(dict(batch_recheck_sweep=dict(mode='JOB'))) is None
+    assert P.sweep_policy(dict(batch_recheck_sweep=dict(mode='PLAN_PROCESS', basis=BASIS), batch_preplan_process=proc))['mode'] == 'PLAN_PROCESS'
+    for bad in (dict(batch_recheck_sweep=dict(mode='PLAN_PROCESS', basis=BASIS)),                     # no planning process
+                dict(batch_recheck_sweep=dict(mode='PLAN_PROCESS'), batch_preplan_process=proc),
+                dict(batch_recheck_sweep=dict(mode='LATER', basis=BASIS), batch_preplan_process=proc)):
+        with pytest.raises(ValueError):
+            P.sweep_policy(bad)
+    import numpy as np
+    sweep = (np.zeros(3), .02, np.ones((2, 2, 2), bool))
+    pre = P.ProcessPrePlan(SimpleNamespace(), pickle.dumps(dict(plan=dict(a=1), sweep=sweep)), 's', 1, {})
+    assert pre.sweep[1] == .02 and pre.sweep[2].all()
+    assert P.ProcessPrePlan(SimpleNamespace(), pickle.dumps(dict(plan=dict(a=1))), 's', 1, {}).sweep is None

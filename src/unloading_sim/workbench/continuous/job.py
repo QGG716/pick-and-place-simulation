@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import threading
 import time
 import uuid
@@ -1033,7 +1034,7 @@ class ContinuousJob:
                 raise JobEnded('OBSERVATION_TIMEOUT', '箱间复核取帧：' + str(gate.diagnostic.get('waiting')))
             time.sleep(.01)
 
-    def _recheck(self, head, current, plan, taken, cycle_status):
+    def _recheck(self, head, current, plan, taken, cycle_status, sweep=None):
         from ..single_carton import batch as B
         from ..single_carton.config import start_joint_check
         from ..controlled.start_policy import start_limits
@@ -1043,7 +1044,16 @@ class ContinuousJob:
         mask = np.asarray(masks[index], bool) if index < len(masks) else np.zeros(current.frame.depth.shape, bool)
         taken_masks = [np.asarray(masks[b['detection_index']], bool) for b in taken if b['detection_index'] < len(masks)]
         f = getattr(m, 'self_filter', None)
-        sweep = None if f is None else B.plan_sweep(plan, f, m.model)
+        if f is None:
+            sweep = None
+        elif sweep is None:
+            sweep = B.plan_sweep(plan, f, m.model)
+        elif os.environ.get('ECO65_VERIFY_RECHECK_SWEEP') == '1':
+            # batch_recheck_sweep PLAN_PROCESS (measurement only): the job's own sweep must equal the planning process's.
+            mine = B.plan_sweep(plan, f, m.model)
+            if not (np.array_equal(mine[0], sweep[0]) and mine[1] == sweep[1] and mine[2].shape == sweep[2].shape
+                    and np.array_equal(mine[2], sweep[2])):
+                raise JobEnded('RECHECK_SWEEP_MISMATCH', 'the planning process sweep differs from the job sweep')
         world = list(plan.get('binding', {}).get('physical_cycle', {}).get('site_scene', {}).get('world') or head['scene']['world'])
         removed = [b for b in head['boxes'] if b['id'] in {t['id'] for t in taken}]
         remaining = [b for b in head['boxes'] if b['id'] not in {r['id'] for r in removed}]
@@ -1061,7 +1071,11 @@ class ContinuousJob:
     def _recheck_recorded(self, head, current, handle, taken, status, captured, after=None):
         """The 6d recheck of ``handle``'s plan on the recheck frame ``current``, recorded (event, failure images)."""
         plan = handle['preplan'].plan
-        rec, images = self._recheck(head, current, plan, taken, status)
+        # batch_recheck_sweep PLAN_PROCESS (round 3): the planning process's sweep of this very plan, when it made one.
+        from ..single_carton.plan_process import sweep_policy
+        sweep = getattr(handle['preplan'], 'sweep', None) if sweep_policy(self.config) is not None else None
+        rec, images = self._recheck(head, current, plan, taken, status, sweep=sweep)
+        rec['sweep_source'] = 'PLAN_PROCESS' if sweep is not None else 'JOB'
         rec.update(batch=self.batch_no, next_target=plan['target']['id'], preplan_task_id=handle['task_id'],
                    capture_after_terminal_s=captured - (self.release_s or captured))
         if after is not None:

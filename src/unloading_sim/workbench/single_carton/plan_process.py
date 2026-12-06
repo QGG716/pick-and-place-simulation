@@ -80,6 +80,25 @@ def policy(config):
     return dict(mode='SEPARATE_PROCESS', nice=nice, basis=value['basis'])
 
 
+def sweep_policy(config):
+    """batch_recheck_sweep (round 3, 2026-12-06; absent = None, the job computes the sweep at the recheck):
+    PLAN_PROCESS - the planning process computes batch.plan_sweep of every preplan it makes (the same function,
+    plan, robot model and self filter as the job's recheck) and returns it with the plan, so the recheck after the
+    previous carton's COMPLETE does not spend ~2 s on it. Requires batch_preplan_process."""
+    value = (config or {}).get('batch_recheck_sweep')
+    if value is None:
+        return None
+    if not isinstance(value, dict) or value.get('mode') not in ('JOB', 'PLAN_PROCESS') or set(value) - {'mode', 'basis'}:
+        raise ValueError('BATCH_RECHECK_SWEEP_INVALID: {mode: JOB|PLAN_PROCESS, basis}')
+    if value['mode'] == 'JOB':
+        return None
+    if not str(value.get('basis', '')).strip():
+        raise ValueError('BATCH_RECHECK_SWEEP_BASIS_REQUIRED')
+    if (config or {}).get('batch_preplan_process') is None:
+        raise ValueError('BATCH_RECHECK_SWEEP_PLAN_PROCESS_NEEDS_BATCH_PREPLAN_PROCESS')
+    return dict(value)
+
+
 def task_state(task, before):
     """Attributes a finished planning task copy (re)assigned, minus resources; (state, skipped names)."""
     out, skipped = {}, []
@@ -147,6 +166,21 @@ def serve(conn):
         return
     lock = threading.Lock(); send_lock = threading.Lock()
     cancels = {}; job_scope = [None]
+    # batch_recheck_sweep PLAN_PROCESS: the self filter of this process (the UI builds the same one from the
+    # same robot description and model), built in the background at start.
+    sweeping = sweep_policy(config) is not None
+    self_filter = dict(value=None, ready=threading.Event(), error=None)
+
+    def build_self_filter():
+        try:
+            from .self_filter import RobotSelfFilter
+            self_filter['value'] = RobotSelfFilter(planner.init['parameters']['robot_description'], model)
+        except BaseException as e:
+            self_filter['error'] = f'{type(e).__name__}: {e}'
+        finally:
+            self_filter['ready'].set()
+    if sweeping:
+        threading.Thread(target=build_self_filter, daemon=True, name='plan-process-self-filter').start()
 
     def send(*message, payload=None):
         with send_lock:
@@ -181,6 +215,18 @@ def serve(conn):
                 reply = dict(plan=pre.plan, state=state, skipped=skipped, plan_ids=sorted(pre.task.authority._plans),
                              session=pre.session, planning_s=planning_s, pid=os.getpid(),
                              lifecycle=dict(pre.status))
+                if sweeping:
+                    # The recheck's swept voxels of this plan, computed here (record what happened; never a decision).
+                    sweep_started = time.monotonic()
+                    try:
+                        self_filter['ready'].wait(120)
+                        if self_filter['value'] is None:
+                            raise RuntimeError('PLAN_PROCESS_SELF_FILTER_UNAVAILABLE: ' + str(self_filter['error']))
+                        from .batch import plan_sweep
+                        reply['sweep'] = plan_sweep(pre.plan, self_filter['value'], model)
+                    except Exception as e:
+                        reply['sweep_error'] = f'{type(e).__name__}: {e}'[:300]
+                    reply['sweep_s'] = time.monotonic() - sweep_started
                 payload = pickle.dumps(reply, protocol=pickle.HIGHEST_PROTOCOL)
                 send('done', request_id, len(payload), payload=payload)
                 # Afterwards, as an in-process preplan handed over: the permits stay with the UI.
@@ -464,6 +510,11 @@ class ProcessPrePlan:
     @property
     def plan(self):
         return self.reply['plan']
+
+    @property
+    def sweep(self):
+        """batch_recheck_sweep PLAN_PROCESS: (origin, voxel, grid) of batch.plan_sweep(plan), or None."""
+        return self.reply.get('sweep')
 
     def wait_cleanup(self, timeout=None):
         return True
