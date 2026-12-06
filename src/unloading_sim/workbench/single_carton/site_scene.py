@@ -492,6 +492,14 @@ def precompute_scene(frame,world_camera,q_capture,config,self_filter=None):
         self_filter_applied=self_filter is not None,sensor_free=sensor_free,self_pixels=self_pixels,self_cells=self_cells)
 
 
+def scene_build_implementation(config):
+    """scene_build_implementation (round 3 task 5.5; absent = PYTHON, unchanged): PYTHON_VECTORIZED finds
+    the occupied voxel column runs of every grid at once and emits them in the loop's order (same objects)."""
+    value=(config or {}).get('scene_build_implementation','PYTHON')
+    if value not in ('PYTHON','PYTHON_VECTORIZED'):raise ValueError('SCENE_BUILD_IMPLEMENTATION_INVALID: PYTHON|PYTHON_VECTORIZED')
+    return value
+
+
 def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_m=None,unresolved_cartons=(),geometry=None,precomputed=None):
     lap=timing.Laps('scene.')  # measurement only; no-op unless ECO65_TIMING=1
     cleared_unknown=user_cleared_unknown(config)
@@ -858,56 +866,74 @@ def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_
     if not cleared_unknown:grids.append(('unknown',unknown))
     else:grids.append(('neighbor_shadow',shadow))
     grids.extend((kind,grid) for kind,grid in unresolved_grids if not kind.startswith('accounted_stack_'))
-    for ix in range(shape[0]):
-        for iy in range(shape[1]):
-            # Merge consecutive occupied cells along Z with identical ownership.
-            for kind,grid in grids:
-                row=grid[ix,iy];edges=np.diff(np.r_[False,row,False].astype(int))
-                for a,b in zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1)):
-                    lower=lo+np.array([ix,iy,a])*cell;upper=lo+np.array([ix+1,iy+1,b])*cell
-                    if kind=='observed' and tight[ix,iy,a:b].any():
-                        # Near a target: measured extent only, never the whole cell.
-                        lower=np.maximum(lower,low[ix,iy,a:b].min(0)-MEASURED_EXTENT_PAD_M)
-                        upper=np.minimum(upper,high[ix,iy,a:b].max(0)+MEASURED_EXTENT_PAD_M);tight_runs+=1
-                        run=np.eye(4);run[:3,3]=(lower+upper)/2
-                        if any(obb_overlap_depth(run,(upper-lower)/2,T,h)>=-NEAR_TARGET_REFINE_GAP_M for T,h in envelopes):
-                            pts=np.concatenate([cell_points[k] for k in (np.ravel_multi_index((ix,iy,z),tuple(shape)) for z in range(a,b)) if k in cell_points])
-                            groups=np.floor((pts-lower)/NEAR_TARGET_SUBCELL_M).astype(int)
-                            _,which=np.unique(groups,axis=0,return_inverse=True);which=which.ravel()
-                            for j in range(which.max()+1):
-                                member=pts[which==j]
-                                top=np.minimum(upper,member.max(0)+MEASURED_EXTENT_PAD_M)
-                                top[2]=_cap_below_stack_plane(member,np.maximum(lower,member.min(0)-MEASURED_EXTENT_PAD_M),top,stack_planes)
-                                world.append(_box(f'rgbd_{kind}_{ix}_{iy}_{a}_s{j}',np.maximum(lower,member.min(0)-MEASURED_EXTENT_PAD_M),
-                                                  top,kind))
-                            refined_runs+=1;refined_boxes+=int(which.max())+1
-                            continue
-                    elif kind=='observed' and cleared_unknown:
-                        # Camera-facing sides only: between the camera and the
-                        # first measured return lies ray-traversed space or space
-                        # the user confirmed clear; no surface was measured there.
-                        # The far side (object interior) keeps the whole cell.
-                        near_side=low[ix,iy,a:b].min(0)-MEASURED_EXTENT_PAD_M;far_side=high[ix,iy,a:b].max(0)+MEASURED_EXTENT_PAD_M
-                        before=(lower.copy(),upper.copy())
-                        lower=np.where(camera_origin<lower,np.maximum(lower,near_side),lower)
-                        upper=np.where(camera_origin>upper,np.minimum(upper,far_side),upper)
-                        camera_side_runs+=int(np.any(lower!=before[0]) or np.any(upper!=before[1]))
-                    category='unresolved_carton_volume' if kind.startswith('carton_possible_') else kind
-                    obj=_box(f'rgbd_{kind}_{ix}_{iy}_{a}',lower,upper,category)
-                    if kind=='neighbor_shadow' and shadow_owned:
-                        vertices=np.array(list(product(*zip(lower,upper))))
-                        pieces=subtract_solids(vertices,shadow_owned)
-                        if len(pieces)==1 and np.array_equal(pieces[0],vertices):world.append(obj)
-                        else:
-                            for k,part in enumerate(pieces):
-                                world.append(dict(id=obj['id']+f'_clip{k}',pose=np.eye(4).tolist(),
-                                    convex_mesh=mesh(part),category=kind,support_contact_qualified=False))
-                            shadow_clipped_pieces+=len(pieces)
-                        continue
-                    if category=='unresolved_carton_volume':
-                        obj.update(geometry_uncertain=True,detection_index=int(kind.removeprefix('carton_possible_')),
-                            support_contact_qualified=False)
-                    world.append(obj)
+    counters=dict(tight=0,camera_side=0,refined_runs=0,refined_boxes=0,shadow_clipped=0)
+    def column_run(ix,iy,kind,a,b):
+        # One run of consecutive occupied cells along Z with identical ownership (the loop body of
+        # before round 3; the counters are kept in ``counters``).
+        lower=lo+np.array([ix,iy,a])*cell;upper=lo+np.array([ix+1,iy+1,b])*cell
+        if kind=='observed' and tight[ix,iy,a:b].any():
+            # Near a target: measured extent only, never the whole cell.
+            lower=np.maximum(lower,low[ix,iy,a:b].min(0)-MEASURED_EXTENT_PAD_M)
+            upper=np.minimum(upper,high[ix,iy,a:b].max(0)+MEASURED_EXTENT_PAD_M);counters['tight']+=1
+            run=np.eye(4);run[:3,3]=(lower+upper)/2
+            if any(obb_overlap_depth(run,(upper-lower)/2,T,h)>=-NEAR_TARGET_REFINE_GAP_M for T,h in envelopes):
+                pts=np.concatenate([cell_points[k] for k in (np.ravel_multi_index((ix,iy,z),tuple(shape)) for z in range(a,b)) if k in cell_points])
+                groups=np.floor((pts-lower)/NEAR_TARGET_SUBCELL_M).astype(int)
+                _,which=np.unique(groups,axis=0,return_inverse=True);which=which.ravel()
+                for j in range(which.max()+1):
+                    member=pts[which==j]
+                    top=np.minimum(upper,member.max(0)+MEASURED_EXTENT_PAD_M)
+                    top[2]=_cap_below_stack_plane(member,np.maximum(lower,member.min(0)-MEASURED_EXTENT_PAD_M),top,stack_planes)
+                    world.append(_box(f'rgbd_{kind}_{ix}_{iy}_{a}_s{j}',np.maximum(lower,member.min(0)-MEASURED_EXTENT_PAD_M),
+                                      top,kind))
+                counters['refined_runs']+=1;counters['refined_boxes']+=int(which.max())+1
+                return
+        elif kind=='observed' and cleared_unknown:
+            # Camera-facing sides only: between the camera and the
+            # first measured return lies ray-traversed space or space
+            # the user confirmed clear; no surface was measured there.
+            # The far side (object interior) keeps the whole cell.
+            near_side=low[ix,iy,a:b].min(0)-MEASURED_EXTENT_PAD_M;far_side=high[ix,iy,a:b].max(0)+MEASURED_EXTENT_PAD_M
+            before=(lower.copy(),upper.copy())
+            lower=np.where(camera_origin<lower,np.maximum(lower,near_side),lower)
+            upper=np.where(camera_origin>upper,np.minimum(upper,far_side),upper)
+            counters['camera_side']+=int(np.any(lower!=before[0]) or np.any(upper!=before[1]))
+        category='unresolved_carton_volume' if kind.startswith('carton_possible_') else kind
+        obj=_box(f'rgbd_{kind}_{ix}_{iy}_{a}',lower,upper,category)
+        if kind=='neighbor_shadow' and shadow_owned:
+            vertices=np.array(list(product(*zip(lower,upper))))
+            pieces=subtract_solids(vertices,shadow_owned)
+            if len(pieces)==1 and np.array_equal(pieces[0],vertices):world.append(obj)
+            else:
+                for k,part in enumerate(pieces):
+                    world.append(dict(id=obj['id']+f'_clip{k}',pose=np.eye(4).tolist(),
+                        convex_mesh=mesh(part),category=kind,support_contact_qualified=False))
+                counters['shadow_clipped']+=len(pieces)
+            return
+        if category=='unresolved_carton_volume':
+            obj.update(geometry_uncertain=True,detection_index=int(kind.removeprefix('carton_possible_')),
+                support_contact_qualified=False)
+        world.append(obj)
+    if scene_build_implementation(config)=='PYTHON_VECTORIZED':
+        # Round 3 5.5: every run found at once per grid (the same starts and ends), visited in the
+        # loop's order (ix, iy, grid, z), each by the same column_run: the same objects in the same order.
+        runs=[]
+        for k,(kind,grid) in enumerate(grids):
+            padded=np.zeros((shape[0],shape[1],shape[2]+2),np.int8);padded[:,:,1:-1]=grid
+            edges=np.diff(padded,axis=2)
+            starts=np.argwhere(edges==1);ends=np.argwhere(edges==-1)
+            runs+=[(int(x[0]),int(x[1]),k,x[2],e[2]) for x,e in zip(starts,ends)]
+        runs.sort(key=lambda r:(r[0],r[1],r[2]))
+        for ix,iy,k,a,b in runs:column_run(ix,iy,grids[k][0],a,b)
+    else:
+        for ix in range(shape[0]):
+            for iy in range(shape[1]):
+                # Merge consecutive occupied cells along Z with identical ownership.
+                for kind,grid in grids:
+                    row=grid[ix,iy];edges=np.diff(np.r_[False,row,False].astype(int))
+                    for a,b in zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1)):column_run(ix,iy,kind,a,b)
+    tight_runs,camera_side_runs,refined_runs,refined_boxes,shadow_clipped_pieces=(counters['tight'],counters['camera_side'],
+        counters['refined_runs'],counters['refined_boxes'],counters['shadow_clipped'])
     lap('voxel_column_merge',objects=len(world))
     # Finite boundary walls keep paths inside the region actually classified.
     for axis in range(3):

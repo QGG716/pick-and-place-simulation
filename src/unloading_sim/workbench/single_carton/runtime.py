@@ -562,6 +562,8 @@ class TaskManager:
                     layout=load_layout(self.config,Path(__file__).resolve().parents[4],getattr(observation,'lift_state',None))
                 volumes=replaced_volumes(layout,self.config['site_layout'])
                 if volumes:site=dict(site,layout_replaced_volumes=volumes)
+            # scene_build_implementation (round 3 5.5; absent = PYTHON): read by build_scene from its site dict.
+            if self.config.get('scene_build_implementation'):site=dict(site,scene_build_implementation=self.config['scene_build_implementation'])
             with timing.span('observe.build_scene'):
                 target.scene=build_scene(observation,result,target.boxes,site,self.self_filter,
                     neighbor_depth_m=neighbor_depth,

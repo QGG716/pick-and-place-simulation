@@ -173,6 +173,8 @@ def main():
                 layout = load_layout(config, ROOT)
             volumes = replaced_volumes(layout, config['site_layout'])
             if volumes: site = dict(site, layout_replaced_volumes=volumes)
+        if config.get('scene_build_implementation'):
+            site = dict(site, scene_build_implementation=config['scene_build_implementation'])   # round 3 5.5
         with timing.span('observe.build_scene'):
             scene = build_scene(SimpleNamespace(frame=frame, world_camera=obs['T_world_camera'], q_capture=obs['q_capture']),
                                 SimpleNamespace(observation_id=obs['observation_id'], masks=masks), boxes, site,

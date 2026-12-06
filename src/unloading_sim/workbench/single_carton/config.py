@@ -620,6 +620,11 @@ def issues(c):
         from .box_recovery_pool import transport as box_transport
         box_transport(c)
     except ValueError as e:errors.append('box_recovery: '+str(e))
+    # scene_build_implementation (round 3 task 5.5; absent = PYTHON).
+    try:
+        from .site_scene import scene_build_implementation
+        scene_build_implementation(c)
+    except ValueError as e:errors.append('scene_build_implementation: '+str(e))
     # cpu_affinity (round 3 task 4.2; absent = unchanged).
     try:
         from .cpu_roles import policy as cpu_policy
