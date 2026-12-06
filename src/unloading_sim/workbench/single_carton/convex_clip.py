@@ -44,8 +44,24 @@ def subtract(vertices,solid):
     return outside
 
 
-def subtract_solids(vertices,solids):
+PREFILTER_MARGIN_M=1e-9
+
+
+def solid_bounds(solids):
+    """(lower, upper) arrays of the solids' boxes, for subtract_solids' prefilter."""
+    return (np.array([s['lower'] for s in solids],float).reshape(-1,3),np.array([s['upper'] for s in solids],float).reshape(-1,3))
+
+
+def subtract_solids(vertices,solids,bounds=None):
+    """``bounds`` (round 3 5.5, scene_build_implementation PYTHON_VECTORIZED): solid_bounds(solids); a solid whose
+    box is apart from the vertices' box by more than PREFILTER_MARGIN_M is skipped at once. subtract() returns such a
+    piece unchanged for it, and every later piece lies inside the vertices' box up to the 1e-12 rounding of clip(),
+    so the pieces are the same."""
     pieces=[np.asarray(vertices)]
+    if bounds is not None and len(solids):
+        v=pieces[0];lo,hi=bounds
+        keep=~(np.any(v.max(0)+PREFILTER_MARGIN_M<=lo,axis=1)|np.any(v.min(0)-PREFILTER_MARGIN_M>=hi,axis=1))
+        solids=[s for s,k in zip(solids,keep) if k]
     for solid in solids:
         pieces=[part for v in pieces for part in subtract(v,solid)]
         if not pieces:break

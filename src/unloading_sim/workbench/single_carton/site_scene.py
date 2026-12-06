@@ -867,6 +867,7 @@ def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_
     else:grids.append(('neighbor_shadow',shadow))
     grids.extend((kind,grid) for kind,grid in unresolved_grids if not kind.startswith('accounted_stack_'))
     counters=dict(tight=0,camera_side=0,refined_runs=0,refined_boxes=0,shadow_clipped=0)
+    vectorized=scene_build_implementation(config)=='PYTHON_VECTORIZED'
     def column_run(ix,iy,kind,a,b):
         # One run of consecutive occupied cells along Z with identical ownership (the loop body of
         # before round 3; the counters are kept in ``counters``).
@@ -902,7 +903,12 @@ def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_
         obj=_box(f'rgbd_{kind}_{ix}_{iy}_{a}',lower,upper,category)
         if kind=='neighbor_shadow' and shadow_owned:
             vertices=np.array(list(product(*zip(lower,upper))))
-            pieces=subtract_solids(vertices,shadow_owned)
+            if vectorized:
+                if 'bounds' not in counters:
+                    from .convex_clip import solid_bounds
+                    counters['bounds']=solid_bounds(shadow_owned)
+                pieces=subtract_solids(vertices,shadow_owned,counters['bounds'])
+            else:pieces=subtract_solids(vertices,shadow_owned)
             if len(pieces)==1 and np.array_equal(pieces[0],vertices):world.append(obj)
             else:
                 for k,part in enumerate(pieces):
@@ -914,7 +920,7 @@ def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_
             obj.update(geometry_uncertain=True,detection_index=int(kind.removeprefix('carton_possible_')),
                 support_contact_qualified=False)
         world.append(obj)
-    if scene_build_implementation(config)=='PYTHON_VECTORIZED':
+    if vectorized:
         # Round 3 5.5: every run found at once per grid (the same starts and ends), visited in the
         # loop's order (ix, iy, grid, z), each by the same column_run: the same objects in the same order.
         runs=[]
