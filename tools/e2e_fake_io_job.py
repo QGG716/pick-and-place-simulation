@@ -8,9 +8,9 @@ record-only audit worker, its box-recovery and rejected-contact children) on one
 record:
 
 - camera: the record's RGB-D re-stamped every 33 ms in this process (labelled
-  SYNTHETIC_IN_PROCESS_LIVE_STAMP); the depth of every carton taken in the current batch is
-  removed (no return) from the next frame on, and the full frame is restored when the batch
-  ends (the same cartons stand again for the next batch: a simulated restock);
+  SYNTHETIC_IN_PROCESS_LIVE_STAMP); the depth of a carton is removed (no return) from its release
+  confirmation on, and the full frame is restored at the release of the batch's last carton (or at
+  the batch end): the same cartons stand again for the next batch (a simulated restock);
 - detection / segmentation: the real continuous LiveVision with a fake model returning the
   record's own detections and SAM masks after ``--detect-s`` / ``--segment-s``;
 - robot: a sample stream (``--sample-hz``), each submitted segment followed point by point
@@ -405,11 +405,18 @@ def main():
                                   lambda kind, value: events.append((round(time.monotonic() - t0, 3), kind)))
     original_transition = manager._cycle_transition
 
+    batch_queue = []
+
     def on_cycle(cycle, state, _orig=original_transition):
         rec.transition(state, cycle.task_id)
         log('cycle', state=state, task=cycle.task_id, reason=getattr(cycle, 'reason', ''))
-        if state == 'COMPLETE' and cycle.plan and cycle.plan.get('target') is not None:
+        if state == 'RETURN_EMPTY' and cycle.plan and cycle.plan.get('target') is not None:
+            # The carton left the stack (release confirmed). When it was the batch's last one, the stack is
+            # restocked at once: the standing observation captures the next batch head's frame right after
+            # the release confirmation (after_cycle capture), before the batch formally ends.
             taken.add(int(cycle.plan['target']['detection_index']))
+            if batch_queue and taken >= set(batch_queue):
+                taken.clear(); log('restock_at_last_release', queue=list(batch_queue))
         _orig(cycle, state)
     manager._cycle_transition = on_cycle
     for name, attr in (('perceive', 'perceive'), ('scene_precompute', 'submit_scene_precompute')):
@@ -436,7 +443,8 @@ def main():
     report = dict(schema='eco65_e2e_fake_io_job_v1', label=args.label, scope='FAKE_IO_END_TO_END_NOT_EXECUTABLE_PHYSICAL_NOT_RUN',
                   record=str(record), config=str(args.config), derived_config=str(derived_path), cartons=args.cartons,
                   motion_scale=args.motion_scale, detect_s=args.detect_s, segment_s=args.segment_s,
-                  frame_stamp='SYNTHETIC_IN_PROCESS_LIVE_STAMP', taken_cartons='DEPTH_REMOVED_UNTIL_BATCH_END_THEN_RESTOCKED',
+                  frame_stamp='SYNTHETIC_IN_PROCESS_LIVE_STAMP',
+                  taken_cartons='DEPTH_REMOVED_AT_RELEASE_CONFIRMATION_RESTOCKED_AT_THE_BATCH_LAST_RELEASE_OR_BATCH_END',
                   record_only_audits=config.get('record_only_audits'), rejected_contact_evidence=config.get('rejected_contact_evidence'),
                   ui_gc=config.get('ui_gc'), batch_preplan_process=config.get('batch_preplan_process'),
                   not_covered=['Tk UI, 3D view and display refresh of the field UI process (no window here)',
@@ -449,6 +457,13 @@ def main():
         if manager.standing is None:
             raise SystemExit(f'NO_STANDING_OBSERVATION: {manager.standing_status()} / {manager.reason}')
         job = J.ContinuousJob(manager, config, execute_gate=lambda: [], record_root=args.output / 'records')
+        original_queue = job._batch_queue
+
+        def batch_queue_of(*a, **k):
+            queue, membership = original_queue(*a, **k)
+            batch_queue[:] = list(queue)
+            return queue, membership
+        job._batch_queue = batch_queue_of
         started = time.monotonic(); job.start(); job.thread.join(args.timeout_s)
         status = job.status()
         report.update(end=status['end'], completed=status['completed'], job_wall_s=round(time.monotonic() - started, 2),
@@ -472,12 +487,16 @@ def main():
                 heads.append(e['host_monotonic_s'])
             elif e.get('kind') == 'batch_ended':
                 ends.append(e['host_monotonic_s'])
+        # A batch ends at its last carton's release confirmation: the next head's frame is captured right then.
+        restocks = [x['t'] for x in LOG if x['kind'] == 'restock_at_last_release']
+        ends = [min([r for r in restocks if h <= r <= e] or [e]) for h, e in zip(heads, ends)]
         windows_ = list(zip(heads, ends))
         report['perception_calls'] = dict(
             batch_heads=len(heads), batches_ended=len(ends),
             total={k: len(v) for k, v in PERCEPTION_CALLS.items()},
             inside_batches={k: sum(1 for t in v if any(a <= t <= b for a, b in windows_)) for k, v in PERCEPTION_CALLS.items()},
-            scope='inside = after the batch head PLAN_READY until batch_ended; totals include standing refreshes between batches')
+            scope='inside = after the batch head PLAN_READY until the release confirmation of the batch last carton (the next head frame is '
+                  'captured then) or batch_ended; totals include standing refreshes between batches')
     finally:
         stop.set()
         rec.close()
