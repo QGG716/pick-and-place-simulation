@@ -182,7 +182,7 @@ def test_box_recovery_options():
     assert on == dict(early_reject=dict(mode='CLIPPED_MASK_SKIPS_MEASUREMENT', basis='5.2'), implementation='PYTHON_VECTORIZED')
     for bad in (dict(box_recovery_early_reject=dict(mode='CLIPPED_MASK_SKIPS_MEASUREMENT')),
                 dict(box_recovery_early_reject=dict(mode='ALWAYS', basis='b')), dict(box_recovery_implementation='CUDA'),
-                dict(box_recovery_implementation='NATIVE_LIBRARY')):
+                dict(box_recovery_implementation='NATIVE')):   # NATIVE_LIBRARY exists since round 4 (2b06d65, its own tests)
         with pytest.raises(ValueError):
             BR.options(bad)
         assert any(e.startswith('box_recovery') for e in issues(bad))
