@@ -1,0 +1,10 @@
+........................................................................ [ 97%]
+................................                                         [100%]
+1400 passed in 704.85s (0:11:44)
+pytest-ui-test_continuous_ui_status.log: 2 passed in 1.39s
+pytest-ui-test_single_carton_scene_gpu.log: 2 passed in 0.69s
+pytest-ui-test_single_carton_scene_motion.log: 8 passed in 0.69s
+pytest-ui-test_single_carton_scene_view.log: 2 passed in 0.36s
+pytest-ui-test_single_carton_stable_ui.log: 8 passed in 2.67s
+pytest-ui-test_single_carton_ui_field_20261126.log: 8 passed in 6.30s
+pytest-ui-test_single_carton_ui.log: 2 passed in 0.89s

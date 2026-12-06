@@ -3414,3 +3414,19 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   很多释放点的帧里因投机检查和 10 个审计进程抢满 CPU 而变慢（规划中位 5.29 → 5.50 s，p95 7.87 → 10.79 s），所以保持关闭。
 - 未运行 / 未验证：变体仍写 dev14，未打开 `tcp_fk_implementation`；按需投机与核心分配未做；第 1 步整条车道 C++ 未开始；
   真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-06 第二轮第 1 步：候选车道三片进 C++（实测）
+
+用户决定"直接做整条车道"（2026-12-06）。证据：`docs/evidence/20261205_round2/4_1_step1/README.md`（实现说明与"三片的 25 条 0a 实测"），
+队列 q20261206e（9ff6312，dev16）、q20261206f / g（091df30，dev17 / dev18）。提交 589fe53..091df30 已推送到 756bc8a 为止，之后的本地提交未推送。
+
+- 开关 `candidate_loop_implementation: {mode: NATIVE_IN_PROCESS, parts: [SEGMENT | DETACH_TRANSFER | REGION_POINT], basis}`，缺省
+  PYTHON；worker 请求 `sc_plan_segment`、`sc_detach_transfer`、`sc_validate_chain`；新开发前缀 `install/moveit-dev16/17/18`，
+  `install/moveit` 未动。C++ 重定时与合成段对 Python 逐位相同，规划器启动时逐位自检，不一致拒绝启动。
+- 0a 25 条：两个基线、两遍逐段核对（`ECO65_VERIFY_CANDIDATE_LOOP=1`）、三遍生产都与 ec84e1d 的 0a 变体逐条相同；
+  pytest 1395 / 1400 + 界面 7 个文件通过；原生检查在 dev16、dev17、dev18 上通过。
+- 计时（对无干扰的基线 dev16 逐条配对，规划中位）：SEGMENT +0.02 s，SEGMENT+DETACH_TRANSFER +0.08 s，三片 +0.25 s。车道里的
+  Python 少了 0.15–0.31 s，但 worker 用 JSON 回传发送数组和子请求结果，往返多了 0.14–0.37 s；REGION_POINT 在尾部帧多做
+  Python 步骤（GIL 串行），释放网格慢 1.6–2.3 s。基线 dev17 那段时间有另一个会话装包，比 dev16 慢 0.32 s，不作依据。
+- 三片在现场配置与变体 20261206 里都不打开。剩下的时间主要是原生检查本身（尾部帧释放网格的转运直线检查，三个 worker 合计 5–7 s）。
+- 未运行 / 未验证：紧凑回复、转运直线检查提速未做；真机未运行，物理验收 NOT_RUN。
