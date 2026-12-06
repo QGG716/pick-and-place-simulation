@@ -82,6 +82,15 @@ class CalibrationPanel:
         self.board_name = tk.StringVar(value=next(iter(self.boards)))
         self.board_combo = ttk.Combobox(row, textvariable=self.board_name, values=list(self.boards), state='readonly', width=34)
         self.board_combo.pack(side='left', padx=4)
+        # Camera rig (dual Gemini 335L, 2026-12-06): each camera is calibrated in its
+        # own session; a session stays bound to the camera it was created for.
+        self.camera_choices = self._camera_choices()
+        self.camera_name = tk.StringVar(value=next(iter(self.camera_choices)))
+        self.session_camera = None
+        if len(self.camera_choices) > 1:
+            ttk.Label(row, text='相机').pack(side='left', padx=(8, 0))
+            ttk.Combobox(row, textvariable=self.camera_name, values=list(self.camera_choices), state='readonly',
+                         width=10).pack(side='left', padx=4)
         self._button(row, '加载标定板 JSON…', self.load_board)
         self._button(row, '导出打印图', self.export_board)
         row = ttk.Frame(right); row.pack(fill='x', pady=(6, 0))
@@ -134,6 +143,34 @@ class CalibrationPanel:
     def mode_key(self):
         return next(k for k, v in MODE_LABELS.items() if v == self.mode.get())
 
+    def _camera_choices(self):
+        """{label: worker} of the backend's cameras, primary ("camera") first."""
+        labels = getattr(self.backend, 'camera_labels', None) or {}
+        workers = [k for k in getattr(self.backend, 'workers', {'camera': None}) if k == 'camera' or k.startswith('camera:')]
+        return {labels.get(w, '相机' if w == 'camera' else w): w for w in workers} or {'相机': 'camera'}
+
+    def _worker(self):
+        """The session's camera while a session exists, else the selected one."""
+        session = getattr(self, 'session_camera', None)
+        if session:
+            return session
+        choices = getattr(self, 'camera_choices', None)
+        return choices[self.camera_name.get()] if choices else 'camera'
+
+    def _frame(self, worker=None):
+        worker = worker or self._worker()
+        if worker == 'camera':
+            return self.backend.frame
+        return (getattr(self.backend, 'frames', None) or {}).get(worker.split(':', 1)[1])
+
+    def _reference(self, worker):
+        """(Extrinsics, path) currently used for this camera."""
+        if worker == 'camera':
+            return self.calibration, self.config.get('camera_extrinsics')
+        camera_id = worker.split(':', 1)[1]
+        device = next((d for d in (self.config.get('cameras') or {}).get('devices', []) if d.get('id') == camera_id), {})
+        return (getattr(self.backend, 'secondary_calibrations', None) or {}).get(camera_id), device.get('camera_extrinsics')
+
     def _boards(self):
         boards = {}
         ref = getattr(self.calibration, 'raw', None) or {}
@@ -176,11 +213,18 @@ class CalibrationPanel:
         if mode == 'TIP_TOUCH' and self.tip.get().strip() not in AUTO_TIP:
             tip = [float(x) for x in self.tip.get().replace('，', ',').split(',')]
         from ..ui import URDF_SHA
+        worker = self.camera_choices[self.camera_name.get()]
         self.session = tc.Session.create(self.record_root, mode, board, tool, URDF_SHA, tip,
                                          basis='USER_REQUEST_2026_11_27_RECALIBRATION_OPERATOR_JOGGED')
+        self.session_camera = worker
+        if len(self.camera_choices) > 1:
+            device = (getattr(self.backend, 'workers', {}).get(worker) or None)
+            self.session.data['camera'] = dict(worker=worker, label=self.camera_name.get(),
+                                               serial=getattr(getattr(device, 'device', None), 'serial', ''))
+            self.session.save()
         self.result = self.result_path = None
         self.tree.delete(*self.tree.get_children())
-        self.show(f'会话 {self.session.data["id"]} · {MODE_LABELS[mode]} · {board.name} · 尖端 '
+        self.show(f'会话 {self.session.data["id"]} · {self.camera_name.get()} · {MODE_LABELS[mode]} · {board.name} · 尖端 '
                   f'{"自动求解" if tip is None else tip}\n目录 {self.session.folder}')
         self.place_text.set('板位 1')
         self.log('Calibration session '+self.session.data['id']+' '+mode)
@@ -194,14 +238,15 @@ class CalibrationPanel:
     def _stationary(self, then):
         """Joint reading, then (after the wait) a new frame and another joint
         reading; ``then(frame, q, evidence)`` only when nothing moved."""
-        j0 = self.backend.joint; f0 = self.backend.frame
+        worker = self._worker()
+        j0 = self.backend.joint; f0 = self._frame(worker)
         if j0 is None:
             raise ValueError('没有机械臂关节读数（机械臂未连接？）')
         clicked = time.monotonic_ns(); self.busy = True
 
         def check():
             self.busy = False
-            j1 = self.backend.joint; frame = self.backend.frame
+            j1 = self.backend.joint; frame = self._frame(worker)
             try:
                 if j1 is None or j1.sample_id == j0.sample_id:
                     raise ValueError('关节读数没有更新，未保存')
@@ -214,7 +259,8 @@ class CalibrationPanel:
                 if j1.stamp.received_monotonic_ns <= frame.stamp.received_monotonic_ns:
                     raise ValueError('帧之后没有新的关节读数，未保存')
                 evidence = dict(joint_before=j0.sample_id, joint_after=j1.sample_id, moved_deg=moved,
-                                frame=frame.observation_id, frame_received_ns=frame.stamp.received_monotonic_ns,
+                                frame=frame.observation_id, camera_serial=getattr(frame, 'device_id', ''), camera_worker=worker,
+                                frame_received_ns=frame.stamp.received_monotonic_ns,
                                 joint_after_received_ns=j1.stamp.received_monotonic_ns, mapping=j1.mapping_id,
                                 rule=f'max |q_after - q_before| <= {tc.THRESHOLDS["stationary_deg"]} deg around a post-click frame')
                 then(frame, np.asarray(j1.q_rad, float), evidence)
@@ -345,9 +391,9 @@ class CalibrationPanel:
             self.show('还不能求解，缺少：\n  - '+'\n  - '.join(missing), append=True); return
         self.busy = True; self.show('求解中…', append=True)
         reference = None
-        if self.calibration is not None:
-            reference = dict(matrix=np.asarray(self.calibration.matrix).tolist(), sha256=self.calibration.sha256,
-                             path=self.config.get('camera_extrinsics'))
+        calibration, path = self._reference(self._worker())
+        if calibration is not None:
+            reference = dict(matrix=np.asarray(calibration.matrix).tolist(), sha256=calibration.sha256, path=path)
         box = {}
 
         def work():
@@ -376,7 +422,11 @@ class CalibrationPanel:
             raise ValueError('还没有通过全部检查的标定结果')
         cfg = Path(self.config['config_path'])
         out = cfg.with_name(f'{cfg.stem}.calib-{self.session.data["id"]}.json')
-        tc.field_config_with(cfg, self.result_path, out)
+        worker = self._worker()
+        if worker == 'camera':
+            tc.field_config_with(cfg, self.result_path, out)
+        else:
+            tc.field_config_with(cfg, self.result_path, out, camera_id=worker.split(':', 1)[1])
         self.show(f'已生成 {out}\n现在运行中的程序仍用旧外参；用这个配置重启程序后新外参才生效。', append=True)
 
     # ---------------------------------------------------------------- preview
@@ -384,7 +434,7 @@ class CalibrationPanel:
         """Called by the workbench refresh; detects tags only while visible."""
         if not visible:
             return
-        frame = self.backend.frame
+        frame = self._frame()
         if frame is None or frame is self._shown_frame:
             return
         self._shown_frame = frame

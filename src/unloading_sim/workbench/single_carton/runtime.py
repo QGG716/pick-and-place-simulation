@@ -12,7 +12,7 @@ from .config import issues,pre_execute_visual_recheck,execution_lock,start_joint
 from .cycle import Cycle,TERMINAL
 from .geometry import candidate_contact_check,contact_candidates,seal_check
 from .size_policy import neighbor_depth_bound,size_policy,mark_incomplete_scene,NO_PRIOR_POLICIES
-from .perception import make_detector,freeze,reconstruct,unchanged,target_unchanged,same_session_start_and_camera
+from .perception import make_detector,freeze,reconstruct,unchanged,target_unchanged,same_session_start_and_camera,secondary_record_name
 from .. import timing
 
 
@@ -355,6 +355,10 @@ class TaskManager:
         o=standing.observation
         write_json('observation.json',o.metadata(),indent=2)
         write_npz('observation.npz',dict(rgb=o.frame.rgb,depth=o.frame.depth))
+        for view in getattr(o,'secondary',()):
+            stem=secondary_record_name('observation',view.camera_id)
+            write_json(stem+'.json',view.metadata(),indent=2)
+            write_npz(stem+'.npz',dict(rgb=view.frame.rgb,depth=view.frame.depth))
         standing.records.write(write_json,write_npz)
         write_json('result.json',dict(task_id=task_id,state='STANDING_OBSERVATION_NOT_PLANNABLE',phase=standing.phase,
             reason=reason,evidence=getattr(error,'evidence',None),observation_mode='CONTINUOUS_STANDING',
@@ -366,6 +370,15 @@ class TaskManager:
             self.busy=True
     def save_observation(self,observation,name):
         timing.write_json(self.folder/(name+'.json'),observation.metadata(),name+'.json',indent=2)
+        # Further cameras of the rig (dual Gemini 335L, 2026-12-06), next to the primary record.
+        for view in getattr(observation,'secondary',()):
+            stem=secondary_record_name(name,view.camera_id)
+            timing.write_json(self.folder/(stem+'.json'),view.metadata(),stem+'.json',indent=2)
+            if self.evidence is not None:
+                self.evidence.write_npz(self.folder/(stem+'.npz'),dict(rgb=view.frame.rgb,depth=view.frame.depth),stem+'.npz')
+            else:
+                with timing.span('disk.write',file=stem+'.npz'):
+                    np.savez_compressed(self.folder/(stem+'.npz'),rgb=view.frame.rgb,depth=view.frame.depth)
         if self.evidence is not None:
             self.evidence.write_npz(self.folder/(name+'.npz'),dict(rgb=observation.frame.rgb,depth=observation.frame.depth),name+'.npz')
             return

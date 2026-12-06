@@ -11,6 +11,12 @@ from .policy import ReadOnlyViolation, DisabledExecution, ObservationConfig, loa
 from .contracts import Source, compatible_observation_stamps
 
 
+def is_camera(name):
+    """The primary camera worker is "camera"; further cameras are "camera:<id>"
+    (dual Gemini 335L, user decision 2026-12-06)."""
+    return name == "camera" or name.startswith("camera:")
+
+
 class DeviceRequestRejected(RuntimeError):
     """Invalid user request; the existing connection remains healthy."""
 
@@ -58,7 +64,7 @@ class DeviceWorker:
         self.thread.start()
 
     def command(self, action, *args):
-        allowed = {"connect", "disconnect"} | ({"start", "stop"} if self.name == "camera" else set())
+        allowed = {"connect", "disconnect"} | ({"start", "stop"} if is_camera(self.name) else set())
         if action not in allowed:
             raise ReadOnlyViolation(f"Unavailable stage-one device action: {action}")
         if self.stop.is_set():
@@ -102,11 +108,11 @@ class DeviceWorker:
                     if action:
                         # Fixed method map, not user-selected getattr / arbitrary SDK dispatch.
                         methods = {"connect": self.device.connect, "disconnect": self.device.disconnect}
-                        if self.name == "camera":
+                        if is_camera(self.name):
                             methods.update(start=self.device.start, stop=self.device.stop)
                         value = methods[action](*args)
                         self.emit("state", {"action": action, "value": value})
-                    active = self.device.connected and (self.name != "camera" or self.device.streaming)
+                    active = self.device.connected and (not is_camera(self.name) or self.device.streaming)
                     if active and not self.stop.is_set():
                         generation = self.generation
                         sample = self.device.read()
@@ -139,12 +145,17 @@ class DeviceWorker:
 
 
 class WorkbenchBackend:
-    def __init__(self, camera, robot, vacuum):
+    def __init__(self, camera, robot, vacuum, extra_cameras=None):
         self.config = ObservationConfig()
         self.execution = DisabledExecution()
         self.workers = {"camera": DeviceWorker("camera", camera, .01),
                         "robot": DeviceWorker("robot", robot, .25),
                         "vacuum": DeviceWorker("vacuum", vacuum, .01)}
+        # Further cameras (dual Gemini 335L): worker "camera:<id>", newest frame
+        # in self.frames[<id>]; the primary camera stays "camera" / self.frame.
+        for camera_id, device in (extra_cameras or {}).items():
+            self.workers["camera:" + camera_id] = DeviceWorker("camera:" + camera_id, device, .01)
+        self.frames = {}
         self.logs = deque(maxlen=300)
         self.frame = self.joint = self.pressure = self.detections = None
         self.joint_history = SampleHistory(maxlen=128)
@@ -196,6 +207,7 @@ class WorkbenchBackend:
         self.manual_stationary = False
         self.detections = None
         if device == 'camera': self.frame = None
+        elif is_camera(device): self.frames.pop(device.split(":", 1)[1], None)
         if device == 'robot':
             self.joint = None
             self.joint_history.clear()
@@ -216,12 +228,13 @@ class WorkbenchBackend:
                         value = value.value
                     if self.replay is not None or not worker.device.connected:
                         continue
-                    if name in {'camera', 'robot'} and (value is None or
+                    if (is_camera(name) or name == 'robot') and (value is None or
                             value.stamp.received_monotonic_ns < self.sample_cutoff[name]):
                         continue
-                    if name == 'camera' and not worker.device.streaming:
+                    if is_camera(name) and not worker.device.streaming:
                         continue
                     if name == "camera": self.frame = value
+                    elif is_camera(name): self.frames[name.split(":", 1)[1]] = value
                     elif name == "robot":
                         self.joint = value
                         self.joint_history.append(value)
@@ -246,7 +259,7 @@ class WorkbenchBackend:
             return self.replay_active
         if stamp.source == Source.LIVE:
             observed = self.workers[device].device
-            return observed.connected and (device != 'camera' or observed.streaming)
+            return observed.connected and (not is_camera(device) or observed.streaming)
         # No live simulator producer is registered in this workbench.
         return False
 
@@ -260,6 +273,7 @@ class WorkbenchBackend:
         self.replay = None
         self.replay_active = self.replay_exhausted = self.manual_stationary = False
         self.frame = self.joint = self.pressure = self.detections = None
+        self.frames = {}
         self.joint_history.clear()
 
     def _publish_replay(self, observation):

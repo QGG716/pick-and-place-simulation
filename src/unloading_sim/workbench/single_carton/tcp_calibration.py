@@ -952,6 +952,12 @@ def solve_session(session, frames, reference=None):
     if reference is not None:
         report['against_reference'] = dict(path=str(reference.get('path')), sha256=reference.get('sha256'),
                                            **difference(np.asarray(reference['matrix'], float), Y))
+    # The camera the photos came from (dual Gemini 335L, 2026-12-06): a rig binds each
+    # extrinsics file to its camera's serial. Photos of different cameras never mix.
+    serials = {p.get('evidence', {}).get('camera_serial') for p in d['photos'] if p.get('active', True)}
+    serials.discard(None); serials.discard('')
+    if len(serials) > 1:
+        raise ValueError('CALIBRATION_SESSION_MIXES_CAMERAS:' + ','.join(sorted(serials)))
     out = dict(schema=SCHEMA, status=STATUS_PASS if report['passed'] else STATUS_FAIL, usage=USAGE,
                parent_frame='link_1', child_frame='camera_optical', frame_from='camera', frame_to='link_1',
                direction='T_parent_child maps camera_optical into parent', unit='m', matrix=Y.tolist(),
@@ -963,6 +969,8 @@ def solve_session(session, frames, reference=None):
                training={k: report[k] for k in ('reprojection_rms_px', 'checks', 'pnp', 'corner_order', 'std_rotvec_deg',
                                                  'std_translation_m', 'touch_registration') if k in report},
                against_reference=report.get('against_reference'))
+    if serials:
+        out['camera_serial'] = next(iter(serials))
     overlay = report.pop('_overlay', [])
     write_overlays(session.folder, overlay)
     name = 'extrinsics.json' if report['passed'] else 'extrinsics.rejected.json'
@@ -991,13 +999,28 @@ def write_overlays(folder, overlay, scale=8.0):
         cv2.imwrite(str(out/f'{name}.png'), img)
 
 
-def field_config_with(config_path, extrinsics_path, out_path):
+def field_config_with(config_path, extrinsics_path, out_path, camera_id=None):
     """A copy of the field configuration that uses the new extrinsics (the
-    running application keeps its file until it is restarted with the copy)."""
+    running application keeps its file until it is restarted with the copy).
+
+    ``camera_id`` names a further camera of the ``cameras`` rig (dual Gemini 335L,
+    2026-12-06): its own ``camera_extrinsics`` entry is replaced instead."""
     raw = json.loads(Path(config_path).read_text(encoding='utf-8-sig'))
     ext = json.loads(Path(extrinsics_path).read_text())
     if ext.get('status') != STATUS_PASS or ext.get('schema') != SCHEMA:
         raise ValueError('CALIBRATION_RESULT_NOT_USABLE')
+    if camera_id is not None:
+        devices = (raw.get('cameras') or {}).get('devices') or []
+        device = next((d for d in devices if d.get('id') == camera_id), None)
+        if device is None or camera_id == (raw.get('cameras') or {}).get('primary'):
+            raise ValueError('CALIBRATION_CAMERA_NOT_A_FURTHER_RIG_CAMERA:' + str(camera_id))
+        previous = device.get('camera_extrinsics')
+        device['camera_extrinsics'] = str(Path(extrinsics_path).resolve())
+        device['camera_extrinsics_basis'] = (f'TCP recalibration ({ext["method"]}), fingerprint '
+                                             f'{ext["observation_fingerprint"][:16]}, operator review required; '
+                                             f'previous file {previous}')
+        Path(out_path).write_text(json.dumps(raw, ensure_ascii=False, indent=1))
+        return out_path
     raw['camera_extrinsics'] = str(Path(extrinsics_path).resolve())
     raw['camera_extrinsics_basis'] = (f'2026-11-27 TCP recalibration ({ext["method"]}), fingerprint '
                                       f'{ext["observation_fingerprint"][:16]}, operator review required; '

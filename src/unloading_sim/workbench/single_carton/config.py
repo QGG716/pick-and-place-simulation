@@ -642,6 +642,8 @@ def issues(c):
         from .remote_detector import remote_config_issues
         errors += remote_config_issues(detector.get('remote'))
     elif backend!='local':errors.append('detector.backend：local 或 remote_ssh')
+    from .cameras import issues as camera_rig_issues
+    errors.extend(camera_rig_issues(c))
     if not c.get('camera_extrinsics'):errors.append('camera_extrinsics：现场 link_1 外参路径')
     elif 'training_extrinsics.example' in str(c['camera_extrinsics']):errors.append('训练外参示例不能用于实机任务')
     mass=c.get('carton_mass_kg')
@@ -856,6 +858,7 @@ def load(path, code_defaults=True):
     for k in ('dino_directory','sam_directory'):c['detector'][k]=str((ROOT/c['detector'][k]).resolve())
     c['execution']=load_execution(c['execution_config'])
     c['execution']['record_root']=c['record_root']
+    device=None
     if c.get('device_config') and Path(c['device_config']).is_file():
         device=json.loads(Path(c['device_config']).read_text())
         c['execution']['host']=device.get('robot_host',c['execution']['host'])
@@ -863,6 +866,10 @@ def load(path, code_defaults=True):
         c['serial_port']=device.get('serial_port',c['serial_port'])
         c['robot_network']=device.get('robot_network',c.get('robot_network',{}))
         c.setdefault('camera',{})['serial']=device.get('camera_serial',c.get('camera',{}).get('serial',''))
+    # Dual Gemini 335L (2026-12-06): further cameras' extrinsics are bound like the
+    # primary's; the legacy camera entry is derived from the primary device.
+    from .cameras import apply_on_load as apply_camera_rig
+    camera_paths=apply_camera_rig(c,ROOT,device)
     # Remote GPU host/port/user/key live in a separate ignored local file, so
     # connection details never enter the repository or the robot device config.
     remote_file=c['detector'].get('remote_config')
@@ -878,7 +885,7 @@ def load(path, code_defaults=True):
     c['execution']['controller_payload_kg']=c.get('controller_payload_kg')
     c['execution']['controller_payload_basis']=c.get('controller_loaded_payload_basis')
     paths=[c['config_path'],c['execution_config'],c['site_scene'],c['camera_extrinsics'],
-           c['execution']['installation'],c['execution']['mapping'],c.get('device_config')]
+           c['execution']['installation'],c['execution']['mapping'],c.get('device_config'),*camera_paths]
     c['loaded_file_sha256']={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths if p and Path(p).is_file()}
     from .pointcloud_artifacts import load_manifest
     artifacts=load_manifest(c['site'])

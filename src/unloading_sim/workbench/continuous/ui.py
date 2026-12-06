@@ -364,7 +364,6 @@ def main():
     from ..ui import URDF, URDF_SHA, load_mapping
     from ..controlled.service import ExecutionService
     from ..controlled.trajectory import Authority
-    from ..devices import D435iObserver
     from ..single_carton.network import NetworkedRobotView
     from ..single_carton.live import SingleBackend
     from ..single_carton.planner import SinglePlanner
@@ -387,7 +386,12 @@ def main():
     planner = SinglePlanner(config, mapping, authority, model)
     service = ExecutionService(mapping, config['execution'], authority, planner.binding)
     vacuum = VacuumOwner(config['vacuum'])
-    backend = SingleBackend(D435iObserver(), NetworkedRobotView(service, mapping, config.get('robot_network', {})), VacuumView(vacuum), service)
+    # Camera rig (dual Gemini 335L, 2026-12-06); without ``cameras`` the single D435i.
+    from ..single_carton.cameras import backend_cameras
+    primary_camera, extra_cameras, camera_labels, secondary = backend_cameras(config, installation)
+    backend = SingleBackend(primary_camera, NetworkedRobotView(service, mapping, config.get('robot_network', {})), VacuumView(vacuum), service,
+                            extra_cameras=extra_cameras, camera_labels=camera_labels)
+    backend.secondary_calibrations = secondary
     root = tk.Tk()
     ContinuousWorkbench.brain_config_path = args.brain_config
     ui = ContinuousWorkbench(root, backend, planner, service, vacuum, config, model, calibration, auto_start=not args.ui_smoke)

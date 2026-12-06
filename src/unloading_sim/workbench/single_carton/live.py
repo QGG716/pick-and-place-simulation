@@ -6,6 +6,7 @@ import time
 import cv2
 import numpy as np
 from ..controlled.ui import ControlledBackend
+from ..backend import is_camera
 from ..devices import StreamProfile
 from .. import timing
 from .perception import make_detector
@@ -18,6 +19,7 @@ def connection_error(error):
         'ROBOT_ALREADY_OWNED':'机械臂已被其他工作台占用，请先按原会话流程结束操作',
         'SERIAL_IN_USE':'串口已被其他程序占用，请先结束原会话',
         'D435I_CAPTURE_FAILED':'相机已识别，但未取得有效 RGB-D；请检查采集配置、USB 链路及原始原因，然后重试相机',
+        'GEMINI335L_CAPTURE_FAILED':'Gemini 335L 已识别，但未取得有效 RGB-D；请检查采集配置、USB 链路及原始原因，然后重试相机',
         'PermissionError':'当前账户没有设备访问权限，请检查串口权限',
         'CONNECTION_FAILED':'无法建立控制器通信，请核对已保存地址、端口和网络',
         'NO_LIVE_UDP_FEEDBACK':'控制器通信已建立，但未收到有效 UDP 关节反馈',
@@ -267,9 +269,17 @@ class LiveVision:
         if hasattr(self.model,'close'):threading.Thread(target=self.model.close,daemon=True,name='detector-close').start()
 
 
+def camera_display_name(device):
+    return getattr(device,'DISPLAY_NAME','D435i')
+
+
 class SingleBackend(ControlledBackend):
-    def __init__(self,*args):
-        super().__init__(*args);self.manager=None;self.vision=None;self.pump=None
+    def __init__(self,*args,extra_cameras=None,camera_labels=None):
+        super().__init__(*args,extra_cameras=extra_cameras);self.manager=None;self.vision=None;self.pump=None
+        # Dual Gemini 335L (2026-12-06): one auto profile per further camera
+        # worker "camera:<id>"; the primary keeps auto_profile.
+        self.auto_profiles={};self.auto_cameras=set()
+        self.camera_labels=dict(camera_labels or {})
         self.workers['robot'].interval=.02
         self.device_errors={k:'' for k in self.workers}
         self.states={k:'已断开' for k in self.workers};self.endpoints={k:'' for k in self.workers}
@@ -291,21 +301,23 @@ class SingleBackend(ControlledBackend):
             raise ValueError('任务正在运行、可能持箱或停止未确认；不得切换设备')
         if action=='connect':
             self.states[device]='连接中';self.device_errors[device]=''
-            self.endpoints[device]=':'.join(map(str,args)) or 'D435i 自动唯一设备'
+            self.endpoints[device]=':'.join(map(str,args)) or (
+                camera_display_name(self.workers[device].device)+' 自动唯一设备' if is_camera(device) else '')
             if device=='camera':self.auto_camera=True
+            elif is_camera(device):self.auto_cameras.add(device)
         return super().command(device,action,*args)
     def invalidate_device(self,device):
         super().invalidate_device(device)
         # Revoke the association session, not just the last visible result.
         # Every device must contribute a receipt newer than this transition.
         cutoff=time.monotonic_ns()
-        self.frame=self.joint=self.pressure=self.detections=None;self.joint_history.clear()
+        self.frame=self.joint=self.pressure=self.detections=None;self.joint_history.clear();self.frames={}
         self.sample_cutoff={name:cutoff for name in self.workers}
         # A camera transition revokes observations (and the task monitor stops
         # any running cycle), but it says nothing about the vacuum link: keep
         # its current gripper pressure valid, so a load that may still be held
         # after that stop stays continuously pressure-monitored.
-        if device!='camera':
+        if not is_camera(device):
             owner=getattr(self.workers['vacuum'].device,'owner',None)
             if owner is not None:owner.min_received_s=cutoff/1e9
         if self.vision:self.vision.invalidate(self.observation_generation)
@@ -333,17 +345,18 @@ class SingleBackend(ControlledBackend):
             elif kind=='state':
                 action=value['action']
                 self.states[name]='已连接' if action in {'connect','start'} else '已断开'
-                if name=='camera' and action=='connect' and self.auto_camera:
-                    camera=self.workers[name].device
-                    self.endpoints[name]=(f"D435i {getattr(camera,'serial','') or self.endpoints[name]}"
-                        f" · USB {getattr(camera,'usb_type','UNKNOWN')}")
-                    if self.auto_profile not in value['value']:
-                        p=self.auto_profile
+                if is_camera(name) and action=='connect' and (self.auto_camera if name=='camera' else name in self.auto_cameras):
+                    camera=self.workers[name].device;profile=self.auto_profile if name=='camera' else self.auto_profiles[name]
+                    usb=getattr(camera,'usb_type','UNKNOWN')
+                    self.endpoints[name]=(f"{camera_display_name(camera)} {getattr(camera,'serial','') or self.endpoints[name]}"
+                        f" · {usb if str(usb).upper().startswith('USB') else 'USB '+str(usb)}")
+                    if profile not in value['value']:
+                        p=profile
                         self.device_errors[name]=f'{p.width}×{p.height}@{p.fps}fps 无可用 RGB-D 配对；请在相机配置中选择设备或明确修改采集配置'
                         self.states[name]='连接失败';self.log(self.device_errors[name])
                     else:
                         # Use the same lifecycle invalidation as a manual restart.
-                        try:self.command('camera','start',self.auto_profile)
+                        try:self.command(name,'start',profile)
                         except Exception as e:
                             self.device_errors[name]=str(e);self.states[name]='连接失败'
         for name,w in self.workers.items():
@@ -364,13 +377,28 @@ class SingleBackend(ControlledBackend):
             try:events.append(self.ui_events.popleft())
             except IndexError:break
         return events
+    def camera_workers(self):
+        return tuple(name for name in self.workers if is_camera(name))
     def device_state(self,name):
+        # With further cameras, "camera" means every camera of the rig: valid only
+        # when each one is (2026-12-06; any camera fault already revokes the session).
+        if name=='camera' and len(self.camera_workers())>1:
+            for camera in self.camera_workers():
+                state=self._device_state(camera)
+                if state!='数据有效':return f"{self.camera_labels.get(camera,camera)}：{state}"
+            return '数据有效'
+        return self._device_state(name)
+    def worker_state(self,name):
+        """State of one device worker ("camera:<id>" included), never aggregated."""
+        return self._device_state(name)
+    def _device_state(self,name):
         w=self.workers[name];state=self.states[name]
         if w.busy:return '连接中'
         if self.device_errors[name] and not w.device.connected:return '连接失败'
         if not w.device.connected:return '已断开'
         if state=='连接失败':return state
-        sample=self.frame if name=='camera' else self.joint if name=='robot' else w.device.gauges().get(1)
+        sample=(self.frame if name=='camera' else self.frames.get(name.split(':',1)[1]) if is_camera(name)
+                else self.joint if name=='robot' else w.device.gauges().get(1))
         if sample is None or sample.stamp.received_monotonic_ns<self.sample_cutoff[name]:return '等待数据'
         limit=.1 if name=='robot' else self.manager.config['vacuum']['max_age_s'] if name=='vacuum' and self.manager else 1.
         return '数据有效' if sample.stamp.age_s() is not None and sample.stamp.age_s()<=limit else '数据过期'

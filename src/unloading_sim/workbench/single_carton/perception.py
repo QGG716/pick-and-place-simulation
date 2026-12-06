@@ -68,6 +68,27 @@ make_detector.loading_status='正在加载检测模型'
 
 
 @dataclass(frozen=True)
+class SecondaryView:
+    """A further camera's frame frozen in the same stationary window as the primary
+    (dual Gemini 335L, 2026-12-06). Step 1 records it; perception uses the primary."""
+    camera_id: str
+    frame: object
+    q_capture: tuple
+    robot_sample: dict
+    world_camera: tuple
+    capture_checks: dict
+
+    def metadata(self):
+        f=self.frame
+        return dict(camera_id=self.camera_id,observation_id=f.observation_id,serial=f.device_id,rgb_number=f.rgb_number,
+            depth_number=f.depth_number,rgb_device_time=asdict(f.rgb_device_time),depth_device_time=asdict(f.depth_device_time),
+            stamp=asdict(f.stamp),intrinsics=f.intrinsics,depth_scale_m=f.depth_scale_m,stream=f.stream,
+            q_capture=self.q_capture,robot_sample=self.robot_sample,T_world_camera=self.world_camera,
+            capture_checks=self.capture_checks,
+            association='HOST_RECEIPT_PROXIMITY_WITH_MEASURED_STATIONARY_WINDOW_NOT_HARDWARE_TRIGGER')
+
+
+@dataclass(frozen=True)
 class Observation:
     frame: object
     q_start: tuple
@@ -78,10 +99,11 @@ class Observation:
     world_camera: tuple
     world_tcp_start: tuple
     capture_checks: dict | None = None
+    secondary: tuple = ()
 
     def metadata(self):
         f=self.frame
-        return dict(observation_id=f.observation_id,serial=f.device_id,rgb_number=f.rgb_number,
+        out=dict(observation_id=f.observation_id,serial=f.device_id,rgb_number=f.rgb_number,
             depth_number=f.depth_number,rgb_device_time=asdict(f.rgb_device_time),depth_device_time=asdict(f.depth_device_time),
             stamp=asdict(f.stamp),intrinsics=f.intrinsics,depth_scale_m=f.depth_scale_m,stream=f.stream,
             q_start=self.q_start,q_capture=self.q_capture,robot_sample=self.robot_sample,
@@ -89,6 +111,17 @@ class Observation:
             T_world_camera=self.world_camera,T_world_tcp_start=self.world_tcp_start,
             capture_checks=self.capture_checks,
             association='HOST_RECEIPT_PROXIMITY_WITH_MEASURED_STATIONARY_WINDOW_NOT_HARDWARE_TRIGGER')
+        if self.secondary:
+            # Only with a camera rig: a single-camera record keeps its exact keys.
+            out['secondary_cameras']=[dict(camera_id=v.camera_id,observation_id=v.frame.observation_id,
+                                           serial=v.frame.device_id,record=secondary_record_name('observation',v.camera_id))
+                                      for v in self.secondary]
+        return out
+
+
+def secondary_record_name(name,camera_id):
+    """Record stem of a further camera's frame next to ``<name>.json/.npz``."""
+    return f'{name}.camera-{camera_id}'
 
 
 def validate_robot(sample,now,max_age=.1):
@@ -154,6 +187,11 @@ class FreezeGate:
     def __init__(self,backend,service,model,calibration,*,not_before_ns=None):
         if calibration is None or calibration.parent_frame!='link_1':raise ValueError('FIELD_LINK1_CAMERA_CALIBRATION_REQUIRED')
         self.backend,self.service,self.model,self.calibration=backend,service,model,calibration
+        # Further cameras of the rig (id -> link_1 Extrinsics, set on the backend by the
+        # entry that built it); empty for the single D435i: that path is unchanged.
+        self.secondary_calibrations=dict(getattr(backend,'secondary_calibrations',None) or {})
+        missing=sorted(k for k,v in self.secondary_calibrations.items() if v is None or v.parent_frame!='link_1')
+        if missing:raise ValueError('FIELD_LINK1_CAMERA_CALIBRATION_REQUIRED:'+','.join(missing))
         self.generation=backend.observation_generation;self.history=[];self.last=None
         self.not_before_ns=not_before_ns;self.diagnostic=dict(waiting='等待新反馈')
         self.first_stationary=None;self.polls=0
@@ -210,13 +248,43 @@ class FreezeGate:
                 elif skew>.03:diagnostic['waiting']='RGB-D 与关节配对差超过 30 ms'
                 else:
                     if self.generation!=backend.observation_generation:raise ValueError('CONNECTION_CHANGED_DURING_CAPTURE')
+                    secondary=self._secondary(diagnostic) if self.secondary_calibrations else ()
+                    if secondary is None:return None
                     capture=tuple(paired['q']);T=self.model.camera(capture,self.calibration)['T_world_camera']
                     return Observation(frame,tuple(q),capture,dict(paired),tuple(self.history),self.generation,
-                        tuple(map(tuple,T)),tuple(map(tuple,self.model.tcp(q))),dict(diagnostic,waiting='已锁定'))
+                        tuple(map(tuple,T)),tuple(map(tuple,self.model.tcp(q))),dict(diagnostic,waiting='已锁定'),secondary)
         elif diagnostic.get('range_deg',0)>STATIONARY_RANGE_DEG:diagnostic['waiting']=f'关节位置变化超过 {STATIONARY_RANGE_DEG:g}°'
         elif diagnostic.get('speed_deg_s',0)>STATIONARY_SPEED_DEG_S:diagnostic['waiting']=f'关节速度超过 {STATIONARY_SPEED_DEG_S:g}°/s'
         elif diagnostic.get('max_gap_s',0)>STATIONARY_MAX_GAP_S:diagnostic['waiting']=f'连续关节反馈间隔超过 {STATIONARY_MAX_GAP_S*1000:g} ms'
         return None
+
+    def _secondary(self,diagnostic):
+        """Each further camera's newest frame under the primary's criteria (same
+        stationary history, age <= 100 ms, joint pairing <= 30 ms, traceable
+        colour/depth pair). None (with the reason in diagnostic) while one waits."""
+        backend=self.backend;labels=getattr(backend,'camera_labels',{}) or {};views=[];checks={}
+        for camera_id,calibration in sorted(self.secondary_calibrations.items()):
+            worker='camera:'+camera_id;name=labels.get(worker,camera_id)
+            frame=(getattr(backend,'frames',None) or {}).get(camera_id)
+            if (frame is None or backend.sample_state(frame.stamp,worker)!='LIVE_VALID' or frame.stamp.host_session!=HOST_SESSION
+                    or (self.not_before_ns is not None and frame.stamp.received_monotonic_ns<self.not_before_ns)):
+                diagnostic['waiting']=f'等待{name}本会话新 RGB-D';return None
+            if frame.stamp.source!=Source.LIVE:raise ValueError('REAL_OBSERVATION_REQUIRED')
+            rt,dt=frame.rgb_device_time,frame.depth_device_time
+            if (not frame.device_id or frame.rgb_number is None or frame.depth_number is None or
+                    rt.value_ms is None or dt.value_ms is None or rt.domain!=dt.domain or
+                    abs(rt.value_ms-dt.value_ms)>1000/float(frame.stream.get('fps',30))+1):
+                raise ValueError(f'UNTRACEABLE_OR_UNPAIRED_RGB_DEPTH_FRAMESET:{camera_id}')
+            age=(monotonic_ns()-frame.stamp.received_monotonic_ns)/1e9
+            paired=min(self.history,key=lambda h:abs(h['received_s']-frame.stamp.received_monotonic_ns/1e9))
+            skew=abs(paired['received_s']-frame.stamp.received_monotonic_ns/1e9)
+            checks[camera_id]=dict(frame_age_s=age,pair_skew_s=skew,rgb_number=frame.rgb_number,depth_number=frame.depth_number)
+            if not 0<=age<=.10:diagnostic['waiting']=f'{name} RGB-D 年龄不合格';return None
+            if skew>.03:diagnostic['waiting']=f'{name} RGB-D 与关节配对差超过 30 ms';return None
+            capture=tuple(paired['q']);T=self.model.camera(capture,calibration)['T_world_camera']
+            views.append(SecondaryView(camera_id,frame,capture,dict(paired),tuple(map(tuple,T)),dict(checks[camera_id])))
+        diagnostic['secondary_cameras']=checks
+        return tuple(views)
 
 
 def freeze(backend,service,model,calibration,*,cancelled=lambda:False,clock=monotonic,sleep=time.sleep,progress=lambda _:None):

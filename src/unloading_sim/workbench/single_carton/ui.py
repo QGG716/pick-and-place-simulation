@@ -18,6 +18,8 @@ from .result_window import ResultWindow
 from ..controlled.service import ExecutionService
 from ..controlled.trajectory import Authority
 from ..devices import D435iObserver,StreamProfile
+from ..backend import is_camera
+from . import cameras as camera_rig
 from ..coordinates import Extrinsics,CoordinateModel,Installation,apply_field_correction
 from ..ui import URDF,URDF_SHA
 from .config import load,issues,observation_mode
@@ -79,6 +81,7 @@ class SingleWorkbench(Workbench):
         labels[1].configure(text='自动连接与持续视觉；仅执行按钮启动运动。吸具 1.5 kg + 箱子 2 kg；统一阀门、被动止回吸盘。软件停止不是硬件急停。')
         self.calibration_text.set('现场确认：link_1 相机；world=base。加载参考原文件，历史标定状态原样保留。')
         tab=ttk.Frame(self.tabs,padding=10);self.task_tab=tab;self.tabs.add(tab,text='视觉单箱任务');self.tabs.select(tab)
+        self._build_rig_tab()
         self.task_status=StableStringVar(value='待机 · 设备未连接 · 实机执行 NOT_RUN')
         fixed_text(tab,self.task_status,height=2,pady=4)
         row=ttk.Frame(tab);row.pack(fill='x')
@@ -111,7 +114,10 @@ class SingleWorkbench(Workbench):
             ('实测承接策略：规划前请填写现场 receiver。' if not config.get('site',{}).get('receiver') else '实测承接策略：已加载现场 receiver。'))
         receiver_notice+='\n'+('未观测区域：用户已确认清空；实测障碍与完整箱体仍检查碰撞。'
             if config.get('site',{}).get('unknown_policy')=='USER_CONFIRMED_CLEAR' else '未观测区域：按占用处理。')
-        self.details=StableStringVar(value='启动后自动连接三类设备，640×480@30fps；检测和分割持续运行。\n'+size_policy_notice(config.get('geometry'))+'\n'+('\n'.join(issues(config)) or receiver_notice))
+        camera_profile=config.get('camera',{})
+        camera_text=(f"{camera_profile.get('width',640)}×{camera_profile.get('height',480)}@{camera_profile.get('fps',30)}fps"
+                     +('，双相机（感知用主相机）' if camera_rig.rig(config) else ''))
+        self.details=StableStringVar(value=f'启动后自动连接三类设备，{camera_text}；检测和分割持续运行。\n'+size_policy_notice(config.get('geometry'))+'\n'+('\n'.join(issues(config)) or receiver_notice))
         self.details_box=fixed_text(tab,self.details,height=4,pady=4)
         self.bound_details=StableStringVar(value='本次起始点、目标和释放位置：尚未锁定')
         self.bound_box=fixed_text(tab,self.bound_details,height=4,pady=4)
@@ -204,17 +210,69 @@ class SingleWorkbench(Workbench):
     def autostart(self):
         camera=self.config_single.get('camera',{})
         self.backend.auto_profile=StreamProfile(camera.get('width',640),camera.get('height',480),camera.get('fps',30))
+        for d in camera_rig.secondary_devices(self.config_single):
+            self.backend.auto_profiles[camera_rig.worker_name(d)]=StreamProfile(d['width'],d['height'],d['fps'])
         self.backend.start_observation(self.live_vision)
         # CONTINUOUS_STANDING: the standing observation starts with the continuous vision.
         self.manager.start_standing()
-        for device in ('camera','robot','vacuum'):
+        for device in (*self.camera_workers(),'robot','vacuum'):
             self.safe(self.retry_device,device)
+    def camera_workers(self):
+        return tuple(k for k in self.backend.workers if is_camera(k))
+    def device_labels(self):
+        labels=getattr(self.backend,'camera_labels',{}) or {}
+        return {**{k:labels.get(k,'相机') for k in self.camera_workers()},'robot':'机械臂','vacuum':'真空'}
+    def _build_rig_tab(self):
+        """Both cameras of the rig side by side (dual Gemini 335L, 2026-12-06): RGB and
+        aligned depth of each, refreshed only while the tab is shown. Display only."""
+        self.rig_tab=None;self.rig_images={};self._rig_pixels={};self._rig_photos={};self._rig_shown={}
+        if len(self.camera_workers())<2:return
+        tab=self.rig_tab=ttk.Frame(self.tabs,padding=8);self.tabs.add(tab,text='双相机')
+        self.rig_status=StableStringVar(value='')
+        ttk.Label(tab,textvariable=self.rig_status,width=1).pack(fill='x')
+        grid=ttk.Frame(tab);grid.pack(fill='both',expand=True)
+        labels=self.device_labels()
+        for row,worker in enumerate(self.camera_workers()):
+            grid.rowconfigure(row,weight=1,uniform='rig')
+            for col,(kind,title) in enumerate((('rgb','RGB'),('depth','对齐 RGB 的深度'))):
+                grid.columnconfigure(col,weight=1,uniform='rig')
+                pane=ttk.LabelFrame(grid,text=f'{labels[worker]} · {title}',padding=3)
+                pane.grid(row=row,column=col,sticky='nsew',padx=3,pady=3);pane.pack_propagate(False)
+                label=ttk.Label(pane,text='无观测数据',anchor='center',width=1);label.pack(fill='both',expand=True)
+                key=(worker,kind);label.bind('<Configure>',lambda _e,k=key:self._fit_rig_image(k))
+                self.rig_images[key]=label
+    def _fit_rig_image(self,key):
+        pixels=self._rig_pixels.get(key)
+        if pixels is None:return
+        label=self.rig_images[key];w,h=label.winfo_width()-4,label.winfo_height()-4
+        if w<16 or h<16:w,h=380,210
+        im=Image.fromarray(pixels);scale=min(w/im.width,h/im.height)
+        size=(max(1,int(im.width*scale)),max(1,int(im.height*scale)))
+        if size!=im.size:im=im.resize(size,Image.BILINEAR)
+        self._rig_photos[key]=ImageTk.PhotoImage(im);label.configure(image=self._rig_photos[key],text='')
+    def _update_rig_tab(self):
+        if self.rig_tab is None or str(self.tabs.select())!=str(self.rig_tab):return
+        lines=[];labels=self.device_labels()
+        for worker in self.camera_workers():
+            frame=self.backend.frame if worker=='camera' else self.backend.frames.get(worker.split(':',1)[1])
+            lines.append(f"{labels[worker]} · {self.backend.endpoints.get(worker,'')} · {self.backend.worker_state(worker)}"
+                         +(f" · #{frame.rgb_number}" if frame is not None else ''))
+            if frame is None or frame is self._rig_shown.get(worker):continue
+            self._rig_shown[worker]=frame
+            scaled=np.uint8(np.clip(frame.depth*frame.depth_scale_m/2.0,0,1)*255)
+            self._rig_pixels[(worker,'rgb')]=np.asarray(frame.rgb)
+            self._rig_pixels[(worker,'depth')]=cv2.applyColorMap(scaled,cv2.COLORMAP_TURBO)[:,:,::-1]
+            for kind in ('rgb','depth'):self._fit_rig_image((worker,kind))
+        self.rig_status.set(' | '.join(lines)+'  ·  第一步：感知只用主相机，副相机与主相机同窗冻结并记录')
     def retry_device(self,device):
         worker=self.backend.workers[device]
         if worker.busy:raise ValueError('连接操作仍在进行，请等待当前结果')
         if worker.device.connected:self.backend.command(device,'disconnect')
         if device=='camera':
             self.backend.command('camera','connect',self.camera_serial.get())
+        elif is_camera(device):
+            spec=next(d for d in camera_rig.secondary_devices(self.config_single) if camera_rig.worker_name(d)==device)
+            self.backend.command(device,'connect',spec.get('serial',''))
         elif device=='robot':
             self.backend.command('robot','connect',self.robot_host.get(),int(self.robot_port.get()))
         else:self.backend.command('vacuum','connect',self.serial_port.get())
@@ -562,11 +620,12 @@ class SingleWorkbench(Workbench):
         if segmentation and segmentation.generation==self.backend.observation_generation:
             self.original_detection_frame=segmentation.frame;self.original_detection_joint=segmentation.joint
             self.backend.detections=segmentation.result
-        labels={'camera':'相机','robot':'机械臂','vacuum':'真空'}
-        self.device_summary.set(' | '.join(labels[k]+'：'+self.backend.device_state(k) for k in labels))
+        labels=self.device_labels();state=getattr(self.backend,'worker_state',self.backend.device_state)
+        self.device_summary.set(' | '.join(labels[k]+'：'+state(k) for k in labels))
+        self._update_rig_tab()
         network=getattr(self.backend.workers['robot'].device,'network',None)
         self.device_details.set('\n'.join(labels[k]+' · '+self.backend.endpoints[k]+' · '+
-            ('通信已连接' if self.backend.workers[k].device.connected else '通信未连接')+' · '+self.backend.device_state(k)+' · '+
+            ('通信已连接' if self.backend.workers[k].device.connected else '通信未连接')+' · '+state(k)+' · '+
             ((network.status+' · ') if k=='robot' and network else '')+self.backend.device_errors[k] for k in labels))
         while True:
             try:kind,value=self.jobs.get_nowait()
@@ -815,7 +874,10 @@ def main():
     if calibration:installation.check_camera(calibration)
     mapping=load_mapping(config['execution']['mapping']);authority=Authority('eco65_single_carton_segment_v1');planner=SinglePlanner(config,mapping,authority,model)
     service=ExecutionService(mapping,config['execution'],authority,planner.binding);vacuum=VacuumOwner(config['vacuum'])
-    backend=SingleBackend(D435iObserver(),NetworkedRobotView(service,mapping,config.get('robot_network',{})),VacuumView(vacuum),service)
+    primary_camera,extra_cameras,camera_labels,secondary=camera_rig.backend_cameras(config,installation)
+    backend=SingleBackend(primary_camera,NetworkedRobotView(service,mapping,config.get('robot_network',{})),VacuumView(vacuum),service,
+                          extra_cameras=extra_cameras,camera_labels=camera_labels)
+    backend.secondary_calibrations=secondary
     root=tk.Tk();ui=SingleWorkbench(root,backend,planner,service,vacuum,config,model,calibration,auto_start=not args.ui_smoke)
     if args.ui_smoke:root.after(700,ui.close)
     root.mainloop()

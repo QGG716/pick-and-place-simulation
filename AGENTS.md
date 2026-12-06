@@ -1,3 +1,35 @@
+# December 6 two Orbbec Gemini 335L replace the D435i (feature branch, step 1)
+
+User request 2026-12-06 "将本工程的相机由一个d435i改为两个奥比中光gemini 335L，改完先作为feat，
+真机测试没问题再合并入主分支": work on `feat/eco65-dual-gemini335l`; merge into
+`feat/v0.6-eco65-ubuntu-real-integration` only after the field test passes.
+User decisions the same day: (1) "两台合看箱堆，一上一下" - both cameras on the
+link_1 mast, one upper and one lower; (2) "箱子单相机测，只在两个相机视场重叠处做融合
+（目标和障碍都要融合）"; (3) "848×480@30" (the detection model input changes with
+it); (4) "分两步上真机": step 1 acquisition, per-camera calibration, UI, records
+and collision model with perception on the primary camera only; step 2 the
+overlap fusion.
+
+- Step 1 is the explicit `cameras` section (`mode DUAL_GEMINI_335L`,
+  `perception PRIMARY_ONLY`, see `single_carton/cameras.py`); absent keeps the
+  single D435i path bit-identical. Both cameras are supervised, frozen in the
+  same stationary window under the unchanged FreezeGate criteria and recorded;
+  any camera transition revokes the session; the rig counts as valid only when
+  both cameras are.
+- Each camera's extrinsics file must record the serial of the camera it was
+  solved from; a calibration of another camera (the D435i's included) is a
+  configuration error. The D435i temporary field correction is not carried over
+  (pending user decision).
+- `undistort` is an explicit per-camera choice; PINHOLE_REMAP (colour bilinear,
+  depth nearest) keeps the pinhole-only paths exact.
+- Still ask: the camera mounting/bracket geometry for the collision model (no
+  motion with the rig until the new bodies are modelled); installing
+  `pyorbbecsdk2` (`--no-deps`) and its udev rule; any D435i-derived perception
+  threshold for the Gemini 335L; a camera that can see the drop region.
+
+All thresholds, checks, clearances and motion limits are unchanged. Physical
+acceptance stays NOT_RUN.
+
 # December 5 software gap round 2 (current active override)
 
 User decisions 2026-12-05 on the review of the 4 s software-gap task (task file

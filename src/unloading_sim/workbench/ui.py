@@ -160,7 +160,9 @@ class Workbench:
         self._observe_toolbar = toolbar
         self.device_panel = ttk.Frame(self.observe)
         self.device_panel.pack(fill="x")
-        for title, build in (("D435i 相机", self._camera_controls), ("ECO65-B 实测关节", self._robot_controls),
+        camera_device = getattr((getattr(self.backend, "workers", None) or {}).get("camera"), "device", None)
+        camera_title = getattr(camera_device, "DISPLAY_NAME", "D435i") + " 相机"
+        for title, build in ((camera_title, self._camera_controls), ("ECO65-B 实测关节", self._robot_controls),
                              ("真空板 · 115200 / 8N1", self._vacuum_controls)):
             box = ttk.LabelFrame(self.device_panel, text=title, padding=7)
             box.pack(fill="x", pady=3)

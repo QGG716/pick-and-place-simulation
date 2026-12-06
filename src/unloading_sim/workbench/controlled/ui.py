@@ -93,8 +93,8 @@ class ManagedRobotView:
         return JointSample(str(s['sequence']),tuple(s['q']),stamp,s,self.mapping.mapping_id)
 
 class ControlledBackend(WorkbenchBackend):
-    def __init__(self,camera,robot,vacuum,service):
-        super().__init__(camera,robot,vacuum);self.execution=service
+    def __init__(self,camera,robot,vacuum,service,extra_cameras=None):
+        super().__init__(camera,robot,vacuum,extra_cameras);self.execution=service
         self.logs.clear();self.log('CONTROLLED_EMPTY · 手动连接、规划、预览、执行；未发出运动')
     def load_replay(self,directory):raise RuntimeError('回放请使用默认只读入口；受控模式只接受实测关节')
 
