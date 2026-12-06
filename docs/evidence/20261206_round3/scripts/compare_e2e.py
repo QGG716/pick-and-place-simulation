@@ -17,6 +17,30 @@ def head_task(run):
     return None
 
 
+def boundaries(run):
+    """Software gap G per boundary: a cycle's COMPLETE to the next cycle's APPROACH (fake IO wall clock), split by
+    whether the next cycle is a batch head (new observation + batch-head planning) or an in-batch carton."""
+    rep = json.loads((run / 'e2e-report.json').read_text())
+    series = json.loads((run / 'e2e-series.json').read_text()); t0 = series['t0']
+    states = [(t + t0, s) for t, s, _ in series['states']]
+    events = [json.loads(l) for l in (pathlib.Path(rep['job_folder']) / 'events.jsonl').read_text().splitlines()]
+    ready = [(e['host_monotonic_s'], e.get('plan_source')) for e in events if e.get('kind') == 'round_plan_ready']
+    out = []
+    completes = [t for t, s in states if s == 'COMPLETE']
+    approaches = [t for t, s in states if s == 'APPROACH']
+    for c in completes:
+        nxt = next((a for a in approaches if a > c), None)
+        if nxt is None:
+            continue
+        source = next((src for t, src in reversed(ready) if t <= nxt), None)
+        out.append(dict(G_s=round(nxt - c, 4), next_plan_source=source))
+    import statistics
+    def st(v):
+        return None if not v else dict(n=len(v), median=round(statistics.median(v), 3), mean=round(statistics.mean(v), 3), max=round(max(v), 3))
+    return dict(rows=out, batch_head=st([x['G_s'] for x in out if x['next_plan_source'] == 'BATCH_HEAD']),
+                in_batch=st([x['G_s'] for x in out if x['next_plan_source'] != 'BATCH_HEAD']))
+
+
 def strip(x):
     if isinstance(x, dict):
         return {k: strip(v) for k, v in x.items() if k not in ('wall_s', 'worker', 'handed_over_utc_ns', 'writer', 'writer_pid')}
@@ -33,7 +57,12 @@ def main():
     for label, run in runs:
         rep = json.loads((run / 'e2e-report.json').read_text())
         m = rep['measurement']
+        try:
+            gaps = boundaries(run)
+        except Exception as e:
+            gaps = dict(error=str(e)[:200])
         out['rows'].append(dict(label=label, end=rep.get('end'), completed=rep.get('completed'), live_robot_stale=rep.get('live_robot_stale'),
+                                gaps=gaps, perception_calls=rep.get('perception_calls'),
                                 batches=[e for e in rep.get('job_events', []) if e.get('kind') == 'batch_ended'],
                                 active=m['active'], moving=m['moving'], inactive=m['inactive'], per_active_window=m['per_active_window'],
                                 gc_all=rep.get('gc_all', {}).get('by_generation')))
