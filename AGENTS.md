@@ -1,3 +1,58 @@
+# December 6 software gap round 4 (current active override)
+
+User decision 2026-12-06 with the task file `task_eco65_software_gap_round4_20261206.md`
+(copy `docs/evidence/20261206_round4/`; its own text says "第三轮" and "D9", written
+from 756bc8a; recorded here as D12 because the round 3 section below already uses
+D9-D11 and the variant name 20261207). Everything of the round 3 and earlier
+sections stays in force unless named here.
+
+- D12 "1. 箱体恢复加建场景，从 3.4 s 压到目标的 0.5 s。2. 把候选循环整体搬进 C++ 进程，
+  去掉每个请求约 2.4 ms 的往返。3. 让注定失败的目标尽早被否掉。0b 里这类目标每次白花中位
+  4.5 s，5f 每条能省 1.0–2.3 s。":
+  (1) carton recovery + scene ("segmentation result arrives -> scene ready", measured
+  on the dated variant's real path first) towards a 0.5 s median with unchanged results:
+  `boxes`/`rejected` JSON byte-identical, scene world objects byte-identical (geometry,
+  category, id, order), 0a plans identical in deterministic mode; C++ ports follow
+  `libm710_kernels` (ctypes, GIL released during the call, interface version, start-up
+  self-test refusing start beyond tolerance); parts that cannot be reproduced bit for
+  bit (`np.linalg.inv` and the like) stay Python.
+  (2) the remaining Python on the candidate critical path goes to C++ slice by slice
+  under `candidate_loop_implementation` (candidate generation incl. the GEOMETRIC probe
+  grid, endpoint-screen orchestration, J1 direction rule, holding post-check; the lane
+  thread's evidence serialisation off the critical path or without the GIL, same file
+  names and contents), compared to rounding (D9), keeping the release-grid point
+  parallelism and the per-segment audit overlap. The task's `cpu_placement` is round 3's
+  `cpu_affinity` (P_LANES_E_AUDITS, unchanged semantics); in-process multithreading
+  (task 3.5) only if the CPU placement data supports it, else report and keep off.
+  (3) early rejection with unchanged results: class A (a cheaper check of the same rule
+  and geometry decides the same rejection first, like 5f / LINE_FIRST) and class B
+  (cancel work still running for an object already rejected) as explicit switches,
+  default off; reordered checks may change a failure label only where listed case by
+  case; class C (needs a criterion change, e.g. "the first profile pulls out too little,
+  skip the whole profile") is only reported as options for the user, never implemented.
+  The Python flow stays the reference; C++ slices follow the same order and labels.
+- Machine change preparation (a new x86 field PC may come): process counts, thread
+  counts and CPU sets are configuration, never i5-12500H (4P+8E) constants;
+  `tools/machine_equivalence_check.sh` runs every start-up self-test, the native checks
+  and 5 0a records in deterministic mode against saved references and names the library
+  or kernel that differs. Every timing table states CPU model, P/E core counts,
+  threads, kernel version and preemption mode.
+- New dated variant `single_carton.field_obsR_software_gap_20261208.json` (the task's
+  20261207 is round 3's merged variant) carries only switches that passed equivalence
+  and gain beyond the 0.17 s pairing noise.
+- Recorded 2026-12-06 "直接做整条车道": already in the round 3 section below.
+
+Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold, geometry
+rule and audit semantics (no criterion change is authorised in this round: an item that
+would need one stops and is written up with options); every new mechanism is an explicit
+switch, default off; Python flows stay the reference; the active field configuration is
+not changed; native changes only into new development prefixes (dev19 on), never
+`install/moveit`; `m710_clearance_test` optimized/reference and
+`check_eco65_single_carton_native.py` before each native commit; every C++ part copying
+numpy/scipy/glibc rounding is in the start-up self-test of its process. No robot
+self-filter cache (D5 5.6), no model-input change, no detection-model change. No device
+is connected; physical acceptance stays NOT_RUN.
+
 # December 6 software gap round 3 (current active override)
 
 User decisions 2026-12-06 on the round-2 reviews (task file
