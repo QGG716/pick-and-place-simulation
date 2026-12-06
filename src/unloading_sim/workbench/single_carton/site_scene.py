@@ -252,6 +252,30 @@ def _target_claims(box,mask,valid,world_points,jump,shared=None,colour=None,no_r
         flying_points_removed=int(flying.sum()))
 
 
+# scene_build_implementation PYTHON_FAST (round 4 task 2.3): every pixel _target_claims can return lies within
+# TARGET_PIXEL_BAND_PX (dilated band) or SILHOUETTE_ARTIFACT_PX (near mask / near mask edge) of the mask, and every
+# step is pixelwise (the same numpy kernels for a crop at least 2 x 2: checked bitwise), a dilation / distance
+# transform whose result inside the crop only depends on pixels inside it when the mask lies at least the band
+# away from the crop edge, or a 4-connected component of pixels inside the band. So it runs on the mask's bounding
+# box grown by ROI_MARGIN_PX and its outputs go back into full-size arrays (zero elsewhere).
+ROI_MARGIN_PX=max(TARGET_PIXEL_BAND_PX,SILHOUETTE_ARTIFACT_PX)+2
+
+
+def _target_claims_roi(box,mask,valid,world_points,jump,shared=None,colour=None,no_return=None,face_band_valid=None):
+    mask=np.asarray(mask,bool);ys,xs=np.nonzero(mask)
+    h,w=mask.shape
+    if not len(ys):return _target_claims(box,mask,valid,world_points,jump,shared,colour,no_return,face_band_valid)
+    y0=max(0,int(ys.min())-ROI_MARGIN_PX);y1=min(h,int(ys.max())+ROI_MARGIN_PX+1)
+    x0=max(0,int(xs.min())-ROI_MARGIN_PX);x1=min(w,int(xs.max())+ROI_MARGIN_PX+1)
+    if y1-y0<2 or x1-x0<2:return _target_claims(box,mask,valid,world_points,jump,shared,colour,no_return,face_band_valid)
+    cut=lambda a:None if a is None else np.asarray(a)[y0:y1,x0:x1]
+    owned_c,flying_c,counts=_target_claims(box,cut(mask),cut(valid),np.ascontiguousarray(world_points[y0:y1,x0:x1]),cut(jump),
+                                           cut(shared),cut(colour),cut(no_return),cut(face_band_valid))
+    owned=np.zeros((h,w),bool);flying=np.zeros((h,w),bool)
+    owned[y0:y1,x0:x1]=owned_c;flying[y0:y1,x0:x1]=flying_c
+    return owned,flying,counts
+
+
 def stack_seam_band_claims(boxes,stack_evidence,masks,available,world_points,evidence):
     """Returns of the seam band owned by the upper carton of a confirmed stack.
 
@@ -601,7 +625,7 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
             for other in boxes:
                 if other is not box:resolved_others|=np.asarray(result.masks[other['detection_index']],bool)
             face_band_valid=valid&~resolved_others&~claimed
-        owned,mixed,counts=_target_claims(box,np.asarray(result.masks[box['detection_index']],bool),claim_valid,world_points,jump,shared,
+        owned,mixed,counts=(_target_claims_roi if fast else _target_claims)(box,np.asarray(result.masks[box['detection_index']],bool),claim_valid,world_points,jump,shared,
                                           colour if box.get('uncertainty') else None,no_return,face_band_valid)
         claimed|=owned;flying|=mixed;evidence.append(dict(target_id=box['id'],**counts))
     # User decision 2026-11-20: in a confirmed stack the upper carton's
