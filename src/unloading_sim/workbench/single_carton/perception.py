@@ -378,14 +378,24 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
                         workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)))))
                 continue
         work.append((i,None))
+    release=None
     if pool is not None:
-        futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i,done in work if done is None}
-    for i,done in work:
-        if done is not None:
-            rejected.append(done[1]);continue
-        out=futures[i].result() if pool is not None else _recover_one(f,points,world_camera,detections[i],masks,i,geometry,policy,options)
-        if out[0]=='BOX':boxes.append(out[1])
-        else:rejected.append(dict(detection_index=i,reason=out[1],evidence=out[2]))
+        pending=[i for i,done in work if done is None]
+        if hasattr(pool,'submit_frame'):futures,release=pool.submit_frame(f,world_camera,detections,masks,pending,geometry,policy,options)
+        else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+    try:
+        for i,done in work:
+            if done is not None:
+                rejected.append(done[1]);continue
+            out=futures[i].result() if pool is not None else _recover_one(f,points,world_camera,detections[i],masks,i,geometry,policy,options)
+            if out[0]=='BOX':boxes.append(out[1])
+            else:rejected.append(dict(detection_index=i,reason=out[1],evidence=out[2]))
+    finally:
+        if release is not None:
+            for x in futures.values():x.cancel()
+            import concurrent.futures as _cf
+            _cf.wait(list(futures.values()))
+            release()
     from .site_scene import own_mask_claim_policy
     if policy=='MEASURED_PER_INSTANCE' and own_mask_claim_policy(geometry) is not None:
         # Same carton measured twice (field 8af1e4ef); with the own-mask claim

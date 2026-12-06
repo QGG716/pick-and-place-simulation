@@ -216,3 +216,40 @@ def test_inward_bound_vectorized_is_bitwise_identical():
         assert json_copy(a) == json_copy(b) and repr(a) == repr(b), case_
         seen.add(a['bounded'])
     assert seen == {True, False}                           # both outcomes exercised
+
+
+# -- round 3 5.4: shared-memory transport of the box recovery pool ------------------------------------------
+
+def test_box_recovery_transport_setting_and_shared_block(monkeypatch):
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton import box_recovery_pool as BP
+    assert BP.transport({}) == 'PICKLE'
+    assert BP.transport(dict(box_recovery_transport=dict(mode='SHARED_MEMORY', basis='5.4'))) == 'SHARED_MEMORY'
+    for bad in (dict(mode='SHARED_MEMORY'), dict(mode='PIPE', basis='b'), 'SHARED_MEMORY'):
+        with pytest.raises(ValueError):
+            BP.transport(dict(box_recovery_transport=bad))
+    # The child side reads exactly the parent's bytes (in this process: executor replaced by a direct call).
+    rng = np.random.default_rng(5)
+    frame = SimpleNamespace(observation_id='o', rgb=rng.integers(0, 255, (24, 32, 3), dtype=np.uint8),
+                            depth=rng.integers(0, 3000, (24, 32), dtype=np.uint16), depth_scale_m=.001,
+                            intrinsics=dict(width=32, height=24, fx=30., fy=30., ppx=16., ppy=12., model='SYNTHETIC_PINHOLE', coeffs=[0.] * 5))
+    masks = [rng.random((24, 32)) > .5 for _ in range(3)]
+    seen = {}
+
+    def fake_recover(f, points, W, item, ms, i, geometry, policy, options=None):
+        seen[i] = (f.rgb.tobytes() == frame.rgb.tobytes(), f.depth.tobytes() == frame.depth.tobytes(),
+                   all(np.array_equal(a, b) for a, b in zip(ms, masks)), points.shape)
+        return ('BOX', dict(i=i))
+    import unloading_sim.workbench.single_carton.perception as P
+    monkeypatch.setattr(P, '_recover_one', fake_recover)
+    pool = object.__new__(BP.BoxRecoveryPool); pool.transport = 'SHARED_MEMORY'
+    from concurrent.futures import Future
+
+    class Direct:
+        def submit(self, fn, *args):
+            f = Future(); f.set_result(fn(*args)); return f
+    pool.executor = Direct()
+    BP._CHILD.update(name=None)
+    futures, release = pool.submit_frame(frame, np.eye(4), [dict(), dict(), dict()], masks, [0, 2], None, 'P', None)
+    release()
+    assert sorted(futures) == [0, 2] and all(v[:3] == (True, True, True) for v in seen.values()) and seen[0][3] == (24, 32, 3)

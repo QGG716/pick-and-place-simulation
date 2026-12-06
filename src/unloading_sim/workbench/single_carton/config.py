@@ -617,6 +617,8 @@ def issues(c):
     try:
         from .box_recovery_options import options as box_options
         box_options(c)
+        from .box_recovery_pool import transport as box_transport
+        box_transport(c)
     except ValueError as e:errors.append('box_recovery: '+str(e))
     # cpu_affinity (round 3 task 4.2; absent = unchanged).
     try:

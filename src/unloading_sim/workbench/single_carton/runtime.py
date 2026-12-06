@@ -460,11 +460,11 @@ class TaskManager:
             return self.scene_pool
     def _box_recovery_pool(self):
         """box_recovery_processes > 0 (round 2 3.2): the resident children (created once), else None."""
-        from .box_recovery_pool import settings as box_processes,BoxRecoveryPool
+        from .box_recovery_pool import settings as box_processes,BoxRecoveryPool,transport as box_transport
         processes=box_processes(self.config)
         if processes<=0:return None
         with self.precompute_lock:
-            if getattr(self,'box_pool',None) is None:self.box_pool=BoxRecoveryPool(processes)
+            if getattr(self,'box_pool',None) is None:self.box_pool=BoxRecoveryPool(processes,transport=box_transport(self.config))
             return self.box_pool
     def _rejected_contact_pool(self):
         """rejected_contact_check_processes > 0: the resident children (created once), else None."""
