@@ -53,6 +53,9 @@ from unloading_sim.workbench.contracts import RGBDFrame, DeviceTime, Stamp, Sour
 
 LOG = []
 LOG_LOCK = threading.Lock()
+# Round 3 task 5.1: detection, box recovery + scene build (TaskManager.perceive) and the scene
+# precompute child, each call's time; inside a batch (after its head to its end) all must be 0.
+PERCEPTION_CALLS = dict(detect=[], perceive=[], scene_precompute=[])
 
 
 def log(kind, **values):
@@ -185,6 +188,7 @@ class RecordModel:
         self.description = 'saved record masks (offline e2e fake IO)'; self.calls = 0
 
     def detect_boxes(self, f):
+        PERCEPTION_CALLS['detect'].append(time.monotonic())
         time.sleep(self.detect_s); self.calls += 1
         return DetectionResult(f.observation_id, f.stamp.source, time.monotonic_ns(), tuple(self.detections), ())
 
@@ -391,6 +395,11 @@ def main():
             taken.add(int(cycle.plan['target']['detection_index']))
         _orig(cycle, state)
     manager._cycle_transition = on_cycle
+    for name, attr in (('perceive', 'perceive'), ('scene_precompute', 'submit_scene_precompute')):
+        def counted(*a, _orig=getattr(manager, attr), _name=name, **k):
+            PERCEPTION_CALLS[_name].append(time.monotonic())
+            return _orig(*a, **k)
+        setattr(manager, attr, counted)
     original_end = manager.batch_end
 
     def batch_end():
@@ -432,6 +441,20 @@ def main():
         except Exception as e:
             jobs_events.append(dict(error=str(e)))
         report['job_events'] = jobs_events
+        # 5.1: perception calls inside each batch (head PLAN_READY to batch end) and in total.
+        heads, ends = [], []
+        for line in (Path(status['folder']) / 'events.jsonl').read_text().splitlines():
+            e = json.loads(line)
+            if e.get('kind') == 'round_plan_ready' and e.get('plan_source') == 'BATCH_HEAD':
+                heads.append(e['host_monotonic_s'])
+            elif e.get('kind') == 'batch_ended':
+                ends.append(e['host_monotonic_s'])
+        windows_ = list(zip(heads, ends))
+        report['perception_calls'] = dict(
+            batch_heads=len(heads), batches_ended=len(ends),
+            total={k: len(v) for k, v in PERCEPTION_CALLS.items()},
+            inside_batches={k: sum(1 for t in v if any(a <= t <= b for a, b in windows_)) for k, v in PERCEPTION_CALLS.items()},
+            scope='inside = after the batch head PLAN_READY until batch_ended; totals include standing refreshes between batches')
     finally:
         stop.set()
         rec.close()

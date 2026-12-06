@@ -1390,3 +1390,34 @@ def test_native_kernel_verification_compares_every_call(monkeypatch):
     assert NK.verification()['counts']['x:mismatch'] == 1
     monkeypatch.delenv('ECO65_VERIFY_NATIVE_KERNELS')
     assert NK.verify('y', ('RESULT', 1), lambda: 2, lambda a, b: a == b) is None   # off: nothing compared
+
+
+# -- round 3 task 5.1 (D11): detection, box recovery and scene build only for the batch head ------------
+
+def _batch_windows(events):
+    heads = [e['host_monotonic_s'] for e in events if e['kind'] == 'round_plan_ready' and e.get('plan_source') == 'BATCH_HEAD']
+    ends = [e['host_monotonic_s'] for e in events if e['kind'] == 'batch_ended']
+    return list(zip(sorted(heads), sorted(ends)))
+
+
+@pytest.mark.parametrize('extra', [(), ('--obstacle-after', '1')])
+def test_no_detection_recovery_or_scene_inside_a_batch(tmp_path, extra):
+    # 4 cartons, 2 measurable per frame: two batches of two (or the failed recheck case). Between the
+    # head's PLAN_READY and the batch end the cartons use the rest frame only (_capture_rest_frame).
+    import subprocess, sys
+    root = Path(__file__).resolve().parents[1]
+    out = tmp_path / 'fake'
+    done = subprocess.run([sys.executable, str(root / 'tools/software_gap_fake_job.py'), '--output', str(out), '--boxes', '4',
+                           '--per-frame', '2', '--wait-position', 'BEFORE_TRANSFER',
+                           '--after-cycle', 'RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE', '--batch', *extra],
+                          capture_output=True, text=True, timeout=240)
+    assert done.returncode == 0, done.stderr[-2000:]
+    events = [json.loads(line) for f in (out / 'records' / 'jobs').glob('*/events.jsonl') for line in f.read_text().splitlines()]
+    log = json.loads((out / 'fake-job-log.json').read_text())
+    windows = _batch_windows(events)
+    assert len(windows) >= 2 and json.loads((out / 'fake-job-result.json').read_text())['completed'] == 4
+    for kind in ('detect_start', 'perceive_start', 'scene_precompute'):
+        inside = [e for e in log if e['kind'] == kind and any(a <= e['t'] <= b for a, b in windows)]
+        assert inside == [], kind
+        assert sum(1 for e in log if e['kind'] == kind) >= len(windows)   # every batch head had its own
+    assert sum(1 for e in events if e['kind'] == 'box_recheck') >= 1      # in-batch cartons: rest frame + recheck
