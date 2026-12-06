@@ -58,8 +58,8 @@ RESOURCE_KEYS = frozenset({
     'record_worker_holder',
     # owner events (mainline 917351e / 99cb6c2): never handed over, like PrePlan.promote's excluded set
     'resident_handback', 'record_start_gate',
-    # the UI process's hook to this process (record_only_audits.runner PLAN_PROCESS, round 3 3.2)
-    'remote_record_audits',
+    # the UI process's hook to this process (record_only_audits.runner PLAN_PROCESS, round 3 3.2), this process's mark
+    'remote_record_audits', 'in_plan_process',
 })
 
 
@@ -133,6 +133,7 @@ def serve(conn):
         planner = SinglePlanner(config, load_mapping(config['execution']['mapping']), authority, model)
         if planner.config_digest() != init['config_digest']:
             raise ValueError('PLAN_PROCESS_CONFIG_MISMATCH')
+        planner.in_plan_process = True   # record_only_audits.runner PLAN_PROCESS: this process runs its own plans' audits
         planner.build()
         if config.get('resident_workers') is True and hasattr(planner, 'prewarm'):
             planner.prewarm()

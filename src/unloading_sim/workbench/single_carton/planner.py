@@ -5661,7 +5661,9 @@ class SinglePlanner(EmptyPlanner):
         scene world and fingerprint, are pickled once and run by the planning process."""
         count=max(1,len(self.checkers()))
         gate=self.record_start_gate=threading.Event()
-        if record_audit_runner(self.site)=='PLAN_PROCESS':
+        # In the planning process itself (in_plan_process, set by plan_process.serve) its own plans' audits
+        # run here, on its dedicated record worker, as before; only the UI process hands them over.
+        if record_audit_runner(self.site)=='PLAN_PROCESS' and not getattr(self,'in_plan_process',False):
             remote=getattr(self,'remote_record_audits',None)
             scene=(getattr(self,'scene_world',None),getattr(self,'scene_fingerprint',None))
             def run_remote():

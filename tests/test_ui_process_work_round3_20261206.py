@@ -105,6 +105,20 @@ def test_plan_process_runner_hands_the_jobs_over_after_the_gate(tmp_path):
     assert not (tmp_path / 'record-only-audits.json').exists()   # the planning process writes it
 
 
+def test_in_the_planning_process_its_own_plans_audits_run_there(tmp_path):
+    # The planning process reads the same configuration (runner PLAN_PROCESS) but has no hook: in_plan_process
+    # makes it run its own plans' audits on its dedicated worker (never the failure record).
+    task, _ = _fake_task(tmp_path, None)
+    task.in_plan_process = True
+    ran = []
+    task.record_runner_copy = lambda: 'copy'
+    task.run_dedicated_record_audits = lambda rec, jobs, digests, folder, name, count: ran.append((rec, count))
+    SinglePlanner.start_dedicated_record_audits(task, [('mast_contact', dict(stage='approach'))], [('approach', 'p', 'd')],
+                                                tmp_path, 'record-only-audits.json')
+    task.record_start_gate.set(); task.record_thread.join(5)
+    assert ran == [('copy', 3)] and not (tmp_path / 'record-only-audits.json').exists()
+
+
 def test_plan_process_runner_failure_is_a_record_only(tmp_path):
     task, _ = _fake_task(tmp_path, None)
     SinglePlanner.start_dedicated_record_audits(task, [('mast_contact', dict(stage='approach'))], [('approach', 'p', 'd')],
