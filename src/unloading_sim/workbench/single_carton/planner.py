@@ -482,6 +482,7 @@ def record_audits_after_plan_ready(site):
     if value['mode']=='INLINE':return False
     if not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_BASIS_REQUIRED')
     record_audit_worker(site)
+    record_audit_runner(site)
     return True
 
 
@@ -500,6 +501,28 @@ def record_audit_worker(site):
     if not isinstance(value,dict) or value.get('mode') not in RECORD_WORKER_MODES:
         raise ValueError('RECORD_ONLY_AUDITS_WORKER_INVALID: '+'|'.join(RECORD_WORKER_MODES))
     if value['mode']!='PLANNING_POOL' and not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_WORKER_BASIS_REQUIRED')
+    return value['mode']
+
+
+RECORD_RUNNERS=('UI_PROCESS','PLAN_PROCESS')
+
+
+def record_audit_runner(site):
+    """record_only_audits.runner (round 3 task 3.2; absent = UI_PROCESS, unchanged). PLAN_PROCESS:
+    the deferred record-only audits of a plan made in the UI process (the batch head, a plan made
+    again there) are handed to the resident planning process (batch_preplan_process
+    SEPARATE_PROCESS, same configuration and planner), which runs the same requests in the same
+    chunks on its own dedicated record worker and writes the same records; the UI process
+    pickles the jobs once at PLAN_READY (arm at rest) and only waits on a socket afterwards.
+    Plans made in the planning process already run theirs there. Never a decision."""
+    value=((site or {}).get('record_only_audits') or {}).get('runner')
+    if value is None:return 'UI_PROCESS'
+    if not isinstance(value,dict) or value.get('mode') not in RECORD_RUNNERS:
+        raise ValueError('RECORD_ONLY_AUDITS_RUNNER_INVALID: '+'|'.join(RECORD_RUNNERS))
+    if value['mode']=='PLAN_PROCESS':
+        if not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_RUNNER_BASIS_REQUIRED')
+        if record_audit_worker(site)!='DEDICATED_PROCESS':raise ValueError('RECORD_ONLY_AUDITS_RUNNER_PLAN_PROCESS_NEEDS_WORKER_DEDICATED_PROCESS')
+        if (site or {}).get('batch_preplan_process') is None:raise ValueError('RECORD_ONLY_AUDITS_RUNNER_PLAN_PROCESS_NEEDS_BATCH_PREPLAN_PROCESS')
     return value['mode']
 
 
@@ -5531,48 +5554,82 @@ class SinglePlanner(EmptyPlanner):
                     pool=WorkerPool(command,self.init,0,logs,binary=self.binary_transport());pool.start()
                 holder['pool']=pool;holder['pools_started']+=1
             return pool
+    def record_runner_copy(self):
+        """A copy of this task's planner for the dedicated record-only audits: no deadline, its
+        own scene handles, records written directly (as lifecycle.run_task, methods rebound)."""
+        import copy as _copy
+        import types as _types
+        rec=_copy.copy(self)
+        rec.deadline=None;rec.deadline_reference=None;rec.evidence=None;rec.job_cache=None;rec.client=None
+        rec.scene_handles={};rec.scene_lock=threading.Lock();rec.abandoned=set();rec.ipc_executors={}
+        for key,value in list(self.__dict__.items()):   # methods bound to this task act on the copy (as lifecycle.run_task)
+            if isinstance(value,_types.MethodType) and value.__self__ is self:setattr(rec,key,_types.MethodType(value.__func__,rec))
+        return rec
+    def run_dedicated_record_audits(self,rec,jobs,digests,folder,name,count,status_extra=None):
+        """The record-only audits on the dedicated worker, in this thread (see start_dedicated_record_audits)."""
+        holder=self.record_worker_holder
+        results=[];started=time.monotonic();status=dict(worker='DEDICATED_PROCESS',nice=RECORD_WORKER_NICE,**(status_extra or {}))
+        try:
+            with holder.setdefault('serial',threading.Lock()):   # one task's audits at a time on the one process
+                waited=time.monotonic()
+                pool=rec.record_worker()
+                with timing.span('native.record_worker_wait_ready'):pool.wait_ready(240.)
+                status['task_start']=pool.begin_task()
+                workers=[pool.main]*count
+                rec.checkers=lambda:workers
+                status.update(queue_wait_s=waited-started,chunks_per_segment_limit=count)
+                try:
+                    for kind,segment in jobs:
+                        with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
+                            try:
+                                out=(rec.record_target_cup_contacts if kind=='target_cup_approach_contact' else rec.record_mast_contacts)(segment,folder)
+                            except Exception as e:
+                                out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
+                        results.append(dict(kind=kind,stage=segment['stage'],result=out))
+                finally:pool.end_task()
+        except Exception as e:
+            status['error']=f'{type(e).__name__}: {e}'[:500]
+        rec.write_evidence(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',worker=status,
+            packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=results,wall_s=time.monotonic()-started,
+            decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+        return dict(results=len(results),error=status.get('error'),wall_s=time.monotonic()-started)
     def start_dedicated_record_audits(self,jobs,digests,folder,name):
         """record_only_audits.worker DEDICATED_PROCESS (round 2, task 2026-12-05 2.4, option b):
         the same record-only audits on the dedicated worker. A copy of this task's planner runs
         them: no deadline, its own scene handles, records written directly, every chunk of the
         planning count sent to the one process in turn. The planning pool is released by the
-        task as usual; this thread never touches it and is not a task cleanup step."""
-        import copy as _copy
+        task as usual; this thread never touches it and is not a task cleanup step.
+        record_only_audits.runner PLAN_PROCESS (round 3 3.2): the same jobs, with this task's
+        scene world and fingerprint, are pickled once and run by the planning process."""
         count=max(1,len(self.checkers()))
-        rec=_copy.copy(self)
-        rec.deadline=None;rec.deadline_reference=None;rec.evidence=None;rec.job_cache=None;rec.client=None
-        rec.scene_handles={};rec.scene_lock=threading.Lock();rec.abandoned=set();rec.ipc_executors={}
-        import types as _types
-        for key,value in list(self.__dict__.items()):   # methods bound to this task act on the copy (as lifecycle.run_task)
-            if isinstance(value,_types.MethodType) and value.__self__ is self:setattr(rec,key,_types.MethodType(value.__func__,rec))
-        holder=self.record_worker_holder
         gate=self.record_start_gate=threading.Event()
+        if record_audit_runner(self.site)=='PLAN_PROCESS':
+            remote=getattr(self,'remote_record_audits',None)
+            scene=(getattr(self,'scene_world',None),getattr(self,'scene_fingerprint',None))
+            def run_remote():
+                gate.wait()   # after the plan evidence is on disk (set at the end of _plan_cycle)
+                started=time.monotonic()
+                try:
+                    if remote is None:raise RuntimeError('PLAN_PROCESS_NOT_AVAILABLE')
+                    done=remote(jobs,digests,folder,name,count,scene)
+                    done.wait()   # on a socket reply: this thread holds no interpreter time meanwhile
+                    if done.error is not None:raise RuntimeError(done.error)
+                except Exception as e:
+                    # Never run here instead (this process must stay free while the cycle runs); never a decision.
+                    try:
+                        timing.write_json(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',
+                            worker=dict(worker='DEDICATED_PROCESS',runner='PLAN_PROCESS',error=f'{type(e).__name__}: {e}'[:500]),
+                            packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=[],status='RECORD_FAILED_NOT_A_DECISION',
+                            wall_s=time.monotonic()-started,decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+                    except Exception:
+                        pass
+            self.record_thread=threading.Thread(target=run_remote,daemon=True,name='record-only-audits-plan-process-'+folder.name[:8])
+            self.record_thread.start()
+            return
+        rec=self.record_runner_copy()
         def run():
             gate.wait()   # after the plan evidence is on disk (set at the end of _plan_cycle)
-            results=[];started=time.monotonic();status=dict(worker='DEDICATED_PROCESS',nice=RECORD_WORKER_NICE)
-            try:
-                with holder.setdefault('serial',threading.Lock()):   # one task's audits at a time on the one process
-                    waited=time.monotonic()
-                    pool=rec.record_worker()
-                    with timing.span('native.record_worker_wait_ready'):pool.wait_ready(240.)
-                    status['task_start']=pool.begin_task()
-                    workers=[pool.main]*count
-                    rec.checkers=lambda:workers
-                    status.update(queue_wait_s=waited-started,chunks_per_segment_limit=count)
-                    try:
-                        for kind,segment in jobs:
-                            with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
-                                try:
-                                    out=(rec.record_target_cup_contacts if kind=='target_cup_approach_contact' else rec.record_mast_contacts)(segment,folder)
-                                except Exception as e:
-                                    out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
-                            results.append(dict(kind=kind,stage=segment['stage'],result=out))
-                    finally:pool.end_task()
-            except Exception as e:
-                status['error']=f'{type(e).__name__}: {e}'[:500]
-            rec.write_evidence(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',worker=status,
-                packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=results,wall_s=time.monotonic()-started,
-                decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+            self.run_dedicated_record_audits(rec,jobs,digests,folder,name,count)
         self.record_thread=threading.Thread(target=run,daemon=True,name='record-only-audits-dedicated-'+folder.name[:8])
         self.record_thread.start()
     def start_record_audits(self,jobs,digests,folder,name):

@@ -594,9 +594,13 @@ class ContinuousJob:
             self.state = 'ENDED'; self.detail = label
         planner = getattr(self.manager, 'planner', None)
         cache = planner.job_cache_end(reason) if planner is not None and hasattr(planner, 'job_cache_end') else None
+        recorder = getattr(self.manager, 'gc_recorder', None)
+        unfrozen = recorder.job_end() if recorder is not None else None
         try:
             if cache is not None:
                 self._event(kind='job_cache_ended', **cache)
+            if unfrozen is not None:
+                self._event(kind='ui_gc_job_end', **unfrozen)
             self._event(kind='job_ended', reason=reason, detail=detail, physical_result='NOT_RUN')
             self._write_job()
         except JobEnded as e:
@@ -838,6 +842,13 @@ class ContinuousJob:
                             release_confirmed=status.get('release_confirmed'), grip_failed=bool(status.get('grip_failed')))
         self.release_s = self.clock()
         self._event(kind='round_cycle_terminal', round=round_record['round'], task_id=m.task_id, cycle=status)
+        # ui_gc (round 3 task 3.2): this process's collections since the previous round, into the job record.
+        recorder = getattr(m, 'gc_recorder', None)
+        if recorder is not None:
+            collections, dropped = recorder.drain()
+            self._event(kind='ui_gc', round=round_record['round'], task_id=m.task_id, collections=collections, dropped=dropped,
+                        during_cycle_over_20ms=[c for c in collections if c['duration_s'] > .02 and c.get('cycle_state') not in
+                                                (None, 'IDLE', 'PLAN_READY', 'COMPLETE', 'FAILED', 'CANCELLED', 'STOP_UNCONFIRMED')])
         if c.state != 'COMPLETE':
             raise JobEnded('CYCLE_NOT_COMPLETE', f'{c.state} {c.reason}')
 

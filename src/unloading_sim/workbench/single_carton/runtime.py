@@ -134,6 +134,25 @@ def rejected_contact_after_plan_ready(config):
     return True
 
 
+REJECTED_CONTACT_WRITERS=('UI_THREAD','CHILD_PROCESS')
+
+
+def rejected_contact_writer(config):
+    """rejected_contact_evidence.writer (round 3 task 3.2; absent = UI_THREAD, unchanged). CHILD_PROCESS:
+    after PLAN_READY one child of the rejected-contact pool computes every face and writes the file;
+    the UI process only hands the faces over (no wait, no records, no JSON here). Never a decision."""
+    value=((config or {}).get('rejected_contact_evidence') or {}).get('writer')
+    if value is None:return 'UI_THREAD'
+    if not isinstance(value,dict) or value.get('mode') not in REJECTED_CONTACT_WRITERS:
+        raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_INVALID: '+'|'.join(REJECTED_CONTACT_WRITERS))
+    if value['mode']=='CHILD_PROCESS':
+        if not str(value.get('basis','')).strip():raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_BASIS_REQUIRED')
+        if not rejected_contact_after_plan_ready(config):raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_CHILD_NEEDS_AFTER_PLAN_READY_FILE')
+        if int((config or {}).get('rejected_contact_check_processes') or 0)<=0:
+            raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_CHILD_NEEDS_REJECTED_CONTACT_CHECK_PROCESSES')
+    return value['mode']
+
+
 def live_inference_paused(config):
     """live_inference_during_cycle (task 2026-12-03 step 4a; absent = RUNNING, unchanged)."""
     value=(config or {}).get('live_inference_during_cycle')
@@ -189,6 +208,18 @@ class TaskManager:
         if setting is not None:
             from .plan_process import PlanProcess
             self.plan_process=PlanProcess(config,planner,setting)
+            # record_only_audits.runner PLAN_PROCESS (round 3 task 3.2): the record-only audits of a
+            # plan made here (batch head) run in the planning process; this process only sends them.
+            from .planner import record_audit_runner
+            if record_audit_runner(config or {})=='PLAN_PROCESS':planner.remote_record_audits=self.plan_process.record_audits
+        # ui_gc (round 3 task 3.2; absent = unchanged): collections of this process recorded, and
+        # optionally one collection + freeze before each cycle starts (arm at rest).
+        from .ui_gc import policy as ui_gc_policy
+        gc_setting=ui_gc_policy(config or {})
+        self.gc_recorder=None
+        if gc_setting is not None:
+            from .ui_gc import GcRecorder
+            self.gc_recorder=GcRecorder(gc_setting,state=lambda:getattr(getattr(self,'cycle',None),'state',None))
         # observation_mode / scene_build (user decision 2026-11-25; defaults unchanged).
         self.standing=None;self.standing_hold=None;self.standing_observer=None;self._standing_issues=None;self.standing_count=0
         self.prewarm_lock=threading.Lock();self.precompute_lock=threading.Lock();self.scene_pool=None;self.prewarm_error=None
@@ -730,6 +761,12 @@ class TaskManager:
             if self.stop_event.is_set():raise ValueError('CANCELLED')
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             flush_task_records(self)
+            # ui_gc COLLECT_FREEZE_BEFORE_CYCLE (round 3 task 3.2): the arm is at rest (PLAN_READY);
+            # one collection, then everything alive is frozen out of the collected generations.
+            recorder=getattr(self,'gc_recorder',None)
+            if recorder is not None:
+                with timing.span('execute.ui_gc'):collected=recorder.collect_freeze()
+                if collected is not None:self.journal(kind='ui_gc_collect_freeze',**collected)
             # Disk barriers may block across a device/session transition. Order
             # the final check and startup against all backend generation writes.
             with self.backend.observation_lock:
@@ -917,6 +954,19 @@ class TaskManager:
         faces,self.rejected_contact_faces=getattr(self,'rejected_contact_faces',None),None
         if not faces or self.folder is None:return None
         folder=self.folder;tool=self.planner.source['tool'];topology=self.config['topology'];search=self.config.get('contact_search')
+        if rejected_contact_writer(self.config)=='CHILD_PROCESS':
+            # Round 3 task 3.2: computed and written by one pool child; this process does not wait.
+            try:
+                pool=self._rejected_contact_pool()
+                if pool is None:raise RuntimeError('REJECTED_CONTACT_POOL_UNAVAILABLE')
+                self.rejected_contact_future=pool.write_file(faces,folder/REJECTED_CONTACT_FILE)
+            except Exception as e:
+                self.rejected_contact_future=None
+                timing.write_json(folder/REJECTED_CONTACT_FILE,dict(status='NOT_WRITTEN_CHILD_PROCESS_UNAVAILABLE',records=[],
+                    detections=[i for i,_ in faces],error=f'{type(e).__name__}: {e}'[:300],writer='CHILD_PROCESS',
+                    scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN'),REJECTED_CONTACT_FILE,ensure_ascii=False)
+            self.rejected_contact_thread=None
+            return self.rejected_contact_future
         def run():
             from .rejected_contact import check
             records=[];started=time.monotonic()
@@ -1130,4 +1180,5 @@ class TaskManager:
         if self.journal:self.journal.close()
         if self.evidence is not None:self.evidence.close();self.evidence=None
         if getattr(self,'plan_process',None) is not None:self.plan_process.close()
+        if getattr(self,'gc_recorder',None) is not None:self.gc_recorder.close()
         self.planner.close();self.service.close()

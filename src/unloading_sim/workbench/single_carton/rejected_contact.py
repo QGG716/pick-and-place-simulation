@@ -46,6 +46,20 @@ def _check(face):
     return check(face, *_ARGS)
 
 
+def _check_and_write(faces, path, started_utc_ns):
+    """rejected_contact_evidence.writer CHILD_PROCESS (round 3 task 3.2): every face's record, then
+    the file, all in this child (the same records as the UI thread wrote; never a decision)."""
+    import json
+    import time
+    from pathlib import Path
+    started = time.monotonic()
+    records = [dict(detection_index=index, contact_candidate_check=check(face, *_ARGS)) for index, face in faces]
+    Path(path).write_text(json.dumps(dict(status='WRITTEN_AFTER_PLAN_READY', records=records, wall_s=time.monotonic() - started,
+                                          scope=SCOPE, writer='CHILD_PROCESS', writer_pid=os.getpid(),
+                                          handed_over_utc_ns=started_utc_ns), ensure_ascii=False))
+    return dict(records=len(records), pid=os.getpid())
+
+
 class RejectedContactPool:
     """Resident spawn children holding the tool; submit(face) -> Future of check()."""
     def __init__(self, tool, topology, contact_search, processes, *, timeout_s=120):
@@ -56,6 +70,10 @@ class RejectedContactPool:
 
     def submit(self, face):
         return self.executor.submit(_check, face)
+
+    def write_file(self, faces, path):
+        import time
+        return self.executor.submit(_check_and_write, list(faces), str(path), time.time_ns())
 
     def close(self):
         self.executor.shutdown(wait=False, cancel_futures=True)

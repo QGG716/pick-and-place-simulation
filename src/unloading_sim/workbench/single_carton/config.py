@@ -506,9 +506,10 @@ def issues(c):
     if isinstance(mc,dict) and mc.get('mode')=='ROBOT_MAST_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('mast_contact 仅 PYTHON 规划流程支持')
     try:
-        from .runtime import live_inference_paused,rejected_contact_after_plan_ready
+        from .runtime import live_inference_paused,rejected_contact_after_plan_ready,rejected_contact_writer
         live_inference_paused(c)
         rejected_contact_after_plan_ready(c)
+        rejected_contact_writer(c)
     except ValueError as e:errors.append('live_inference_during_cycle / rejected_contact_evidence: '+str(e))
     if 'reuse_encoded_frame' in (c.get('detector') or {}) and type(c['detector']['reuse_encoded_frame']) is not bool:
         errors.append('detector.reuse_encoded_frame: true|false')
@@ -600,6 +601,11 @@ def issues(c):
         from .planner import record_audits_after_plan_ready
         record_audits_after_plan_ready(c)
     except ValueError as e:errors.append('record_only_audits: '+str(e))
+    # ui_gc (round 3 task 3.2; absent = unchanged).
+    try:
+        from .ui_gc import policy as ui_gc_policy
+        ui_gc_policy(c)
+    except ValueError as e:errors.append('ui_gc: '+str(e))
     from .passive_cups import policy as passive_cup_policy
     try:passive_cup_policy(c)
     except ValueError as e:errors.append('passive_cup_neighbour: '+str(e))

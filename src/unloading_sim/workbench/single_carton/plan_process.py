@@ -58,6 +58,8 @@ RESOURCE_KEYS = frozenset({
     'record_worker_holder',
     # owner events (mainline 917351e / 99cb6c2): never handed over, like PrePlan.promote's excluded set
     'resident_handback', 'record_start_gate',
+    # the UI process's hook to this process (record_only_audits.runner PLAN_PROCESS, round 3 3.2)
+    'remote_record_audits',
 })
 
 
@@ -190,13 +192,38 @@ def serve(conn):
         finally:
             cancels.pop(request_id, None)
 
+    def run_record(request_id, meta, payload):
+        # record_only_audits.runner PLAN_PROCESS (round 3 task 3.2): the record-only audits of a plan
+        # made in the UI process, run here exactly as its dedicated record thread would have run them
+        # there (a planner copy with that task's scene world and fingerprint, the same chunk count).
+        try:
+            started = time.monotonic()
+            job = pickle.loads(payload)
+            rec = planner.record_runner_copy()
+            rec.scene_world, rec.scene_fingerprint = job['scene_world'], job['scene_fingerprint']
+            summary = planner.run_dedicated_record_audits(
+                rec, job['jobs'], job['digests'], job['folder'], job['name'], job['count'],
+                status_extra=dict(runner='PLAN_PROCESS', plan_process_pid=os.getpid(),
+                                  transfer=dict(meta, unpickle_s=time.monotonic() - started)))
+            send('record_done', request_id, summary)
+        except BaseException as e:
+            try:
+                send('record_error', request_id, type(e).__name__, str(e), None, traceback.format_exc())
+            except Exception:
+                pass
+
     while True:
         try:
             message = conn.recv()
+            if message[0] == 'record':
+                payload = conn.recv_bytes()
         except (EOFError, OSError):
             break
         if message[0] == 'plan':
             threading.Thread(target=run, args=message[1:], daemon=True, name='plan-process-request').start()
+        elif message[0] == 'record':
+            threading.Thread(target=run_record, args=(message[1], message[2], payload), daemon=True,
+                             name='plan-process-record-audits').start()
         elif message[0] == 'cancel':
             event = cancels.get(message[1])
             if event is not None:
@@ -280,6 +307,14 @@ class PlanProcess:
                 waiter = self.waiters.get(message[1])
                 if waiter is not None:
                     waiter['payload'] = payload; waiter['received_s'] = time.monotonic(); waiter['event'].set()
+            elif kind == 'record_done':
+                waiter = self.waiters.pop(message[1], None)
+                if waiter is not None:
+                    waiter['summary'] = message[2]; waiter['received_s'] = time.monotonic(); waiter['event'].set()
+            elif kind == 'record_error':
+                waiter = self.waiters.pop(message[1], None)
+                if waiter is not None:
+                    waiter['error'] = message[2:]; waiter['event'].set()
             elif kind == 'error':
                 waiter = self.waiters.get(message[1])
                 if waiter is not None:
@@ -345,6 +380,26 @@ class PlanProcess:
         finally:
             self.waiters.pop(request_id, None)
 
+    def record_audits(self, jobs, digests, folder, name, count, scene):
+        """record_only_audits.runner PLAN_PROCESS (round 3 task 3.2): hand the record-only audits of a
+        plan made in this process to the planning process; returns a handle (wait(), error, status).
+        One pickle here (at PLAN_READY, the arm at rest); this process then only waits on a socket."""
+        if self.closed:
+            raise RuntimeError('PLAN_PROCESS_CLOSED')
+        if not self.ready.is_set() or self.error is not None or self.info is None:
+            raise RuntimeError(self.error or 'PLAN_PROCESS_NOT_READY')
+        started = time.monotonic()
+        payload = pickle.dumps(dict(jobs=jobs, digests=digests, folder=folder, name=name, count=count,
+                                    scene_world=scene[0], scene_fingerprint=scene[1]), protocol=pickle.HIGHEST_PROTOCOL)
+        meta = dict(bytes=len(payload), pickle_s=time.monotonic() - started, ui_pid=os.getpid())
+        waiter = dict(event=threading.Event(), progress=lambda _: None, payload=None, error=None, summary=None, kind='record')
+        with self.send_lock:
+            request_id = self.next_id; self.next_id += 1
+            self.waiters[request_id] = waiter
+            self.conn.send(('record', request_id, meta))
+            self.conn.send_bytes(payload)
+        return RecordHandle(waiter, meta)
+
     def close(self):
         self.closed = True
         try:
@@ -360,6 +415,25 @@ class PlanProcess:
                 self.process.wait(5)
             except subprocess.TimeoutExpired:
                 self.process.kill()
+
+
+class RecordHandle:
+    """The UI side of one record-only audit request in the planning process."""
+
+    def __init__(self, waiter, meta):
+        self.waiter, self.meta = waiter, meta
+
+    def wait(self, timeout=None):
+        return self.waiter['event'].wait(timeout)
+
+    @property
+    def error(self):
+        e = self.waiter.get('error')
+        return None if e is None else f'{e[0]}: {e[1]}'
+
+    @property
+    def summary(self):
+        return self.waiter.get('summary')
 
 
 class _Missing:
