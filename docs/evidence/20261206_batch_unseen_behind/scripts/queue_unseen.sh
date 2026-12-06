@@ -7,7 +7,9 @@
 #  3 directed pytest (new tests and the batch tests)
 # Starts only after the round-3 queues 3.1 / 3.2 have ended (they measure timing); field UI guard; fixed worktree of COMMIT.
 MAIN="/home/jd/下载/code/eco65 pick and place"
-ui() { pgrep -f "python (-u )?-m unloading_sim.workbench" >/dev/null; }
+# the planning process of batch_preplan_process (python -m ...single_carton.plan_process, also started by fake-IO smokes)
+# is not the field UI; a field UI that uses it is still matched by its own command line
+ui() { pgrep -af "python (-u )?-m unloading_sim.workbench" | grep -v "single_carton\.plan_process" | grep -q .; }
 others() { pgrep -f "queue_3_[0-9a-z_]*\.sh" >/dev/null; }
 idle() { while ui || others; do sleep 60; done; while [ "$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)" -ge 3 ]; do sleep 10; done; }
 COMMIT=${COMMIT:?COMMIT required}

@@ -1,0 +1,7 @@
+2026-12-06 16:03:14 queue unseen waiting b969c0e
+2026-12-06 17:10:58 queue unseen waiting b969c0e
+2026-12-06 17:33:59 queue unseen start
+{"frames": 25, "identical_frames": 25, "reference_batch2": 22, "candidate_batch2": 22, "differing": []}
+{"frames": 25, "identical_frames": 20, "reference_batch2": 7, "candidate_batch2": 12, "differing": ["351f1175", "605c05c3", "8e3bee4a", "cd9da9ce", "f11ee239"]}
+pytest exit 0
+2026-12-06 18:55:19 ALL_DONE_UNSEEN

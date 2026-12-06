@@ -1,0 +1,353 @@
+{
+ "merged": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 22,
+   "1": 3
+  },
+  "stops": {
+   "QUEUE_DONE": 25
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 5.543,
+    "p95": 9.526,
+    "max": 11.484
+   },
+   "2": {
+    "n": 22,
+    "median": 6.445,
+    "p95": 7.523,
+    "max": 8.178
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 5.543,
+    "p95": 9.526,
+    "max": 11.484
+   },
+   "2": {
+    "n": 22,
+    "median": 6.445,
+    "p95": 7.523,
+    "max": 8.178
+   }
+  },
+  "failures": {},
+  "carton1_skipped_first_targets": [
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 7.741
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 7.773
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 7.981
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 49,
+   "REJECTED": 6
+  },
+  "job_cache": null
+ },
+ "unseen": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 22,
+   "1": 3
+  },
+  "stops": {
+   "QUEUE_DONE": 25
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 4.87,
+    "p95": 7.804,
+    "max": 9.111
+   },
+   "2": {
+    "n": 22,
+    "median": 6.206,
+    "p95": 6.701,
+    "max": 6.88
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 4.87,
+    "p95": 7.804,
+    "max": 9.111
+   },
+   "2": {
+    "n": 22,
+    "median": 6.206,
+    "p95": 6.701,
+    "max": 6.88
+   }
+  },
+  "failures": {},
+  "carton1_skipped_first_targets": [
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 7.602
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 6.813
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 7.804
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 49,
+   "REJECTED": 6
+  },
+  "job_cache": null
+ },
+ "nodebug": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 7,
+   "1": 15,
+   "0": 3
+  },
+  "stops": {
+   "QUEUE_DONE": 14,
+   "NO_PLAN_FOR_REMAINING_QUEUE": 11
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 22,
+    "median": 4.829,
+    "p95": 10.625,
+    "max": 13.199
+   },
+   "2": {
+    "n": 7,
+    "median": 5.647,
+    "p95": 8.367,
+    "max": 8.367
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 5.102,
+    "p95": 10.625,
+    "max": 13.199
+   },
+   "2": {
+    "n": 15,
+    "median": 4.706,
+    "p95": 6.522,
+    "max": 8.367
+   }
+  },
+  "failures": {
+   "carton2:ValueError": 6,
+   "carton1:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 3,
+   "carton2:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 2
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "21610fb9",
+    "skipped": [
+     0
+    ],
+    "planning_s": 10.625
+   },
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 8.177
+   },
+   {
+    "record": "a4fd78b6",
+    "skipped": [
+     0
+    ],
+    "planning_s": 8.93
+   },
+   {
+    "record": "ca7aee32",
+    "skipped": [
+     0
+    ],
+    "planning_s": 13.199
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 8.261
+   },
+   {
+    "record": "f2482243",
+    "skipped": [
+     0
+    ],
+    "planning_s": 9.384
+   },
+   {
+    "record": "ffbc8032",
+    "skipped": [
+     1
+    ],
+    "planning_s": 8.842
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 35,
+   "REJECTED": 24
+  },
+  "job_cache": null
+ },
+ "unseen_nodebug": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 12,
+   "1": 10,
+   "0": 3
+  },
+  "stops": {
+   "QUEUE_DONE": 19,
+   "NO_PLAN_FOR_REMAINING_QUEUE": 6
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 22,
+    "median": 5.005,
+    "p95": 10.565,
+    "max": 12.666
+   },
+   "2": {
+    "n": 12,
+    "median": 6.469,
+    "p95": 6.941,
+    "max": 8.526
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 5.207,
+    "p95": 10.565,
+    "max": 12.666
+   },
+   "2": {
+    "n": 15,
+    "median": 6.296,
+    "p95": 6.941,
+    "max": 8.526
+   }
+  },
+  "failures": {
+   "carton2:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 3,
+   "carton1:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 3
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "21610fb9",
+    "skipped": [
+     0
+    ],
+    "planning_s": 10.565
+   },
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 8.072
+   },
+   {
+    "record": "a4fd78b6",
+    "skipped": [
+     0
+    ],
+    "planning_s": 8.944
+   },
+   {
+    "record": "ca7aee32",
+    "skipped": [
+     0
+    ],
+    "planning_s": 12.666
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 6.997
+   },
+   {
+    "record": "f2482243",
+    "skipped": [
+     0
+    ],
+    "planning_s": 9.034
+   },
+   {
+    "record": "ffbc8032",
+    "skipped": [
+     1
+    ],
+    "planning_s": 9.125
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 40,
+   "REJECTED": 26
+  },
+  "job_cache": null
+ }
+}
