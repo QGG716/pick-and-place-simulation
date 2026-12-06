@@ -492,17 +492,19 @@ class TaskManager:
         pool=None
         try:pool=self._box_recovery_pool()
         except Exception as error:progress(f'箱体恢复子进程不可用，改在本线程串行计算：{error}')
+        from .box_recovery_options import options as box_options
+        recovery_options=box_options(self.config)   # round 3 5.2/5.3 (absent: unchanged)
         with timing.span('observe.reconstruct',parallel=pool is not None):
             try:
                 target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
-                    (self.config.get('site') or {}).get('workspace_bounds_m'),pool=pool)
+                    (self.config.get('site') or {}).get('workspace_bounds_m'),pool=pool,options=recovery_options)
             except Exception as error:
                 from concurrent.futures.process import BrokenProcessPool
                 if pool is None or not isinstance(error,BrokenProcessPool):raise
                 # A broken child is replaced for the next observation; this one is recovered serially.
                 with self.precompute_lock:self.box_pool=None
                 target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
-                    (self.config.get('site') or {}).get('workspace_bounds_m'))
+                    (self.config.get('site') or {}).get('workspace_bounds_m'),options=recovery_options)
         # Persist the verified same-frame inference before scene/model work.
         # A later scene failure must not lose the original masks or require
         # another inference just to diagnose the failed frozen observation.

@@ -20,9 +20,9 @@ def _ready():
     return os.getpid()
 
 
-def _one(frame, world_camera, item, masks, index, geometry, policy):
+def _one(frame, world_camera, item, masks, index, geometry, policy, options=None):
     from .perception import _recover_one_child
-    return _recover_one_child(frame, world_camera, item, masks, index, geometry, policy)
+    return _recover_one_child(frame, world_camera, item, masks, index, geometry, policy, options)
 
 
 def settings(config):
@@ -41,9 +41,9 @@ class BoxRecoveryPool:
         self.executor = ProcessPoolExecutor(max_workers=processes, mp_context=multiprocessing.get_context('spawn'))
         self.pids = sorted({f.result(timeout=timeout_s) for f in [self.executor.submit(_ready) for _ in range(processes)]})
 
-    def submit(self, frame, world_camera, item, masks, index, geometry, policy):
+    def submit(self, frame, world_camera, item, masks, index, geometry, policy, options=None):
         return self.executor.submit(_one, frame_inputs(frame), [list(map(float, r)) for r in world_camera], item,
-                                    [m for m in masks], index, geometry, policy)
+                                    [m for m in masks], index, geometry, policy, options)
 
     def close(self):
         self.executor.shutdown(wait=False, cancel_futures=True)

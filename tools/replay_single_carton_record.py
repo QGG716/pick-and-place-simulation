@@ -152,8 +152,10 @@ def main():
     started = time.monotonic()
     with timing.span('observe.reconstruct'):
         if args.frozen_scene:boxes,rejected=old['boxes'],old.get('rejected',[])
-        else:boxes, rejected = recover_boxes(frame, obs['T_world_camera'], detections, masks, config.get('geometry'),
-                                             (config.get('site') or {}).get('workspace_bounds_m'))
+        else:
+            from unloading_sim.workbench.single_carton.box_recovery_options import options as box_options
+            boxes, rejected = recover_boxes(frame, obs['T_world_camera'], detections, masks, config.get('geometry'),
+                                            (config.get('site') or {}).get('workspace_bounds_m'), options=box_options(config))
     installation = Installation.load(config['execution']['installation'])
     model = CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
     authority = Authority('eco65_single_carton_segment_v1')
@@ -450,6 +452,8 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
     from unloading_sim.workbench.single_carton import native_kernels
     if native_kernels.verifying():
         report['native_kernel_verification'] = native_kernels.verification()
+        from unloading_sim.workbench.single_carton import box_recovery_options
+        report['box_recovery_verification'] = box_recovery_options.verification()
     report['plan_cycle_entry'] = dict(
         scope='OFFLINE_MEASUREMENT_SYNTHETIC_IN_PROCESS_LIVE_STAMP_NOT_EXECUTABLE',
         entry_to_plan_ready_s=None if 'plan_ready' not in marks else marks['plan_ready']-entered,

@@ -169,3 +169,50 @@ def test_cpu_affinity_policy_and_assignment():
         assert os.sched_getaffinity(child.pid) == {0}
     finally:
         child.kill(); child.wait()
+
+
+# -- round 3 5.2 / 5.3: box recovery options --------------------------------------------------------------
+
+def test_box_recovery_options():
+    from unloading_sim.workbench.single_carton import box_recovery_options as BR
+    from unloading_sim.workbench.single_carton.config import issues
+    assert BR.options({}) is None and BR.options(dict(box_recovery_implementation='PYTHON')) is None
+    on = BR.options(dict(box_recovery_early_reject=dict(mode='CLIPPED_MASK_SKIPS_MEASUREMENT', basis='5.2'),
+                         box_recovery_implementation='PYTHON_VECTORIZED'))
+    assert on == dict(early_reject=dict(mode='CLIPPED_MASK_SKIPS_MEASUREMENT', basis='5.2'), implementation='PYTHON_VECTORIZED')
+    for bad in (dict(box_recovery_early_reject=dict(mode='CLIPPED_MASK_SKIPS_MEASUREMENT')),
+                dict(box_recovery_early_reject=dict(mode='ALWAYS', basis='b')), dict(box_recovery_implementation='CUDA'),
+                dict(box_recovery_implementation='NATIVE_LIBRARY')):
+        with pytest.raises(ValueError):
+            BR.options(bad)
+        assert any(e.startswith('box_recovery') for e in issues(bad))
+
+
+def _synthetic_frame(rng, h=120, w=160):
+    from types import SimpleNamespace
+    depth = np.full((h, w), 1.5, float)
+    for _ in range(6):                                     # nearer blocks and holes: some witnesses, some none
+        y, x = rng.integers(0, h - 20), rng.integers(0, w - 20)
+        depth[y:y + rng.integers(5, 40), x:x + rng.integers(5, 60)] = rng.choice([0., 1.02, 1.1, 2.5, 3.2])
+    k = dict(width=w, height=h, fx=150., fy=150., ppx=w / 2, ppy=h / 2, model='SYNTHETIC_PINHOLE', coeffs=[0.] * 5)
+    return SimpleNamespace(depth=(depth / .001).round().astype(np.uint16), depth_scale_m=.001, intrinsics=k, rgb=None, observation_id='s')
+
+
+def test_inward_bound_vectorized_is_bitwise_identical():
+    from unloading_sim.workbench.single_carton import visibility_geometry as V
+    rng = np.random.default_rng(20261206)
+    seen = set()
+    for case_ in range(25):
+        frame = _synthetic_frame(rng)
+        c = np.array([rng.uniform(-.2, .2), rng.uniform(-.15, .15), rng.uniform(.8, 1.2)])
+        n = np.array([rng.normal(scale=.2), rng.normal(scale=.2), -1.]); n /= np.linalg.norm(n)
+        u = np.cross(n, [0., 1., 0.]); u /= np.linalg.norm(u); v = np.cross(n, u)
+        support = rng.uniform(-.05, .05, size=(int(rng.integers(20, 400)), 2))
+        evidence = dict(observed_face=dict(center_m=c.tolist(), normal=n.tolist(), u=u.tolist(), v=v.tolist(),
+                                           support_points_uv_m=support.tolist(), size_m=[.1, .1]))
+        W = np.eye(4).tolist()
+        a = V.inward_bound(frame, W, evidence, search_limit_m=1.5)
+        b = V.inward_bound_vectorized(frame, W, evidence, search_limit_m=1.5)
+        assert json_copy(a) == json_copy(b) and repr(a) == repr(b), case_
+        seen.add(a['bounded'])
+    assert seen == {True, False}                           # both outcomes exercised

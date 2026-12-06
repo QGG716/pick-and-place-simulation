@@ -613,6 +613,11 @@ def issues(c):
         from .planner import record_audits_after_plan_ready
         record_audits_after_plan_ready(c)
     except ValueError as e:errors.append('record_only_audits: '+str(e))
+    # box_recovery_early_reject / box_recovery_implementation (round 3 5.2 / 5.3; absent = unchanged).
+    try:
+        from .box_recovery_options import options as box_options
+        box_options(c)
+    except ValueError as e:errors.append('box_recovery: '+str(e))
     # cpu_affinity (round 3 task 4.2; absent = unchanged).
     try:
         from .cpu_roles import policy as cpu_policy
