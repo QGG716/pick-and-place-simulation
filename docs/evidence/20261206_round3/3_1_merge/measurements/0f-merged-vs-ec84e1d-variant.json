@@ -1,13 +1,10 @@
 {
  "summary": {
   "frames": 25,
-  "identical_frames": 23,
+  "identical_frames": 25,
   "reference_batch2": 22,
-  "candidate_batch2": 20,
-  "differing": [
-   "351f1175",
-   "8e3bee4a"
-  ]
+  "candidate_batch2": 22,
+  "differing": []
  },
  "rows": [
   {
@@ -136,32 +133,39 @@
     "batch_size": 2,
     "stop": "QUEUE_DONE"
    },
-   "candidate": null,
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
    "cartons": [
     {
      "carton": 1,
-     "identical": false,
+     "identical": true,
      "reference_planned": true,
-     "candidate_planned": false,
+     "candidate_planned": true,
      "differences": null,
      "reference_profile": [
       "OUTWARD"
      ],
-     "candidate_profile": null
+     "candidate_profile": [
+      "OUTWARD"
+     ]
     },
     {
      "carton": 2,
-     "identical": false,
+     "identical": true,
      "reference_planned": true,
-     "candidate_planned": false,
+     "candidate_planned": true,
      "differences": null,
      "reference_profile": [
       "OUTWARD"
      ],
-     "candidate_profile": null
+     "candidate_profile": [
+      "OUTWARD"
+     ]
     }
    ],
-   "identical": false
+   "identical": true
   },
   {
    "frame": "3709759c",
@@ -383,32 +387,39 @@
     "batch_size": 2,
     "stop": "QUEUE_DONE"
    },
-   "candidate": null,
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
    "cartons": [
     {
      "carton": 1,
-     "identical": false,
+     "identical": true,
      "reference_planned": true,
-     "candidate_planned": false,
+     "candidate_planned": true,
      "differences": null,
      "reference_profile": [
       "OUTWARD"
      ],
-     "candidate_profile": null
+     "candidate_profile": [
+      "OUTWARD"
+     ]
     },
     {
      "carton": 2,
-     "identical": false,
+     "identical": true,
      "reference_planned": true,
-     "candidate_planned": false,
+     "candidate_planned": true,
      "differences": null,
      "reference_profile": [
       "OUTWARD"
      ],
-     "candidate_profile": null
+     "candidate_profile": [
+      "OUTWARD"
+     ]
     }
    ],
-   "identical": false
+   "identical": true
   },
   {
    "frame": "98dc1d9d",
