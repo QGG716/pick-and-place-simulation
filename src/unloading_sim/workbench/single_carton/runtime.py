@@ -508,9 +508,10 @@ class TaskManager:
         # Persist the verified same-frame inference before scene/model work.
         # A later scene failure must not lose the original masks or require
         # another inference just to diagnose the failed frozen observation.
-        record('detections.json',dict(observation_id=observation.frame.observation_id,
-            detections=result.detections,provenance=getattr(result,'provenance','EXISTING_DETECTOR_OUTPUT')))
-        record_npz('segmentation.npz',{f'mask_{i}':m for i,m in enumerate(result.masks)})
+        with timing.span('observe.records_inference'):   # round 4 2.1: measurement only
+            record('detections.json',dict(observation_id=observation.frame.observation_id,
+                detections=result.detections,provenance=getattr(result,'provenance','EXISTING_DETECTOR_OUTPUT')))
+            record_npz('segmentation.npz',{f'mask_{i}':m for i,m in enumerate(result.masks)})
         if self.config.get('site'):
             from .site_scene import build_scene
             from .self_filter import RobotSelfFilter
@@ -570,10 +571,11 @@ class TaskManager:
                     unresolved_cartons=rejected if size_policy(geometry) in NO_PRIOR_POLICIES else (),geometry=geometry,
                     precomputed=pre)
             from .site_layout import merge_registered_layout
-            target.scene=merge_registered_layout(target.scene,observation,result,self.config,
-                SimpleNamespace(track=track),self.self_filter,record)
+            with timing.span('observe.merge_layout'):   # round 4 2.1: measurement only
+                target.scene=merge_registered_layout(target.scene,observation,result,self.config,
+                    SimpleNamespace(track=track),self.self_filter,record)
             if size_policy(geometry) in NO_PRIOR_POLICIES:
-                mark_incomplete_scene(target.scene,geometry,rejected)
+                with timing.span('observe.mark_incomplete'):mark_incomplete_scene(target.scene,geometry,rejected)   # round 4 2.1
                 from .rejected_contact import check
                 with timing.span('observe.rejected_contact_join',faces=len(faces),parallel=contact_checks is not None):
                     for k,(item,face) in enumerate(faces):
@@ -591,8 +593,9 @@ class TaskManager:
                 target.scene['rejected_contact_evidence']=dict(status='PENDING_AFTER_PLAN_READY',file=REJECTED_CONTACT_FILE,
                     detections=[i for i,_ in target.rejected_contact_faces],scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN')
             if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
-            record('site-scene.json',target.scene)
-        record('geometry.json',dict(boxes=target.boxes,rejected=rejected,detections=result.detections),indent=2)
+            with timing.span('observe.record_scene'):record('site-scene.json',target.scene)   # round 4 2.1: measurement only
+        with timing.span('observe.record_geometry'):   # round 4 2.1: measurement only
+            record('geometry.json',dict(boxes=target.boxes,rejected=rejected,detections=result.detections),indent=2)
         return rejected
     def classify(self,boxes,rejected,scene):
         """(phase, reason) after perception, or the same refusal as before."""
