@@ -3,7 +3,27 @@
 Constants are calibrated by the deterministic synthetic sweep, not sensor
 qualification. Missing silhouette depth never certifies a carton boundary.
 """
-from copy import deepcopy
+from copy import deepcopy as _deepcopy
+import contextvars as _contextvars
+
+# box_recovery_implementation (round 3 5.3): PYTHON_VECTORIZED copies the box records with
+# _fast_copy (the same values and structure; floats and strings are immutable) instead of
+# copy.deepcopy, which walked every support point list (about 40 ms per recovered box).
+IMPLEMENTATION=_contextvars.ContextVar('box_recovery_implementation',default='PYTHON')
+
+
+def _fast_copy(x):
+    if isinstance(x,dict):return {k:_fast_copy(v) for k,v in x.items()}
+    if isinstance(x,list):return [_fast_copy(v) for v in x] if x and not isinstance(x[0],(float,int,str,bool,type(None))) else \
+        (list(x) if all(isinstance(v,(float,int,str,bool,type(None))) for v in x) else [_fast_copy(v) for v in x])
+    if isinstance(x,tuple):return tuple(_fast_copy(v) for v in x)
+    if isinstance(x,np.ndarray):return x.copy()
+    if isinstance(x,(float,int,str,bool,type(None),np.floating,np.integer,np.bool_)):return x
+    return _deepcopy(x)
+
+
+def deepcopy(x):
+    return _fast_copy(x) if IMPLEMENTATION.get()=='PYTHON_VECTORIZED' else _deepcopy(x)
 import cv2
 import numpy as np
 from .geometry import transform, corners

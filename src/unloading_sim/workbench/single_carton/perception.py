@@ -265,6 +265,13 @@ def _recover_one(f,points,world_camera,item,masks,i,geometry,policy,options=None
     inputs (round 2 3.2: the serial loop and the box_recovery_processes children both run it).
     ``options`` (round 3 5.2/5.3, box_recovery_options.options): early reject, implementation."""
     options=options or {};implementation=options.get('implementation','PYTHON')
+    from .measured_envelope import IMPLEMENTATION
+    token=IMPLEMENTATION.set(implementation)
+    try:return _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
+    finally:IMPLEMENTATION.reset(token)
+
+
+def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation):
     mask=masks[i]
     try:
         with timing.span('reconstruct.box',detection_index=i,mask_pixels=int(np.count_nonzero(mask)) if timing.ENABLED else None):
