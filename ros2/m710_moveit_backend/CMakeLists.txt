@@ -30,11 +30,12 @@ install(TARGETS m710_prepare LIBRARY DESTINATION lib)
 # Task 2026-12-03 step 5e (planning-2s step 3, user decision 2026-12-05): planning kernels moved
 # to C++ for the Python flow (ctypes, workbench/single_carton/native_kernels.py); the in-process
 # candidate loop includes the same headers.
-add_library(m710_kernels SHARED src/kernels_capi.cpp)
-target_link_libraries(m710_kernels Eigen3::Eigen)
+add_library(m710_kernels SHARED src/kernels_capi.cpp src/lane_capi.cpp)
+target_link_libraries(m710_kernels Eigen3::Eigen nlohmann_json::nlohmann_json)
 # -fno-builtin-sin/cos: GCC otherwise merges cos(x) and sin(x) into one glibc sincos call, which
 # differs from separate cos/sin in about 1 % of the FK states (tcp_fk.h; numpy calls cos and sin).
-target_compile_options(m710_kernels PRIVATE -ffp-contract=off -fno-builtin-sin -fno-builtin-cos)
+# -fno-builtin-pow: loaded_merge.h calls libm pow where numpy/scipy do (never folded into products).
+target_compile_options(m710_kernels PRIVATE -ffp-contract=off -fno-builtin-sin -fno-builtin-cos -fno-builtin-pow)
 install(TARGETS m710_kernels LIBRARY DESTINATION lib)
 add_executable(m710_clearance_test src/clearance_test.cpp)
 ament_target_dependencies(m710_clearance_test moveit_ros_planning)

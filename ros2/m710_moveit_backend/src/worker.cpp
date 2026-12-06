@@ -1251,6 +1251,15 @@ class Worker {
         native_deadline=own;request_deadline=own_end;if(on_deadline)on_deadline(own);},own,req);
     return runner.run();
   }
+  J laneDetachTransfer(const J& req) {
+    requireSingleCartonContext(req);
+    const auto own=native_deadline;const auto own_end=request_deadline;
+    m710::LaneDetachTransferRunner runner([this](const J& sub){return dispatch(sub);},
+      [this,own,own_end]{
+        if(native_deadline&&native_deadline!=own&&native_deadline->cancelled()&&own)own->cancel();
+        native_deadline=own;request_deadline=own_end;if(on_deadline)on_deadline(own);},own,req);
+    return runner.run();
+  }
   void requireSingleCartonContext(const J& req) const {
     if(!model || identity.value("policy_scope",std::string())!="PHYSICAL_SINGLE_CARTON")throw std::runtime_error("TASK_RESET_SCOPE_INVALID");
     if(req.at("identity")!=identity)throw std::runtime_error("MODEL_OR_POLICY_MISMATCH");
@@ -1663,7 +1672,7 @@ public:
       return {{"status","READY"},{"identity",identity},{"joint_names",names},{"cold_start_s",seconds(begin)},{"planning_only",planning_only},{"planning_mode",planning_mode},{"robot_convex_prewarm",convex_prewarm},
               {"seed",seed},{"versions",{{"moveit",M710_MOVEIT_VERSION},{"mtc",M710_MTC_VERSION},{"pilz",M710_PILZ_VERSION}}},{"pipelines",{"pilz_industrial_motion_planner","ompl"}},
               {"capabilities",{{"observed_side_envelope_v1",physical_single},{"inclined_carton_support_v1",physical_single},{"adjacent_contact_plane_v1",physical_single},{"neighbor_lip_contact_v1",physical_single},{"neighbor_lip_contact_v2",physical_single},{"neighbor_lip_contact_v3",physical_single},{"target_cup_approach_contact_v1",physical_single},{"mast_contact_record_only_v1",physical_single},{"pair_clearance_override_v1",physical_single},{"absent_tool_parts_v1",physical_single},{"layout_fixed_mounts_v1",physical_single},{"single_carton_posture_preference",physical_single},{"partial_observed_contact_envelope",physical_single},{"bounded_single_carton_planning",physical_single},
-                {"single_carton_output_check_deferral",physical_single},{"single_carton_tool_robot_clearance",physical_single},{"absolute_planning_deadline",physical_single},{"resident_task_reset",physical_single},{"scene_handles",physical_single},{"request_cancel",physical_single},{"path_endpoint_reuse",physical_single},{"two_level_collision",physical_single},{"adaptive_sent_path_audit",physical_single},{"clearance_predicate_solution_check",physical_single},{"pilz_solution_check_deferral",physical_single},{"workspace_pair_cache",physical_single},{"adaptive_per_body_constraints",physical_single},{"adaptive_rule_link_transforms",physical_single},{"adaptive_contact_sent_path_audit",physical_single},{"sc_ik_batch",physical_single},{"process_geometry_ref",physical_single},{"lin_retry_ladder",physical_single},{"native_prepare",physical_single},{"binary_protocol",physical_single?2:0},{"composite_requests",physical_single},{"sc_validate_group_v1",physical_single},{"sc_plan_segment_v1",physical_single},{"attempt_journal",physical_single},{"native_ik",true},{"native_task_session",true},{"semantic_place_event",planning_only&&planning_mode=="static_prior_fast"},
+                {"single_carton_output_check_deferral",physical_single},{"single_carton_tool_robot_clearance",physical_single},{"absolute_planning_deadline",physical_single},{"resident_task_reset",physical_single},{"scene_handles",physical_single},{"request_cancel",physical_single},{"path_endpoint_reuse",physical_single},{"two_level_collision",physical_single},{"adaptive_sent_path_audit",physical_single},{"clearance_predicate_solution_check",physical_single},{"pilz_solution_check_deferral",physical_single},{"workspace_pair_cache",physical_single},{"adaptive_per_body_constraints",physical_single},{"adaptive_rule_link_transforms",physical_single},{"adaptive_contact_sent_path_audit",physical_single},{"sc_ik_batch",physical_single},{"process_geometry_ref",physical_single},{"lin_retry_ladder",physical_single},{"native_prepare",physical_single},{"binary_protocol",physical_single?2:0},{"composite_requests",physical_single},{"sc_validate_group_v1",physical_single},{"sc_plan_segment_v1",physical_single},{"sc_detach_transfer_v1",physical_single},{"attempt_journal",physical_single},{"native_ik",true},{"native_task_session",true},{"semantic_place_event",planning_only&&planning_mode=="static_prior_fast"},
                 {"native_ik_batch",planning_only&&planning_mode=="static_prior_fast"},
                 {"static_prior_graph",planning_only&&planning_mode=="static_prior_fast"},{"process_policy_schema","m710_native_process_v1"},
                 {"process_geometry_bound",!bound_process_geometry.is_null()&&!bound_compliant.empty()},
@@ -1674,6 +1683,7 @@ public:
     if(op=="sc_endpoint_screen"||op=="sc_plan_candidate")return composite(req);
     if(op=="sc_validate_group")return validateGroup(req);
     if(op=="sc_plan_segment")return laneSegment(req);
+    if(op=="sc_detach_transfer")return laneDetachTransfer(req);
     if(op=="sc_task_reset")return taskReset(req);
     if(op=="sc_scene_upload")return sceneUpload(req);
     if(op=="sc_scene_release") {

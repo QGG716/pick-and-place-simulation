@@ -27,6 +27,7 @@ Kernels:
   bitwise self-test (tcp_self_test, 4096 states) runs at planner start and fails closed.
 """
 import ctypes
+import json
 import hashlib
 import os
 import threading
@@ -100,6 +101,11 @@ def load():
             lib.m710_lin_retime.argtypes = [d, ctypes.c_size_t, d, ctypes.POINTER(ctypes.c_long), d, ctypes.POINTER(ctypes.c_int),
                                             ctypes.POINTER(ctypes.c_int), d, d, d, ctypes.c_size_t, d, d, d, ctypes.c_double,
                                             ctypes.c_size_t, ctypes.c_size_t, d, d, d, d, d, ctypes.c_char_p, ctypes.c_size_t]
+        if lib.m710_kernels_abi_version() >= 6:
+            lib.m710_lane_json.restype = ctypes.c_void_p
+            lib.m710_lane_json.argtypes = [ctypes.c_char_p]
+            lib.m710_lane_free.restype = None
+            lib.m710_lane_free.argtypes = [ctypes.c_void_p]
         identity = dict(name='m710_kernels', abi_version=lib.m710_kernels_abi_version(), caller_abi_version=ABI_VERSION, path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         LIBRARY[str(path)] = cached = (lib, identity)
         return cached
@@ -264,6 +270,114 @@ def lin_retime(model, waypoints, velocity, acceleration, cartesian, fraction=.95
                 duration_s=float(scalars[2]), path_length_m=float(scalars[3]), joint_limit_fraction=fraction,
                 cartesian_limits=dict(cartesian), knot_max_line_deviation_m=float(scalars[4]))
     return 'OK', points, info
+
+
+def lane_chain(model):
+    """The CoordinateModel.tcp chain as JSON lists (lane_capi.cpp / sc_lane.h)."""
+    chain = _tcp_chain(model)
+    return dict(base=chain['base'].tolist(), origins=chain['origins'].tolist(), q_index=list(chain['q_index']),
+                axes=chain['axes'].tolist(), types=list(chain['types']), link6=list(chain['link6']),
+                world=chain['world'].tolist(), tool=chain['tool'].tolist())
+
+
+def lane_posture(policy):
+    """posture._batch_transforms' chain (base, 6 origins, 6 axes as given) as JSON lists, or None."""
+    if policy is None:
+        return None
+    chain = policy['chain']
+    if len(chain) != 6:
+        raise RuntimeError('LANE_POSTURE_CHAIN_NOT_SIX_JOINTS')
+    return dict(base=np.asarray(policy['base'], float).reshape(16).tolist(),
+                origins=np.asarray([j['origin'] for j in chain], float).reshape(96).tolist(),
+                axes=np.asarray([j['axis'] for j in chain], float).reshape(18).tolist())
+
+
+def lane_json(payload):
+    """lane_capi.cpp m710_lane_json (interface 6): the in-process lane's numeric parts with the Python
+    reference's floating-point rules (loaded_merge.h). Returns the reply dict."""
+    lib, identity = load()
+    if identity['abi_version'] < 6:
+        raise RuntimeError(f'NATIVE_KERNELS_LIBRARY_ABI_MISMATCH: library {identity["abi_version"]} < required 6 for lane_json')
+    ptr = lib.m710_lane_json(json.dumps(payload, allow_nan=False).encode())
+    if not ptr:
+        raise RuntimeError('NATIVE_LANE_JSON_FAILED')
+    try:
+        return json.loads(ctypes.string_at(ptr).decode())
+    finally:
+        lib.m710_lane_free(ptr)
+
+
+def _bits_equal(a, b):
+    a = np.asarray(a, float); b = np.asarray(b, float)
+    return a.shape == b.shape and np.array_equal(a.view(np.uint64), b.view(np.uint64))
+
+
+def lane_self_test(model, config, parts):
+    """Start-up self-test of the in-process lane's numeric C++ (candidate_loop_implementation, round 2
+    section 4 step 1): fixed synthetic paths retimed by lin_retime.h (SEGMENT) and the blended detach +
+    transfer and at-rest join of loaded_merge.h (DETACH_TRANSFER), each compared bitwise with the
+    Python reference. The C++ follows numpy/scipy/OpenBLAS rounding as measured on the field PC; any
+    difference (another machine, library or numpy version) refuses the start. Returns the counts."""
+    from .lin_retiming import retime, RetimingUnavailable
+    lib, identity = load()
+    need = 6 if 'DETACH_TRANSFER' in parts else 5
+    if identity['abi_version'] < need:
+        raise RuntimeError(f'NATIVE_KERNELS_LIBRARY_ABI_MISMATCH: library {identity["abi_version"]} < required {need} for candidate_loop_implementation')
+    vmax = np.full(6, .1); amax = np.full(6, .2); cart = dict(velocity_m_s=.1, acceleration_m_s2=.2, rotation_rad_s=.3)
+    rng = np.random.default_rng(20261206)
+    limits = np.asarray(model.robot.joint_limits, float)
+    checked = dict(lin_retime=0, loaded_merge=0)
+    for k in range(4):
+        n = 40 + 60 * k
+        w = rng.uniform(limits[:, 0] * .4, limits[:, 1] * .4) + rng.normal(scale=1.5e-3, size=(n, 6)).cumsum(axis=0)
+        try:
+            ref = ('OK',) + tuple(retime(w, model.tcp, vmax, amax, cart, fraction=.95, implementation='NATIVE_LIBRARY'))
+        except RetimingUnavailable as e:
+            ref = (str(e), None, None)
+        got = lin_retime(model, w, vmax, amax, cart, .95)
+        same = ref[0] == got[0] and (ref[0] != 'OK' or (len(ref[1]) == len(got[1]) and all(
+            _bits_equal([p[x] for p in ref[1]], [p[x] for p in got[1]]) for x in ('t', 'q', 'v', 'a'))
+            and json.dumps(ref[2], sort_keys=True) == json.dumps(got[2], sort_keys=True)))
+        if not same:
+            raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: lin_retime path {k}')
+        checked['lin_retime'] += 1
+    if 'DETACH_TRANSFER' in parts:
+        from . import loaded_merge as lm
+        from . import posture
+        policy = posture.bind(config, model)
+        tcp = model.tcp
+        W = np.asarray(getattr(model, 'world_from_base', np.eye(4)), float); tool = np.asarray(model.tool.matrix, float)
+
+        def tcp_many(Q):
+            frames = posture._batch_transforms(policy, np.asarray(Q, float)).get('link_6')
+            return np.array([tcp(q) for q in Q]) if frames is None else W[None] @ frames @ tool[None]
+        q0 = np.array([.4, .3, -1.6, .1, 1.4, -.2])
+        cases = [(q0, np.array([0., .004, -.003, 0., .002, 0.]), np.array([.9, .2, -.1, 0., .1, .3]), .02),
+                 (q0 + .05, np.array([.001, .003, -.004, .001, .001, .001]), np.array([-.7, .1, .2, .1, -.1, .2]), .01)]
+        for q_start, dq, jump, back in cases:
+            wp = [list(map(float, q_start + i * dq)) for i in range(60)]
+            qR = list(map(float, np.asarray(wp[-1]) + jump))
+            payload = dict(chain=lane_chain(model), posture=lane_posture(policy), waypoints=wp, q_release=qR, back_m=back, straight_min_m=.05,
+                           step=float(lm.SAMPLE_STEP_RAD), velocity=vmax.tolist(), acceleration=amax.tolist(), cartesian=cart, fraction=.95)
+            try:
+                path = lm.blended_path(wp, tcp, qR, back, .05)
+                knots, info = lm.retime(path, tcp, vmax, amax, cart, .95, tcp_many=tcp_many, implementation='NATIVE_LIBRARY')
+                ref = ('OK', path, knots)
+            except lm.MergeUnavailable as e:
+                ref = (str(e), None, None)
+            got = lane_json(dict(payload, op='retime_blended'))
+            status = got['status'] if got['status'] != 'UNAVAILABLE' else got['reason']
+            same = ref[0] == status and (ref[0] != 'OK' or (_bits_equal(ref[1]['samples'], got['path']['samples']) and len(ref[2]) == len(got['knots'])
+                                                            and all(_bits_equal([p[x] for p in ref[2]], [p[x] for p in got['knots']]) for x in ('t', 'q', 'v', 'a'))))
+            if not same:
+                raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: loaded_merge blended back {back}')
+            knots, _ = lm.joined_at_rest(wp, tcp, qR, vmax, amax, cart, .95, tcp_many=tcp_many, implementation='NATIVE_LIBRARY')
+            got = lane_json(dict(payload, op='joined_at_rest'))
+            if got['status'] != 'OK' or len(knots) != len(got['knots']) or not all(
+                    _bits_equal([p[x] for p in knots], [p[x] for p in got['knots']]) for x in ('t', 'q', 'v', 'a')):
+                raise RuntimeError('NATIVE_LANE_SELF_TEST_FAILED: loaded_merge joined_at_rest')
+            checked['loaded_merge'] += 1
+    return checked
 
 
 SELF_TEST_STATES = 4096

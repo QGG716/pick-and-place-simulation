@@ -26,6 +26,9 @@ extern "C" int m710_lin_retime(const double* base, size_t joint_count, const dou
                                const double* cartesian, double fraction, size_t grid_points, size_t capacity, double* t, double* q,
                                double* v, double* a, double* scalars, char* error, size_t error_size);
 
+extern "C" char* m710_lane_json(const char* request);
+extern "C" void m710_lane_free(char* p);
+
 namespace m710 {
 
 class LaneSegmentRunner : public CompositeRunner {
@@ -402,6 +405,111 @@ class LaneSegmentRunner : public CompositeRunner {
       out["result_coincident_knots_merged"] = result_merged;
       out["prepared"] = prepared;
       out["lin_timing"] = lin_timing;
+      return finish("PREPARED");
+    } catch (const Stop& s) {
+      out["stopped"] = s.reason;
+      return finish("STOPPED");
+    }
+  }
+};
+
+// Slice DETACH_TRANSFER: the native part of SinglePlanner.plan_detach_transfer for one region point -
+// for each BLEND_BACK_M value the blended path (loaded_merge.h through libm710_kernels), its turn screen
+// (a validate request built from Python's transfer context, as plan_detach_transfer builds it), the
+// retime of the first turn that passes; none passing, the at-rest join; then prepare_send. Python
+// writes the records, composes the tries rows, the planner record and the segment, and runs every
+// check after the preparation exactly as before.
+class LaneDetachTransferRunner : public LaneSegmentRunner {
+ public:
+  using LaneSegmentRunner::LaneSegmentRunner;
+
+  J laneJson(J payload, const std::string& op) {
+    payload["op"] = op;
+    char* raw = m710_lane_json(payload.dump().c_str());
+    if (!raw) throw std::runtime_error("NATIVE_LANE_JSON_FAILED");
+    J out = J::parse(raw);
+    m710_lane_free(raw);
+    return out;
+  }
+
+  J run() {
+    J out = {{"status", "DETACH_TRANSFER_DONE"}};
+    log({{"event", "LANE_DETACH_TRANSFER_START"}, {"record", request.value("record", std::string())}});
+    J events = J::array();
+    auto finish = [&](const std::string& outcome) {
+      out["outcome"] = outcome;
+      out["subs"] = subs;
+      out["events"] = events;
+      out["journal_path"] = journal_path;
+      log({{"event", "LANE_DETACH_TRANSFER_END"}, {"outcome", outcome}, {"sub_requests", subs.size()}});
+      return out;
+    };
+    try {
+      J geometry = request.at("geometry");
+      const J& backs = request.at("blend_back_m");
+      const J& names = request.at("turn_records");
+      J attempts = J::array();
+      J knots = nullptr, timing = nullptr;
+      long chosen = -1;
+      for (size_t i = 0; i < backs.size(); ++i) {
+        J g = geometry;
+        g["back_m"] = backs[i];
+        J entry = {{"back_m", backs[i]}};
+        J bp = laneJson(g, "blended_path");
+        const std::string st = bp.value("status", std::string());
+        if (st == "DELEGATED") return finish("DELEGATED_TO_PYTHON");
+        if (st == "ERROR") { out["error"] = bp.value("reason", std::string()); return finish("RAISE_VALUE_ERROR"); }
+        if (st == "UNAVAILABLE") {
+          entry["unavailable"] = bp.at("reason");
+          attempts.push_back(entry);
+          continue;
+        }
+        const J& path = bp.at("path");
+        entry["path"] = {{"straight_m", path.at("straight_m")}, {"pull_m", path.at("pull_m")}, {"joint_turn_rad", path.at("joint_turn_rad")},
+                         {"corner_offset_deg", path.at("corner_offset_deg")}, {"turn_angle_deg", path.at("turn_angle_deg")}};
+        const long split = path.at("split").get<long>(), turn_end = path.at("turn_end").get<long>();
+        J states = J::array();
+        for (long k = split; k <= turn_end; ++k) states.push_back(path.at("samples").at(size_t(k)));
+        J check = request.at("turn_check");
+        check["q_start"] = states.at(0);
+        check["probe_path"] = states;
+        J result = subCall(check, names.at(i).get<std::string>(), 120.);
+        const bool clear = result.value("native_valid", false) && result.value("legacy_intersection_valid", false) &&
+                           result.value("path_failure", J()).is_null();
+        entry["screen_states"] = states.size();
+        entry["screen_index"] = subs.size() - 1;
+        entry["clear"] = clear;
+        if (!clear) { attempts.push_back(entry); continue; }
+        J rt = laneJson(g, "retime_blended");
+        const std::string rs = rt.value("status", std::string());
+        if (rs == "DELEGATED") return finish("DELEGATED_TO_PYTHON");
+        if (rs == "ERROR") { out["error"] = rt.value("reason", std::string()); return finish("RAISE_VALUE_ERROR"); }
+        if (rs == "UNAVAILABLE") { entry["retime_unavailable"] = rt.at("reason"); attempts.push_back(entry); continue; }
+        attempts.push_back(entry);
+        chosen = long(attempts.size()) - 1;
+        knots = rt.at("knots");
+        timing = rt.at("timing");
+        break;
+      }
+      out["attempts"] = attempts;
+      out["chosen"] = chosen;
+      if (chosen < 0) {
+        J j = laneJson(geometry, "joined_at_rest");
+        const std::string js = j.value("status", std::string());
+        if (js == "DELEGATED") return finish("DELEGATED_TO_PYTHON");
+        if (js == "ERROR") { out["error"] = j.value("reason", std::string()); return finish("RAISE_VALUE_ERROR"); }
+        if (js == "UNAVAILABLE") { out["not_timed"] = j.at("reason"); return finish("NOT_TIMED"); }
+        knots = j.at("knots");
+        timing = j.at("timing");
+      }
+      out["knots"] = knots;
+      out["timing"] = timing;
+      try {
+        out["prepared"] = prepareSend(knots, request.at("prepare").at("scale").get<double>());
+      } catch (const std::runtime_error& e) {
+        out["error"] = e.what();
+        return finish("RAISE_VALUE_ERROR");
+      }
       return finish("PREPARED");
     } catch (const Stop& s) {
       out["stopped"] = s.reason;

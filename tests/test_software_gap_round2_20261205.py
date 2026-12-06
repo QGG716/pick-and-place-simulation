@@ -1163,3 +1163,108 @@ def test_native_segment_scope():
     assert scope() == 'PREPARE_NOT_NATIVE_SEARCH'
     p.site = {}
     assert scope() == 'SWITCH_OFF'
+
+
+# --- slice DETACH_TRANSFER -------------------------------------------------------------------------
+
+def _kernels6(monkeypatch):
+    """A kernels library with interface version >= 6 (install/moveit-dev17 or ECO65_TEST_KERNELS_PREFIX)."""
+    import os
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    prefix = Path(os.environ.get('ECO65_TEST_KERNELS_PREFIX') or root / 'install' / 'moveit-dev17')
+    if not (prefix / 'lib' / 'libm710_kernels.so').is_file():
+        pytest.skip('libm710_kernels.so (interface 6) not built')
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(prefix))
+    from unloading_sim.workbench.single_carton import native_kernels as NK
+    NK.LIBRARY.clear()
+    if NK.load()[1]['abi_version'] < 6:
+        pytest.skip('kernels library older than interface 6')
+    return NK
+
+
+def _posture_policy(model):
+    from unloading_sim.workbench.single_carton import posture
+    return posture.bind({'posture_preference': {'mode': 'SOFT_LINK_DIRECTIONS', 'upper_up_weight': 4., 'forearm_horizontal_weight': 2.,
+                                                'joint_travel_weight': .05, 'arm_facing': 'FRONT_ONLY', 'basis': 'test'}}, model)
+
+
+def test_loaded_merge_native_is_bitwise_identical(monkeypatch):
+    NK = _kernels6(monkeypatch)
+    from unloading_sim.workbench.single_carton import loaded_merge as lm
+    from unloading_sim.workbench.single_carton import posture
+    model = _field_model()
+    policy = _posture_policy(model)
+    if policy is None:
+        pytest.skip('posture policy not bound')
+    tcp = model.tcp
+    W = np.asarray(getattr(model, 'world_from_base', np.eye(4)), float); tool = np.asarray(model.tool.matrix, float)
+    tcp_many = lambda Q: W[None] @ posture._batch_transforms(policy, np.asarray(Q, float))['link_6'] @ tool[None]
+    vmax = np.full(6, .1); amax = np.full(6, .2); cart = dict(velocity_m_s=.1, acceleration_m_s2=.2, rotation_rad_s=.3)
+    rng = np.random.default_rng(31)
+    compared = 0
+    for k in range(6):
+        q0 = rng.uniform(-.5, .5, size=6) + np.array([.3, .3, -1.6, 0., 1.4, 0.])
+        dq = rng.normal(scale=.003, size=6)
+        wp = [list(map(float, q0 + i * dq)) for i in range(50 + 10 * k)]
+        qR = list(map(float, np.asarray(wp[-1]) + rng.uniform(-.9, .9, size=6)))
+        payload = dict(chain=NK.lane_chain(model), posture=NK.lane_posture(policy), waypoints=wp, q_release=qR, back_m=.02, straight_min_m=.02,
+                       step=float(lm.SAMPLE_STEP_RAD), velocity=vmax.tolist(), acceleration=amax.tolist(), cartesian=cart, fraction=.95)
+        try:
+            path = lm.blended_path(wp, tcp, qR, .02, .02)
+            knots, info = lm.retime(path, tcp, vmax, amax, cart, .95, tcp_many=tcp_many, implementation='NATIVE_LIBRARY')
+            ref = 'OK'
+        except lm.MergeUnavailable as e:
+            ref = str(e)
+        got = NK.lane_json(dict(payload, op='retime_blended'))
+        assert ref == (got['status'] if got['status'] != 'UNAVAILABLE' else got['reason'])
+        if ref == 'OK':
+            compared += 1
+            assert np.array_equal(np.asarray(path['samples']).view(np.uint64), np.asarray(got['path']['samples']).view(np.uint64))
+            for key in ('t', 'q', 'v', 'a'):
+                assert np.array_equal(np.asarray([p[key] for p in knots]).view(np.uint64), np.asarray([p[key] for p in got['knots']]).view(np.uint64))
+            assert json.dumps(info, sort_keys=True) == json.dumps(got['timing'], sort_keys=True)
+        knots, info = lm.joined_at_rest(wp, tcp, qR, vmax, amax, cart, .95, tcp_many=tcp_many, implementation='NATIVE_LIBRARY')
+        got = NK.lane_json(dict(payload, op='joined_at_rest'))
+        for key in ('t', 'q', 'v', 'a'):
+            assert np.array_equal(np.asarray([p[key] for p in knots]).view(np.uint64), np.asarray([p[key] for p in got['knots']]).view(np.uint64))
+        assert json.dumps(info, sort_keys=True) == json.dumps(got['timing'], sort_keys=True)
+    assert compared >= 3
+
+
+def test_lane_self_test_passes_and_fails_closed(monkeypatch):
+    NK = _kernels6(monkeypatch)
+    model = _field_model()
+    config = {'posture_preference': {'mode': 'SOFT_LINK_DIRECTIONS', 'upper_up_weight': 4., 'forearm_horizontal_weight': 2.,
+                                     'joint_travel_weight': .05, 'arm_facing': 'FRONT_ONLY', 'basis': 'test'}}
+    assert NK.lane_self_test(model, config, frozenset({'SEGMENT', 'DETACH_TRANSFER'})) == dict(lin_retime=4, loaded_merge=2)
+    real = NK.lin_retime
+    def off_by_one_bit(*a, **k):
+        status, points, info = real(*a, **k)
+        if status == 'OK':
+            points[1]['q'][0] = float(np.nextafter(points[1]['q'][0], 10.))
+        return status, points, info
+    monkeypatch.setattr(NK, 'lin_retime', off_by_one_bit)
+    with pytest.raises(RuntimeError, match='NATIVE_LANE_SELF_TEST_FAILED'):
+        NK.lane_self_test(model, config, frozenset({'SEGMENT'}))
+
+
+def test_native_detach_transfer_scope_and_timing_order():
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    site = dict(candidate_loop_implementation={'mode': 'NATIVE_IN_PROCESS', 'parts': ['SEGMENT', 'DETACH_TRANSFER'], 'basis': 'test'},
+                topp_implementation='NATIVE_LIBRARY', prepare_implementation='NATIVE_LIBRARY', analytic_send_slowdown=True)
+    p = SimpleNamespace(site=site)
+    assert SinglePlanner.native_detach_transfer_scope(p, None) is None
+    assert SinglePlanner.native_detach_transfer_scope(p, SimpleNamespace(prepare_segment=1)) == 'REPLAY_CLIENT'
+    p.site = dict(site, candidate_loop_implementation={'mode': 'NATIVE_IN_PROCESS', 'parts': ['SEGMENT'], 'basis': 'test'})
+    assert SinglePlanner.native_detach_transfer_scope(p, None) == 'SWITCH_OFF'
+    one = dict(knots=3, joint_path_length_rad=1., straight_knot_max_line_deviation_m=None, method='M', grid_points=9, fraction_tries=[
+        dict(interpolated_peak_acceleration_ratio=.9, duration_s=2., acceleration_fraction=.95, interpolated_peak_velocity_ratio=.9, velocity_fraction=.95)],
+        cartesian_limits=dict(rotation_rad_s=.3, velocity_m_s=.1, acceleration_m_s2=.2), acceleration_fraction=.95, velocity_fraction=.95,
+        joint_limit_fraction=.95, speed_at_turn_rad_s=.1, split_time_s=1., split_knot=1, duration_s=2.)
+    out = SinglePlanner.lane_timing_dict(one)
+    assert list(out) == ['duration_s', 'split_knot', 'split_time_s', 'speed_at_turn_rad_s', 'knots', 'method', 'grid_points', 'joint_limit_fraction',
+                         'velocity_fraction', 'acceleration_fraction', 'fraction_tries', 'cartesian_limits', 'straight_knot_max_line_deviation_m',
+                         'joint_path_length_rad']
+    assert list(out['fraction_tries'][0])[0] == 'velocity_fraction' and list(out['cartesian_limits'])[0] == 'velocity_m_s'

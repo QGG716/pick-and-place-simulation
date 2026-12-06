@@ -414,7 +414,7 @@ def release_region_screen_order(site):
     return value['mode']
 
 
-CANDIDATE_LOOP_PARTS=('SEGMENT',)
+CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER')
 def candidate_loop_parts(site):
     """candidate_loop_implementation (round 2 task section 4.1, decision D7; slices of step 1 user decision
     2026-12-06 "直接做整条车道"): absent / 'PYTHON' -> no part; {mode: NATIVE_IN_PROCESS, parts: [...],
@@ -811,6 +811,13 @@ class SinglePlanner(EmptyPlanner):
             _kernels.tcp_self_test(coordinate_model)
             for x in self.native_library_identities:
                 if x.get('name')=='m710_kernels':x['tcp_fk_self_test']=f'BITWISE_EQUAL_{_kernels.SELF_TEST_STATES}_STATES'
+        # candidate_loop_implementation (round 2 section 4 step 1): the lane's numeric C++ is checked bitwise
+        # against the Python reference on fixed synthetic paths here, at start; any difference refuses it.
+        parts=candidate_loop_parts(config)
+        if parts and getattr(getattr(coordinate_model,'robot',None),'joints',None) is not None:
+            checked=_kernels.lane_self_test(coordinate_model,config,parts)
+            self.native_library_identities=list(self.native_library_identities)+[dict(name='candidate_loop_self_test',parts=sorted(parts),
+                bitwise_equal=checked,library=_kernels.load()[1])]
         super().__init__(config['execution'],mapping,authority)
         # planning_module NATIVE: packages are digested over the canonical binary form (AGENTS 3g).
         if self.native_planning() and hasattr(authority,'use_canonical_binary_digest'):authority.use_canonical_binary_digest()
@@ -2349,6 +2356,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CONCURRENT_NATIVE_CHECKS')
         if 'SEGMENT' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_plan_segment_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_SEGMENT')
+        if 'DETACH_TRANSFER' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_detach_transfer_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_DETACH_TRANSFER')
         self.defer_output_check=bool(capabilities.get('single_carton_output_check_deferral'))
         if 'absent_tool_parts' in self.clearance and not capabilities.get('absent_tool_parts_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_ABSENT_TOOL_PARTS')
@@ -4321,42 +4330,14 @@ class SinglePlanner(EmptyPlanner):
             def tcp_many(Q):
                 frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
                 return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
-        for back in lm.BLEND_BACK_M:
-            row=dict(back_m=back)
-            try:path=lm.blended_path(lin,tcp,qR,back,straight_min)
-            except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
-            row.update({k:path[k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
-            states=[list(map(float,x)) for x in path['samples'][path['split']:path['turn_end']+1]]
-            context=transfer(states[0]);check=dict(context,op='validate',probe_path=states)
-            audit=self.audit_method(context)
-            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
-                check['sent_path_audit']=audit
-                if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
-                if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
-            with timing.span('plan.detach_transfer_turn_screen',states=len(states)):
-                result=self.native_call(check,sub,f'{record}-turn-{int(round(back*1000)):02d}mm',120,cancelled,client)
-            clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
-            failure=result.get('path_failure') or (None if clear else result.get('failure'))
-            if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
-            row.update(screen='PASS' if clear else 'REJECTED',screen_states=len(states),failure=failure)
-            if not clear:tries.append(dict(row,conclusion='TURN_REJECTED_BY_THE_TRANSFER_RULES'));continue
-            try:
-                with timing.span('plan.detach_transfer_retime',grid=len(path['samples'])):
-                    knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
-            except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));knots=None;continue
-            chosen=dict(row,conclusion='USED');tries.append(chosen);break
-        if chosen is None:
-            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
-            except lm.MergeUnavailable as error:
-                raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_NOT_TIMED:'+str(error),
-                                      dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error
-            progress(f'{record} 转弯都未通过检查，直线脱垛与转运在同一段内停一下再走（{timed["duration_s"]:.1f} s）')
+        if self.native_detach_transfer_scope(client) is None:
+            # candidate_loop_implementation slice DETACH_TRANSFER: the loop below, the at-rest join and the
+            # preparation in one sc_detach_transfer request; records, rows and checks as below.
+            chosen,tries,knots,timed,prepared,scale=self.native_detach_transfer(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
+                                                                              cartesian,fraction,extraction,vmax,amax)
         else:
-            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（转弯 {chosen["back_m"]*100:.1f} cm，'
-                     f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
-        a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
-        scale=self.site['time_scale']
-        prepared=self.prepare_send(knots,'detach_transfer',record,sub,progress,scale,self.reach_bound+payload_reach,self.send_preparers(client))
+            chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
+                                                                               cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries)
         q_split=knots[timed['split_knot']]['q']
         try:k=lm.split_state(prepared['collision_path'],q_split)
         except lm.MergeUnavailable as error:raise ValueError(str(error)) from error
@@ -4402,6 +4383,221 @@ class SinglePlanner(EmptyPlanner):
         hook=getattr(self,'segment_ready_hook',None)
         if hook is not None:hook(sub,segment)
         return segment
+    def native_detach_transfer_scope(self,client):
+        """None when plan_detach_transfer's loop runs in sc_detach_transfer, else the reason it stays in Python."""
+        if 'DETACH_TRANSFER' not in candidate_loop_parts(getattr(self,'site',None)):return 'SWITCH_OFF'
+        if getattr(_LOOP_REFERENCE,'planner',None)==id(self):return 'VERIFY_PYTHON_REFERENCE'
+        if getattr(client,'prepare_segment',None) is not None:return 'REPLAY_CLIENT'
+        from .native_kernels import implementation as kernel_implementation
+        if kernel_implementation(self.site,'topp_implementation')!='NATIVE_LIBRARY':return 'TOPP_NOT_NATIVE'
+        if self.site.get('prepare_implementation','PYTHON')!='NATIVE_LIBRARY' or not self.site.get('analytic_send_slowdown'):
+            return 'PREPARE_NOT_NATIVE_SEARCH'
+        return None
+    def lane_sub_record(self,sub,folder,lane_identity):
+        """One sub-call of a lane request, recorded as native_call / deadline_native_call record it; a
+        failed or deadline-ended sub-call raises as native_call raises."""
+        name=sub['name'];path=folder/(name+'-native.json');res=sub['result']
+        if self.deadline is not None:
+            rec=dict(request=sub['request'],status='REPLIED',
+                     ipc_timeout_s=min(120,self.deadline-sub['dispatched_monotonic_s']+DEADLINE_IPC_GRACE_S),
+                     planning_deadline=dict(absolute_monotonic_s=self.deadline,reply_reserve_s=DEADLINE_REPLY_RESERVE_S,
+                                            solver_budget_from_deadline=bool(sub['solver_budget_from_deadline'])))
+        else:rec=dict(request=sub['request'],status='REPLIED',ipc_timeout_s=120)
+        rec.update(result=res,elapsed_s=sub['elapsed_s'],native_lane=dict(lane_identity,index=sub['index']))
+        if res.get('status')=='ERROR':
+            detail=str(res.get('detail','MOVEIT2_ERROR'))
+            rec.update(status='REQUEST_FAILED',error=detail);rec.pop('result',None)
+            self.write_evidence(path,rec,'native-record:final')
+            if DEADLINE_EXPIRED in detail:raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+            raise RuntimeError(f'{name}:{detail}；详情：{path.name}')
+        if sub.get('deadline_outcome'):
+            rec['status']='PLANNING_BUDGET_EXHAUSTED';self.write_evidence(path,rec,'native-record:final')
+            raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+        self.write_evidence(path,rec,'native-record:final')
+        return res
+    def lane_request(self,op,client,folder,name,cancelled,pending_paths,lane_identity,timeout=600.):
+        """Dispatch one lane request (sc_plan_segment / sc_detach_transfer) under the unified deadline; the
+        given records are persisted as pending before dispatch and finalised as failed on an IPC error."""
+        pending=[]
+        for path,request in pending_paths:
+            rec=dict(request=request,status='PENDING_IN_LANE_REQUEST',native_lane=lane_identity)
+            timing.write_json(path,rec,'native-record:pending');pending.append((path,rec))
+        started=time.monotonic()
+        try:
+            if self.deadline is not None:return self.bounded_request(client,self.deadline_fields(op,timeout-10.),timeout,cancelled,name)
+            return timing.native_request(client,dict(op,request_budget_s=timeout-10.),timeout=timeout,cancelled=cancelled,record=name)
+        except Exception as error:
+            for path,rec in pending:
+                rec.update(status='REQUEST_FAILED',error=str(error),elapsed_s=time.monotonic()-started)
+                self.write_evidence(path,rec,'native-record:final')
+            if isinstance(error,PlanningBudgetExhausted):raise
+            if DEADLINE_EXPIRED in str(error):raise PlanningBudgetExhausted('NATIVE_DEADLINE',name) from error
+            raise RuntimeError(f'{name}:{error}') from error
+    def lane_stopped(self,reply,name):
+        stopped=str(reply['stopped'])
+        if stopped=='PLANNING_BUDGET_EXHAUSTED_BEFORE_DISPATCH':raise PlanningBudgetExhausted('BEFORE_DISPATCH',name)
+        if 'BUDGET' in stopped or stopped=='DEADLINE_OUTCOME':raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+        if stopped=='CANCELLED':raise ValueError('CANCELLED')
+        raise RuntimeError(f'{name}:NATIVE_LANE_STOPPED:{stopped}')
+    def native_detach_transfer(self,lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,vmax,amax):
+        """plan_detach_transfer's turn loop, at-rest join and preparation in one sc_detach_transfer request
+        (loaded_merge.h, bitwise loaded_merge.py; the turn screens are the same validate requests through
+        the worker's dispatch). Records, tries rows, progress messages and exceptions as the Python loop."""
+        from dataclasses import asdict
+        from . import loaded_merge as lm
+        from . import native_kernels
+        from . import native_prepare
+        client=client or self.client
+        lane_identity=dict(op='sc_detach_transfer',implementation='NATIVE_IN_PROCESS',slice='DETACH_TRANSFER')
+        context=transfer(qR)
+        check=dict(context,op='validate',probe_path=[])
+        audit=self.audit_method(context)
+        if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
+            check['sent_path_audit']=audit
+            if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
+            if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+        if self.enabled('scene_handles'):check=self.with_scene_handle(check,client,sub,cancelled)
+        a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
+        scale=self.site['time_scale']
+        backs=list(lm.BLEND_BACK_M);names=[f'{record}-turn-{int(round(back*1000)):02d}mm' for back in backs]
+        geometry=dict(chain=native_kernels.lane_chain(self.coordinate_model),posture=native_kernels.lane_posture(self.posture_policy),
+                      waypoints=lin,q_release=np.asarray(qR,float).tolist(),straight_min_m=float(straight_min),step=float(lm.SAMPLE_STEP_RAD),
+                      velocity=np.asarray(vmax,float).tolist(),acceleration=np.asarray(amax,float).tolist(),cartesian=cartesian,fraction=float(fraction))
+        op=dict(op='sc_detach_transfer',identity=self.init['identity'],record=record,geometry=geometry,blend_back_m=backs,turn_records=names,
+                turn_check=check,
+                prepare=dict(limits=asdict(self.limits),scale=float(scale),period_s=float(self.config['period_s']),
+                             reach_bound_m=float(self.reach_bound+payload_reach),slowdown_steps=list(SEND_SLOWDOWN_STEPS),
+                             probe_grid=self.site.get('sent_path_probe','SENT_GRID')),
+                task_id=getattr(self,'task_id',None) or sub.name,journal_directory=str(Path(sub).resolve()),
+                deadline=None if self.deadline is None else dict(deadline_monotonic_s=self.deadline,reply_reserve_s=DEADLINE_REPLY_RESERVE_S,
+                                                                 reference_monotonic_s=self.deadline_reference))
+        with timing.span('plan.native_detach_transfer',record=record):
+            reply=self.lane_request(op,client,sub,record+'-detach-transfer-lane',cancelled,[],lane_identity)
+        if reply.get('status')!='DETACH_TRANSFER_DONE':raise RuntimeError(f'{record}:NATIVE_DETACH_TRANSFER_REPLY_INVALID:{str(reply)[:300]}')
+        results=[self.lane_sub_record(x,sub,lane_identity) for x in reply.get('subs') or []]
+        if reply.get('stopped'):self.lane_stopped(reply,record+'-detach-transfer-lane')
+        outcome=reply.get('outcome')
+        if outcome=='DELEGATED_TO_PYTHON':
+            # A path the C++ spline does not cover (three points): the whole loop in Python.
+            from .native_kernels import implementation as kernel_implementation
+            tcp=self.coordinate_model.tcp;W=np.asarray(getattr(self.coordinate_model,'world_from_base',np.eye(4)),float)
+            tool=np.asarray(self.coordinate_model.tool.matrix,float);tcp_many=None
+            if self.posture_policy is not None:
+                def tcp_many(Q):
+                    frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
+                    return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
+            return self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,
+                                                vmax,amax,kernel_implementation(self.site,'topp_implementation'),tcp_many,[])
+        if outcome=='RAISE_VALUE_ERROR':raise ValueError(reply['error'])
+        tries=[];chosen=None
+        for att in reply.get('attempts') or []:
+            row=dict(back_m=att['back_m'])
+            if 'unavailable' in att:tries.append(dict(row,conclusion=att['unavailable']));continue
+            row.update({k:att['path'][k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
+            result=results[att['screen_index']]
+            clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
+            if clear!=bool(att['clear']):raise RuntimeError(f'{record}:NATIVE_DETACH_TRANSFER_SCREEN_DECISION_MISMATCH')
+            failure=result.get('path_failure') or (None if clear else result.get('failure'))
+            if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
+            row.update(screen='PASS' if clear else 'REJECTED',screen_states=att['screen_states'],failure=failure)
+            if not clear:tries.append(dict(row,conclusion='TURN_REJECTED_BY_THE_TRANSFER_RULES'));continue
+            if 'retime_unavailable' in att:tries.append(dict(row,conclusion=att['retime_unavailable']));continue
+            chosen=dict(row,conclusion='USED');tries.append(chosen)
+        if outcome=='NOT_TIMED':
+            reason=str(reply['not_timed'])
+            raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_NOT_TIMED:'+reason,
+                                  dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=reason,tries=tries)))
+        if outcome!='PREPARED':raise RuntimeError(f'{record}:NATIVE_DETACH_TRANSFER_OUTCOME:{outcome}')
+        knots=[dict(t=k['t'],q=k['q'],v=k['v'],a=k['a']) for k in reply['knots']]
+        timed=self.lane_timing_dict(reply['timing'])
+        if chosen is None:
+            progress(f'{record} 转弯都未通过检查，直线脱垛与转运在同一段内停一下再走（{timed["duration_s"]:.1f} s）')
+        else:
+            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（转弯 {chosen["back_m"]*100:.1f} cm，'
+                     f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
+        p=reply['prepared'];_,identity=native_prepare.load()
+        prepared=native_prepare.assemble(knots,self.limits,float(p['time_scale']),float(op['prepare']['period_s']),op['prepare']['reach_bound_m'],
+                                         op['prepare']['probe_grid'],p['t'],p['q'],p['v'],p['a'],p['collision_path'],p['speed_bounds'],
+                                         p['per_interval'],p['scalars'],dict(identity,executed_in='WORKER_SC_DETACH_TRANSFER_SAME_HEADER'))
+        factor=float(p['factor']);attempts=p.get('attempts') or []
+        if factor!=SEND_SLOWDOWN_STEPS[0]:
+            progress(f'{record} 插值后超出关节限值（'+'；'.join(f"×{x['factor']:g} {x['result']}" for x in attempts)+f'），发送时间放大到 ×{scale*factor:g}')
+        if os.environ.get('ECO65_VERIFY_CANDIDATE_LOOP')=='1':
+            # Measurement only: the same loop by the Python code (own turn screens, records '<record>-loop-verify-turn-*').
+            from .native_kernels import implementation as kernel_implementation
+            tcp=self.coordinate_model.tcp;W=np.asarray(getattr(self.coordinate_model,'world_from_base',np.eye(4)),float)
+            tool=np.asarray(self.coordinate_model.tool.matrix,float);tcp_many=None
+            if self.posture_policy is not None:
+                def tcp_many(Q):
+                    frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
+                    return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
+            ref=self._detach_transfer_python(lin,qR,straight_min,transfer,record+'-loop-verify',sub,lambda _:None,cancelled,client,cartesian,fraction,
+                                             extraction,vmax,amax,kernel_implementation(self.site,'topp_implementation'),tcp_many,[])
+            key=lambda c,t,k,tm,pr:json.dumps(dict(chosen=c,tries=t,knots=k,timed=tm,points=pr['points'],collision_path=pr['collision_path'],
+                                                   time_scale=pr['time_scale']),sort_keys=True,default=str)
+            if key(chosen,tries,knots,timed,prepared)!=key(*ref[:5]):
+                self.write_evidence(sub/(record+'-loop-verify-mismatch.json'),dict(native=json.loads(key(chosen,tries,knots,timed,prepared)),
+                                    python=json.loads(key(*ref[:5]))),'candidate-loop-mismatch.json')
+                raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+        return chosen,tries,knots,timed,prepared,scale
+    @staticmethod
+    def lane_timing_dict(t):
+        """loaded_merge.retime / joined_at_rest info dicts in the Python key order."""
+        def retimed(x):
+            out={k:x[k] for k in ('duration_s','split_knot','split_time_s','speed_at_turn_rad_s','knots')}
+            out.update(method=x['method'],grid_points=x['grid_points'],joint_limit_fraction=x['joint_limit_fraction'],
+                       velocity_fraction=x['velocity_fraction'],acceleration_fraction=x['acceleration_fraction'],
+                       fraction_tries=[{k:r[k] for k in ('velocity_fraction','acceleration_fraction','duration_s','interpolated_peak_velocity_ratio',
+                                                        'interpolated_peak_acceleration_ratio')} for r in x['fraction_tries']],
+                       cartesian_limits={k:x['cartesian_limits'][k] for k in ('velocity_m_s','acceleration_m_s2','rotation_rad_s')},
+                       straight_knot_max_line_deviation_m=x['straight_knot_max_line_deviation_m'],joint_path_length_rad=x['joint_path_length_rad'])
+            return out
+        if t.get('method')=='STRAIGHT_DETACH_THEN_JOINT_LINE_EACH_PATH_TOPP_JOINED_AT_REST':
+            return dict(method=t['method'],knots=t['knots'],duration_s=t['duration_s'],split_knot=t['split_knot'],split_time_s=t['split_time_s'],
+                        speed_at_turn_rad_s=t['speed_at_turn_rad_s'],detach_timing=retimed(t['detach_timing']),transfer_timing=retimed(t['transfer_timing']))
+        return retimed(t)
+    def _detach_transfer_python(self,lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,vmax,amax,
+                                topp_impl,tcp_many,tries):
+        """plan_detach_transfer's turn loop, at-rest join and preparation (the Python reference)."""
+        from . import loaded_merge as lm
+        tcp=self.coordinate_model.tcp;chosen=None;knots=None
+        for back in lm.BLEND_BACK_M:
+            row=dict(back_m=back)
+            try:path=lm.blended_path(lin,tcp,qR,back,straight_min)
+            except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
+            row.update({k:path[k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
+            states=[list(map(float,x)) for x in path['samples'][path['split']:path['turn_end']+1]]
+            context=transfer(states[0]);check=dict(context,op='validate',probe_path=states)
+            audit=self.audit_method(context)
+            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
+                check['sent_path_audit']=audit
+                if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
+                if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+            with timing.span('plan.detach_transfer_turn_screen',states=len(states)):
+                result=self.native_call(check,sub,f'{record}-turn-{int(round(back*1000)):02d}mm',120,cancelled,client)
+            clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
+            failure=result.get('path_failure') or (None if clear else result.get('failure'))
+            if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
+            row.update(screen='PASS' if clear else 'REJECTED',screen_states=len(states),failure=failure)
+            if not clear:tries.append(dict(row,conclusion='TURN_REJECTED_BY_THE_TRANSFER_RULES'));continue
+            try:
+                with timing.span('plan.detach_transfer_retime',grid=len(path['samples'])):
+                    knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
+            except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));knots=None;continue
+            chosen=dict(row,conclusion='USED');tries.append(chosen);break
+        if chosen is None:
+            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
+            except lm.MergeUnavailable as error:
+                raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_NOT_TIMED:'+str(error),
+                                      dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error
+            progress(f'{record} 转弯都未通过检查，直线脱垛与转运在同一段内停一下再走（{timed["duration_s"]:.1f} s）')
+        else:
+            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（转弯 {chosen["back_m"]*100:.1f} cm，'
+                     f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
+        a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
+        scale=self.site['time_scale']
+        prepared=self.prepare_send(knots,'detach_transfer',record,sub,progress,scale,self.reach_bound+payload_reach,self.send_preparers(client))
+        return chosen,tries,knots,timed,prepared,scale
     def loaded_return_record_only(self,stage):
         """loaded_return_collision=RECORD_ONLY covers the loaded return
         (``return``; ``transfer`` in START_RELEASE_SEPARATE) only."""

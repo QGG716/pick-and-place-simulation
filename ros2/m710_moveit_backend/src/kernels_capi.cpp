@@ -121,6 +121,7 @@ int m710_lin_retime(const double* base, size_t joint_count, const double* origin
 // Interface version (additive: a version only adds functions; a changed signature gets a new
 // name). Callers refuse a lower version. 2: m710_topp, 3: m710_reach_over (2026-12-05),
 // 4: m710_tcp_poses (2026-12-05, round 2 section 4 step 1, decision D8), 5: m710_lin_retime
-// (2026-12-06, the in-process candidate lane).
-int m710_kernels_abi_version() { return 5; }
+// (2026-12-06, the in-process candidate lane), 6: m710_lane_json / m710_lane_free (lane_capi.cpp,
+// loaded_merge.h, slice DETACH_TRANSFER).
+int m710_kernels_abi_version() { return 6; }
 }
