@@ -10,7 +10,8 @@ docs/evidence/20261206_round4/variants). Offline ones carry offline_configuratio
   _r4_percep_r3   perception: box_recovery_early_reject + PYTHON_VECTORIZED + SHARED_MEMORY + scene PYTHON_VECTORIZED (2.1)
   _r4_percep_fast _r4_percep_r3 with scene_build_implementation PYTHON_FAST (2.3) and binding_track_reuse (the layout merge
                   in perceive tracks the same 1515 STEP inputs as the plan's layout check)
-  _r4_percep_nat  _r4_percep_fast with box_recovery_implementation NATIVE_LIBRARY (2.1/2.2, needs install/moveit-dev19)"""
+  _r4_percep_nat  _r4_percep_fast with box_recovery_implementation NATIVE_LIBRARY (2.1/2.2, needs install/moveit-dev19)
+  _r4_percep_nat_p6 / _p8   _r4_percep_nat with box_recovery_processes 6 / 8 (a configured count; 4-7 detections per frame)"""
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 EV = ROOT / 'docs/evidence/20261206_round4/variants'
@@ -47,6 +48,9 @@ out = {
     '_r4_percep_nat': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST', box_recovery_implementation='NATIVE_LIBRARY'),
                            binding_track_reuse=track),
 }
+for n in (6, 8):
+    out[f'_r4_percep_nat_p{n}'] = dict(out['_r4_percep_nat'], box_recovery_processes=n,
+                                      box_recovery_processes_basis=B + f': 2.1 child count {n} (configured, not a machine constant)')
 EV.mkdir(parents=True, exist_ok=True)
 for suffix, v in out.items():
     name = SRC.name.replace('.json', suffix + '.json')
