@@ -20,8 +20,15 @@
 
 第二轮队列 e/f/g 另有两遍逐段核对和三遍生产（`../../20261205_round2/4_1_step1/README.md`），都与 ec84e1d 的 0a 变体 25/25 相同。
 
-**确定性模式（`deterministic_search: TEST_ONLY_ATTEMPT_COUNTS`）还没跑：** 第三轮队列的各遍都是生产模式。确定性模式下的
-base / 三片全开（含核对）排进本轮队列 `queue_r4_a.sh`（等第三轮两个队列结束），结果补在这里。
+**确定性模式（`deterministic_search: TEST_ONLY_ATTEMPT_COUNTS`，本轮队列 A，`q20261206r4a-9bbbbce`，测量树 `9bbbbce`，
+`install/moveit-dev19`，12-07 02:40–04:52）：**
+
+| 一遍 | 对照 | 判定 |
+|---|---|---|
+| `0a-det`（确定性，切片全关） | 同队列 `0a-base`（生产） | 25/25 相同 |
+| `0a-s_all_det`（确定性，三片全开，`ECO65_VERIFY_CANDIDATE_LOOP=1` + `ECO65_VERIFY_NATIVE_KERNELS=1`） | `0a-det` | 25/25 相同；245 次逐段核对，无 `-loop-verify-mismatch.json`，也无 `-loop-verify-rounding.json`（逐位相同） |
+
+同一队列的 `0a-base` 与第三轮 `0a-base`（e2a85f7）也是 25/25 相同。结果文件：`../queue_a/`。
 
 ## 计时（入口 → PLAN_READY，逐条配对差 = 该遍 − 0a-base；中位 / p95 / 平均，s）
 

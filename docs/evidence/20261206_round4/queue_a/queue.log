@@ -1,0 +1,14 @@
+2026-12-07 02:38:41 queue r4a start 9bbbbce
+build exit 0
+m710_clearance_test optimized exit 0
+m710_clearance_test reference exit 0
+check_eco65_single_carton_native exit 0
+02:40:08 measurement prefix moveit-dev19
+03:05:35 0a-base done
+03:30:45 0a-cand done
+03:57:08 0a-cand_cpu done
+04:23:32 0a-det done
+04:52:30 0a-s_all_det done
+04:57:53 percep-20261206 exit 0
+05:03:12 percep-r3 exit 0
+ALL_DONE_R4A
