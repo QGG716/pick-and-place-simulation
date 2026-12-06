@@ -10,13 +10,18 @@
 #    carried from the reference machine, never in git) replayed in deterministic mode and compared with the saved
 #    reference plans: decisions identical, send points |dq| <= 1e-12 rad, times within 1e-9 s
 # No device, motion or valve; refuses to run while a field workbench UI runs.
-# Settings (environment): PREFIX (install prefix, default install/moveit-dev19), BUILD (its build dir), PY, CFG
+# Settings (environment): PREFIX (install prefix, default install/moveit-dev19), BUILD (its build dir), PY, ROS_PY
+# (interpreters; default: this checkout's, else the main checkout's .venv-workbench / .venv), CFG
 # (deterministic offline configuration), MANIFEST, REF, OUT.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PREFIX="${PREFIX:-$ROOT/install/moveit-dev19}"
 BUILD="${BUILD:-$ROOT/build/$(basename "$PREFIX")}"
-PY="${PY:-$ROOT/.venv-workbench/bin/python}"
+# A measurement worktree has no virtual environments of its own: take them from the main checkout.
+MAIN_ROOT="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$ROOT/.git")")"
+venv() { for r in "$ROOT" "$MAIN_ROOT"; do [ -x "$r/$1/bin/python" ] && { echo "$r/$1/bin/python"; return; }; done; echo "$ROOT/$1/bin/python"; }
+PY="${PY:-$(venv .venv-workbench)}"
+ROS_PY="${ROS_PY:-$(venv .venv)}"
 CFG="${CFG:-$ROOT/docs/evidence/20261206_round4/variants/single_carton.field_obsR_software_gap_20261207_r4_det.json}"
 MANIFEST="${MANIFEST:-$ROOT/configs/workbench/machine_reference_manifest.json}"
 REF="${REF:-$ROOT/outputs/machine_reference}"
@@ -37,7 +42,7 @@ echo "machine check -> $OUT (prefix $PREFIX)"
   for mode in optimized reference; do
     timeout 3600 "$BUILD/m710_clearance_test" $mode > "$OUT/m710_clearance_test-$mode.log" 2>&1 || exit 10
   done
-  PYTHONPATH="$ROOT/src" timeout 3600 "$ROOT/.venv/bin/python" tools/check_eco65_single_carton_native.py \
+  PYTHONPATH="$ROOT/src" timeout 3600 "$ROS_PY" tools/check_eco65_single_carton_native.py \
     --output "$OUT/check_eco65_single_carton_native" > "$OUT/check_eco65_single_carton_native.log" 2>&1 || exit 11 )
 case $? in 0) ;; 10) fail "3 native checks: m710_clearance_test ($BUILD)";; *) fail "3 native checks: check_eco65_single_carton_native.py";; esac
 [ -f "$MANIFEST" ] || fail "4 reference: manifest $MANIFEST missing"

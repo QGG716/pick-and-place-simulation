@@ -1,0 +1,148 @@
+{
+ "schema": "eco65_machine_reference_v1",
+ "created_from": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r4a-9bbbbce/0a-det",
+ "config": "docs/evidence/20261206_round4/variants/single_carton.field_obsR_software_gap_20261207_r4_det.json",
+ "prefix": "install/moveit-dev19",
+ "commit": "615661d",
+ "machine": {
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "threads": 16,
+  "kernel": "6.8.0-149-generic",
+  "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+  "python": "3.10.12",
+  "performance_cpus": "0-7",
+  "efficiency_cpus": "8-15",
+  "preemption": "PREEMPT_DYNAMIC",
+  "preempt_cmdline": "preempt=full"
+ },
+ "numeric_libraries": {
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "numpy_openblas": [
+   {
+    "file": "libscipy_openblas64_-56d6093b.so",
+    "corename": "Haswell",
+    "config": "OpenBLAS 0.3.29  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64"
+   }
+  ],
+  "scipy": "1.15.3",
+  "scipy_openblas": [
+   {
+    "file": "libscipy_openblas-68440149.so",
+    "corename": "Haswell",
+    "config": "OpenBLAS 0.3.28 DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64"
+   }
+  ],
+  "openblas_coretype_env": null,
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "lock_file": "configs/workbench/numeric_lock.txt"
+ },
+ "records": [
+  {
+   "record": "16729295",
+   "source": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/16729295f41b487c81d3cb8cb61f7e0c",
+   "inputs_sha256": {
+    "observation.json": "3093a7dd9cd9213978a2146fd44f52c051e28d41d9bc2202062554aea561613d",
+    "observation.npz": "e801763745db1a03e8b23816cb4c1c2cf2a5d1a838036ebd5fe254ab2d480487",
+    "segmentation.npz": "9e3a89f2c046a33d0ef79c1015c33ab502b1c64e533575d0dabca919fa4fb255",
+    "detections.json": "ae35aa911f3d260f6759fab8aea3177eb3fe2ba1ea22ad56461489c2a5cf7647",
+    "geometry.json": "8c4071094ec52f5ec337a8ec26b06d754901cc689fb2a06467cd3592e14a5da8",
+    "site-scene.json": "076ff6f2b5d43699f73d9013ea58cdf1d1618775f07872dbc021121ee303a60b"
+   },
+   "start_arm_override_deg": [
+    60.0,
+    -110.0,
+    30.0,
+    90.0,
+    -87.3
+   ],
+   "reference_plan_sha256": "43f88a0aa5d2ef1a14c4306880cd565060878084a1c63e1306e777a2660f5b6f",
+   "reference_arrays_sha256": "25c715d0684211d1c46adc8e41c86111ee3e60f676a70e0a66f2c5cc2eb3632b"
+  },
+  {
+   "record": "ca7aee32",
+   "source": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/ca7aee3244fa4f22ad8ec3f8df959864",
+   "inputs_sha256": {
+    "observation.json": "3d625483406d6e0ac6267db057124d1ad50c42a759613434365cad39992a5086",
+    "observation.npz": "c7cb4be45528b3bd870fa14f8ac79d0f693cebaa79e2c45f6e698528ab8081bb",
+    "segmentation.npz": "3d3d61a8f67c8a490080c78110968019a2d93d7c4ee7d5c8561960c350bb7b6b",
+    "detections.json": "abab9fe1a2ae8c1b038324ad90d0fd6a3dad16f9078e2d3ec20971e13dc04901",
+    "geometry.json": "93099963ccc7e6ffeb2fa75ccb51260817527412a712a8b7c6017ccac6322414",
+    "site-scene.json": "638869ecdb5fd734aff81964c62777f486b8d9252a26e97bfbbcd21f0309696f"
+   },
+   "start_arm_override_deg": [
+    60.0,
+    -110.0,
+    30.0,
+    90.0,
+    -87.3
+   ],
+   "reference_plan_sha256": "cee2dccb2b97de9b16f64e610f76142d6c508e88402faea98a35b9a75c4e0b7d",
+   "reference_arrays_sha256": "5e1906870b9a6c84014722f1bbf28f62a0de2361cf916695f3c326846dd6c4d2"
+  },
+  {
+   "record": "3d6ec7b8",
+   "source": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/3d6ec7b8d6cc42038118622f053da9c8",
+   "inputs_sha256": {
+    "observation.json": "f3fd44630739d245c2c0e3374d2fa15160d4a4987375b3835cd7bdd9f1ed20ed",
+    "observation.npz": "11deed05fa5a716ce3adbe11bc3bee3817d857b30119bbee4aaccccbfd705355",
+    "segmentation.npz": "b01c3546e23db6f4ee573b7245832739f484e9bb099eb0d9a96e590047805714",
+    "detections.json": "de1b976ff2c63bf98e8a7dd7b5d27d54ba40d23a3fca0cb0508c7a14a523c33e",
+    "geometry.json": "46601ade26b8a2cae2954c53417a72796e100784b07437cfa874b45d514d5ff2",
+    "site-scene.json": "1b0fdd63ff71f35c8499a767a68a6120bcf4b3f2607a97e438c5feb1f79a3d71"
+   },
+   "start_arm_override_deg": [
+    60.0,
+    -110.0,
+    30.0,
+    90.0,
+    -87.3
+   ],
+   "reference_plan_sha256": "976bd47e0fb2f5fac6d1302c29dc8e1ef456836113af8b69fb34aa6c6c26db88",
+   "reference_arrays_sha256": "210b906ccfcfd882cf1eafcc09d93ba79951510efaa65b3cf5b765df4bfef9cd"
+  },
+  {
+   "record": "a4fd78b6",
+   "source": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/a4fd78b6fad1409183fd32f84ca0442c",
+   "inputs_sha256": {
+    "observation.json": "6af5fd43a3edf34d5ff069c46c5cd9cb3e3ac956a11e860985d82950f9b429b1",
+    "observation.npz": "737980fb049782ae3811fb8596649881809dc95d95d5015fd1862216b39c5fbf",
+    "segmentation.npz": "e48f75dd0123051ed9f1b86e9c6b5709ba99935c5932328cd871c465defe62d9",
+    "detections.json": "ab9ff6c7905cf4a73215ee483429da22f67597a9385a99612ba46e5485646dc8",
+    "geometry.json": "81f26f8eb7c3dc7dd161baaf6b806791399a25024c6b27cc71fcce1fbf978546",
+    "site-scene.json": "abbaeef20ec9ea3047da07387fc01d55b4a25e058c73ec9a88cfa4c664a7bb8a"
+   },
+   "start_arm_override_deg": [
+    60.0,
+    -110.0,
+    30.0,
+    90.0,
+    -87.3
+   ],
+   "reference_plan_sha256": "3d74eeab7ad20c3f2e7c255980a41e8b1fb1a73166080a5d13b4775f0e1be511",
+   "reference_arrays_sha256": "eddac8215b6be9ba17ba83c3f63b91d9847e1a02dfa7fa6bbec10e39ef7afe4b"
+  },
+  {
+   "record": "0289b141",
+   "source": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/0289b1410b024b00b03c95a0b7dbb6ec",
+   "inputs_sha256": {
+    "observation.json": "fe49c77a1d8d37ae1b1dccad4089e22464bd6181ad35a6b4f87f3bebbf5fd4a5",
+    "observation.npz": "e9b8b1c3453fe6ba983279fe6be1c6c35bf1d6f4f42bf8b0b638af8d49919090",
+    "segmentation.npz": "19706030c8519c7acbe0301b0dbf79edd6df53e854793acd0855ae5959955b91",
+    "detections.json": "97a0f1397dab91885278a535da11bcc0fef241d516ed4817ba37d5704ec50b7c",
+    "geometry.json": "268f3750fc0a8f2a584107cc879c1dd648cef26688760b78579a7920f272f87c",
+    "site-scene.json": "c4f1b6636f339c82c88791739e2d40bd51b14404dbae7772be9d8d3c6c7a1f85"
+   },
+   "start_arm_override_deg": [
+    60.0,
+    -110.0,
+    30.0,
+    90.0,
+    -87.3
+   ],
+   "reference_plan_sha256": "62fe92068bcee5ac239f5599f3f26ce63d980989c3c62c7f1f193f579175c870",
+   "reference_arrays_sha256": "21ba6aa8ea667b5933b5f90e78dcaecb37feb5055047ac0c5ca25fb8867de400"
+  }
+ ],
+ "note": "Field frames stay out of git (outputs/machine_reference); carry that folder to the new machine."
+}
