@@ -129,3 +129,33 @@ ec84e1d 的 0a 变体逐条比较）。
 2. 核心分配：关键路径上的车道 worker 固定在性能核、审计进程放到能效核（只改调度）。审计每次规划要用约 12 s 的 CPU
    （`audit_work_s` 中位 11.75 s），现在和关键路径抢同一批核；需要实测审计变慢后"等审计"是否变长。
 3. 第 1 步本体（整条车道一个 C++ 请求），按上面关键路径的估计可省约 1.0–1.3 s，是剩下最大的一块。
+
+## 用户决定"直接做整条车道"（2026-12-06）后的实现：按切片推进
+
+车道在 C++ 里按切片做，每片一个 worker 请求、一个开关值，先对 Python 参考逐位核对再用。开关
+`candidate_loop_implementation: {mode: NATIVE_IN_PROCESS, parts: [...], basis}`（缺省 PYTHON，校验严格，worker 能力不符拒绝启动）。
+`ECO65_VERIFY_CANDIDATE_LOOP=1` 时每个原生结果再由 Python 参考算一遍、逐位比较（不一致即 `CANDIDATE_LOOP_MISMATCH`）。
+规划器启动时另做一次逐位自检（4 条直线重定时、2 例合成段、2 例停顿衔接），不一致拒绝启动：C++ 复刻的是本机
+numpy/scipy/OpenBLAS 的舍入顺序，换机器或库版本必须先过这一关。
+
+**片 SEGMENT（57b70e9，`install/moveit-dev16`）：** worker 请求 `sc_plan_segment` 在一个请求里做 `plan_segment` 的原生部分：
+Pilz（LIN 速度阶梯或 PTP）→ PTP 失败时 OMPL 兜底（`NOT_STARTED_WHEN_SHORT` 规则不变）→ 拒收/延后检查确认 → LIN 的 PATH_TOPP 重定时 →
+发送准备的降速搜索 → LIN 仍超限时按更低速度重规划。子请求经 worker 自己的 `dispatch()`，截止时间字段按
+`deadline_native_call` 在派发时算，写进尝试日志。Python 照旧构造规划请求、写每个子请求的记录、在原来的位置抛原来的异常，
+腕部 / 手臂朝向 / 规划记录 / 审计钩子仍是原代码（`plan_segment` 拆成三段，Python 路径逐句不变）。
+- `lin_retime.h`（`libm710_kernels` 接口 5）：与 `lin_retiming.retime` 逐位相同。要点：scipy CubicSpline not-a-knot 用 LAPACK
+  dgtsv 的逐步移植；PPoly 求值；np.interp / linspace；1-D 范数是不带 FMA 的顺序和；3×3 转置乘是 FMA 链。保存的 58 条 Pilz 直线
+  全部逐位相同（`lin-retime-native-check-0a-baseline-dev15.json`），合成路径 190 条相同；三点样条（scipy 用 dgesv）交回 Python。
+- worker 链接 `libm710_kernels` 调重定时，而不是把头文件编进 worker：worker 的编译选项不同（FMA 合并、sincos 合并），
+  同名内联函数在两个编译单元里会各编一份。
+
+**片 DETACH_TRANSFER（8ec6dfd，`install/moveit-dev17`）：** `sc_detach_transfer` 在一个请求里做 `plan_detach_transfer` 的转弯循环
+（合成路径 → 转弯筛查（同一 validate 请求，经 `dispatch()`）→ 第一条通过的转弯的重定时）、都不通过时的停顿衔接、发送准备；
+Python 按自己的键顺序重建 tries 行、定时字典和节点，写记录，后半段检查不变。
+- `loaded_merge.h`（经 `lane_capi.cpp` 的 JSON 入口，接口 6，加 `-fno-builtin-pow`）：与 `loaded_merge.py` 逐位相同。实测的
+  numpy 规则：求和是从 0 开始的成对求和（8 路累加）；(m×3)@(3,) 是 `fma(a2,x2, fma(a0,x0, a1*x1))`；数组平方是 x*x，
+  数组三次方和 numpy 标量的整数次方是 libm pow；np.interp 带猜测的二分查找；scipy BPoly.from_derivatives / evaluate_bernstein；
+  posture 链的批量正运动学（Rodrigues 公式，与 `CoordinateModel.tcp` 不逐位相等，照它的写法另做）。
+  31 条保存的脱垛直线 × 5 个转弯距离共 155 例、31 例停顿衔接全部逐位相同（`loaded-merge-native-check-0a-baseline-dev15.json`）。
+- 原生检查：`native-checks-dev16-segment/`、`native-checks-dev17-detach-transfer/` 全部通过；定向 pytest 233 项通过。
+- 冒烟（两片都开、逐段核对都开，16729295 与尾部帧 ca7aee32）：两条都与 ec84e1d 的 0a 变体逐条相同。
