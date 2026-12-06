@@ -17,7 +17,7 @@
 - 主线变体 20261206 的全部键（D1–D8：常驻观测、单视角批量、中左右、清空门在转运段前、快速档关、补抬沿近竖直边、只记录审计独立进程、C++ prepare 和三个内核、优化摘要、`release_region_screen_order LINE_FIRST`、`preplan_pool_handback WAIT_FOR_RETURN`、`box_recovery_processes 4`）；
 - `batch_preplan_process: SEPARATE_PROCESS`，nice 5（D10）；
 - `tcp_fk_implementation: NATIVE_LIBRARY`（D8，逐位相同）；
-- 三个车道切片**不开**（等 4.1）；
+- 三个车道切片**不开**：4.1 实测判定 25/25 相同但都没变快（`../4_slices/README.md`），不写进本变体；
 - `field_variant_basis` 写明需要 `M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev18`，以及"3.1、3.2 完成前现场批量用独立进程那份变体"。
 
 逐键差异表：`diff_tables.md`（对主线变体 5 处、对独立进程变体 10 处；JSON 版 `diff_vs_mainline.json`、`diff_vs_plan_process.json`）。
@@ -30,7 +30,7 @@
 | 项 | 结果 |
 |---|---|
 | 0a（24 条） | 与上一轮变体 0a（ec84e1d）**24/24 逐条相同**，与 dev16 基线 24/24 相同；入口→PLAN_READY 中位 5.82 s、p95 9.82 s、平均 6.46 s |
-| 0a 缺的 1 条 | 420ff275：15:54 我在主树跑 `python -m unloading_sim.workbench.continuous.ui --check-config`，命令行匹配到队列的"现场界面在运行"守护，队列把这条杀掉并跳过。已排进 `queue_4_round3.sh` 补跑 |
+| 0a 缺的 1 条 | 420ff275：15:54 我在主树跑 `python -m unloading_sim.workbench.continuous.ui --check-config`，命令行匹配到队列的"现场界面在运行"守护，队列把这条杀掉并跳过。`queue_4_round3.sh` 第 a 步在 3.1 树上单独补跑（`measurements/0a-merged-vs-ec84e1d-variant-with-420ff275-rerun.json`，25 条 24 相同）：这条与上一轮不同，原因是测量方法不是代码。单独补跑时，跨周期继承（`IK_SEEDS_AND_FAMILY_FIRST`）读到的 `<run>/cross-cycle-inheritance.json` 是整遍 0a 跑完后最后几条（ffbc8032、f3af28e1 …）写的，而按顺序跑时它读的是 3d6ec7b8、3ce03836 … 写的（`cross-cycle-inheritance-input.json` 三遍对比）。在 `e2a85f7` 树上按顺序跑的 0a-base（合并变体相同）里，420ff275 与上一轮 **逐条相同**，0a-base 对 ec84e1d 变体 **25/25 相同**（`../4_slices/measurements/0a-base-vs-base.json`） |
 | 0f | 与上一轮变体 0f（ec84e1d）**25/25 逐帧相同**（成批结果、每帧第 2 箱的计划），成批 2 箱 22/25 帧（上一轮同为 22）。首箱规划中位 5.55 s / p95 9.53 s，第 2 箱 6.45 / 7.52 s（23 帧时的汇总）。351f1175、8e3bee4a 两帧第一次在 16:32、16:44 被守护误杀（我在主树跑的假 IO 冒烟起了独立规划进程，命令行 `python -m unloading_sim.workbench.single_carton.plan_process` 匹配了"现场界面在运行"的模式），由 `scripts/queue_3_3_fill.sh` 补跑 |
 | `tools/check_plan_process.py`（978aac04、2d3fd8e5，合并变体，nice 5） | 两条记录 A（本进程预规划）与 B（独立规划进程，提升后按执行认领核对 4 个包）**计划逐位相同**；本进程 20 ms 线程最大间隔 A 164 / 117 ms，B 33 / 32 ms；提升 0.47–0.51 s（在上一箱 COMPLETE 之后） |
 
