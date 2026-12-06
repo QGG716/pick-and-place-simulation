@@ -9,7 +9,10 @@ Added (each byte/bit identical on field records, each gaining more than 0.17 s a
       54/54 identical; 4 children 1.013 -> 0.744 s per frame); real path in round 4 queue A (with the scene switch below)
   scene_build_implementation PYTHON_FAST (round 4 2.3: 54/54 scenes byte-identical, build_scene serial median 1.381 -> 1.036 s
       against PYTHON)
-  binding_track_reuse (round 4 3.3, AGENTS 3f rule: perceive's layout merge 0.214 -> 0.059 s, planning before-search, queue C)
+  binding_track_reuse (round 4 3.3, AGENTS 3f rule: perceive's layout merge 0.214 -> 0.059 s; queue C 0a 25/25 identical,
+      planning before-search unchanged 0.483 -> 0.488 s). Scene PYTHON_FAST and binding_track_reuse were measured on the real
+      path as one step (queue B: -0.304 s paired median, 25/25 frames faster); by segment -0.147 s (build_scene) and -0.155 s
+      (merge_layout, spread p95 - median 0.008 s), each alone below 0.17 s - kept as a pair, written up for the user (README).
 Not added: box_recovery_implementation NATIVE_LIBRARY (identical, but -0.08 s against PYTHON_VECTORIZED on the real path, below
 the noise; needs the dev19 library), box_recovery_transport SHARED_MEMORY (round 3 5.4: no gain), candidate_generation
 PYTHON_BATCHED (-0.076 s paired median), cpu_affinity (round 3 4.2: -0.07 s), the lane slices (round 3 4.1 / round 4 3.2:
@@ -28,7 +31,7 @@ added = dict(
     box_recovery_implementation='PYTHON_VECTORIZED',
     scene_build_implementation='PYTHON_FAST',
     binding_track_reuse=dict(mode='REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED',
-        basis=B + ': 3.3 track() reuses the AGENTS 3f stored hash (layout merge and plan layout check)'),
+        basis=B + ': 3.3 track() reuses the AGENTS 3f stored hash (layout merge and plan layout check); real path with scene PYTHON_FAST as one step -0.304 s paired (queue B), 0a 25/25 identical (queue C)'),
 )
 for k in added:
     assert v.get(k) is None, f'{k} already set in the base'
