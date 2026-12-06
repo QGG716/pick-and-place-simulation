@@ -1,0 +1,74 @@
+{
+  "scope": "SENDER_STALL_BENCH_NO_DEVICE",
+  "results": [
+    {
+      "mode": "AFTER",
+      "worst_late_ms_at_s": [
+        [
+          0.69,
+          232.22
+        ],
+        [
+          0.7,
+          233.61
+        ],
+        [
+          0.72,
+          14.62
+        ],
+        [
+          0.73,
+          232.58
+        ],
+        [
+          0.77,
+          17.33
+        ]
+      ],
+      "threads": 31,
+      "sends": 60001,
+      "late_over_2ms": 0,
+      "gaps_over_9ms": 0,
+      "max_late_ms": 0.7669819751754403,
+      "p999_late_ms": 0.585405970923605,
+      "max_gap_ms": 5.611112981569022,
+      "scheduling": {
+        "command_loop": {
+          "role": "command_loop",
+          "requested": "SCHED_FIFO",
+          "priority": 10,
+          "obtained": "SCHED_FIFO"
+        },
+        "udp_receiver": {
+          "role": "udp_receiver",
+          "requested": "SCHED_FIFO",
+          "priority": 10,
+          "obtained": "SCHED_FIFO"
+        },
+        "record_writer": {
+          "role": "record_writer",
+          "requested": "SCHED_FIFO",
+          "priority": 10,
+          "obtained": "SCHED_FIFO"
+        },
+        "sender": {
+          "requested": "SCHED_FIFO",
+          "priority": 20,
+          "obtained": "SCHED_FIFO",
+          "policy_now": 1
+        }
+      },
+      "pinned": {
+        "mode": "RESERVED",
+        "cpus": [
+          14,
+          15
+        ],
+        "threads": 31,
+        "cpu_count": 16
+      },
+      "load_processes": 0,
+      "seconds": 300.0
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+2026-12-07 05:03:36 queue r4b start 615661d (queue A /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r4a-9bbbbce)
+05:18:57 box54 exit 0
+05:25:42 scene54 exit 0
+05:30:22 percep-fast exit 0
+05:35:31 percep-nat exit 0
+05:36:32 save-reference exit 0
+05:36:32 machine check exit 0 MACHINE_NOT_USABLE: 1 identity: tools/machine_equivalence_check.sh: 行 32: /home/jd/eco65-measure/20261206-615661d/.venv-workbench/bin/python: 没有那个文件或目录
+05:47:04 0g exit 0
+ALL_DONE_R4B
