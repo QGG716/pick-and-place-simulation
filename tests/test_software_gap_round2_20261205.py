@@ -934,10 +934,20 @@ def test_tcp_fk_self_test_fails_closed(monkeypatch):
     model = _field_model()
     original = NK._tcp_native
 
+    step = [None]
+
     def perturbed(chain, Q):
-        out = original(chain, Q); out[len(out) // 2, 0, 3] = np.nextafter(out[len(out) // 2, 0, 3], 1.)
+        out = original(chain, Q); k = len(out) // 2
+        out[k, 0, 3] = np.nextafter(out[k, 0, 3], 1.) if step[0] is None else out[k, 0, 3] + step[0]
         return out
     monkeypatch.setattr(NK, '_tcp_native', perturbed)
+    # Round 3 D9: a last-bit difference is recorded, the start is not refused ...
+    monkeypatch.setattr(NK, 'SELF_TESTS', {}); monkeypatch.setattr(NK, 'SELF_TEST_RESULTS', {})
+    NK.tcp_poses(model, [[.9, .5, -1.9, -.1, 1.5, -1.6]])
+    assert NK.SELF_TEST_RESULTS['tcp_fk:tcp_batch']['status'] == 'WITHIN_TOLERANCE'
+    assert NK.self_test_summary('tcp_fk:').startswith('WITHIN_TOLERANCE_MAX_')
+    # ... a difference beyond 1e-12 refuses it.
+    step[0] = 1e-11
     monkeypatch.setattr(NK, 'SELF_TESTS', {})
     with pytest.raises(RuntimeError, match='NATIVE_KERNEL_SELF_TEST_FAILED'):
         NK.tcp_poses(model, [[.9, .5, -1.9, -.1, 1.5, -1.6]])
@@ -1248,12 +1258,19 @@ def test_lane_self_test_passes_and_fails_closed(monkeypatch):
                                      'joint_travel_weight': .05, 'arm_facing': 'FRONT_ONLY', 'basis': 'test'}}
     assert NK.lane_self_test(model, config, frozenset({'SEGMENT', 'DETACH_TRANSFER'})) == dict(lin_retime=4, loaded_merge=2)
     real = NK.lin_retime
-    def off_by_one_bit(*a, **k):
+    step = [None]
+    def off(*a, **k):
         status, points, info = real(*a, **k)
         if status == 'OK':
-            points[1]['q'][0] = float(np.nextafter(points[1]['q'][0], 10.))
+            q = points[1]['q'][0]
+            points[1]['q'][0] = float(np.nextafter(q, 10.)) if step[0] is None else q + step[0]
         return status, points, info
-    monkeypatch.setattr(NK, 'lin_retime', off_by_one_bit)
+    monkeypatch.setattr(NK, 'lin_retime', off)
+    # Round 3 D9: one bit is recorded (WITHIN_TOLERANCE), beyond 1e-12 rad refuses the start.
+    monkeypatch.setattr(NK, 'SELF_TEST_RESULTS', {})
+    assert NK.lane_self_test(model, config, frozenset({'SEGMENT'})) == dict(lin_retime=4, loaded_merge=0)
+    assert any(v['status'] == 'WITHIN_TOLERANCE' for k, v in NK.SELF_TEST_RESULTS.items() if k.startswith('lane:lin_retime'))
+    step[0] = 1e-11
     with pytest.raises(RuntimeError, match='NATIVE_LANE_SELF_TEST_FAILED'):
         NK.lane_self_test(model, config, frozenset({'SEGMENT'}))
 

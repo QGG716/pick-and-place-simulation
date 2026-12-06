@@ -87,7 +87,7 @@ def retime(waypoints, tcp, velocity, acceleration, cartesian, fraction=.95, grid
             result = _knots(spline, s, n, t, x, root, accel, q1, q2, q, tcp, poses, length, fraction, cartesian, tcp_many)
         verify('lin_retime', ('RESULT', result) if reason is None else ('RAISED', 'RetimingUnavailable:'+reason),
                lambda: retime(waypoints, tcp, velocity, acceleration, cartesian, fraction, grid_points),
-               lambda a, b: json.dumps(a) == json.dumps(b))
+               lambda a, b: __import__('unloading_sim.workbench.single_carton.tolerance', fromlist=['compare']).compare(a, b))   # D9
         if reason is not None:
             raise RetimingUnavailable(reason)
         return result

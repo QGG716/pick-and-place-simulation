@@ -434,6 +434,18 @@ def candidate_loop_parts(site):
     if 'REGION_POINT' in parts and concurrent_native_checks(site)!='OFF':
         raise ValueError('CANDIDATE_LOOP_REGION_POINT_EXCLUDES_CONCURRENT_NATIVE_CHECKS')
     return frozenset(parts)
+def loop_verify_compare(planner,folder,record,native,python):
+    """ECO65_VERIFY_CANDIDATE_LOOP (D9, round 3): native vs Python reference to rounding. A difference
+    beyond the tolerance (or of a label/decision) writes '<record>-loop-verify-mismatch.json' and raises
+    CANDIDATE_LOOP_MISMATCH; a last-bit difference writes '<record>-loop-verify-rounding.json' only."""
+    from .tolerance import compare
+    result=compare(native,python)
+    if result.bitwise:return result
+    name='mismatch' if not result.within else 'rounding'
+    planner.write_evidence(folder/f'{record}-loop-verify-{name}.json',dict(comparison=result.as_dict(),native=native,python=python),
+                           f'candidate-loop-{name}.json')
+    if not result.within:raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+    return result
 # ECO65_VERIFY_CANDIDATE_LOOP: the Python reference run of one segment on this thread (planner id),
 # so that neither the native path nor the audit hook applies to it; other lanes are unaffected.
 _LOOP_REFERENCE=threading.local()
@@ -835,14 +847,15 @@ class SinglePlanner(EmptyPlanner):
         if _kernels.implementation(config,'tcp_fk_implementation')=='NATIVE_LIBRARY' and getattr(getattr(coordinate_model,'robot',None),'joints',None) is not None:
             _kernels.tcp_self_test(coordinate_model)
             for x in self.native_library_identities:
-                if x.get('name')=='m710_kernels':x['tcp_fk_self_test']=f'BITWISE_EQUAL_{_kernels.SELF_TEST_STATES}_STATES'
-        # candidate_loop_implementation (round 2 section 4 step 1): the lane's numeric C++ is checked bitwise
-        # against the Python reference on fixed synthetic paths here, at start; any difference refuses it.
+                if x.get('name')=='m710_kernels':x['tcp_fk_self_test']=f'{_kernels.self_test_summary("tcp_fk:")}_{_kernels.SELF_TEST_STATES}_STATES'
+        # candidate_loop_implementation (round 2 section 4 step 1): the lane's numeric C++ is checked against the
+        # Python reference on fixed synthetic paths here, at start; D9 (round 3): to rounding, a last-bit
+        # difference is recorded, a difference beyond the tolerance refuses the start.
         parts=candidate_loop_parts(config)
         if parts and getattr(getattr(coordinate_model,'robot',None),'joints',None) is not None:
             checked=_kernels.lane_self_test(coordinate_model,config,parts)
             self.native_library_identities=list(self.native_library_identities)+[dict(name='candidate_loop_self_test',parts=sorted(parts),
-                bitwise_equal=checked,library=_kernels.load()[1])]
+                checked=checked,comparison=_kernels.self_test_summary('lane:'),library=_kernels.load()[1])]
         super().__init__(config['execution'],mapping,authority)
         # planning_module NATIVE: packages are digested over the canonical binary form (AGENTS 3g).
         if self.native_planning() and hasattr(authority,'use_canonical_binary_digest'):authority.use_canonical_binary_digest()
@@ -2912,7 +2925,8 @@ class SinglePlanner(EmptyPlanner):
     def verify_native_segment(self,segment,context,goal,stage,scale,folder,linear,cancelled,record,client):
         """ECO65_VERIFY_CANDIDATE_LOOP=1 (measurement only): the same segment again by the Python code (its
         own native requests, records under '<record>-loop-verify'); the prepared send, the native result's
-        decision fields and the planner record must agree bitwise, else CANDIDATE_LOOP_MISMATCH."""
+        decision fields and the planner record must agree to rounding (D9, round 3: sent points 1e-12 rad,
+        times 1e-9 s, every label and decision identical), else CANDIDATE_LOOP_MISMATCH."""
         try:
             _LOOP_REFERENCE.planner=id(self)
             reference=self.plan_segment(context,goal,stage,scale,folder,lambda _:None,linear,cancelled,record+'-loop-verify',client)
@@ -2924,10 +2938,7 @@ class SinglePlanner(EmptyPlanner):
             return json.dumps(dict(points=pr['points'],collision_path=pr['collision_path'],time_scale=pr['time_scale'],
                                    send=pr['send_duration_s'],planner=pl,status=s['native_result'].get('status'),
                                    output=s['native_result'].get('native_output_status')),sort_keys=True,default=str)
-        if key(segment)!=key(reference):
-            self.write_evidence(folder/(record+'-loop-verify-mismatch.json'),dict(native=json.loads(key(segment)),python=json.loads(key(reference))),
-                                'candidate-loop-mismatch.json')
-            raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+        loop_verify_compare(self,folder,record,json.loads(key(segment)),json.loads(key(reference)))
     # (outward along the gripped face normal, up) moves of the carried carton.
     RETURN_RETRY_MOVES_M=((0.,.06),(0.,.12),(.06,0.),(.12,0.),(.06,.06),(.12,.06))
     def via_legs(self,context,knots,folder,name,cancelled,client,cache):
@@ -4669,10 +4680,7 @@ class SinglePlanner(EmptyPlanner):
                                              extraction,vmax,amax,kernel_implementation(self.site,'topp_implementation'),tcp_many,[])
             key=lambda c,t,k,tm,pr:json.dumps(dict(chosen=c,tries=t,knots=k,timed=tm,points=pr['points'],collision_path=pr['collision_path'],
                                                    time_scale=pr['time_scale']),sort_keys=True,default=str)
-            if key(chosen,tries,knots,timed,prepared)!=key(*ref[:5]):
-                self.write_evidence(sub/(record+'-loop-verify-mismatch.json'),dict(native=json.loads(key(chosen,tries,knots,timed,prepared)),
-                                    python=json.loads(key(*ref[:5]))),'candidate-loop-mismatch.json')
-                raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+            loop_verify_compare(self,sub,record,json.loads(key(chosen,tries,knots,timed,prepared)),json.loads(key(*ref[:5])))
         return chosen,tries,knots,timed,prepared,scale
     @staticmethod
     def lane_timing_dict(t):
