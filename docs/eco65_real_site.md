@@ -3439,3 +3439,18 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - 离线测量（现场帧 978aac04、2d3fd8e5）：本进程预先规划时，界面侧 20 ms 线程最大间隔 94–184 ms（10 次中 9 次超过 0.1 s）；独立进程时为 20–41 ms（不含两次紧跟在本进程规划之后的运行，那两次是前一轮留下的回收）。计划逐位相同（同输入、继承文件相同）。
 - 未运行 / 未验证：真机、开关打开的假 IO 整条作业、批首规划对象引起的回收、内存。物理验收 NOT_RUN。
 
+
+## 2026-12-06 软件间隙第三轮（用户决定 D9–D11）
+
+证据：`docs/evidence/20261206_round3/README.md`。任务书副本在同目录。D9 "切片按到舍入相同"、D10 "独立规划进程 nice 5"、D11 "箱体恢复要做但要提速"写进 AGENTS.md。
+
+- **现场用哪份变体（临时规则）**：3.1、3.2 验收完成前，现场跑批量用独立进程那份变体（现场树 `~/eco65-field/20261205-1cf8fed`，`single_carton.field_obsR_batch_plan_process_20261206.json`），不用主线变体 20261206——主线变体的批内预规划仍在界面进程里，可能再像 eb2f57f6 那样停车。
+- **合并**：`feat/eco65-plan-process-20261205` 合进主线（`8ccdb86`）。合并后的变体 `single_carton.field_obsR_software_gap_20261207.json` = 主线变体 + `batch_preplan_process` SEPARATE_PROCESS nice 5 + `tcp_fk_implementation` NATIVE_LIBRARY，需要 `M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev18`；三个车道切片不开。
+- **界面进程在运动期间的 Python 工作（3.2）**：新开关 `record_only_audits.runner: PLAN_PROCESS`（批首计划的只记录审计交给独立规划进程跑，界面进程只在 PLAN_READY 时打包一次）、`rejected_contact_evidence.writer: CHILD_PROCESS`（拒收接触证据由子进程算完并写文件）、`ui_gc`（回收记录进作业记录；周期开始前机械臂静止时 `gc.collect()` + `gc.freeze()`）。端到端假 IO 工具 `tools/e2e_fake_io_job.py`。
+- **D9 到舍入相同**：`tolerance.py`（发送点 1e-12 rad、时间 1e-9 s、箱体 1e-9 m/rad，标签和判定逐项相同）；各 `ECO65_VERIFY_*` 核对和 tcp_fk、LIN 重定时、合成段、停顿衔接的启动自检都按容差比较：末位不同只记录，超出容差才拒绝。
+- **数值库锁定**：`configs/workbench/numeric_lock.txt`（numpy 2.2.6、scipy 1.15.3，各自自带 OpenBLAS 0.3.29 / 0.3.28，本机动态派发为 Haswell 内核）。安装：`.venv-workbench/bin/pip install -c configs/workbench/numeric_lock.txt numpy scipy`。升级前要重跑原生检查和 0a 对比。每份计划记录带 `numeric_libraries`。
+- **其它新开关（缺省关）**：`cpu_affinity`（车道 worker 绑性能核、审计 worker 绑能效核，空出一个性能核）、`box_recovery_early_reject`、`box_recovery_implementation: PYTHON_VECTORIZED`、`box_recovery_transport: SHARED_MEMORY`、`scene_build_implementation: PYTHON_VECTORIZED`（都是结果不变的提速，现场帧逐字节核对）、`detach_profile_switch`（6.1 报告用，只允许离线配置）。
+- **离线专用开关的拦截**：`deterministic_search`、`release_region_warm_start`、`detach_profile_switch` 在任何有 `field_variant_basis` 的配置里都拒绝；离线配置必须带 `offline_configuration: {basis}`。
+- **已知限制（箱间复核盲区）**：批内箱间复核看不到"一个新箱子正好齐平落回原位"——位置误差不到 10 mm（落在收缩 10 mm 的取走区之外那一圈）且表面不比原来靠前 4 mm。不加新判据；现场遇到有人把箱子放回原位，需要停止作业或重新开始一批。
+- **注意**：测量队列用 `pgrep -f "python (-u )?-m unloading_sim.workbench"` 判断现场界面是否在运行；`python -m unloading_sim.workbench.continuous.ui --check-config` 也会被匹配到，会让正在跑的重放被杀掉。队列运行时检查配置请用 `config.load` + `issues()`。
+- 未运行 / 未验证：真机；Tk 窗口和 3D 视图对周期检查的影响（假 IO 工具里没有窗口）；箱体恢复和场景的 C++ 版；释放点整条链进 C++（只出分析）。物理验收 NOT_RUN。
