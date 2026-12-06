@@ -3454,3 +3454,16 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - **已知限制（箱间复核盲区）**：批内箱间复核看不到"一个新箱子正好齐平落回原位"——位置误差不到 10 mm（落在收缩 10 mm 的取走区之外那一圈）且表面不比原来靠前 4 mm。不加新判据；现场遇到有人把箱子放回原位，需要停止作业或重新开始一批。
 - **注意**：测量队列用 `pgrep -f "python (-u )?-m unloading_sim.workbench"` 判断现场界面是否在运行；`python -m unloading_sim.workbench.continuous.ui --check-config` 也会被匹配到，会让正在跑的重放被杀掉。队列运行时检查配置请用 `config.load` + `issues()`。
 - 未运行 / 未验证：真机；Tk 窗口和 3D 视图对周期检查的影响（假 IO 工具里没有窗口）；箱体恢复和场景的 C++ 版；释放点整条链进 C++（只出分析）。物理验收 NOT_RUN。
+
+## 2026-12-06 软件间隙第四轮（用户决定 D12）
+
+证据：`docs/evidence/20261206_round4/README.md`。任务书 `task_eco65_software_gap_round4_20261206.md`（正文写"第三轮 / D9"，按 756bc8a 写的）在同目录；用户决定记成 D12 写进 AGENTS.md（D9–D11 已被第三轮占用），新变体名用 20261208（20261207 是第三轮的合并变体）。
+
+- **新开关（缺省关，都是结果不变的提速，现场帧逐字节 / 逐位核对）：**
+  - `candidate_generation_implementation: {mode: PYTHON_BATCHED, kd_workers}`：外拉横移 1 mm 网格和行窗口的各个吸盘摆位，k-d 树查询合成一次（每点最近距离与批无关），可配线程数；25 条记录 50 个箱子的候选逐位相同，每个目标 0.188 → 0.104 s（4 线程）。
+  - `binding_track_reuse: {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}`（需要 `binding_hash_cache`）：`track()` 按 AGENTS 3f 的同一规则复用文件哈希（设备、inode、大小、mtime_ns、ctime_ns 都不变；刚改过的文件不缓存）；原来每次规划都要给 1515 个 STEP 布局输入算哈希（0.21 s）。预热时在后台先算一遍。
+  - `scene_build_implementation: PYTHON_FAST`：第三轮 PYTHON_VECTORIZED 加两处去重（同一箱位姿的整幅局部坐标只算一次、与遮罩无关的网格内判断移出循环）；10 帧场景逐字节相同，中位 1.43 → 1.35 s。
+  - `box_recovery_implementation: NATIVE_LIBRARY`（第三轮预留的值，本轮实现）：第三轮的向量化加两个 C++ 内核（`libm710_perception.so`，RANSAC 内层循环、自由射线见证），逐位复刻 numpy 的运算顺序，进程首次使用和箱体恢复子进程启动时自检，任何一位不同即拒绝；库的路径和 SHA-256 写进 `geometry.json` 的 `box_recovery_native`。54 帧逐字节相同。需要 `install/moveit-dev19`（本轮新前缀，正式 `install/moveit` 未动）。
+- **换机核对（1.3）**：`tools/machine_equivalence_check.sh`（一条命令：机器身份与数值库锁定、全部启动自检、原生检查、5 条参照记录的确定性重放对比；第一处不过就报"MACHINE_NOT_USABLE: <步骤>: <库 / 内核 / 记录>"）。参照记录的输入是现场图像，不进 git：放在 `outputs/machine_reference/`，清单和 SHA-256 在 `configs/workbench/machine_reference_manifest.json`；换机时把 `outputs/machine_reference/` 一起拷过去。进程数、线程数、绑核集合都是配置项（证据 README 有表）。
+- **测量结论**：三个车道切片判定全部相同但无收益，保持关；`cpu_affinity` 中位 −0.07 s（噪声内）；被拒工作每帧 0a 中位 0.54 s、p95 3.07 s，A/B 类提前拒收在 0a/0f 上都没有超出噪声的收益，C 类两个选项列给用户（证据 `4_1_rejected/`）。
+- 未运行 / 未验证（写这一节时）：dev19 原生检查、确定性模式 0a、2.1 真实路径 25 帧实测、0g、变体 20261208 都在本轮队列 `queue_r4_{a,b,c}.sh` 里；真机未运行，物理验收 NOT_RUN。
