@@ -8,7 +8,8 @@ docs/evidence/20261206_round4/variants). Offline ones carry offline_configuratio
   _r4_plan        planning switches with unchanged results: candidate batching (kd 4) + binding_track_reuse (3.3)
   _r4_plan_cpu    _r4_plan + cpu_affinity as round 3 4.2
   _r4_percep_r3   perception: box_recovery_early_reject + PYTHON_VECTORIZED + SHARED_MEMORY + scene PYTHON_VECTORIZED (2.1)
-  _r4_percep_fast _r4_percep_r3 with scene_build_implementation PYTHON_FAST (2.3)
+  _r4_percep_fast _r4_percep_r3 with scene_build_implementation PYTHON_FAST (2.3) and binding_track_reuse (the layout merge
+                  in perceive tracks the same 1515 STEP inputs as the plan's layout check)
   _r4_percep_nat  _r4_percep_fast with box_recovery_implementation NATIVE_LIBRARY (2.1/2.2, needs install/moveit-dev19)"""
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[4]
@@ -42,8 +43,9 @@ out = {
     '_r4_plan': dict(base, candidate_generation_implementation=cand, binding_track_reuse=track),
     '_r4_plan_cpu': dict(base, candidate_generation_implementation=cand, binding_track_reuse=track, cpu_affinity=cpu),
     '_r4_percep_r3': dict(base, **percep),
-    '_r4_percep_fast': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST')),
-    '_r4_percep_nat': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST', box_recovery_implementation='NATIVE_LIBRARY')),
+    '_r4_percep_fast': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST'), binding_track_reuse=track),
+    '_r4_percep_nat': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST', box_recovery_implementation='NATIVE_LIBRARY'),
+                           binding_track_reuse=track),
 }
 EV.mkdir(parents=True, exist_ok=True)
 for suffix, v in out.items():

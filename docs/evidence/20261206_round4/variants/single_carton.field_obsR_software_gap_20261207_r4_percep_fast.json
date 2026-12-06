@@ -407,5 +407,9 @@
     "mode": "SHARED_MEMORY",
     "basis": "Round 4 task (user decision D12 2026-12-06), measurement only: round 3 5.4 switch"
   },
-  "scene_build_implementation": "PYTHON_FAST"
+  "scene_build_implementation": "PYTHON_FAST",
+  "binding_track_reuse": {
+    "mode": "REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED",
+    "basis": "Round 4 task (user decision D12 2026-12-06), measurement only: 3.3 track() reuses the AGENTS 3f stored hash"
+  }
 }
