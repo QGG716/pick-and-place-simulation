@@ -1,0 +1,325 @@
+{
+ "rows": [
+  {
+   "label": "before",
+   "end": {
+    "reason": "NO_COMPLETE_PLAN",
+    "label": "所有候选箱都没有完整计划",
+    "detail": "UNBOUNDED_INSTANCE_GEOMETRY: 未知箱体缺少保守现场障碍表示；未开始路径搜索",
+    "utc_ns": 1796548421741141201
+   },
+   "completed": 2,
+   "live_robot_stale": 0,
+   "gaps": {
+    "rows": [
+     {
+      "G_s": 3.1738,
+      "next_plan_source": "BATCH_PREPLAN"
+     }
+    ],
+    "batch_head": null,
+    "in_batch": {
+     "n": 1,
+     "median": 3.174,
+     "mean": 3.174,
+     "max": 3.174
+    }
+   },
+   "perception_calls": {
+    "batch_heads": 1,
+    "batches_ended": 1,
+    "total": {
+     "detect": 59,
+     "standing_detect": 3,
+     "perceive": 3,
+     "scene_precompute": 3
+    },
+    "inside_batches": {
+     "detect": 1,
+     "standing_detect": 0,
+     "perceive": 0,
+     "scene_precompute": 0
+    },
+    "scope": "inside = after the batch head PLAN_READY until batch_ended; totals include standing refreshes between batches"
+   },
+   "batches": [
+    {
+     "kind": "batch_ended",
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH"
+    }
+   ],
+   "active": {
+    "cycle_tick_interval": {
+     "n": 6221,
+     "max_ms": 35.28,
+     "p99_ms": 24.4,
+     "median_ms": 20.27,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 6267,
+     "max_ms": 33.89,
+     "p99_ms": 20.41,
+     "median_ms": 20.19,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 195,
+     "over_20ms": [],
+     "max_ms": 0.8
+    }
+   },
+   "moving": {
+    "cycle_tick_interval": {
+     "n": 7143,
+     "max_ms": 35.28,
+     "p99_ms": 24.34,
+     "median_ms": 20.27,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 7194,
+     "max_ms": 33.89,
+     "p99_ms": 20.4,
+     "median_ms": 20.19,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 198,
+     "over_20ms": [],
+     "max_ms": 0.8
+    }
+   },
+   "inactive": {
+    "cycle_tick_interval": {
+     "n": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 2197,
+     "max_ms": 1026.07,
+     "p99_ms": 78.23,
+     "median_ms": 20.33,
+     "over_50ms": 51,
+     "over_100ms": 14
+    },
+    "gc": {
+     "count": 3261,
+     "max_ms": 1017.03,
+     "over_20ms": 16
+    }
+   },
+   "per_active_window": [
+    {
+     "task": "9d052d3c01cd4553a67f7ce1714f537c",
+     "seconds": 63.25,
+     "max_tick_interval_ms": 35.28,
+     "at_s_from_approach": 6.773,
+     "ticker_max_ms": 33.89,
+     "gc_in_window": []
+    },
+    {
+     "task": "7f95f697ce244106861338e0ba2a2684",
+     "seconds": 63.34,
+     "max_tick_interval_ms": 25.9,
+     "at_s_from_approach": 26.675,
+     "ticker_max_ms": 21.91,
+     "gc_in_window": []
+    }
+   ],
+   "gc_all": {
+    "0": 3162,
+    "1": 287,
+    "2": 10
+   }
+  },
+  {
+   "label": "after",
+   "end": {
+    "reason": "NO_COMPLETE_PLAN",
+    "label": "所有候选箱都没有完整计划",
+    "detail": "UNBOUNDED_INSTANCE_GEOMETRY: 未知箱体缺少保守现场障碍表示；未开始路径搜索",
+    "utc_ns": 1796548624560942541
+   },
+   "completed": 2,
+   "live_robot_stale": 0,
+   "gaps": {
+    "rows": [
+     {
+      "G_s": 3.103,
+      "next_plan_source": "BATCH_PREPLAN"
+     }
+    ],
+    "batch_head": null,
+    "in_batch": {
+     "n": 1,
+     "median": 3.103,
+     "mean": 3.103,
+     "max": 3.103
+    }
+   },
+   "perception_calls": {
+    "batch_heads": 1,
+    "batches_ended": 1,
+    "total": {
+     "detect": 58,
+     "standing_detect": 3,
+     "perceive": 3,
+     "scene_precompute": 3
+    },
+    "inside_batches": {
+     "detect": 1,
+     "standing_detect": 0,
+     "perceive": 0,
+     "scene_precompute": 1
+    },
+    "scope": "inside = after the batch head PLAN_READY until batch_ended; totals include standing refreshes between batches"
+   },
+   "batches": [
+    {
+     "kind": "batch_ended",
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH"
+    }
+   ],
+   "active": {
+    "cycle_tick_interval": {
+     "n": 6226,
+     "max_ms": 26.61,
+     "p99_ms": 24.46,
+     "median_ms": 20.27,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 6276,
+     "max_ms": 21.74,
+     "p99_ms": 20.33,
+     "median_ms": 20.19,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 12,
+     "over_20ms": [],
+     "max_ms": 0.2
+    }
+   },
+   "moving": {
+    "cycle_tick_interval": {
+     "n": 7148,
+     "max_ms": 26.61,
+     "p99_ms": 24.39,
+     "median_ms": 20.28,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 7203,
+     "max_ms": 21.74,
+     "p99_ms": 20.33,
+     "median_ms": 20.19,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 16,
+     "over_20ms": [],
+     "max_ms": 0.2
+    }
+   },
+   "inactive": {
+    "cycle_tick_interval": {
+     "n": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 2080,
+     "max_ms": 500.93,
+     "p99_ms": 75.06,
+     "median_ms": 20.38,
+     "over_50ms": 39,
+     "over_100ms": 15
+    },
+    "gc": {
+     "count": 3239,
+     "max_ms": 143.37,
+     "over_20ms": 10
+    }
+   },
+   "per_active_window": [
+    {
+     "task": "a3b4dc2ba3d8489b9f1f84f6c1669ce6",
+     "seconds": 63.22,
+     "max_tick_interval_ms": 25.73,
+     "at_s_from_approach": 27.558,
+     "ticker_max_ms": 21.74,
+     "gc_in_window": []
+    },
+    {
+     "task": "e287203069b44817b0b452e148b13f6d",
+     "seconds": 63.39,
+     "max_tick_interval_ms": 26.61,
+     "at_s_from_approach": 26.738,
+     "ticker_max_ms": 21.04,
+     "gc_in_window": []
+    }
+   ],
+   "gc_all": {
+    "0": 2974,
+    "1": 269,
+    "2": 12
+   }
+  }
+ ],
+ "records": {
+  "before": {
+   "task": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3b-7dd64dc/before/records/9d052d3c01cd4553a67f7ce1714f537c",
+   "worker": {
+    "worker": "DEDICATED_PROCESS",
+    "nice": 10,
+    "task_start": {
+     "already_reset": [
+      "main-0"
+     ],
+     "reset_now": [],
+     "retired": []
+    },
+    "queue_wait_s": 4.74101398140192e-06,
+    "chunks_per_segment_limit": 13
+   },
+   "rejected_writer": "UI_THREAD"
+  },
+  "after": {
+   "task": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3b-7dd64dc/after/records/a3b4dc2ba3d8489b9f1f84f6c1669ce6",
+   "worker": {
+    "worker": "DEDICATED_PROCESS",
+    "nice": 10,
+    "runner": "PLAN_PROCESS",
+    "plan_process_pid": 2446390,
+    "transfer": {
+     "bytes": 7295545,
+     "pickle_s": 0.02640741999493912,
+     "ui_pid": 2446332,
+     "unpickle_s": 0.23216027597663924
+    },
+    "task_start": {
+     "already_reset": [
+      "main-0"
+     ],
+     "reset_now": [],
+     "retired": []
+    },
+    "queue_wait_s": 4.864996299147606e-06,
+    "chunks_per_segment_limit": 13
+   },
+   "rejected_writer": "CHILD_PROCESS",
+   "same_record_only_results_as_before": false,
+   "same_rejected_contact_records_as_before": true,
+   "same_head_target_as_before": true
+  }
+ }
+}
