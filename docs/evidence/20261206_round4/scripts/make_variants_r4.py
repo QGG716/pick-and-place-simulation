@@ -6,7 +6,8 @@ docs/evidence/20261206_round4/variants). Offline ones carry offline_configuratio
   _r4_cand        + candidate_generation_implementation PYTHON_BATCHED, kd_workers 4 (3.3 timing)
   _r4_cand_cpu    + cpu_affinity P_LANES_E_AUDITS as round 3 4.2 (lanes 0-5, audits 8-15, 6-7 free)
   _r4_percep_r3   perception: box_recovery_early_reject + PYTHON_VECTORIZED + SHARED_MEMORY + scene PYTHON_VECTORIZED (2.1)
-  _r4_percep_nat  _r4_percep_r3 with box_recovery_implementation NATIVE_LIBRARY (2.1/2.2, needs install/moveit-dev19)"""
+  _r4_percep_fast _r4_percep_r3 with scene_build_implementation PYTHON_FAST (2.3)
+  _r4_percep_nat  _r4_percep_fast with box_recovery_implementation NATIVE_LIBRARY (2.1/2.2, needs install/moveit-dev19)"""
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 EV = ROOT / 'docs/evidence/20261206_round4/variants'
@@ -36,7 +37,8 @@ out = {
     '_r4_cand': dict(base, candidate_generation_implementation=cand),
     '_r4_cand_cpu': dict(base, candidate_generation_implementation=cand, cpu_affinity=cpu),
     '_r4_percep_r3': dict(base, **percep),
-    '_r4_percep_nat': dict(base, **dict(percep, box_recovery_implementation='NATIVE_LIBRARY')),
+    '_r4_percep_fast': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST')),
+    '_r4_percep_nat': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST', box_recovery_implementation='NATIVE_LIBRARY')),
 }
 EV.mkdir(parents=True, exist_ok=True)
 for suffix, v in out.items():

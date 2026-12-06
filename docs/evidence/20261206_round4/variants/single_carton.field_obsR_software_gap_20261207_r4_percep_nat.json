@@ -407,5 +407,5 @@
     "mode": "SHARED_MEMORY",
     "basis": "Round 4 task (user decision D12 2026-12-06), measurement only: round 3 5.4 switch"
   },
-  "scene_build_implementation": "PYTHON_VECTORIZED"
+  "scene_build_implementation": "PYTHON_FAST"
 }
