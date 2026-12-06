@@ -1,3 +1,27 @@
+# December 5 batch preplans in a separate planning process (current active override)
+
+User decision 2026-12-05 "改成独立进程规划", after field job eb2f57f6 (the UI-process
+cycle check `cycle._tick` did not run for 0.39 s while the next carton was preplanned in
+the same process; its unchanged 0.1 s live-robot freshness check stopped the approach;
+sender and feedback were on time; docs/evidence/20261205_plan_process).
+
+- `batch_preplan_process: {mode: SEPARATE_PROCESS, nice, basis}` (absent = in-process,
+  unchanged; PYTHON planning flow only): one resident planning process, started with
+  `python -m` from the UI's own source tree, builds its own SinglePlanner (same
+  configuration file, equal config digest required) with its own worker pool and runs the
+  unchanged `plan_cycle_isolated` (deadline passed through). It imports no device, motion
+  or valve code.
+- The UI process re-issues every permit itself at promotion (same session as at dispatch,
+  the unchanged register() evidence rule, permit list equal to the segments) and refuses
+  the plan unless its recomputed binding equals every package's binding, no newer task
+  started and the planner is open. A planning-process failure is reported
+  (`PLAN_PROCESS_*`), never replaced by in-process planning. A full garbage collection runs
+  at promotion (the previous cycle COMPLETE).
+- `nice 5` in the field variant is the implementer's value pending user review.
+
+All thresholds, checks, clearances, pressure gates, stop semantics and motion limits are
+unchanged. Physical acceptance stays NOT_RUN.
+
 # December 5 software gap round 2 (current active override)
 
 User decisions 2026-12-05 on the review of the 4 s software-gap task (task file
