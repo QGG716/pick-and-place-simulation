@@ -1,0 +1,389 @@
+{
+ "summary": {
+  "records": 54,
+  "identical": 54,
+  "errors": 0,
+  "python_median_s": 1.352657971001463,
+  "vectorized_median_s": 1.1553218829794787
+ },
+ "rows": [
+  {
+   "record": "0289b1410b024b00b03c95a0b7dbb6ec",
+   "PYTHON_s": 1.1260632110061124,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.9758896399871446,
+   "identical": true
+  },
+  {
+   "record": "07f2cb7ed1ad473e80bb93cefb6d1a0c",
+   "PYTHON_s": 0.9346891439636238,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.8427379879867658,
+   "identical": true
+  },
+  {
+   "record": "16729295f41b487c81d3cb8cb61f7e0c",
+   "PYTHON_s": 1.1391566100064665,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.9737301130080596,
+   "identical": true
+  },
+  {
+   "record": "21571328b55b48649821854d12b6b664",
+   "PYTHON_s": 0.4752696380019188,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.45942999998806044,
+   "identical": true
+  },
+  {
+   "record": "21610fb93f5f4d9f90102f57751c6498",
+   "PYTHON_s": 1.2954626209684648,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1062297570169903,
+   "identical": true
+  },
+  {
+   "record": "2f10a372eea74db6959bbd38e6934d9c",
+   "PYTHON_s": 1.1890433069784194,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.0097784850513563,
+   "identical": true
+  },
+  {
+   "record": "2fa38e5bb6554c5096ca70a05ff39143",
+   "PYTHON_s": 1.1865580310113728,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.9979427640209906,
+   "identical": true
+  },
+  {
+   "record": "351f1175b306418f889c4694e825c66e",
+   "PYTHON_s": 1.1482957149855793,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.9682683199644089,
+   "identical": true
+  },
+  {
+   "record": "3709759ca53d420fbf38c517d464c538",
+   "PYTHON_s": 1.3556226679938845,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1550079619628377,
+   "identical": true
+  },
+  {
+   "record": "3ce0383683b1411992d8b0f020797513",
+   "PYTHON_s": 1.4190428470028564,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2502343769883737,
+   "identical": true
+  },
+  {
+   "record": "3d6ec7b8d6cc42038118622f053da9c8",
+   "PYTHON_s": 1.4391724939923733,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2611399680026807,
+   "identical": true
+  },
+  {
+   "record": "420ff27571444fb7b2c1ad009b338c75",
+   "PYTHON_s": 1.338800801022444,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1556358039961196,
+   "identical": true
+  },
+  {
+   "record": "42ef257c3fe843fd841f63cd3bf4da9f",
+   "PYTHON_s": 1.4762062400113791,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2673079280066304,
+   "identical": true
+  },
+  {
+   "record": "5a55cb6e331b44aa9d6163f92cc08ef3",
+   "PYTHON_s": 0.9571892470121384,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.7647076809662394,
+   "identical": true
+  },
+  {
+   "record": "605c05c377d3403a8ce95087a474159e",
+   "PYTHON_s": 1.3226719409576617,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.18579190998571,
+   "identical": true
+  },
+  {
+   "record": "699ca6fa1846454ca71ebe90a85306ab",
+   "PYTHON_s": 1.4720207080245018,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2461558639770374,
+   "identical": true
+  },
+  {
+   "record": "715b4f01fda1426dba06c5213019bba5",
+   "PYTHON_s": 0.9988060290343128,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.7322756880312227,
+   "identical": true
+  },
+  {
+   "record": "828f96f384304930adf5fc8460b74a88",
+   "PYTHON_s": 1.1870112260221504,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.9080450909677893,
+   "identical": true
+  },
+  {
+   "record": "8e3bee4a7b404fa0b0022ddee5eee2ae",
+   "PYTHON_s": 1.4124613560270518,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2324558049440384,
+   "identical": true
+  },
+  {
+   "record": "8ec0854853bc4a5299ebca6ab261bb00",
+   "PYTHON_s": 1.445471554005053,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2480150850024074,
+   "identical": true
+  },
+  {
+   "record": "93354d210f1e4dd38f933a275db439fa",
+   "PYTHON_s": 0.5776842309860513,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.6159936669864692,
+   "identical": true
+  },
+  {
+   "record": "9473b6679e044e52b9d31c8674d000b3",
+   "PYTHON_s": 1.5479520970257,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.284510574012529,
+   "identical": true
+  },
+  {
+   "record": "a0339bbf05c74581be238f5b3d78e4bc",
+   "PYTHON_s": 1.4796474240138195,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.182870234013535,
+   "identical": true
+  },
+  {
+   "record": "a4fd78b6fad1409183fd32f84ca0442c",
+   "PYTHON_s": 1.6418348319712095,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.3957586630131118,
+   "identical": true
+  },
+  {
+   "record": "aed2a11a10bd4c25a633da0e97da5443",
+   "PYTHON_s": 0.5574358300073072,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.5229728540289216,
+   "identical": true
+  },
+  {
+   "record": "bf0ab8b693a3446b933b45d163034cfe",
+   "PYTHON_s": 1.549999680952169,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.371449815982487,
+   "identical": true
+  },
+  {
+   "record": "c2d4e64c99b741c198fcca6ca386aea8",
+   "PYTHON_s": 1.4588858629576862,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2696030759834684,
+   "identical": true
+  },
+  {
+   "record": "c3752a7c20414a58ada953c8ad4f0ab7",
+   "PYTHON_s": 1.4571752340416424,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1571531899971887,
+   "identical": true
+  },
+  {
+   "record": "c409f612f8df49959c6a9b79a1d14dd0",
+   "PYTHON_s": 1.5085301049984992,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1832771229674108,
+   "identical": true
+  },
+  {
+   "record": "c7c9b4b7b97f483ca3d6cc8a4db005c4",
+   "PYTHON_s": 1.2207506989943795,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.932258996006567,
+   "identical": true
+  },
+  {
+   "record": "ca7aee3244fa4f22ad8ec3f8df959864",
+   "PYTHON_s": 1.623856681981124,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.4033069649594836,
+   "identical": true
+  },
+  {
+   "record": "cbf75e1991d348939c7332ae723f83b2",
+   "PYTHON_s": 1.459932502999436,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2339357129530981,
+   "identical": true
+  },
+  {
+   "record": "cd9da9ced29d437ea7e7bebe06ed154f",
+   "PYTHON_s": 1.3198111439705826,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1150753899710253,
+   "identical": true
+  },
+  {
+   "record": "d4e03cad299d480ea0fed56bf1c870ad",
+   "PYTHON_s": 1.547103118035011,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.3757693420047872,
+   "identical": true
+  },
+  {
+   "record": "de935545782c4417b3af45a5d4a92785",
+   "PYTHON_s": 0.9745786180137657,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.7469541609752923,
+   "identical": true
+  },
+  {
+   "record": "e6d28cc8527841f4befa63a260e9987f",
+   "PYTHON_s": 1.4596299930126406,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2713196209515445,
+   "identical": true
+  },
+  {
+   "record": "ea0b660d68d244f0846717325323e8ff",
+   "PYTHON_s": 1.4347446809988469,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2337678880430758,
+   "identical": true
+  },
+  {
+   "record": "ee69726043094ebb91da4e0f81009c8e",
+   "PYTHON_s": 1.3459665409754962,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1480233100010082,
+   "identical": true
+  },
+  {
+   "record": "f11ee2398b624241a7f79bbcb639e0bc",
+   "PYTHON_s": 1.2978426120243967,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1115390060003847,
+   "identical": true
+  },
+  {
+   "record": "f2482243e28044e282790bf08459205e",
+   "PYTHON_s": 1.6105745499953628,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.3945697949966416,
+   "identical": true
+  },
+  {
+   "record": "f3af28e11693437aa0943a712fadf17d",
+   "PYTHON_s": 1.4662457639933564,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2739635040052235,
+   "identical": true
+  },
+  {
+   "record": "fa6a4af844ad4deb892f73799c3fa6be",
+   "PYTHON_s": 1.4256008680094965,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.2452265679603443,
+   "identical": true
+  },
+  {
+   "record": "ffbc8032a0ab45ecaffae8ffa41b369f",
+   "PYTHON_s": 1.3496932740090415,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1482781000086106,
+   "identical": true
+  },
+  {
+   "record": "4503c9b936c34d35b3068364a915a0fd",
+   "PYTHON_s": 1.4223974060150795,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1748935349751264,
+   "identical": true
+  },
+  {
+   "record": "98dc1d9d8ca64b7a8a42c14da98b782b",
+   "PYTHON_s": 1.6609727489994839,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.258241862989962,
+   "identical": true
+  },
+  {
+   "record": "b75f3615abdd411b97787a69d35658b0",
+   "PYTHON_s": 1.3661371209891513,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.185240111022722,
+   "identical": true
+  },
+  {
+   "record": "c7a9002f4a224ed5bf7a38be8d847914",
+   "PYTHON_s": 1.3484542559599504,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.147900190029759,
+   "identical": true
+  },
+  {
+   "record": "ca7a7716186b4464bd87e4e631fcec4b",
+   "PYTHON_s": 1.4560432130238041,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.258708185981959,
+   "identical": true
+  },
+  {
+   "record": "00a9ee6840664ba2a1e653ca57a1fbad",
+   "PYTHON_s": 1.3291482749627903,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1385536210145801,
+   "identical": true
+  },
+  {
+   "record": "1ac00c34aa264b81aa97808dbeb67454",
+   "PYTHON_s": 1.3235825460287742,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1491082460270263,
+   "identical": true
+  },
+  {
+   "record": "2d3fd8e58f5d47c8b4fadbcab3680615",
+   "PYTHON_s": 1.3217336140223779,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1259393279906362,
+   "identical": true
+  },
+  {
+   "record": "3d04b0391d7c40488d1084a5a9ada27a",
+   "PYTHON_s": 0.9604227640083991,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.7322836670209654,
+   "identical": true
+  },
+  {
+   "record": "978aac04a2344cc2855c7a63be5f13e6",
+   "PYTHON_s": 1.359775446006097,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 1.1317721400409937,
+   "identical": true
+  },
+  {
+   "record": "f313fbf845304bfe99c79a4012c74c4c",
+   "PYTHON_s": 1.0230617229826748,
+   "error": null,
+   "PYTHON_VECTORIZED_s": 0.7750172420055605,
+   "identical": true
+  }
+ ]
+}
