@@ -57,3 +57,23 @@ def test_valid_cups_many_is_valid_cups_bit_for_bit(workers):
     single = [G.valid_cups(T, face, rings, normal, .003, support_tree=tree, batch=batch) for T in poses]
     assert many == single
     assert any(any(d.values()) for d in single) and any(not all(d.values()) for d in single)
+
+
+def test_scene_build_python_fast_cache_is_the_same_function():
+    from unloading_sim.workbench.single_carton import site_scene as SS
+    assert SS.scene_build_implementation({'scene_build_implementation': 'PYTHON_FAST'}) == 'PYTHON_FAST'
+    with pytest.raises(ValueError):
+        SS.scene_build_implementation({'scene_build_implementation': 'FAST'})
+    rng = np.random.default_rng(3)
+    points = rng.normal(size=(48, 64, 3))
+    pose = np.eye(4); pose[:3, :3] = np.linalg.qr(rng.normal(size=(3, 3)))[0]; pose[:3, 3] = rng.normal(size=3)
+    box = dict(pose=pose.tolist())
+    plain = SS._envelope_local(box, points)
+    token = SS._LOCAL_CACHE.set({})
+    try:
+        first = SS._envelope_local(box, points); again = SS._envelope_local(dict(pose=pose.tolist()), points)
+        other = SS._envelope_local(box, points.copy())
+    finally:
+        SS._LOCAL_CACHE.reset(token)
+    assert first is again and not first.flags.writeable
+    assert np.array_equal(first, plain) and first.tobytes() == plain.tobytes() and other is not first

@@ -118,7 +118,22 @@ def _box(ident,lo,hi,category):
     return dict(id=ident,pose=T.tolist(),size=(hi-lo).tolist(),category=category)
 
 
+import contextvars as _contextvars
+# scene_build_implementation PYTHON_FAST (round 4 task 2.3): {(id(points), pose bytes): local} for one build_scene call.
+_LOCAL_CACHE=_contextvars.ContextVar('scene_envelope_local_cache',default=None)
+
+
 def _envelope_local(box,points):
+    cache=_LOCAL_CACHE.get()
+    if cache is not None:
+        pose=np.asarray(box['pose'],float)
+        key=(id(points),points.shape,pose.tobytes())
+        hit=cache.get(key)
+        if hit is not None and hit[0] is points:return hit[1]
+        local=transform(np.linalg.inv(pose),points.reshape(-1,3)).reshape(points.shape)
+        local.setflags(write=False)   # shared by later callers: never modified in place
+        cache[key]=(points,local)
+        return local
     return transform(np.linalg.inv(np.asarray(box['pose'],float)),points.reshape(-1,3)).reshape(points.shape)
 
 
@@ -494,13 +509,25 @@ def precompute_scene(frame,world_camera,q_capture,config,self_filter=None):
 
 def scene_build_implementation(config):
     """scene_build_implementation (round 3 task 5.5; absent = PYTHON, unchanged): PYTHON_VECTORIZED finds
-    the occupied voxel column runs of every grid at once and emits them in the loop's order (same objects)."""
+    the occupied voxel column runs of every grid at once and emits them in the loop's order (same objects).
+    PYTHON_FAST (round 4 task 2.3): PYTHON_VECTORIZED plus repeated whole-image work done once - the
+    face-local coordinates of one carton pose (_envelope_local) are computed once per build_scene and
+    reused (the same function of the same arrays; callers never modify them), and the in-grid test of the
+    world points, which does not depend on the mask, leaves the per-mask loop. Same objects, same order."""
     value=(config or {}).get('scene_build_implementation','PYTHON')
-    if value not in ('PYTHON','PYTHON_VECTORIZED'):raise ValueError('SCENE_BUILD_IMPLEMENTATION_INVALID: PYTHON|PYTHON_VECTORIZED')
+    if value not in ('PYTHON','PYTHON_VECTORIZED','PYTHON_FAST'):
+        raise ValueError('SCENE_BUILD_IMPLEMENTATION_INVALID: PYTHON|PYTHON_VECTORIZED|PYTHON_FAST')
     return value
 
 
 def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_m=None,unresolved_cartons=(),geometry=None,precomputed=None):
+    fast=scene_build_implementation(config)=='PYTHON_FAST'
+    token=_LOCAL_CACHE.set({} if fast else None)
+    try:return _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,unresolved_cartons,geometry,precomputed,fast)
+    finally:_LOCAL_CACHE.reset(token)
+
+
+def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,unresolved_cartons,geometry,precomputed,fast):
     lap=timing.Laps('scene.')  # measurement only; no-op unless ECO65_TIMING=1
     cleared_unknown=user_cleared_unknown(config)
     frame=observation.frame
@@ -528,9 +555,10 @@ def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_
     lap('measured_clear_regions')
     depth,points,valid,world_points=_valid_world_points(frame,W)
     outside_ignored=[]
+    in_grid=np.all((world_points>=lo)&(world_points<=hi),axis=-1) if fast else None
     for i,mask in enumerate(result.masks):
         selected=np.asarray(mask,bool)&valid
-        inside=np.all((world_points>=lo)&(world_points<=hi),axis=-1)
+        inside=in_grid if fast else np.all((world_points>=lo)&(world_points<=hi),axis=-1)
         if selected.any() and not (selected&inside).any():
             outside_ignored.append(i);valid&=~np.asarray(mask,bool)
     z=np.where(valid,depth,0.).astype(np.float32);square=np.ones((3,3),np.uint8)
@@ -867,7 +895,7 @@ def build_scene(observation,result,boxes,config,self_filter=None,neighbor_depth_
     else:grids.append(('neighbor_shadow',shadow))
     grids.extend((kind,grid) for kind,grid in unresolved_grids if not kind.startswith('accounted_stack_'))
     counters=dict(tight=0,camera_side=0,refined_runs=0,refined_boxes=0,shadow_clipped=0)
-    vectorized=scene_build_implementation(config)=='PYTHON_VECTORIZED'
+    vectorized=scene_build_implementation(config) in ('PYTHON_VECTORIZED','PYTHON_FAST')
     def column_run(ix,iy,kind,a,b):
         # One run of consecutive occupied cells along Z with identical ownership (the loop body of
         # before round 3; the counters are kept in ``counters``).
