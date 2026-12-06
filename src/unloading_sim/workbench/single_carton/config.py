@@ -625,6 +625,11 @@ def issues(c):
         from .site_scene import scene_build_implementation
         scene_build_implementation(c)
     except ValueError as e:errors.append('scene_build_implementation: '+str(e))
+    # binding_track_reuse (round 4 task 3.3; absent = off).
+    try:
+        from .planner import binding_track_reuse
+        binding_track_reuse(c)
+    except ValueError as e:errors.append('binding_track_reuse: '+str(e))
     # candidate_generation_implementation (round 4 task 3.3; absent = PYTHON).
     try:
         from .geometry import candidate_generation_setting

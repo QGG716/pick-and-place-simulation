@@ -444,6 +444,19 @@ def release_region_screen_order(site):
 
 
 CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER','REGION_POINT')
+def binding_track_reuse(site):
+    """binding_track_reuse (round 4 task 3.3; absent = off): {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}."""
+    value=(site or {}).get('binding_track_reuse')
+    if value is None:return False
+    if (not isinstance(value,dict) or value.get('mode') not in ('OFF','REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED')
+            or set(value)-{'mode','basis'}):
+        raise ValueError('BINDING_TRACK_REUSE_INVALID: {mode: OFF|REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}')
+    if value['mode']=='OFF':return False
+    if not str(value.get('basis','')).strip():raise ValueError('BINDING_TRACK_REUSE_BASIS_REQUIRED')
+    if (site or {}).get('binding_hash_cache') is not True:raise ValueError('BINDING_TRACK_REUSE_REQUIRES_BINDING_HASH_CACHE')
+    return True
+
+
 def candidate_loop_parts(site):
     """candidate_loop_implementation (round 2 task section 4.1, decision D7; slices of step 1 user decision
     2026-12-06 "直接做整条车道"): absent / 'PYTHON' -> no part; {mode: NATIVE_IN_PROCESS, parts: [...],
@@ -1169,7 +1182,18 @@ class SinglePlanner(EmptyPlanner):
                 time.time_ns()-max(after[3],after[4])>BINDING_RACY_WINDOW_NS)
     def track(self,path,expected=None):
         if not self.enabled('binding_hash_cache'):return super().track(path,expected)
-        path=Path(path).resolve();before=self.file_identity(path);value=file_hash(path);after=self.file_identity(path)
+        path=Path(path).resolve()
+        if binding_track_reuse(self.site):
+            # binding_track_reuse (round 4 task 3.3; absent = off): the AGENTS 3f rule of current_file_hashes applied
+            # here too - a stored hash is reused while dev, ino, size, mtime_ns and ctime_ns are all unchanged (racy
+            # files never get an entry); any difference hashes the file again. 1515 layout inputs per plan otherwise.
+            key=self.file_identity(path);cached=self.hash_cache.get(str(path))
+            if key is not None and cached is not None and cached[0]==key:
+                value=cached[1]
+                if expected is not None and value!=expected:raise ValueError('ASSET_HASH_MISMATCH:'+str(path))
+                self.files[str(path)]=value;self.track_reused=getattr(self,'track_reused',0)+1
+                return path
+        before=self.file_identity(path);value=file_hash(path);after=self.file_identity(path)
         if expected is not None and value!=expected:raise ValueError('ASSET_HASH_MISMATCH:'+str(path))
         self.files[str(path)]=value
         # Only a file unchanged during its own hashing gets a reusable entry.
@@ -5771,8 +5795,29 @@ class SinglePlanner(EmptyPlanner):
                         pool.close();raise RuntimeError('PLANNER_CLOSED')
                     self.resident=pool;pool.start()
             return self.resident
+    def prime_layout_hashes(self):
+        """binding_track_reuse (round 4): the STEP layout inputs hashed once in the background at entry start, so that
+        even the first plan's track() finds reusable entries. Entries follow the track()/current_file_hashes rule
+        (unchanged during hashing, not racy); an existing entry is never replaced. Returns the number added."""
+        if not (self.enabled('binding_hash_cache') and binding_track_reuse(self.site) and self.site.get('site_layout')):return 0
+        from .site_layout import load_layout
+        layout=load_layout(self.site,ROOT)
+        if layout is None:return 0
+        fresh={}
+        for p in layout['inputs']:
+            path=str(Path(p).resolve());before=self.file_identity(path)
+            if before is None:continue
+            value=file_hash(path);after=self.file_identity(path)
+            if self.cacheable(before,after):fresh[path]=(after,value)
+        with self.task_lock:
+            added=0
+            for k,v in fresh.items():
+                if k not in self.hash_cache:self.hash_cache[k]=v;added+=1
+        return added
     def prewarm(self):
         """Build on isolated state; a late prewarm cannot overwrite an active task."""
+        if binding_track_reuse(self.site) and self.site.get('site_layout'):
+            threading.Thread(target=self.prime_layout_hashes,daemon=True,name='binding-prime').start()
         if not self.enabled('resident_workers'):return None
         import copy
         with self.task_lock:

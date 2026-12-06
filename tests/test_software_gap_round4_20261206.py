@@ -77,3 +77,33 @@ def test_scene_build_python_fast_cache_is_the_same_function():
         SS._LOCAL_CACHE.reset(token)
     assert first is again and not first.flags.writeable
     assert np.array_equal(first, plain) and first.tobytes() == plain.tobytes() and other is not first
+
+
+def test_binding_track_reuse_rule(tmp_path, monkeypatch):
+    import time as _time
+    from unloading_sim.workbench.single_carton import planner as PL
+    from unloading_sim.workbench.controlled.planner import file_hash
+    site = {'binding_hash_cache': True,
+            'binding_track_reuse': {'mode': 'REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED', 'basis': 'test'}}
+    assert PL.binding_track_reuse(site) is True and PL.binding_track_reuse({}) is False
+    with pytest.raises(ValueError):
+        PL.binding_track_reuse({'binding_track_reuse': site['binding_track_reuse']})   # needs binding_hash_cache
+    with pytest.raises(ValueError):
+        PL.binding_track_reuse({'binding_hash_cache': True, 'binding_track_reuse': {'mode': 'REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED'}})
+
+    class P:   # SinglePlanner's own track / identity / cacheable on a bare object
+        track = PL.SinglePlanner.track; file_identity = staticmethod(PL.SinglePlanner.file_identity)
+        cacheable = staticmethod(PL.SinglePlanner.cacheable)
+        def __init__(self, s): self.site = s; self.files = {}; self.hash_cache = {}
+        def enabled(self, name): return self.site.get(name) is True
+    f = tmp_path / 'a.bin'; f.write_bytes(b'one')
+    _time.sleep(PL.BINDING_RACY_WINDOW_NS / 1e9 + .05)   # past the racy window
+    p = P(site)
+    p.track(f); assert p.files[str(f.resolve())] == file_hash(f.resolve()) and str(f.resolve()) in p.hash_cache
+    hashed = []
+    monkeypatch.setattr(PL, 'file_hash', lambda path: hashed.append(path) or file_hash(path))
+    p.track(f); assert hashed == [] and getattr(p, 'track_reused', 0) == 1   # reused: identity unchanged
+    f.write_bytes(b'two!')   # size / mtime / ctime change -> hashed again
+    p.track(f); assert len(hashed) == 1 and p.files[str(f.resolve())] == file_hash(f.resolve())
+    q = P({'binding_hash_cache': True}); q.hash_cache = dict(p.hash_cache)
+    hashed.clear(); q.track(f); assert len(hashed) == 1   # switch off: always hashed (unchanged behaviour)
