@@ -181,11 +181,11 @@ def apply_on_load(c, root, device_file=None):
     return paths
 
 
-def make_observer(device):
+def make_observer(device, log_dir=None):
     """The observer of one rig device (inert until connect)."""
     if device.get("model") == "GEMINI_335L":
         from ..orbbec import Gemini335LObserver
-        return Gemini335LObserver(align=device.get("align", "SOFTWARE"), undistort=device["undistort"])
+        return Gemini335LObserver(align=device.get("align", "SOFTWARE"), undistort=device["undistort"], log_dir=log_dir)
     raise ValueError("UNKNOWN_CAMERA_MODEL:" + str(device.get("model")))
 
 
@@ -217,6 +217,8 @@ def backend_cameras(c, installation=None):
         from ..devices import D435iObserver
         return D435iObserver(), {}, {}, {}
     primary = primary_device(c)
-    extra = {d["id"]: make_observer(d) for d in secondary_devices(c)}
+    # SDK log under the record root (never ./Log in the working tree).
+    log_dir = Path(c["record_root"]) / "orbbec_sdk_log" if c.get("record_root") else None
+    extra = {d["id"]: make_observer(d, log_dir) for d in secondary_devices(c)}
     labels = {"camera": label(primary), **{worker_name(d): label(d) for d in secondary_devices(c)}}
-    return make_observer(primary), extra, labels, load_secondary_calibrations(c, installation)
+    return make_observer(primary, log_dir), extra, labels, load_secondary_calibrations(c, installation)

@@ -56,10 +56,19 @@ _context_lock = threading.Lock()
 _context = None
 
 
-def _shared_context(ob):
+def _shared_context(ob, log_dir=None):
+    """The process SDK context. The SDK writes ./Log into the working directory when a
+    context is created unless its file logger was redirected first (checked with
+    pyorbbecsdk2 2.1.3 / SDK 2.10.6): ``log_dir`` (the record root's orbbec_sdk_log)
+    keeps it out of the source tree."""
     global _context
     with _context_lock:
         if _context is None:
+            setter = getattr(getattr(ob, "Context", None), "set_logger_to_file", None)
+            if log_dir is not None and setter is not None:
+                from pathlib import Path
+                Path(log_dir).mkdir(parents=True, exist_ok=True)
+                setter(ob.OBLogLevel.WARNING, str(log_dir))
             _context = ob.Context()
         return _context
 
@@ -102,7 +111,7 @@ class Gemini335LObserver:
     MODEL = MODEL
     DISPLAY_NAME = "Gemini 335L"
 
-    def __init__(self, ob=None, *, align="SOFTWARE", undistort="PINHOLE_REMAP", decode=None):
+    def __init__(self, ob=None, *, align="SOFTWARE", undistort="PINHOLE_REMAP", decode=None, log_dir=None):
         if align not in ALIGN_MODES:
             raise ValueError(f"Gemini 335L align must be one of {ALIGN_MODES}")
         if undistort not in UNDISTORT_MODES:
@@ -110,6 +119,7 @@ class Gemini335LObserver:
         self._ob = ob
         self.align = align
         self.undistort = undistort
+        self.log_dir = log_dir
         self._maps = None
         self._decode = decode           # MJPG decoder injection for tests; cv2.imdecode otherwise
         self.connected = False
@@ -132,7 +142,7 @@ class Gemini335LObserver:
             import pyorbbecsdk as ob
             self._ob = ob
         ob = self._ob
-        devices = _shared_context(ob).query_devices()
+        devices = _shared_context(ob, self.log_dir).query_devices()
         found = []
         for i in range(devices.get_count()):
             name = str(devices.get_device_name_by_index(i))

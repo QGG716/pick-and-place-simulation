@@ -137,9 +137,18 @@ class DeviceList:
     def get_device_by_serial_number(self, serial): return next(d for d in self.devices if d.serial == serial)
 
 
-def fake_sdk(devices):
+class OBLogLevel(Enum):
+    WARNING = 2
+
+
+def fake_sdk(devices, log_calls=None):
     context = SimpleNamespace(query_devices=lambda: DeviceList(devices))
-    return SimpleNamespace(Context=lambda: context, Pipeline=Pipeline, Config=Config, AlignFilter=AlignFilter,
+    class Context:
+        def __new__(cls): return context
+        @staticmethod
+        def set_logger_to_file(level, path):
+            if log_calls is not None: log_calls.append((level, path))
+    return SimpleNamespace(Context=Context, OBLogLevel=OBLogLevel, Pipeline=Pipeline, Config=Config, AlignFilter=AlignFilter,
                            OBSensorType=OBSensorType, OBAlignMode=OBAlignMode, OBStreamType=OBStreamType,
                            OBFrameAggregateOutputMode=OBFrameAggregateOutputMode)
 
@@ -174,6 +183,15 @@ def test_two_identical_cameras_need_a_serial_and_variants_are_not_matched():
     assert profiles == (StreamProfile(848, 480, 30),)
     with pytest.raises(ValueError):
         cam.start(StreamProfile(640, 480, 30))
+
+
+def test_sdk_log_goes_to_the_given_directory_before_the_context_exists(tmp_path):
+    calls = []
+    cam = Gemini335LObserver(fake_sdk([FakeDevice('CP0001')], calls), log_dir=tmp_path / 'orbbec_sdk_log')
+    cam.connect('CP0001')
+    assert calls == [(OBLogLevel.WARNING, str(tmp_path / 'orbbec_sdk_log'))] and (tmp_path / 'orbbec_sdk_log').is_dir()
+    cam.disconnect(); cam.connect('CP0001')
+    assert len(calls) == 1                     # one process context
 
 
 def test_read_returns_rgb_aligned_depth_in_metres_with_colour_intrinsics_and_raw_clocks():

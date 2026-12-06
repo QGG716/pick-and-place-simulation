@@ -37,9 +37,16 @@
 - 受影响的已有测试：live、observation、capture_feedback、standing_observation、observation_start、tcp_camera_calibration、continuous_job、workbench_readonly 共 168 项通过；界面文件各自单独进程（single_carton_ui、ui_review、ui_field_20261126、controlled_read_ui、workbench_installation）41 项通过；配置/生命周期一批 152 项中 150 通过，`test_review_lifecycle.py` 两项截止时间测试在机器高负载（另一会话在跑重放计时）时失败、单独重跑 19/19 通过。
 - 离线 `--check-config`（模板：仅 4 项待填；测试副本：无问题）与 `--ui-smoke` 通过；离线构建界面、注入合成帧，"双相机"页签与上下相机状态显示正常。
 
+## SDK 安装（用户同意 "装吧"，2026-12-06）
+
+- `.venv-workbench`（现场启动脚本用的环境）装了 `pyorbbecsdk2==2.1.3`（PyPI 2026-10-30 上传，cp310 manylinux 轮子，sha256 固定，`--no-deps --require-hashes`，见 `requirements/eco65-orbbec.txt`）。没有装它声明的 av、open3d、pygame、pynput，也没有降 numpy；`pip check` 因此会列出这几项和 numpy<2 的不符，属预期。
+- 对照真实模块（SDK 内核 2.10.6）核对了适配器用到的全部类、方法和枚举，全部存在；numpy 2.2.6 下 pybind 数组返回正常（`OBExtrinsic.rot` 为 float32 3×3 ndarray）。
+- 发现：SDK 创建上下文时会在当前工作目录建 `Log/`。适配器在创建上下文前调用 `Context.set_logger_to_file(WARNING, <record_root>/orbbec_sdk_log)`，工作树里不再出现日志目录（真实模块验证）。
+- 本机未接奥比中光设备：真实模块枚举 0 台，适配器报 "未找到 Gemini 335L" 并保持未连接。`.venv` 与 `.venv-workbench-cuda` 未安装。
+
 ## 未做 / 未验证
 
-- **未装 SDK，未接 Gemini 335L**：本机三个 venv 都没有 `pyorbbecsdk`；`pyorbbecsdk2` 声明依赖 open3d、pygame、av、opencv-python、numpy<2，只能 `--no-deps` 安装，需用户同意；udev 规则（厂商 2bc5）需用户 sudo。适配器的真实 SDK 调用名按 pyorbbecsdk v2-main 的 stub/源码核对，未在真机或真模块上跑过。
+- **未接 Gemini 335L**：适配器只在假 SDK 与"无设备"的真实模块上运行过，真实取帧、对齐、畸变参数、设备时钟都未在相机上验证。udev 规则（厂商 2bc5）需用户 sudo 安装。
 - **碰撞模型未改**：快照里桅杆顶仍是 XD500 CAD 相机体，两台 Gemini 和支架未建模。**在建模之前，这套相机配置不得用于运动。** 需要用户提供安装位置（或支架图纸/STEP）。
 - 感知阈值仍是 D435i 标定值（3 mm 深度噪声、立体阴影在图像左侧、6/14 px 膨胀带、0.1–3 m 量程、像素带按 640×480 标定），Gemini 335L（95 mm 基线、848×480）需要现场特征化；按规则不擅自改阈值。
 - 第二步（重叠区融合）未开始。原生代码未改，未跑 `m710_clearance_test` 与原生组件检查；因另一会话在跑计时测量，未跑完整定向 pytest 集。
