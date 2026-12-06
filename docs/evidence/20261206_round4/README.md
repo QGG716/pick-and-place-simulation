@@ -26,7 +26,7 @@
 | 4.1 被拒对象报告 | 0a、0f 都完成：每帧花在被拒工作上 0a 0.54 / 3.07 / 0.98 s，0f（估算）0.95 / 3.18 / 1.04 s | `4_1_rejected/` |
 | 4.2–4.3 提前拒收 | 4 个做法逐一评估：A、B 类在 0a、0f 上都没有超出噪声的收益（数据见 4.1）；C 类两个选项列给用户 | `4_1_rejected/README.md` |
 | 2.1 真实路径分段 | 测量工具完成（`TaskManager.perceive` 本身）；25 帧实测在队列 A | `tools/perception_path_bench.py` |
-| 2.2 箱体恢复 | C++ 两个内核（RANSAC 内层循环、自由射线见证）逐位复刻，启动自检；54 帧逐字节相同；串行 106.0 → 70.6 s（含第三轮开关）。原生提交等 dev19 原生检查 | `box_recovery_implementation: NATIVE_LIBRARY`（未提交） |
+| 2.2 箱体恢复 | C++ 两个内核（RANSAC 内层循环、自由射线见证）逐位复刻，启动自检；54 帧逐字节相同（临时库）；串行 106.0 → 70.6 s（含第三轮开关）。dev19 构建 + 三项原生检查通过（`q20261206r4a-9bbbbce`，12-07 02:40）后提交；dev19 库上的 54 帧在队列 B | `box_recovery_implementation: NATIVE_LIBRARY`（`2b06d65`） |
 | 2.3 场景 | 结果不变的去重：10 帧逐字节相同，`build_scene` 中位 1.428 → 1.349 s；54 帧在队列 B | `scene_build_implementation: PYTHON_FAST`（`32f7da3`） |
 | 3.3 补齐 C++ / 关键路径上的 Python | 候选生成批量查询（逐位相同，每目标 0.188 → 0.104 s）；`track()` 哈希复用（规划前置 0.21 s）；车道编排切片维持关闭（见 3.2）；剩余 Python 清单见下 | `candidate_generation_implementation`（`b52304c`）、`binding_track_reuse`（`4baa7ad`） |
 | 3.4 CPU 分配 | 第三轮 `0a-cpu`：中位 −0.07 s（噪声内），第一个点就通过的帧 −0.18 s；车道 −0.23 s，等审计 +0.16 s | `3_2_slices/README.md` |
@@ -84,6 +84,7 @@
 ## 目标表
 
 待队列 A/B/C 的结果（每个环节中位 / p95 / 平均；"平均每箱软件时间"一行；箱间一行同时报告预规划本身的耗时）。
+生成：`scripts/goal_table_r4.py`（未重测的环节沿用第二轮目标表的来源，表里逐行写明）。
 
 ## 待用户决定
 
