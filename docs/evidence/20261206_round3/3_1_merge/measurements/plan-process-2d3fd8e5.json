@@ -1,0 +1,346 @@
+{
+ "schema": "eco65_plan_process_check_v1",
+ "record": "/home/jd/eco65-field/20261205-78ac99f/outputs/single_carton/2d3fd8e58f5d47c8b4fadbcab3680615",
+ "queue": [
+  2,
+  3
+ ],
+ "order": "AB",
+ "process": {
+  "mode": "SEPARATE_PROCESS",
+  "nice": 5,
+  "basis": "User decision 2026-12-05 \"改成独立进程规划\" after field job eb2f57f6 (the UI-process cycle check stalled 0.39 s during an in-process preplan); nice 5: user decision D10 2026-12-06 \"独立规划进程的优先级按 nice 5\"",
+  "ready": true,
+  "error": null,
+  "info": {
+   "pid": 2441920,
+   "nice": 5,
+   "build_s": 9.03395554004237,
+   "source": "/home/jd/eco65-measure/20261206-93e5b9c/src/unloading_sim/workbench/single_carton/plan_process.py",
+   "digest_method": "CANONICAL_TREE_SHA256",
+   "ready_after_s": 9.52215953101404
+  },
+  "returncode": null
+ },
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "head": {
+  "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-2",
+  "planning_s": 7.9145771289477125
+ },
+ "repeats_identical": {},
+ "runs": {
+  "A": {
+   "planning_s": 5.5831829470116645,
+   "ticker": {
+    "samples": 257,
+    "max_s": 0.11656892200699076,
+    "p99_s": 0.04440765655366703,
+    "over_100ms": 1,
+    "over_50ms": 2,
+    "gc_collections": 536,
+    "gc_max_s": 0.10999889997765422,
+    "gc_gen2": [
+     0.0819,
+     0.11
+    ],
+    "threads_at_start": [
+     "MainThread",
+     "check-1-reader",
+     "check-10-reader",
+     "check-11-reader",
+     "check-12-reader",
+     "check-2-reader",
+     "check-3-reader",
+     "check-4-reader",
+     "check-5-reader",
+     "check-6-reader",
+     "check-7-reader",
+     "check-8-reader",
+     "check-9-reader",
+     "main-0-reader",
+     "plan-process-reader",
+     "planning-evidence",
+     "planning-task-carton-1",
+     "record-only-audits-dedicated-carton-1",
+     "resident-end-task",
+     "resident-pool-start",
+     "resident-reset_0",
+     "resident-reset_1",
+     "resident-reset_2",
+     "resident-reset_3",
+     "resident-reset_4",
+     "resident-start_0"
+    ]
+   },
+   "error": null,
+   "key": {
+    "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+    "candidate": "c89098b3e63f088821934e4bf23f750dd39f079b45a642e426e4da925d3fb20e",
+    "q_release": [
+     1.061763601045444,
+     0.4941386223789217,
+     -1.9360297247036957,
+     -0.1289052244965304,
+     1.5707926537069383,
+     -1.70408191696132
+    ],
+    "q_return": [
+     1.5582299561805375,
+     1.0471975511965976,
+     -1.9198621771937625,
+     0.5235987755982988,
+     1.5707963267948966,
+     -1.5236724369910497
+    ],
+    "segments": [
+     {
+      "stage": "approach",
+      "points": "9b4139619c0a47a8579c1b3ad521515eac24eed5b0f3942c3e9a2363b44d1294",
+      "collision_path": "640e4cb823acbf20ee1db4b4678ffbc922e2d16b4d8697389626c606c061e8f2",
+      "time_scale": 1.25,
+      "send_duration_s": 21.005,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     },
+     {
+      "stage": "contact",
+      "points": "78fbd5b299f001481632b057fae6af0f80a673eb5315c458af9bf7116f53d36c",
+      "collision_path": "20fb330ca93ac3fedef1372df4d7c85b2ddd97f7e557203f65f5511b4a5d1287",
+      "time_scale": 1.25,
+      "send_duration_s": 4.8500000000000005,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     },
+     {
+      "stage": "detach_transfer",
+      "points": "64c9f26d5550ae358779fab555f205bb138c25cedd2f17aafad0b31637554679",
+      "collision_path": "f0f2a06db5367817be7da54a070d2b52982f1d37b965c8d8c91b510354528096",
+      "time_scale": 1.0,
+      "send_duration_s": 34.42,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     },
+     {
+      "stage": "return_empty",
+      "points": "3365aee52935fe9206506ef4efa51bab760e695ac2ca2933f8096fcef7af9309",
+      "collision_path": "cde0bd5cfbb4e9f7244ed1a854ac8cf046bf2884881e4a56e23d6c58c6ff9141",
+      "time_scale": 1.25,
+      "send_duration_s": 8.785,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     }
+    ]
+   }
+  },
+  "B": {
+   "planning_s": 5.534791174985003,
+   "ticker": {
+    "samples": 269,
+    "max_s": 0.03192885796306655,
+    "p99_s": 0.02925581586314365,
+    "over_100ms": 0,
+    "over_50ms": 0,
+    "gc_collections": 134,
+    "gc_max_s": 0.0006245369440875947,
+    "gc_gen2": [],
+    "threads_at_start": [
+     "MainThread",
+     "ThreadPoolExecutor-0_0",
+     "ThreadPoolExecutor-0_1",
+     "ThreadPoolExecutor-0_2",
+     "ThreadPoolExecutor-0_3",
+     "ThreadPoolExecutor-0_4",
+     "ThreadPoolExecutor-0_5",
+     "ThreadPoolExecutor-0_6",
+     "ThreadPoolExecutor-0_7",
+     "ThreadPoolExecutor-0_8",
+     "ThreadPoolExecutor-0_9",
+     "check-1-reader",
+     "check-10-reader",
+     "check-11-reader",
+     "check-12-reader",
+     "check-2-reader",
+     "check-3-reader",
+     "check-4-reader",
+     "check-5-reader",
+     "check-6-reader",
+     "check-7-reader",
+     "check-8-reader",
+     "check-9-reader",
+     "main-0-reader",
+     "main-0-reader",
+     "plan-process-reader",
+     "planning-evidence",
+     "record-only-audits-dedicated-carton-1",
+     "record-only-audits-dedicated-carton-2"
+    ]
+   },
+   "error": null,
+   "key": {
+    "target": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-3",
+    "candidate": "c89098b3e63f088821934e4bf23f750dd39f079b45a642e426e4da925d3fb20e",
+    "q_release": [
+     1.061763601045444,
+     0.4941386223789217,
+     -1.9360297247036957,
+     -0.1289052244965304,
+     1.5707926537069383,
+     -1.70408191696132
+    ],
+    "q_return": [
+     1.5582299561805375,
+     1.0471975511965976,
+     -1.9198621771937625,
+     0.5235987755982988,
+     1.5707963267948966,
+     -1.5236724369910497
+    ],
+    "segments": [
+     {
+      "stage": "approach",
+      "points": "9b4139619c0a47a8579c1b3ad521515eac24eed5b0f3942c3e9a2363b44d1294",
+      "collision_path": "640e4cb823acbf20ee1db4b4678ffbc922e2d16b4d8697389626c606c061e8f2",
+      "time_scale": 1.25,
+      "send_duration_s": 21.005,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     },
+     {
+      "stage": "contact",
+      "points": "78fbd5b299f001481632b057fae6af0f80a673eb5315c458af9bf7116f53d36c",
+      "collision_path": "20fb330ca93ac3fedef1372df4d7c85b2ddd97f7e557203f65f5511b4a5d1287",
+      "time_scale": 1.25,
+      "send_duration_s": 4.8500000000000005,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     },
+     {
+      "stage": "detach_transfer",
+      "points": "64c9f26d5550ae358779fab555f205bb138c25cedd2f17aafad0b31637554679",
+      "collision_path": "f0f2a06db5367817be7da54a070d2b52982f1d37b965c8d8c91b510354528096",
+      "time_scale": 1.0,
+      "send_duration_s": 34.42,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     },
+     {
+      "stage": "return_empty",
+      "points": "3365aee52935fe9206506ef4efa51bab760e695ac2ca2933f8096fcef7af9309",
+      "collision_path": "cde0bd5cfbb4e9f7244ed1a854ac8cf046bf2884881e4a56e23d6c58c6ff9141",
+      "time_scale": 1.25,
+      "send_duration_s": 8.785,
+      "native_plan": "PASS",
+      "sent_path_collision": "PASS"
+     }
+    ]
+   },
+   "promote_s": 0.473687304998748,
+   "verified_packages": 4,
+   "status": {
+    "task_id": "carton-2-B",
+    "generation": 3,
+    "status": "PROMOTED",
+    "process": "SEPARATE_PROCESS",
+    "plan_process_pid": 2441920,
+    "dispatched_s": 420931.689115371,
+    "received_s": 420937.221737415,
+    "reply_bytes": 9040756,
+    "unpickle_s": 0.2226389900315553,
+    "planning_s": 5.444750317023136,
+    "promoted_s": 420937.591893732,
+    "permits_issued_by": "UI_PROCESS_AUTHORITY",
+    "adopted_state": [
+     "_neighbor_lip_cache",
+     "abandoned",
+     "binding_evidence",
+     "cycle_binding",
+     "debug_obstacles",
+     "defer_output_check",
+     "drop_obstacle",
+     "fallback_not_started",
+     "fast_only",
+     "fast_record",
+     "fast_tier",
+     "files",
+     "hash_cache",
+     "inheritance_evidence",
+     "inherited",
+     "next_drop_obstacle",
+     "q_release",
+     "release_evidence",
+     "release_for",
+     "scene_fingerprint",
+     "search_counts",
+     "segment_ready_hook",
+     "task_failures",
+     "task_id",
+     "task_start",
+     "task_world",
+     "task_world_folder",
+     "wrist_reference"
+    ],
+    "skipped_state": [
+     "segment_audit_rejection"
+    ],
+    "gc_collect_s": 0.1151191620156169
+   }
+  }
+ },
+ "predicted_scene": {
+  "taken": [
+   "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-2"
+  ],
+  "removed_geometry_only": [],
+  "hidden_volumes": [
+   "batch_hidden_behind_99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-2"
+  ],
+  "basis": "TASK_2026_12_03_6C_SPACE_BEHIND_A_TAKEN_CARTON_WAS_NOT_SEEN_IN_THE_BATCH_FRAME: kept as an obstacle like the existing unresolved-neighbour extrusion (max carton extent along the horizontal direction away from the camera); never free space",
+  "rule": "TAKEN_ENVELOPES_REMOVED_HIDDEN_SPACE_KEPT_AS_OBSTACLE",
+  "taken_support_bodies": [
+   {
+    "object_id": "rgbd_resting_support_0_for_99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-2",
+    "bound_to": "99a78e55-c33b-4fcc-84cf-03e3780ae954-carton-2",
+    "lateral_axis_world": [
+     -0.012487212578402343,
+     0.9998942985606838,
+     -0.007447229542598348
+    ],
+    "original_lateral_m": [
+     -0.80371376292166,
+     0.80371376292166
+    ],
+    "envelope_lateral_m": [
+     -0.2521107673816515,
+     -0.09554387392618288
+    ],
+    "basis": "User decision 2026-12-04 \"可以，按建议裁\" (0f: 14/25 second cartons rejected by the taken carton's resting support body): a support body bound to a taken carton is clipped laterally to that carton's envelope footprint (envelope incl. its pad) and kept; depth and height unchanged; measured beside/interface pieces unchanged; the rest of the lower is represented by the remaining cartons' own supports",
+    "result": "CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT",
+    "lateral_m": [
+     -0.2521107673816515,
+     -0.09554387392618288
+    ]
+   }
+  ],
+  "taken_support_rule": "CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT",
+  "taken_shared_lower_rule": "SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS",
+  "taken_shared_lower_basis": "User decision 2026-12-05 \"可以，按共用下层箱裁\" (0f with the footprint clip: 7/25 second cartons still rejected by the 7 mm strip of the taken carton's clipped support body, carrying the taken carton's support plane): inside a batch a taken carton stays an other upper of the same lower for the 11-26 shared-lower rule (stack_support.shared_lower_world): its support body is kept only on its own side of the next target's adjacent contact plane facing it (else the target envelope's lateral side) and is the target's adjacent contact there (payload only, detach only, 0.4 mm)"
+ },
+ "identical": true,
+ "differences": [],
+ "process_final": {
+  "mode": "SEPARATE_PROCESS",
+  "nice": 5,
+  "basis": "User decision 2026-12-05 \"改成独立进程规划\" after field job eb2f57f6 (the UI-process cycle check stalled 0.39 s during an in-process preplan); nice 5: user decision D10 2026-12-06 \"独立规划进程的优先级按 nice 5\"",
+  "ready": true,
+  "error": null,
+  "info": {
+   "pid": 2441920,
+   "nice": 5,
+   "build_s": 9.03395554004237,
+   "source": "/home/jd/eco65-measure/20261206-93e5b9c/src/unloading_sim/workbench/single_carton/plan_process.py",
+   "digest_method": "CANONICAL_TREE_SHA256",
+   "ready_after_s": 9.52215953101404
+  },
+  "returncode": null
+ }
+}

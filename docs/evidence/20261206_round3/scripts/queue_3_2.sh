@@ -4,7 +4,8 @@
 #  before: merged variant 20261207 (record-only audits in a UI-process thread, rejected-contact evidence in a UI thread, no gc)
 #  after:  20261207_ui (record_only_audits.runner PLAN_PROCESS, rejected_contact_evidence.writer CHILD_PROCESS, ui_gc COLLECT_FREEZE)
 MAIN="/home/jd/下载/code/eco65 pick and place"
-ui() { pgrep -f "python (-u )?-m unloading_sim.workbench" >/dev/null; }
+# The planning process of the e2e job (python -m unloading_sim.workbench.single_carton.plan_process) is not a field UI.
+ui() { pgrep -af "python (-u )?-m unloading_sim.workbench" | grep -v "single_carton.plan_process" | grep -q .; }
 idle() { while ui; do sleep 60; done; while [ "$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)" -ge 3 ]; do sleep 10; done; }
 WAIT_FOR=${WAIT_FOR:-$(ls -d "$MAIN"/outputs/software-gap-20261203/q20261206r3a-*/queue.log | head -1)}
 while ! grep -q ALL_DONE_3_1 "$WAIT_FOR" 2>/dev/null; do sleep 30; done
