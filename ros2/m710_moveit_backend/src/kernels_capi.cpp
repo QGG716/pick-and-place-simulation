@@ -3,10 +3,12 @@
 // prepare_capi.cpp (user decision C 2026-11-23): Python and the in-process
 // candidate loop call one C++ implementation. No ROS, MoveIt or global state;
 // ctypes releases the interpreter lock during a call. Never throws.
+#include <cstring>
 #include "payload_clearance.h"
 #include "topp.h"
 #include "reach_over.h"
 #include "tcp_fk.h"
+#include "lin_retime.h"
 #include <vector>
 #include <exception>
 
@@ -77,8 +79,48 @@ int m710_tcp_poses(const double* base, size_t joint_count, const double* origins
     return 1;
   }
 }
+// lin_retiming.retime (topp NATIVE_LIBRARY) in C++ (lin_retime.h), for the bitwise check of the
+// in-process candidate lane against the Python reference. Chain as m710_tcp_poses; limits
+// velocity/acceleration (6 each); cartesian = [velocity, acceleration, rotation]. Outputs up to
+// ``capacity`` knots: t (capacity), q/v/a (capacity x 6); scalars = [grid_points, knots,
+// duration_s, path_length_m, knot_max_line_deviation_m]; error = the reason ("" on success,
+// LIN_RETIME_..., RETIME_DELEGATED_TO_PYTHON or ERROR:...), at most error_size bytes. Returns 0,
+// 1 for a bad chain, 2 when capacity is too small.
+int m710_lin_retime(const double* base, size_t joint_count, const double* origins, const long* q_index, const double* axes,
+                    const int* types, const int* link6, const double* world, const double* tool, const double* waypoints,
+                    size_t count, const double* velocity, const double* acceleration, const double* cartesian, double fraction,
+                    size_t grid_points, size_t capacity, double* t, double* q, double* v, double* a, double* scalars,
+                    char* error, size_t error_size) {
+  try {
+    std::vector<m710::FkJoint> J(joint_count);
+    for (size_t j = 0; j < joint_count; ++j) {
+      for (int k = 0; k < 16; ++k) J[j].origin[k] = origins[16 * j + k];
+      for (int k = 0; k < 3; ++k) J[j].axis[k] = axes[3 * j + k];
+      J[j].q_index = q_index[j]; J[j].type = types[j]; J[j].link6 = link6[j] != 0;
+      if (J[j].q_index > 5 || (J[j].type != m710::FK_FIXED && J[j].type != m710::FK_REVOLUTE && J[j].type != m710::FK_PRISMATIC)) return 1;
+    }
+    m710::LinRetimeChain chain;
+    chain.base = base; chain.joints = J.data(); chain.joint_count = joint_count; chain.world = world; chain.tool = tool;
+    const m710::LinRetimeResult r = m710::linRetime(waypoints, count, chain, velocity, acceleration, cartesian[0], cartesian[1],
+                                                    cartesian[2], fraction, grid_points);
+    const size_t len = std::min(error_size ? error_size - 1 : 0, r.error.size());
+    if (error_size) { std::memcpy(error, r.error.data(), len); error[len] = 0; }
+    scalars[0] = double(r.grid_points); scalars[1] = double(r.knots); scalars[2] = r.duration_s; scalars[3] = r.path_length_m;
+    scalars[4] = r.deviation_m;
+    if (!r.error.empty()) return 0;
+    if (r.knots > capacity) return 2;
+    std::memcpy(t, r.t.data(), sizeof(double) * r.knots);
+    std::memcpy(q, r.q.data(), sizeof(double) * r.knots * 6);
+    std::memcpy(v, r.v.data(), sizeof(double) * r.knots * 6);
+    std::memcpy(a, r.a.data(), sizeof(double) * r.knots * 6);
+    return 0;
+  } catch (...) {
+    return 1;
+  }
+}
 // Interface version (additive: a version only adds functions; a changed signature gets a new
 // name). Callers refuse a lower version. 2: m710_topp, 3: m710_reach_over (2026-12-05),
-// 4: m710_tcp_poses (2026-12-05, round 2 section 4 step 1, decision D8).
-int m710_kernels_abi_version() { return 4; }
+// 4: m710_tcp_poses (2026-12-05, round 2 section 4 step 1, decision D8), 5: m710_lin_retime
+// (2026-12-06, the in-process candidate lane).
+int m710_kernels_abi_version() { return 5; }
 }

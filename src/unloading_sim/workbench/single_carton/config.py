@@ -567,6 +567,11 @@ def issues(c):
         from .planner import concurrent_native_checks
         concurrent_native_checks(c)
     except ValueError as e:errors.append('concurrent_native_checks: '+str(e))
+    # candidate_loop_implementation (round 2 section 4 step 1; absent = PYTHON).
+    try:
+        from .planner import candidate_loop_parts
+        candidate_loop_parts(c)
+    except ValueError as e:errors.append('candidate_loop_implementation: '+str(e))
     # release_region_screen_order (round 2 3.3; absent = ENDPOINT_FIRST).
     try:
         from .planner import release_region_screen_order

@@ -1061,3 +1061,105 @@ def test_grouped_detach_end_precheck_is_decided_first(tmp_path):
                 assert 'detach-end-precheck-sent' in fake.groups[0] and 'detach-end-precheck-sent' not in fake.calls
         assert out[False] == out[True]
         assert out[True][0] == ('CHOSEN' if bad is None else 'DETACH') and (bad is None or out[True][2] == [])
+
+
+# --- section 4 step 1, slice SEGMENT (user decision 2026-12-06 "直接做整条车道") -------------------------
+
+def _kernels5(monkeypatch):
+    """A kernels library with interface version >= 5 (install/moveit-dev16 or ECO65_TEST_KERNELS_PREFIX)."""
+    import os
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    prefix = Path(os.environ.get('ECO65_TEST_KERNELS_PREFIX') or root / 'install' / 'moveit-dev16')
+    if not (prefix / 'lib' / 'libm710_kernels.so').is_file():
+        pytest.skip('libm710_kernels.so (interface 5) not built')
+    monkeypatch.setenv('M710_MOVEIT_INSTALL_PREFIX', str(prefix))
+    from unloading_sim.workbench.single_carton import native_kernels as NK
+    NK.LIBRARY.clear()
+    if NK.load()[1]['abi_version'] < 5:
+        pytest.skip('kernels library older than interface 5')
+    return NK
+
+
+def _retime_both(NK, model, w, grid=None):
+    from unloading_sim.workbench.single_carton.lin_retiming import retime, RetimingUnavailable
+    vmax = np.full(6, .1); amax = np.full(6, .2); cart = dict(velocity_m_s=.1, acceleration_m_s2=.2, rotation_rad_s=.3)
+    try:
+        ref = ('OK',) + tuple(retime(w, model.tcp, vmax, amax, cart, fraction=.95, grid_points=grid, implementation='NATIVE_LIBRARY'))
+    except RetimingUnavailable as e:
+        ref = (str(e), None, None)
+    return ref, NK.lin_retime(model, w, vmax, amax, cart, .95, grid)
+
+
+def test_lin_retime_native_is_bitwise_identical(monkeypatch):
+    NK = _kernels5(monkeypatch)
+    model = _field_model()
+    limits = np.asarray(model.robot.joint_limits)
+    rng = np.random.default_rng(11)
+    compared = 0
+    for k in range(40):
+        n = int(rng.integers(4, 300))
+        w = rng.uniform(limits[:, 0] * .4, limits[:, 1] * .4) + rng.normal(scale=2e-3, size=(n, 6)).cumsum(axis=0)
+        if k % 7 == 0:
+            w[n // 2:n // 2 + 2] = w[n // 2]
+        ref, got = _retime_both(NK, model, w, None if k % 2 else 450)
+        if got[0] == 'RETIME_DELEGATED_TO_PYTHON':
+            continue
+        assert ref[0] == got[0]
+        if ref[0] != 'OK':
+            continue
+        compared += 1
+        assert len(ref[1]) == len(got[1])
+        for key in ('t', 'q', 'v', 'a'):
+            a = np.asarray([p[key] for p in ref[1]], float); b = np.asarray([p[key] for p in got[1]], float)
+            assert np.array_equal(a.view(np.uint64), b.view(np.uint64)), key
+        assert json.dumps(ref[2], sort_keys=True) == json.dumps(got[2], sort_keys=True)
+    assert compared >= 30
+
+
+def test_lin_retime_native_delegates_three_point_spline(monkeypatch):
+    NK = _kernels5(monkeypatch)
+    model = _field_model()
+    q0 = np.array([0., -.4, -1.9, 0., 1.6, 0.])
+    w = np.array([q0, q0 + .01, q0 + .02])
+    ref, got = _retime_both(NK, model, w)
+    assert got[0] == 'RETIME_DELEGATED_TO_PYTHON'
+    assert ref[0] in ('OK', 'LIN_RETIME_PATH_TOO_SHORT')
+
+
+def test_candidate_loop_setting():
+    from unloading_sim.workbench.single_carton.planner import candidate_loop_parts
+    assert candidate_loop_parts({}) == frozenset()
+    assert candidate_loop_parts({'candidate_loop_implementation': 'PYTHON'}) == frozenset()
+    assert candidate_loop_parts({'candidate_loop_implementation': {'mode': 'PYTHON'}}) == frozenset()
+    on = {'mode': 'NATIVE_IN_PROCESS', 'parts': ['SEGMENT'], 'basis': 'test'}
+    assert candidate_loop_parts({'candidate_loop_implementation': on}) == frozenset({'SEGMENT'})
+    for bad in ('NATIVE', {'mode': 'X'}, {'mode': 'NATIVE_IN_PROCESS', 'parts': ['SEGMENT']},
+                {'mode': 'NATIVE_IN_PROCESS', 'parts': ['NOPE'], 'basis': 'b'}, {'mode': 'NATIVE_IN_PROCESS', 'parts': [], 'basis': 'b'}):
+        with pytest.raises(ValueError):
+            candidate_loop_parts({'candidate_loop_implementation': bad})
+
+
+def test_native_segment_scope():
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    site = dict(candidate_loop_implementation={'mode': 'NATIVE_IN_PROCESS', 'parts': ['SEGMENT'], 'basis': 'test'},
+                native_lin_ladder=True, prepare_implementation='NATIVE_LIBRARY', analytic_send_slowdown=True)
+    p = SimpleNamespace(site=site, fast_tier=False)
+    scope = lambda **k: SinglePlanner.native_segment_scope(p, k.get('context', {}), k.get('stage', 'contact'), k.get('linear', True),
+                                                          k.get('via'), k.get('ompl_only', False), k.get('client'))
+    assert scope() is None
+    assert scope(stage='return_empty', linear=False) is None
+    assert scope(via=[0.] * 6) == 'APPROACH_VIA'
+    assert scope(ompl_only=True, linear=False) == 'OMPL_ONLY'
+    assert scope(stage='transfer', context={'attachment': {'pose': np.eye(4).tolist(), 'size': [.1] * 3}}) == 'LOADED_LAYOUT_VERDICT'
+    assert scope(client=SimpleNamespace(prepare_segment=lambda *a: None)) == 'REPLAY_CLIENT'
+    p.fast_tier = True
+    assert scope() == 'FAST_TIER'
+    p.fast_tier = False
+    p.site = dict(site, native_lin_ladder=False)
+    assert scope() == 'LIN_WITHOUT_LADDER' and scope(linear=False) is None
+    p.site = dict(site, analytic_send_slowdown=False)
+    assert scope() == 'PREPARE_NOT_NATIVE_SEARCH'
+    p.site = {}
+    assert scope() == 'SWITCH_OFF'

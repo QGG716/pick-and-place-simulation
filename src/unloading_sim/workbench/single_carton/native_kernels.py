@@ -95,6 +95,11 @@ def load():
             lib.m710_tcp_poses.restype = ctypes.c_int
             lib.m710_tcp_poses.argtypes = [d, ctypes.c_size_t, d, ctypes.POINTER(ctypes.c_long), d, ctypes.POINTER(ctypes.c_int),
                                            ctypes.POINTER(ctypes.c_int), d, d, d, ctypes.c_size_t, d]
+        if lib.m710_kernels_abi_version() >= 5:
+            lib.m710_lin_retime.restype = ctypes.c_int
+            lib.m710_lin_retime.argtypes = [d, ctypes.c_size_t, d, ctypes.POINTER(ctypes.c_long), d, ctypes.POINTER(ctypes.c_int),
+                                            ctypes.POINTER(ctypes.c_int), d, d, d, ctypes.c_size_t, d, d, d, ctypes.c_double,
+                                            ctypes.c_size_t, ctypes.c_size_t, d, d, d, d, d, ctypes.c_char_p, ctypes.c_size_t]
         identity = dict(name='m710_kernels', abi_version=lib.m710_kernels_abi_version(), caller_abi_version=ABI_VERSION, path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         LIBRARY[str(path)] = cached = (lib, identity)
         return cached
@@ -227,6 +232,38 @@ def _tcp_native(chain, Q):
                           chain['types'], chain['link6'], _ptr(chain['world']), _ptr(chain['tool']), _ptr(Q), len(Q), _ptr(out)):
         raise RuntimeError('NATIVE_TCP_POSES_FAILED')
     return out.reshape(-1, 4, 4)
+
+
+def lin_retime(model, waypoints, velocity, acceleration, cartesian, fraction=.95, grid_points=None):
+    """lin_retiming.retime(..., implementation='NATIVE_LIBRARY') in C++ (lin_retime.h, the in-process
+    candidate lane's implementation; interface 5). Returns ('OK', points, info) as retime's
+    (points, info) fields, or (reason, None, None) with reason a LIN_RETIME_... string,
+    'RETIME_DELEGATED_TO_PYTHON' or 'ERROR:...'. Used to check the C++ port bitwise."""
+    lib, identity = load()
+    if identity['abi_version'] < 5:
+        raise RuntimeError(f'NATIVE_KERNELS_LIBRARY_ABI_MISMATCH: library {identity["abi_version"]} < required 5 for lin_retime')
+    chain = _tcp_chain(model)
+    W = np.ascontiguousarray(np.asarray(waypoints, float).reshape(-1, 6))
+    V = np.ascontiguousarray(np.asarray(velocity, float).reshape(6)); A = np.ascontiguousarray(np.asarray(acceleration, float).reshape(6))
+    C = np.ascontiguousarray([float(cartesian['velocity_m_s']), float(cartesian['acceleration_m_s2']), float(cartesian['rotation_rad_s'])])
+    cap = 4001
+    t = np.empty(cap); q = np.empty((cap, 6)); v = np.empty((cap, 6)); a = np.empty((cap, 6)); scalars = np.empty(5)
+    error = ctypes.create_string_buffer(512)
+    status = lib.m710_lin_retime(_ptr(chain['base']), chain['count'], _ptr(chain['origins']), chain['q_index'], _ptr(chain['axes']),
+                                 chain['types'], chain['link6'], _ptr(chain['world']), _ptr(chain['tool']), _ptr(W), len(W), _ptr(V),
+                                 _ptr(A), _ptr(C), float(fraction), int(grid_points or 0), cap, _ptr(t), _ptr(q), _ptr(v), _ptr(a),
+                                 _ptr(scalars), error, len(error))
+    if status:
+        raise RuntimeError(f'NATIVE_LIN_RETIME_FAILED:{status}')
+    reason = error.value.decode()
+    if reason:
+        return reason, None, None
+    k = int(scalars[1])
+    points = [dict(t=float(t[i]), q=q[i].tolist(), v=v[i].tolist(), a=a[i].tolist()) for i in range(k)]
+    info = dict(method='PATH_TOPP_CUBIC_SPLINE_IN_TCP_DISTANCE', grid_points=int(scalars[0]), knots=k,
+                duration_s=float(scalars[2]), path_length_m=float(scalars[3]), joint_limit_fraction=fraction,
+                cartesian_limits=dict(cartesian), knot_max_line_deviation_m=float(scalars[4]))
+    return 'OK', points, info
 
 
 SELF_TEST_STATES = 4096

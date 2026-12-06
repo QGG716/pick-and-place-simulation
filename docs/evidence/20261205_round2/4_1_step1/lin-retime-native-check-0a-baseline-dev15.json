@@ -1,0 +1,359 @@
+{
+ "schema": "eco65_lin_retime_native_check_v1",
+ "counts": {
+  "BITWISE_EQUAL": 58,
+  "synthetic:SAME_REASON": 9,
+  "synthetic:BITWISE_EQUAL": 190,
+  "synthetic:DELEGATED": 1
+ },
+ "rows": [
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/0289b141/c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/0289b141/c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0-0/detach-pilz-ladder-native.json",
+   "waypoints": 256,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/16729295/7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/16729295/7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 258,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/21610fb9/e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/21610fb9/e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0/detach-outward_100mm-pilz-ladder-native.json",
+   "waypoints": 622,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/21610fb9/e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0/detach-pilz-ladder-native.json",
+   "waypoints": 274,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/351f1175/a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/351f1175/a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 253,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3709759c/ea46f015-0e3a-4881-9632-72895f981e5f-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3709759c/ea46f015-0e3a-4881-9632-72895f981e5f-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 265,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3ce03836/06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3ce03836/06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 255,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3d6ec7b8/4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3d6ec7b8/4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1-0/detach-outward_100mm-pilz-ladder-native.json",
+   "waypoints": 299,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3d6ec7b8/4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 259,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3d6ec7b8/4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/3d6ec7b8/4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 255,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/420ff275/d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/420ff275/d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 260,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/4503c9b9/ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/4503c9b9/ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 272,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/605c05c3/cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/605c05c3/cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 255,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/8e3bee4a/776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/8e3bee4a/776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 272,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/98dc1d9d/62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/98dc1d9d/62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 272,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/a4fd78b6/d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/a4fd78b6/d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0-0/detach-pilz-ladder-native.json",
+   "waypoints": 274,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/bf0ab8b6/938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/bf0ab8b6/938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0-0/detach-pilz-ladder-native.json",
+   "waypoints": 273,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/c2d4e64c/e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/c2d4e64c/e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 257,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/c3752a7c/ddc89e14-0833-472b-91d2-89522d106696-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/c3752a7c/ddc89e14-0833-472b-91d2-89522d106696-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 272,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ca7a7716/34e749f0-1804-449d-83dc-db2f257a3d28-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ca7a7716/34e749f0-1804-449d-83dc-db2f257a3d28-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 257,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ca7aee32/059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ca7aee32/059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0/detach-outward_100mm-pilz-ladder-native.json",
+   "waypoints": 625,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ca7aee32/059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0/detach-pilz-ladder-native.json",
+   "waypoints": 276,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/cbf75e19/d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/cbf75e19/d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 252,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/cd9da9ce/d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/cd9da9ce/d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 254,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ee697260/51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ee697260/51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1-0/detach-outward_100mm-pilz-ladder-native.json",
+   "waypoints": 312,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ee697260/51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 272,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ee697260/51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ee697260/51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2-0/detach-pilz-ladder-native.json",
+   "waypoints": 255,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/f11ee239/157a996f-d526-4e8a-897c-152434a5d54e-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/f11ee239/157a996f-d526-4e8a-897c-152434a5d54e-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 252,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/f2482243/7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/f2482243/7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0/detach-pilz-ladder-native.json",
+   "waypoints": 273,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/f3af28e1/4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/f3af28e1/4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 258,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ffbc8032/e860144f-d9e0-4666-84c6-72427906743d-carton-1-0/contact-pilz-ladder-native.json",
+   "waypoints": 66,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  },
+  {
+   "file": "outputs/software-gap-20261203/q20261206d-dffb20d/0a-baseline-dev15/rep1/ffbc8032/e860144f-d9e0-4666-84c6-72427906743d-carton-1-0/detach-pilz-ladder-native.json",
+   "waypoints": 259,
+   "result": "BITWISE_EQUAL",
+   "detail": null
+  }
+ ]
+}

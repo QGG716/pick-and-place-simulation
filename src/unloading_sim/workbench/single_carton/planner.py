@@ -414,6 +414,27 @@ def release_region_screen_order(site):
     return value['mode']
 
 
+CANDIDATE_LOOP_PARTS=('SEGMENT',)
+def candidate_loop_parts(site):
+    """candidate_loop_implementation (round 2 task section 4.1, decision D7; slices of step 1 user decision
+    2026-12-06 "直接做整条车道"): absent / 'PYTHON' -> no part; {mode: NATIVE_IN_PROCESS, parts: [...],
+    basis} -> the parts planned in the worker (SEGMENT so far). ECO65 verification runs the Python
+    reference beside it (ECO65_VERIFY_CANDIDATE_LOOP=1)."""
+    value=(site or {}).get('candidate_loop_implementation')
+    if value is None or value=='PYTHON':return frozenset()
+    if not isinstance(value,dict):raise ValueError('CANDIDATE_LOOP_IMPLEMENTATION_INVALID: PYTHON | {mode, parts, basis}')
+    mode=value.get('mode','PYTHON')
+    if mode not in ('PYTHON','NATIVE_IN_PROCESS'):raise ValueError('CANDIDATE_LOOP_MODE_INVALID: PYTHON|NATIVE_IN_PROCESS')
+    if mode=='PYTHON':return frozenset()
+    if not str(value.get('basis') or '').strip():raise ValueError('CANDIDATE_LOOP_BASIS_REQUIRED')
+    parts=value.get('parts')
+    if parts is None:parts=list(CANDIDATE_LOOP_PARTS)
+    if not isinstance(parts,list) or not parts or any(x not in CANDIDATE_LOOP_PARTS for x in parts):
+        raise ValueError('CANDIDATE_LOOP_PARTS_INVALID: '+'|'.join(CANDIDATE_LOOP_PARTS))
+    return frozenset(parts)
+# ECO65_VERIFY_CANDIDATE_LOOP: the Python reference run of one segment on this thread (planner id),
+# so that neither the native path nor the audit hook applies to it; other lanes are unaffected.
+_LOOP_REFERENCE=threading.local()
 def concurrent_native_checks(site):
     """concurrent_native_checks (round 2 section 4 step 1, user decision D8 2026-12-05 "一是三处直接做C++";
     absent = OFF, unchanged): REGION_POINT_AND_DETACH_END sends a release region point's independent native
@@ -2326,6 +2347,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_MAST_CONTACT')
         if concurrent_native_checks(getattr(self,'site',None))!='OFF' and not capabilities.get('sc_validate_group_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CONCURRENT_NATIVE_CHECKS')
+        if 'SEGMENT' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_plan_segment_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_SEGMENT')
         self.defer_output_check=bool(capabilities.get('single_carton_output_check_deferral'))
         if 'absent_tool_parts' in self.clearance and not capabilities.get('absent_tool_parts_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_ABSENT_TOOL_PARTS')
@@ -2494,6 +2517,10 @@ class SinglePlanner(EmptyPlanner):
         req=self.plan_request(context,goal,linear)
         if ompl_only and linear:raise ValueError('OMPL_ONLY_REQUIRES_JOINT_SEGMENT')
         preparers=self.send_preparers(client)
+        if self.native_segment_scope(context,stage,linear,via,ompl_only,client) is None:
+            # candidate_loop_implementation NATIVE_IN_PROCESS, slice SEGMENT (round 2 section 4 step 1):
+            # the native part of this function in one worker request (sc_plan_segment).
+            return self.native_plan_segment(context,goal,stage,scale,folder,progress,linear,cancelled,record,client,req)
         if linear and self.site.get('native_lin_ladder'):
             # native_lin_ladder (2026-11-22): the same profiles in the same order
             # in one request (one scene, ACM, attachment and Clearance); the
@@ -2567,6 +2594,12 @@ class SinglePlanner(EmptyPlanner):
             if req.get('solution_path_check')==SOLUTION_CHECK_DEFERRED and (result.get('solution_path_check') or {}).get('mode')!=SOLUTION_CHECK_DEFERRED:
                 raise RuntimeError('SOLUTION_CHECK_DEFERRAL_NOT_CONFIRMED_BY_WORKER:'+str(result.get('solution_path_check')))
         confirm_deferral(result)
+        prepared,lin_timing,result=self._segment_prepare(req,result,context,stage,record,folder,progress,scale,linear,cancelled,client,
+                                                         preparers,accepted,confirm_deferral)
+        return self._finish_segment(context,stage,record,req,result,prepared,lin_timing,scale,ompl_only,folder,progress)
+    def _segment_prepare(self,req,result,context,stage,record,folder,progress,scale,linear,cancelled,client,preparers,accepted,confirm_deferral):
+        """plan_segment after the native plan: the send-grid preparation (PATH_TOPP retime for a LIN, slowdown
+        search, LIN re-plans at lower scales). Returns (prepared, lin_timing, result); ``req`` is updated in place."""
         payload_reach=0.
         if context.get('attachment'):
             a=context['attachment']
@@ -2614,6 +2647,9 @@ class SinglePlanner(EmptyPlanner):
                 result=retry;self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=result),'segment-native.json')
                 break
             if prepared is None:raise error
+        return prepared,lin_timing,result
+    def _finish_segment(self,context,stage,record,req,result,prepared,lin_timing,scale,ompl_only,folder,progress,extra_planner=None):
+        """plan_segment's checks of the prepared segment, its planner record and the pipelined audit hook."""
         if self.wrist_limits and self.wrist_reference is not None:
             violation=wrist_branch_violation(self.wrist_limits,self.wrist_reference,prepared['collision_path'])
             if violation:raise SegmentRejected(stage,stage+':WRIST_BRANCH_REJECTED:'+json.dumps(violation),dict(status='WRIST_BRANCH_REJECTED',failure=violation))
@@ -2632,6 +2668,7 @@ class SinglePlanner(EmptyPlanner):
         if ompl_only:planner['pilz_sent_path_ompl_fallback']='PILZ_PTP_SENT_PATH_REJECTED_BY_AUDIT_SAME_GOAL_OMPL'
         if result.get('approach_via'):planner['approach_via']=result['approach_via']
         if lin_timing is not None:planner['lin_time_parametrization']=dict(lin_timing,applied='fallback' not in lin_timing)
+        if extra_planner:planner.update(extra_planner)
         if stage in ('return','transfer') and context.get('attachment'):
             # loaded_payload_layout_clearance: checked before the audit is queued,
             # so a loaded return below the minimum never occupies the check pool.
@@ -2647,8 +2684,214 @@ class SinglePlanner(EmptyPlanner):
         segment=dict(stage=stage,record=record,prepared=prepared,context=context,native_result=result,planner=planner)
         # pipelined_audits: the scheduler queues this segment's unchanged audit now.
         hook=getattr(self,'segment_ready_hook',None)
-        if hook is not None:hook(folder,segment)
+        if hook is not None and getattr(_LOOP_REFERENCE,'planner',None)!=id(self):hook(folder,segment)
         return segment
+    # -- candidate_loop_implementation, slice SEGMENT (round 2 section 4 step 1) ---------------------
+    def native_segment_scope(self,context,stage,linear,via,ompl_only,client):
+        """None when this segment is planned by sc_plan_segment, else the reason it stays in Python.
+
+        The slice covers plan_segment for the field variant's settings (LIN ladder, PATH_TOPP, the native
+        prepare with the slowdown search); a segment outside them is planned by the Python code (the
+        reference), never by a partial native path."""
+        if 'SEGMENT' not in candidate_loop_parts(getattr(self,'site',None)):return 'SWITCH_OFF'
+        if getattr(_LOOP_REFERENCE,'planner',None)==id(self):return 'VERIFY_PYTHON_REFERENCE'
+        if via is not None:return 'APPROACH_VIA'
+        if ompl_only:return 'OMPL_ONLY'
+        if getattr(self,'fast_tier',False):return 'FAST_TIER'
+        if stage in ('return','transfer') and context.get('attachment'):return 'LOADED_LAYOUT_VERDICT'
+        if getattr(client,'prepare_segment',None) is not None:return 'REPLAY_CLIENT'
+        if linear and not self.site.get('native_lin_ladder'):return 'LIN_WITHOUT_LADDER'
+        if self.site.get('prepare_implementation','PYTHON')!='NATIVE_LIBRARY' or not self.site.get('analytic_send_slowdown'):
+            return 'PREPARE_NOT_NATIVE_SEARCH'
+        return None
+    def native_plan_segment(self,context,goal,stage,scale,folder,progress,linear,cancelled,record,client,req):
+        """plan_segment with its native part (Pilz / OMPL fallback, PATH_TOPP retime, prepare search, LIN
+        limit re-plans) in one sc_plan_segment request. Every sub-call record, progress message, exception
+        and later check is the Python code's (records written from the reply in the same order and form;
+        the exceptions raised where plan_segment raises them); the retime is bitwise lin_retiming.retime
+        and the prepare is the native_prepare.h of libm710_prepare."""
+        from dataclasses import asdict
+        from . import native_kernels
+        from . import native_prepare
+        client=client or self.client
+        lane_identity=dict(op='sc_plan_segment',implementation='NATIVE_IN_PROCESS',slice='SEGMENT')
+        sent=self.with_scene_handle(req,client,folder,cancelled) if self.enabled('scene_handles') else req
+        payload_reach=0.
+        if context.get('attachment'):
+            a=context['attachment']
+            payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
+        retime_spec=None
+        if linear and (self.site.get('lin_time_parametrization') or {}).get('mode')=='PATH_TOPP':
+            from .lin_retiming import RetimingUnavailable
+            try:cartesian=self.lin_cartesian_limits()
+            except RetimingUnavailable:cartesian=None
+            if cartesian is not None:
+                chain=native_kernels._tcp_chain(self.coordinate_model)
+                _,_,vmax,amax=self.limits.arrays()
+                retime_spec=dict(chain=dict(base=chain['base'].tolist(),origins=chain['origins'].tolist(),q_index=list(chain['q_index']),
+                                            axes=chain['axes'].tolist(),types=list(chain['types']),link6=list(chain['link6']),
+                                            world=chain['world'].tolist(),tool=chain['tool'].tolist()),
+                                 velocity=np.asarray(vmax,float).tolist(),acceleration=np.asarray(amax,float).tolist(),cartesian=cartesian,
+                                 fraction=float(self.site['lin_time_parametrization'].get('joint_limit_fraction',.95)))
+        ompl_budget=float(self.site.get('native_ompl_budget_s',req['allowed_planning_time_s']))
+        op=dict(op='sc_plan_segment',identity=self.init['identity'],request=sent,record=record,stage=stage,linear=bool(linear),
+                ladder=bool(linear and self.site.get('native_lin_ladder')),lin_retry_scales=list(LIN_RETRY_SCALES),
+                lin_retry_scales_named=[[f,f'{f:g}'] for f in LIN_RETRY_SCALES],
+                deferred_output_status=DEFERRED_OUTPUT,deferred_solution_check=SOLUTION_CHECK_DEFERRED,
+                ompl=dict(planner_id='RRTConnectkConfigDefault',allowed_planning_time_s=ompl_budget,
+                          deferred_replacement='CLEARANCE_PREDICATE' if self.site.get('solution_path_check','PIPELINE')=='CLEARANCE_PREDICATE' else None,
+                          not_started_when_short=self.site.get('deadline_ompl_fallback','CAPPED_BY_DEADLINE')=='NOT_STARTED_WHEN_SHORT'),
+                retime=retime_spec,
+                prepare=dict(limits=asdict(self.limits),scale=float(scale),period_s=float(self.config['period_s']),
+                             reach_bound_m=float(self.reach_bound+payload_reach),slowdown_steps=list(SEND_SLOWDOWN_STEPS),
+                             probe_grid=self.site.get('sent_path_probe','SENT_GRID')),
+                task_id=getattr(self,'task_id',None) or folder.name,journal_directory=str(Path(folder).resolve()),
+                deadline=None if self.deadline is None else dict(deadline_monotonic_s=self.deadline,reply_reserve_s=DEADLINE_REPLY_RESERVE_S,
+                                                                 reference_monotonic_s=self.deadline_reference))
+        first=record+('-pilz-ladder' if op['ladder'] else '-pilz')
+        pending_path=folder/(first+'-native.json')
+        first_request=dict(sent,lin_retry_scales=list(LIN_RETRY_SCALES)) if op['ladder'] else sent
+        pending=dict(request=first_request,status='PENDING_IN_SEGMENT_REQUEST',native_lane=lane_identity)
+        timing.write_json(pending_path,pending,'native-record:pending')
+        timeout=600.
+        started=time.monotonic()
+        try:
+            with timing.span('plan.native_segment',stage=stage,record=record):
+                if self.deadline is not None:
+                    reply=self.bounded_request(client,self.deadline_fields(op,timeout-10.),timeout,cancelled,record+'-segment')
+                else:reply=timing.native_request(client,dict(op,request_budget_s=timeout-10.),timeout=timeout,cancelled=cancelled,record=record+'-segment')
+        except Exception as error:
+            pending.update(status='REQUEST_FAILED',error=str(error),elapsed_s=time.monotonic()-started)
+            self.write_evidence(pending_path,pending,'native-record:final')
+            if isinstance(error,PlanningBudgetExhausted):raise
+            if DEADLINE_EXPIRED in str(error):raise PlanningBudgetExhausted('NATIVE_DEADLINE',record+'-segment') from error
+            raise RuntimeError(f'{record}-segment:{error}') from error
+        if reply.get('status')!='SEGMENT_DONE':raise RuntimeError(f'{record}-segment:NATIVE_SEGMENT_REPLY_INVALID:{str(reply)[:300]}')
+        # Sub-call records, in order, as native_call / deadline_native_call write them.
+        result=None
+        for sub in reply.get('subs') or []:
+            name=sub['name'];path=folder/(name+'-native.json');res=sub['result']
+            if self.deadline is not None:
+                rec=dict(request=sub['request'],status='REPLIED',
+                         ipc_timeout_s=min(120,self.deadline-sub['dispatched_monotonic_s']+DEADLINE_IPC_GRACE_S),
+                         planning_deadline=dict(absolute_monotonic_s=self.deadline,reply_reserve_s=DEADLINE_REPLY_RESERVE_S,
+                                                solver_budget_from_deadline=bool(sub['solver_budget_from_deadline'])))
+            else:rec=dict(request=sub['request'],status='REPLIED',ipc_timeout_s=120)
+            rec.update(result=res,elapsed_s=sub['elapsed_s'],native_lane=dict(lane_identity,index=sub['index']))
+            if res.get('status')=='ERROR':
+                detail=str(res.get('detail','MOVEIT2_ERROR'))
+                rec.update(status='REQUEST_FAILED',error=detail);rec.pop('result',None)
+                self.write_evidence(path,rec,'native-record:final')
+                if DEADLINE_EXPIRED in detail:raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+                raise RuntimeError(f'{name}:{detail}；详情：{path.name}')
+            if sub.get('deadline_outcome'):
+                rec['status']='PLANNING_BUDGET_EXHAUSTED';self.write_evidence(path,rec,'native-record:final')
+                raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+            self.write_evidence(path,rec,'native-record:final')
+            if name==first and op['ladder']:
+                ladder=res.get('lin_retry') or {}
+                for attempt in (ladder.get('attempts') or [])[1:]:
+                    progress(f'{stage} 直线规划未通过，以 {attempt["velocity_scale"]:g} 倍速度/加速度重新原生规划（同一请求内）')
+                if 'final_velocity_scale' in ladder:
+                    req.update(velocity_scale=float(ladder['final_velocity_scale']),acceleration_scale=float(ladder['final_acceleration_scale']))
+                result=res
+            elif name==first:result=res
+            elif name==record+'-ompl':
+                req.update(pipeline_id='ompl',planner_id=op['ompl']['planner_id'],allowed_planning_time_s=ompl_budget)
+                if req.get('solution_path_check')==SOLUTION_CHECK_DEFERRED:
+                    if op['ompl']['deferred_replacement']:req['solution_path_check']=op['ompl']['deferred_replacement']
+                    else:req.pop('solution_path_check')
+                result=res
+            elif name.startswith(record+'-pilz-limit-s'):
+                factor=float(sub['request']['velocity_scale'])
+                req.update(velocity_scale=factor,acceleration_scale=factor)
+        if reply.get('stopped'):
+            stopped=str(reply['stopped'])
+            if stopped=='PLANNING_BUDGET_EXHAUSTED_BEFORE_DISPATCH':raise PlanningBudgetExhausted('BEFORE_DISPATCH','plan')
+            if 'BUDGET' in stopped or stopped=='DEADLINE_OUTCOME':raise PlanningBudgetExhausted('NATIVE_DEADLINE',record+'-segment')
+            if stopped=='CANCELLED':raise ValueError('CANCELLED')
+            raise RuntimeError(f'{record}-segment:NATIVE_SEGMENT_STOPPED:{stopped}')
+        outcome=reply.get('outcome')
+        if outcome=='OMPL_NOT_STARTED':
+            info=reply['ompl_not_started']
+            req.update(pipeline_id='ompl',planner_id=op['ompl']['planner_id'],allowed_planning_time_s=ompl_budget)
+            if req.get('solution_path_check')==SOLUTION_CHECK_DEFERRED:
+                if op['ompl']['deferred_replacement']:req['solution_path_check']=op['ompl']['deferred_replacement']
+                else:req.pop('solution_path_check')
+            left=float(info['remaining_native_s'])
+            skipped=dict(status='NOT_DISPATCHED',reason=FALLBACK_NOT_STARTED,stage=stage,record=record,
+                         remaining_native_s=left,ompl_budget_s=req['allowed_planning_time_s'],pilz_status=info.get('pilz_status'),
+                         rule='UNIFIED_DEADLINE_LEFT_LESS_THAN_OMPL_BUDGET; CANDIDATE_UNSEARCHED_NOT_INFEASIBLE')
+            self.write_evidence(folder/(record+'-ompl-native.json'),dict(request=req,**skipped),'native-record:not-dispatched')
+            with self.pool_lock:self.fallback_not_started.setdefault(folder.name,[]).append(dict(stage=stage,record=record,remaining_native_s=left))
+            progress(f'{stage} 直连未通过，剩余规划时间 {max(left,0.):.2f} s 不足 OMPL 预算 {req["allowed_planning_time_s"]:g} s，未启动避让搜索；本候选记为未搜索')
+            raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:{FALLBACK_NOT_STARTED}',dict(skipped,status=FALLBACK_NOT_STARTED))
+        if result is None:raise RuntimeError(f'{record}-segment:NATIVE_SEGMENT_NO_PLAN_RESULT:{outcome}')
+        after=reply.get('result_after_planning',result)
+        self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=after),'segment-native.json')
+        accepted={'PASS'}|({DEFERRED_OUTPUT} if req.get('defer_output_check_to_sent_path') else set())
+        if after.get('status')!='SUCCESS' or after.get('native_output_status') not in accepted:
+            raise SegmentRejected(stage,stage+':NATIVE_REJECTED:'+str(after.get('failure',after.get('status'))),after)
+        if outcome=='DEFERRAL_NOT_CONFIRMED':raise RuntimeError(reply['error'])
+        if outcome=='RETIME_DELEGATED_TO_PYTHON':
+            # A path the C++ retime does not cover (a three-point spline): the rest of plan_segment in Python.
+            def confirm_deferral(result):
+                if req.get('solution_path_check')==SOLUTION_CHECK_DEFERRED and (result.get('solution_path_check') or {}).get('mode')!=SOLUTION_CHECK_DEFERRED:
+                    raise RuntimeError('SOLUTION_CHECK_DEFERRAL_NOT_CONFIRMED_BY_WORKER:'+str(result.get('solution_path_check')))
+            prepared,lin_timing,after=self._segment_prepare(req,after,context,stage,record,folder,progress,scale,linear,cancelled,client,
+                                                            self.send_preparers(client),accepted,confirm_deferral)
+            return self._finish_segment(context,stage,record,req,after,prepared,lin_timing,scale,False,folder,progress,
+                                        dict(candidate_loop=dict(lane_identity,retime='DELEGATED_TO_PYTHON_THREE_POINT_SPLINE')))
+        for event in reply.get('events') or []:
+            if event['event']=='RETIME_NOT_USED':progress(f'{record} 沿直线重新定时未采用（{str(event["error"])[:80]}），保留原速度剖面')
+            elif event['event']=='LIN_LIMIT_REPLAN':
+                progress(f'{stage} 插值后仍超出关节限值（{event["error"]}），以 {event["factor"]:g} 倍速度/加速度重新原生规划')
+        final=reply.get('result')
+        if outcome=='RAISE_VALUE_ERROR':
+            if reply.get('result_coincident_knots_merged'):after['coincident_knots_merged']=reply['result_coincident_knots_merged']
+            raise ValueError(reply['error'])
+        if outcome!='PREPARED':raise RuntimeError(f'{record}-segment:NATIVE_SEGMENT_OUTCOME:{outcome}')
+        if reply.get('limit_replan_record'):
+            result=final
+            self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=result),'segment-native.json')
+        else:result=after
+        if reply.get('result_coincident_knots_merged'):result['coincident_knots_merged']=reply['result_coincident_knots_merged']
+        p=reply['prepared'];_,identity=native_prepare.load()
+        lin_timing=reply.get('lin_timing')
+        source=p['source_points']
+        if lin_timing is not None and 'fallback' not in lin_timing:
+            # lin_retiming._knots builds each knot as dict(t, q, v, a); the reply's objects come key-sorted.
+            source=[dict(t=k['t'],q=k['q'],v=k['v'],a=k['a']) for k in source]
+        prepared=native_prepare.assemble(source,self.limits,float(p['time_scale']),float(op['prepare']['period_s']),
+                                         op['prepare']['reach_bound_m'],op['prepare']['probe_grid'],p['t'],p['q'],p['v'],p['a'],
+                                         p['collision_path'],p['speed_bounds'],p['per_interval'],p['scalars'],
+                                         dict(identity,executed_in='WORKER_SC_PLAN_SEGMENT_SAME_HEADER'))
+        factor=float(p['factor']);attempts=p.get('attempts') or []
+        if factor!=SEND_SLOWDOWN_STEPS[0]:
+            progress(f'{record} 插值后超出关节限值（'+'；'.join(f"×{a['factor']:g} {a['result']}" for a in attempts)+f'），发送时间放大到 ×{scale*factor:g}')
+        segment=self._finish_segment(context,stage,record,req,result,prepared,lin_timing,scale,False,folder,progress,
+                                     dict(candidate_loop=lane_identity))
+        if os.environ.get('ECO65_VERIFY_CANDIDATE_LOOP')=='1':self.verify_native_segment(segment,context,goal,stage,scale,folder,linear,cancelled,record,client)
+        return segment
+    def verify_native_segment(self,segment,context,goal,stage,scale,folder,linear,cancelled,record,client):
+        """ECO65_VERIFY_CANDIDATE_LOOP=1 (measurement only): the same segment again by the Python code (its
+        own native requests, records under '<record>-loop-verify'); the prepared send, the native result's
+        decision fields and the planner record must agree bitwise, else CANDIDATE_LOOP_MISMATCH."""
+        try:
+            _LOOP_REFERENCE.planner=id(self)
+            reference=self.plan_segment(context,goal,stage,scale,folder,lambda _:None,linear,cancelled,record+'-loop-verify',client)
+        finally:
+            _LOOP_REFERENCE.planner=None
+        def key(s):
+            pr=s['prepared'];pl={k:v for k,v in s['planner'].items() if k!='candidate_loop'}
+            if isinstance(pl.get('lin_time_parametrization'),dict):pl['lin_time_parametrization']=dict(pl['lin_time_parametrization'])
+            return json.dumps(dict(points=pr['points'],collision_path=pr['collision_path'],time_scale=pr['time_scale'],
+                                   send=pr['send_duration_s'],planner=pl,status=s['native_result'].get('status'),
+                                   output=s['native_result'].get('native_output_status')),sort_keys=True,default=str)
+        if key(segment)!=key(reference):
+            self.write_evidence(folder/(record+'-loop-verify-mismatch.json'),dict(native=json.loads(key(segment)),python=json.loads(key(reference))),
+                                'candidate-loop-mismatch.json')
+            raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
     # (outward along the gripped face normal, up) moves of the carried carton.
     RETURN_RETRY_MOVES_M=((0.,.06),(0.,.12),(.06,0.),(.12,0.),(.06,.06),(.12,.06))
     def via_legs(self,context,knots,folder,name,cancelled,client,cache):

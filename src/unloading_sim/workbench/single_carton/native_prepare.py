@@ -97,12 +97,24 @@ def prepare(points, limits, time_scale=10., period=.005, reach_bound_m=10., prob
                               per_interval.ctypes.data_as(ctypes.POINTER(ctypes.c_long)), _pointer(scalars))
     finally:
         lib.m710_prepare_free(handle)
+    return assemble(points, limits, time_scale, period, reach_bound_m, probe_grid, ts, qs, vs, acc, collision, speed,
+                    per_interval[:sizes[2]], scalars, identity)
+
+
+def assemble(points, limits, time_scale, period, reach_bound_m, probe_grid, ts, qs, vs, acc, collision, speed, per_interval, scalars,
+             identity):
+    """prepare()'s result from the C++ arrays (also used for the worker's own native_prepare.h result,
+    candidate_loop_implementation slice SEGMENT)."""
+    geometric = probe_grid == 'GEOMETRIC'
+    ts = np.asarray(ts, float); qs = np.asarray(qs, float).reshape(-1, 6); vs = np.asarray(vs, float).reshape(-1, 6)
+    acc = np.asarray(acc, float).reshape(-1, 6); collision = np.asarray(collision, float).reshape(-1, 6)
+    speed = np.asarray(speed, float); scalars = np.asarray(scalars, float)
     speed_bounds = speed.tolist()
     if geometric:
-        steps = per_interval[:sizes[2]].tolist()
+        steps = [int(x) for x in per_interval]
         sampling = dict(method='GEOMETRIC_PER_KNOT_INTERVAL_ANALYTIC_SPEED_BOUND', reach_bound_m=reach_bound_m,
                         analytic_speed_bounds_rad_s=speed_bounds, maximum_pair_displacement_between_checks_m=.001,
-                        knot_intervals=len(steps), probe_states=int(sizes[1]), max_subdivisions_per_interval=int(max(steps)),
+                        knot_intervals=len(steps), probe_states=int(len(collision)), max_subdivisions_per_interval=int(max(steps)),
                         rule='SUM_J_MAX_ABS_QDOT_ON_INTERVAL_TIMES_STEP_TIMES_4_REACH_LE_1_MM')
     else:
         sampling = dict(reach_bound_m=reach_bound_m, analytic_speed_bounds_rad_s=speed_bounds,

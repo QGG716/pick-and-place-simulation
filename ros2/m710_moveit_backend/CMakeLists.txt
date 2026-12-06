@@ -18,7 +18,7 @@ ament_target_dependencies(m710_search_trace_test moveit_planners_ompl)
 target_link_libraries(m710_search_trace_test m710_search_trace nlohmann_json::nlohmann_json)
 add_executable(m710_moveit_worker src/worker.cpp)
 ament_target_dependencies(m710_moveit_worker moveit_task_constructor_core moveit_ros_planning moveit_planners_ompl)
-target_link_libraries(m710_moveit_worker nlohmann_json::nlohmann_json m710_search_trace)
+target_link_libraries(m710_moveit_worker nlohmann_json::nlohmann_json m710_search_trace m710_kernels)
 target_compile_definitions(m710_moveit_worker PRIVATE M710_MOVEIT_VERSION="${moveit_ros_planning_VERSION}" M710_MTC_VERSION="${moveit_task_constructor_core_VERSION}" M710_PILZ_VERSION="${pilz_industrial_motion_planner_VERSION}")
 install(TARGETS m710_moveit_worker DESTINATION lib/${PROJECT_NAME})
 # User decision C (2026-11-23): native_prepare.h for the Python planning flow
