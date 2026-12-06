@@ -5,7 +5,7 @@
 本轮没有另跑，直接用它的输出（任务书 1.4："已经跑完的直接用结果"）。脚本 `../scripts/paired_0a.py`，结果 `paired-0a-r3c.json`。
 
 **机器：** 12th Gen Intel Core i5-12500H，性能核 4 个（带超线程，CPU 0–7）+ 能效核 8 个（CPU 8–15），16 个硬件线程；
-内核 6.8.0-149-generic，`PREEMPT_DYNAMIC`（Ubuntu 22.04 通用内核，抢占模式按启动参数，缺省 voluntary）。
+内核 6.8.0-149-generic，`PREEMPT_DYNAMIC`，启动参数 `preempt=full`（`/proc/cmdline`）。
 
 ## 判定
 

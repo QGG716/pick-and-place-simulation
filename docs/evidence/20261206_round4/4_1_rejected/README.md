@@ -3,7 +3,7 @@
 数据：第三轮队列的 `0a-base`（合并变体 20261207，切片关，`install/moveit-dev18`，25 条，`ECO65_TIMING=1`，测量树 `e2a85f7`）。
 脚本 `../scripts/rejected_work_0a.py`（只读重放输出：`timing-replay.json`、`replay-report.json`、`release-region-*.json`、
 `*-end-precheck.json`、完整计划；不重算任何判定），结果 `rejected-work-0a-base.json`（每个对象一行）。
-机器同 `../3_2_slices/README.md`（i5-12500H，4P+8E，16 线程，6.8.0-149-generic，PREEMPT_DYNAMIC）。
+机器同 `../3_2_slices/README.md`（i5-12500H，4P+8E，16 线程，6.8.0-149-generic，PREEMPT_DYNAMIC，preempt=full）。
 
 口径：
 - **对象**：被搜索的目标、脱垛档（每个目标只有一个接触候选：面中心单接触）、释放网格点。
