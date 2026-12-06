@@ -1,3 +1,46 @@
+# December 6 software gap round 3 (current active override)
+
+User decisions 2026-12-06 on the round-2 reviews (task file
+`docs/evidence/20261206_round3/task_eco65_software_gap_round3_20261206.md`);
+everything of the December 5 sections below stays in force unless named here.
+
+- D9 "切片这项工作继续做，按'到舍入相同'": new native slices and the remaining
+  candidate-lane work are compared to the Python reference to rounding, not bit for
+  bit: selected target, candidate index, segment structure, release point and the
+  failure labels of failed candidates identical; sent points |dq| <= 1e-12 rad;
+  segment durations within 1e-9 s; audit verdicts identical. Carton geometry
+  (box recovery): position and size within 1e-9 m, orientation within 1e-9 rad,
+  accept/reject and reject reasons identical. `ECO65_VERIFY_*` modes compare with
+  these tolerances and write a mismatch record beyond them or on any differing
+  decision. Parts already bit-identical (tcp_fk, LIN retime, merged-segment turn
+  loop) stay as they are; their start-up self-tests use the same tolerances (a
+  last-bit difference is recorded, only a difference beyond tolerance refuses
+  start-up).
+- D10 "独立规划进程的优先级按 nice 5": `batch_preplan_process` uses nice 5 in the
+  merged variant (was the implementer's value pending review).
+- D11 "箱体恢复还是要做，但要提速，同意你说的提前判拒、搬进 C++ 和只在每批第一箱做一次":
+  carton recovery runs once per batch head (a test pins it), a provable early
+  reject `box_recovery_early_reject` (default off; recovered boxes byte-identical,
+  rejected detection indices and reason labels identical, consumers' fields
+  identical, shorter evidence marked EARLY_REJECT with its basis), and
+  `box_recovery_implementation: PYTHON | NATIVE_LIBRARY` (default PYTHON, compared
+  under `ECO65_VERIFY_BOX_RECOVERY=1` with the carton tolerances above).
+- Recorded 2026-12-06 (was only in code comments and evidence): "直接做整条车道"
+  - the candidate lane goes to C++ slice by slice (round 2 section 4.3 step 1).
+- Recorded 2026-12-05 (already below): "改成独立进程规划" - batch preplans in a
+  separate planning process; kept by the merge of feat/eco65-plan-process-20261205.
+- Until the merged variant passes the round-3 tasks 3.1 and 3.2, field batch runs use
+  the separate-process variant, not the mainline variant (its preplans still run in
+  the UI process and may stop the arm again as in eb2f57f6).
+
+Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold,
+geometry rule and audit semantics; every new mechanism is an explicit switch,
+default off; the active field configuration is not changed (new dated variants);
+native changes only into new development prefixes (dev19 on), never
+`install/moveit`; `m710_clearance_test` optimized/reference and
+`check_eco65_single_carton_native.py` before each native commit. No device is
+connected; physical acceptance stays NOT_RUN.
+
 # December 5 batch preplans in a separate planning process (current active override)
 
 User decision 2026-12-05 "改成独立进程规划", after field job eb2f57f6 (the UI-process
@@ -17,7 +60,7 @@ sender and feedback were on time; docs/evidence/20261205_plan_process).
   started and the planner is open. A planning-process failure is reported
   (`PLAN_PROCESS_*`), never replaced by in-process planning. A full garbage collection runs
   at promotion (the previous cycle COMPLETE).
-- `nice 5` in the field variant is the implementer's value pending user review.
+- `nice 5` in the field variant: user decision 2026-12-06 D10 "独立规划进程的优先级按 nice 5".
 
 All thresholds, checks, clearances, pressure gates, stop semantics and motion limits are
 unchanged. Physical acceptance stays NOT_RUN.
