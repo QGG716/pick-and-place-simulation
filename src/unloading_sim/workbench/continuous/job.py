@@ -163,8 +163,12 @@ def settings(config):
         deadline = batch.get('preplan_deadline', 'NONE')
         if deadline not in ('NONE', 'PLAN_VALIDITY'):
             raise ValueError('CONTINUOUS_BATCH_PREPLAN_DEADLINE_INVALID: NONE|PLAN_VALIDITY')
+        # User decision 2026-12-06: the unseen space behind a taken carton is not added (absent = OBSTACLE, unchanged).
+        from ..single_carton.batch import hidden_behind_settings
+        behind = None if batch.get('hidden_behind_taken') is None else hidden_behind_settings(batch['hidden_behind_taken'])
         batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit),
-                                                        **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)))
+                                                        **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)),
+                                                        **({} if behind is None else dict(hidden_behind_taken=behind)))
     timeout = value.get('observation_timeout_s', 90.)
     if type(timeout) not in (int, float) or not 10 <= timeout <= 600:
         raise ValueError('CONTINUOUS_OBSERVATION_TIMEOUT_INVALID: 10-600 s')
@@ -948,7 +952,8 @@ class ContinuousJob:
         from ..single_carton.runtime import released_drop_object
         m = self.manager
         camera = np.asarray(head['observation'].world_camera, float)[:3, 3]
-        scene, boxes, prediction = B.predicted_scene(head['scene'], head['boxes'], [b['id'] for b in taken], camera)
+        scene, boxes, prediction = B.predicted_scene(head['scene'], head['boxes'], [b['id'] for b in taken], camera,
+                                                     hidden_behind=self.settings['batch'].get('hidden_behind_taken'))
         if q_start is None:
             q_start = current_plan.get('q_return') or current_plan['q_start']
         drop = released_drop_object(current_plan, current_task)

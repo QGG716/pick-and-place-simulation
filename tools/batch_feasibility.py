@@ -92,6 +92,8 @@ def main():
     boxes, rejected = geometry['boxes'], geometry.get('rejected', [])
     scene = json.loads((record / 'site-scene.json').read_text())
     camera = np.asarray(obs['T_world_camera'], float)[:3, 3]
+    # continuous_job.batch.hidden_behind_taken of the configuration (user decision 2026-12-06; absent = OBSTACLE)
+    hidden_behind = B.hidden_behind_settings(((config.get('continuous_job') or {}).get('batch') or {}).get('hidden_behind_taken'))
     order_settings = dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', layer_tolerance_m=0.05, basis='B7 (offline 0f)',
                           facing_base_xy=list(a.facing), facing_basis='offline 0f: stack at base -X')
     order = J.target_order(boxes, rejected, order_settings, camera)
@@ -104,7 +106,7 @@ def main():
         planner.resident_pool().wait_ready(240.)
     cache = planner.job_cache_begin('offline-0f-' + record.name[:8]) if a.job_cache else None
     rows = []; taken = []; prev = None; stop = None; remaining = list(queue); repeats = 0; last = None
-    report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q,
+    report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q, hidden_behind_taken=hidden_behind['mode'],
                   order=order, queue=queue, membership=membership, fast=a.fast, scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
     try:
         while (remaining and len(taken) < a.max_cartons) or (last is not None and repeats < a.repeat_last):
@@ -118,7 +120,8 @@ def main():
                 world_scene, world_boxes, prediction = scene, boxes, None
                 start = q
             else:
-                world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera)
+                world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera,
+                                                                         hidden_behind=hidden_behind)
                 start = prev['plan'].get('q_return') or prev['plan']['q_start']
                 planner.next_drop_obstacle = released_drop_object(prev['plan'], prev['task'])
                 if a.warm_start:

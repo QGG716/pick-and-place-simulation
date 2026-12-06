@@ -1,3 +1,19 @@
+# December 6 unseen space behind a taken carton (current active override)
+
+User decision 2026-12-06, relayed by the session "连续作业1和2的改动展示" ("第 1 箱背后那块原帧没看到的空间
+被剔除，我认为是合理的，原因是看不到就无法正确估计，而错误的估计会影响接下来其余箱的规划"), scope chosen
+by the user in this session: "整块不加，且箱间复核先不做".
+
+- `continuous_job.batch.hidden_behind_taken: {mode: OBSTACLE | NOT_ADDED, basis}` (absent = OBSTACLE,
+  bit-identical to before): with NOT_ADDED the batch predicted scene adds no `batch_hidden_behind_<taken>`
+  object at all; its geometry is only recorded (`unseen_behind_taken`, NOT_ADDED_NOT_SENSOR_FREE_SPACE).
+  Supersedes, for this switch only, the 12-03 task 6c "kept as an obstacle ... never free space".
+- The between-carton recheck (6d) is unchanged and is not extended to that space.
+- On in the dated variant `single_carton.field_obsR_software_gap_20261207_unseen.json` (= 20261207 + the
+  switch; `debug_near_target_obstacles` as in 20261207); the active field configuration is not changed.
+
+Everything else unchanged; physical acceptance stays NOT_RUN.
+
 # December 6 software gap round 3 (current active override)
 
 User decisions 2026-12-06 on the round-2 reviews (task file

@@ -20,6 +20,30 @@ HIDDEN_BASIS = ('TASK_2026_12_03_6C_SPACE_BEHIND_A_TAKEN_CARTON_WAS_NOT_SEEN_IN_
                 'horizontal direction away from the camera); never free space')
 GEOMETRY_ONLY = ('observed', 'neighbor_shadow')
 
+# User decision 2026-12-06 (relayed by the session "连续作业1和2的改动展示", scope chosen by the user in
+# this session: "整块不加，且箱间复核先不做"): the space behind a taken carton that the batch-head frame did
+# not see may be left out of the predicted scene entirely, because it cannot be estimated and a wrong
+# estimate (the 0.40 m extrusion with the taken envelope's padded width) rejects the next cartons
+# (0f variant: 22 of 25 second cartons had it within 10 mm of their envelope, 15 below the 2.4 mm pair
+# clearance). Explicit switch continuous_job.batch.hidden_behind_taken, absent = OBSTACLE (unchanged).
+# The between-carton recheck is unchanged (not extended to that space, by the same decision).
+HIDDEN_BEHIND_MODES = ('OBSTACLE', 'NOT_ADDED')
+HIDDEN_NOT_ADDED_BASIS = ('USER_DECISION_2026_12_06_UNSEEN_SPACE_BEHIND_A_TAKEN_CARTON_NOT_ADDED: the batch-head frame did '
+                          'not see it, so it cannot be estimated and a wrong estimate would decide the remaining cartons\' '
+                          'plans; not sensor-proven free space; the between-carton recheck is unchanged (user: "整块不加，'
+                          '且箱间复核先不做")')
+
+
+def hidden_behind_settings(value):
+    """Validated ``continuous_job.batch.hidden_behind_taken`` -> {mode, basis}; absent -> OBSTACLE (unchanged)."""
+    if value is None:
+        return dict(mode='OBSTACLE', basis=HIDDEN_BASIS)
+    if not isinstance(value, dict) or value.get('mode') not in HIDDEN_BEHIND_MODES:
+        raise ValueError('CONTINUOUS_BATCH_HIDDEN_BEHIND_TAKEN_INVALID: {mode: OBSTACLE|NOT_ADDED, basis}')
+    if value['mode'] == 'NOT_ADDED' and not str(value.get('basis', '')).strip():
+        raise ValueError('CONTINUOUS_BATCH_HIDDEN_BEHIND_TAKEN_BASIS_REQUIRED')
+    return dict(mode=value['mode'], basis=str(value.get('basis') or HIDDEN_BASIS))
+
 
 def _obb_corners(pose, size):
     T = np.asarray(pose, float); h = np.asarray(size, float) / 2
@@ -98,7 +122,7 @@ def clip_support_to_footprint(o, box):
     return out, record
 
 
-def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EXTENT_M):
+def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EXTENT_M, hidden_behind=None):
     """(scene, boxes, evidence) of the batch-head frame after ``taken_ids`` were picked.
 
     - the taken measured boxes leave ``boxes`` (their envelopes, uncertainty
@@ -106,7 +130,9 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
     - geometry-only RGB-D objects lying entirely inside a taken envelope are
       removed (normally none: the scene claimed those returns for the box);
     - the space behind each taken envelope, which this frame did not see, is
-      added as a ``neighbor_shadow`` obstacle (``hidden_volume``);
+      added as a ``neighbor_shadow`` obstacle (``hidden_volume``); with
+      ``hidden_behind={'mode': 'NOT_ADDED', ...}`` (user decision 2026-12-06)
+      it is not added, only recorded (``unseen_behind_taken``);
     - a support body bound to a taken carton is clipped laterally to that
       carton's envelope footprint and kept (``clip_support_to_footprint``;
       user decision 2026-12-04);
@@ -137,11 +163,21 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
                 removed.append(o['id'])
                 continue
         world.append(o)
-    hidden = [hidden_volume(b, camera_position, extent_m) for b in gone]
+    behind = hidden_behind_settings(hidden_behind)
+    unseen = [hidden_volume(b, camera_position, extent_m) for b in gone]
+    hidden = unseen if behind['mode'] == 'OBSTACLE' else []
     out = deepcopy({k: v for k, v in scene.items() if k != 'world'})
     out['world'] = world + hidden
+    if behind['mode'] == 'OBSTACLE':
+        rule = dict(basis=HIDDEN_BASIS, rule='TAKEN_ENVELOPES_REMOVED_HIDDEN_SPACE_KEPT_AS_OBSTACLE')
+    else:
+        # Recorded only (geometry of the space the obstacle would have had), never a world object.
+        rule = dict(basis=behind['basis'], rule='TAKEN_ENVELOPES_REMOVED_UNSEEN_SPACE_BEHIND_NOT_ADDED',
+                    hidden_behind_taken='NOT_ADDED', recheck='UNCHANGED_NOT_EXTENDED_TO_THE_UNSEEN_SPACE',
+                    unseen_behind_taken=[dict(id=h['id'], behind_taken_carton=h['behind_taken_carton'], pose=h['pose'],
+                                              size=h['size'], status='NOT_ADDED_NOT_SENSOR_FREE_SPACE') for h in unseen])
     out['batch_prediction'] = dict(taken=sorted(taken), removed_geometry_only=removed, hidden_volumes=[h['id'] for h in hidden],
-                                   basis=HIDDEN_BASIS, rule='TAKEN_ENVELOPES_REMOVED_HIDDEN_SPACE_KEPT_AS_OBSTACLE',
+                                   **rule,
                                    taken_support_bodies=clipped, taken_support_rule='CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT',
                                    taken_shared_lower_rule='SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS',
                                    taken_shared_lower_basis=TAKEN_SHARED_LOWER_BASIS)
