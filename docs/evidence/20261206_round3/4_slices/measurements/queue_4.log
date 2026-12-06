@@ -1,0 +1,19 @@
+2026-12-06 18:55:30 queue round3 start e2a85f7
+18:56:22 a 420ff275 rerun done
+19:21:35 0a-base done
+19:48:14 0a-cpu done
+20:17:03 0a-s_all-verify done
+20:43:48 0a-s_all done
+21:14:15 0a-s_seg done
+21:42:40 0a-s_dt done
+22:11:38 0a-s_rp done
+22:53:42 0f-base done
+{"frames": 25, "identical_frames": 25, "reference_batch2": 22, "candidate_batch2": 22, "differing": []}
+23:52:23 0f-s_all done
+00:29:34 0a-k3 done
+00:56:17 0a-k5 done
+{"frames": 25, "identical_frames": 21, "reference_batch2": 22, "candidate_batch2": 21, "differing": ["0289b141", "a4fd78b6", "bf0ab8b6", "f2482243"]}
+01:25:58 0f-k3 done
+{"frames": 25, "identical_frames": 22, "reference_batch2": 22, "candidate_batch2": 22, "differing": ["a4fd78b6", "bf0ab8b6", "f2482243"]}
+01:54:29 0f-k5 done
+ALL_DONE_ROUND3_QUEUE

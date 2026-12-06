@@ -34,5 +34,5 @@
 
 - 判定核对用 `src/unloading_sim/workbench/single_carton/tolerance.py`（D9 容差：发送点 1e-12 rad、时间 1e-9 s，标签和判定逐项相同）。
 - 车道相关开关和现状：`candidate_loop_implementation: {mode: NATIVE_IN_PROCESS, parts: [SEGMENT, DETACH_TRANSFER, REGION_POINT]}`（`planner.py` 的 `CANDIDATE_LOOP_PARTS`，dev16–dev18；第二轮判定与 Python 相同、规划无收益，现场和合并变体里都不开）；
-  4.1 本轮在合并变体上的逐片与全开实测见本目录 README（队列 `queue_4_round3.sh` 结果出来后补）。
+  4.1 本轮在合并变体上的逐片与全开实测见本目录 `README.md`：判定 25/25 相同，三片都比切片全关慢 0.17–0.35 s（配对中位），往返开销仍抵掉 Python 的节省。
 - 未运行 / 未验证：本项无 C++ 实现、无新测量；物理验收 NOT_RUN。
