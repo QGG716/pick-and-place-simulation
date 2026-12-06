@@ -3526,8 +3526,8 @@ class SinglePlanner(EmptyPlanner):
         # still be newly planned and all four sent paths audited.
         # Follow a near-vertical carton edge when present. A world-Z move of
         # a slightly tilted box otherwise drifts into its lateral neighbours.
-        R=rigid(box['pose'])[:3,:3];axis=int(np.argmax(abs(R[2])))
-        edge=R[:,axis]*np.sign(R[2,axis]);lift_axis=edge if edge[2]>=np.cos(np.deg2rad(10)) else up
+        # Round 3 section 7: the one near-vertical edge rule (shared with the outward rise, D5 5.7).
+        lift_axis=near_vertical_lift_axis(box)
         height=float(np.ptp(np.asarray(box['corners_m'])[:,2]))
         for name,lift in (('VERTICAL_CLEARANCE',DETACH_ALTERNATIVES[-1][2]),('VERTICAL_FULL_HEIGHT',height+.01)):
             vertical=rigid(actual).copy();vertical[:3,3]+=lift_axis*lift

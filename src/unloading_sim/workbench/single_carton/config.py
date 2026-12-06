@@ -551,17 +551,24 @@ def issues(c):
         from .box_recovery_pool import settings as box_recovery_processes
         box_recovery_processes(c)
     except ValueError as e:errors.append('box_recovery_processes: '+str(e))
+    # Offline-only switches (round 3 section 7, 2026-12-06): a field variant (any configuration with
+    # field_variant_basis) always refuses them; an offline configuration says so explicitly with
+    # offline_configuration {basis} (the earlier test for the word OFFLINE in field_variant_basis is gone).
+    offline=c.get('offline_configuration')
+    if offline is not None and (not isinstance(offline,dict) or set(offline)-{'basis'} or not str(offline.get('basis','')).strip()):
+        errors.append('offline_configuration: {basis} with a non-empty basis')
+    def offline_only(name,code):
+        if c.get('field_variant_basis'):errors.append(f'{name}: {code}_NOT_FOR_A_FIELD_VARIANT')
+        elif not isinstance(offline,dict):errors.append(f'{name}: {code}_NEEDS_OFFLINE_CONFIGURATION_MARK')
     # deterministic_search (round 2 3.4; test and equivalence runs only, never in a field variant).
     try:
         from .planner import deterministic_search
-        if deterministic_search(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
-            errors.append('deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT')
+        if deterministic_search(c):offline_only('deterministic_search','TEST_ONLY')
     except ValueError as e:errors.append('deterministic_search: '+str(e))
     # release_region_warm_start (round 2 3.5; a measurement only, never in a field variant).
     try:
         from .planner import release_region_warm_start
-        if release_region_warm_start(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
-            errors.append('release_region_warm_start: MEASUREMENT_ONLY_NOT_FOR_A_FIELD_VARIANT')
+        if release_region_warm_start(c):offline_only('release_region_warm_start','MEASUREMENT_ONLY')
     except ValueError as e:errors.append('release_region_warm_start: '+str(e))
     # concurrent_native_checks (round 2 section 4 step 1, decision D8; absent = OFF).
     try:

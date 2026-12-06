@@ -727,6 +727,15 @@ def test_deterministic_search_setting_and_field_refusal():
         deterministic_search(dict(deterministic_search=dict(mode='TEST_ONLY_ATTEMPT_COUNTS')))
     field = dict(deterministic_search=dict(mode='TEST_ONLY_ATTEMPT_COUNTS', basis='3.4'), field_variant_basis='Round 2 field variant')
     assert 'deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT' in issues(field)
+    # Round 3 section 7: the word OFFLINE in a field variant's basis no longer lets it through;
+    # an offline configuration is marked explicitly.
+    marked = dict(field, field_variant_basis='OFFLINE equivalence run of a field variant')
+    assert 'deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT' in issues(marked)
+    unmarked = dict(deterministic_search=field['deterministic_search'])
+    assert 'deterministic_search: TEST_ONLY_NEEDS_OFFLINE_CONFIGURATION_MARK' in issues(unmarked)
+    offline = dict(unmarked, offline_configuration=dict(basis='round 2 3.4 equivalence run'))
+    assert not [e for e in issues(offline) if e.startswith('deterministic_search') or e.startswith('offline_configuration')]
+    assert any(e.startswith('offline_configuration') for e in issues(dict(offline, offline_configuration=dict(basis=' '))))
 
 
 def test_deterministic_search_ignores_the_wall_clock_deadline(case):

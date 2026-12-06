@@ -1,0 +1,38 @@
+{
+ "schema": "eco65_round3_7_approach_diff_v1",
+ "date": "2026-12-06",
+ "record": "c2d4e64c",
+ "runs": {
+  "kernels3": "outputs/software-gap-20261203/q20261205-e7a7e38/0a-kernels3/rep1/c2d4e64c",
+  "variant_20261206": "outputs/software-gap-20261203/q20261205r2-ec84e1d/0a-variant/rep1/c2d4e64c"
+ },
+ "first_differing_request": "e10907cb-...-carton-1-0/approach-endpoint-ik-native.json (the first request of the selected candidate whose input differs)",
+ "differing_input": {
+  "field": "seeds[1] of 68 (every other seed bit-identical)",
+  "kernels3": [
+   -0.10402180608512736,
+   -0.3836041147313364,
+   -1.9269095061630053,
+   2.334710670835789,
+   1.6253035786199233,
+   -1.567351556418184
+  ],
+  "variant": [
+   0.23957770177212856,
+   -0.47444497606398245,
+   -1.751332008603888,
+   2.2204861128219715,
+   1.2994112870414918,
+   -1.567252835212356
+  ]
+ },
+ "source_of_the_seed": "cross_cycle_inheritance (IK_SEEDS_AND_FAMILY_FIRST, code default 2026-11-25): the replay of the 25 records in one 0a run shares <run>/cross-cycle-inheritance.json; seed 1 is the approach configuration that the earlier record 420ff275 appended in the same run (cross-cycle-inheritance-input.json entries[0], task 420ff275). In the variant run 420ff275 planned a different target (one of the three records whose first target changed with the 2.7 rise, docs/evidence/20261205_round2/2_7_rise), so its appended approach configuration differs",
+ "effect": {
+  "ik_distinct_solution_0_max_diff_deg": 2.1714609627864603e-06,
+  "approach_q_goal_max_diff_deg": 2.1714609627864603e-06,
+  "same_candidate": true,
+  "same_ik_branch": true,
+  "note": "same IK branch, the KDL iteration started from a different seed converges to a point 2.2e-6 deg away; contact and the later segments start from it"
+ },
+ "conclusion": "replaces the round 2 guess (\"later IK seeds followed the detach goals\"): the difference comes from the cross-cycle inheritance store shared by the records of one 0a run, i.e. from the order of the replay and the plan of an earlier record, not from the rise of this record. Equal-input comparisons restore the inheritance file per record (tools/check_plan_process.py run4)."
+}
