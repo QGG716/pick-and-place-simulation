@@ -565,6 +565,11 @@ def issues(c):
         from .planner import deterministic_search
         if deterministic_search(c):offline_only('deterministic_search','TEST_ONLY')
     except ValueError as e:errors.append('deterministic_search: '+str(e))
+    # detach_profile_switch (round 3 6.1; a report only, never in a field variant).
+    try:
+        from .planner import detach_profile_switch
+        if detach_profile_switch(c) is not None:offline_only('detach_profile_switch','REPORT_ONLY')
+    except ValueError as e:errors.append('detach_profile_switch: '+str(e))
     # release_region_warm_start (round 2 3.5; a measurement only, never in a field variant).
     try:
         from .planner import release_region_warm_start

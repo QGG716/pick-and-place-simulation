@@ -120,3 +120,27 @@ def test_every_plan_records_the_numeric_libraries(case):
     assert numeric['numpy_openblas'] and 'OpenBLAS' in numeric['numpy_openblas'][0].get('config', '')
     lock = (Path(__file__).resolve().parents[1] / 'configs/workbench/numeric_lock.txt').read_text()
     assert f'numpy=={np.__version__}' in lock and f'scipy=={scipy.__version__}' in lock   # the lock is the installed version
+
+
+# -- round 3 6.1: the own-support detach profile switch (report only) --------------------------------
+
+def test_detach_profile_switch_setting_and_rule():
+    import json
+    from unloading_sim.workbench.single_carton.planner import detach_profile_switch, own_support_transfer_reject
+    from unloading_sim.workbench.single_carton.config import issues
+    assert detach_profile_switch({}) is None
+    on = dict(detach_profile_switch=dict(mode='AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS', k=3, basis='6.1 report'))
+    assert detach_profile_switch(on) == 3
+    for bad in (dict(mode='AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS', k=0, basis='b'), dict(mode='X', k=3, basis='b'),
+                dict(mode='AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS', k=3)):
+        with pytest.raises(ValueError):
+            detach_profile_switch(dict(detach_profile_switch=bad))
+    assert 'detach_profile_switch: REPORT_ONLY_NOT_FOR_A_FIELD_VARIANT' in issues(dict(on, field_variant_basis='field'))
+    assert not [e for e in issues(dict(on, offline_configuration=dict(basis='6.1'))) if e.startswith('detach_profile_switch')]
+    box = 'obs-carton-0'
+    row = lambda other: dict(result='REJECTED', reason='TRANSFER_LINE:' + json.dumps(dict(pair=[box, other], reason='CLEARANCE_INSUFFICIENT')))
+    assert own_support_transfer_reject(row('rgbd_resting_support_5_for_obs-carton-0'), box)
+    assert not own_support_transfer_reject(row('rgbd_resting_support_5_for_obs-carton-1'), box)    # another carton's support
+    assert not own_support_transfer_reject(row('site_layout_layout_part_072'), box)
+    assert not own_support_transfer_reject(dict(result='REJECTED', reason='LOADED_ENDPOINT:x'), box)
+    assert not own_support_transfer_reject(dict(result='CHOSEN'), box)

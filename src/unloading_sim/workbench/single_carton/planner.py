@@ -401,6 +401,35 @@ def release_region_warm_start(site):
     return value['mode']=='PREVIOUS_POINT_FIRST'
 
 
+OWN_SUPPORT_SWITCH_MODE='AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS'
+
+
+def detach_profile_switch(site):
+    """detach_profile_switch (round 3 task 6.1, a report only, never in a field variant; absent = off):
+    a detach profile's release region screen ends once its first k points (in region order) were all
+    rejected on the transfer line by the carried carton against its own resting support body
+    (pair carton / rgbd_resting_support_*_for_<carton>); the next profile follows. Returns k or None."""
+    value=(site or {}).get('detach_profile_switch')
+    if value is None:return None
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF',OWN_SUPPORT_SWITCH_MODE):
+        raise ValueError('DETACH_PROFILE_SWITCH_INVALID: OFF|'+OWN_SUPPORT_SWITCH_MODE)
+    if value['mode']=='OFF':return None
+    k=value.get('k')
+    if type(k) is not int or not 1<=k<=20:raise ValueError('DETACH_PROFILE_SWITCH_K_INVALID: 1-20')
+    if not str(value.get('basis','')).strip():raise ValueError('DETACH_PROFILE_SWITCH_BASIS_REQUIRED')
+    return k
+
+
+def own_support_transfer_reject(row,box_id):
+    """A region row rejected on the transfer line by the carried carton against its own resting support."""
+    reason=str(row.get('reason') or '')
+    if row.get('result')!='REJECTED' or not reason.startswith('TRANSFER_LINE:'):return False
+    try:pair=json.loads(reason.split(':',1)[1]).get('pair') or []
+    except ValueError:return False
+    own=lambda x:isinstance(x,str) and x.startswith('rgbd_resting_support_') and x.endswith('_for_'+str(box_id))
+    return len(pair)==2 and ((pair[0]==box_id and own(pair[1])) or (pair[1]==box_id and own(pair[0])))
+
+
 def release_region_screen_order(site):
     """release_region_screen_order (round 2, task 2026-12-05 section 3.3; absent = ENDPOINT_FIRST, unchanged):
     LINE_FIRST screens a release region point's loaded endpoint state after its transfer line (and the
@@ -4325,9 +4354,10 @@ class SinglePlanner(EmptyPlanner):
             if error is not None:raise DetachAuditRejected(error)
         if grouped:screen=screen_group
         elif chained:screen=screen_chain
-        chosen=None;i=0
+        chosen=None;i=0;switched=None
+        switch_k=detach_profile_switch(getattr(self,'site',None))
         with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
-            while i<len(pending) and chosen is None:
+            while i<len(pending) and chosen is None and switched is None:
                 if cancelled is not None and cancelled():raise ValueError('CANCELLED')
                 # With the 5f precheck in the first point's group, the pipelined detach audit is
                 # consulted after the precheck's decision, as in the sequential order.
@@ -4371,6 +4401,18 @@ class SinglePlanner(EmptyPlanner):
                     except SegmentRejected as e:
                         reject(row,e);tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
                     row.update(result='CHOSEN');chosen=(row,returning,option_r,found['goal'],empty);break
+                # detach_profile_switch (round 3 6.1, report only): the first k points all own-support transfer line rejects.
+                if (chosen is None and switch_k is not None and len(rows)>=switch_k
+                        and all(own_support_transfer_reject(x,box['id']) for x in rows[:switch_k])):
+                    switched=dict(k=switch_k,points=[x['point'] for x in rows[:switch_k]],screened=len(rows))
+        if switched is not None:
+            for row in rows:row.pop('_',None)
+            region=dict(policy=self.release_policy.get('position_region'),profile=name,points=len(points),screened=rows,
+                        workers=len(workers),wall_s=time.monotonic()-started,detach_profile_switch=switched)
+            self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result='SWITCHED_AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS'),
+                                'release-region.json')
+            r['rejected'].append(dict(profile=name,reason=f'transfer:DETACH_PROFILE_SWITCH_AFTER_{switch_k}_OWN_SUPPORT_TRANSFER_LINE_REJECTS'))
+            return None
         if chosen is None and fallback is not None:
             row=fallback['row']
             try:
