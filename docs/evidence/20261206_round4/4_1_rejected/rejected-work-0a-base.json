@@ -1,0 +1,2735 @@
+{
+ "schema": "eco65_round4_rejected_work_v1",
+ "run": "outputs/software-gap-20261203/q20261206r3c-e2a85f7/0a-base",
+ "aggregate": {
+  "region_queue_schedule": {
+   "screens": 15,
+   "saving_estimate": {
+    "n": 15,
+    "median": 0.007,
+    "p95": 0.237,
+    "mean": 0.066,
+    "max": 0.237,
+    "total": 0.995
+   },
+   "per_frame_saving_estimate": {
+    "n": 25,
+    "median": 0.002,
+    "p95": 0.222,
+    "mean": 0.04,
+    "max": 0.237,
+    "total": 0.995
+   }
+  },
+  "per_frame_total": {
+   "n": 25,
+   "median": 0.543,
+   "p95": 3.072,
+   "mean": 0.979,
+   "max": 3.437,
+   "total": 24.476
+  },
+  "per_category": {
+   "failed_target": {
+    "n": 25,
+    "median": 0.0,
+    "p95": 2.747,
+    "mean": 0.223,
+    "max": 2.83,
+    "total": 5.578
+   },
+   "outward_60mm_tail_3_3": {
+    "n": 25,
+    "median": 0.0,
+    "p95": 2.787,
+    "mean": 0.249,
+    "max": 3.437,
+    "total": 6.223
+   },
+   "release_points_before_chosen": {
+    "n": 25,
+    "median": 0.286,
+    "p95": 2.161,
+    "mean": 0.507,
+    "max": 2.557,
+    "total": 12.675
+   }
+  },
+  "frames_with_rejected_work": 16,
+  "objects": {
+   "POINT:CHOSEN": {
+    "count": 25,
+    "wall": {
+     "n": 25,
+     "median": 0.789,
+     "p95": 1.036,
+     "mean": 0.784,
+     "max": 1.173,
+     "total": 19.596
+    },
+    "native": {
+     "n": 25,
+     "median": 0.677,
+     "p95": 0.907,
+     "mean": 0.685,
+     "max": 1.078,
+     "total": 17.114
+    },
+    "after_rejection_worker": {
+     "n": 0
+    },
+    "labels": [
+     "None"
+    ]
+   },
+   "POINT:REJECTED": {
+    "count": 125,
+    "wall": {
+     "n": 125,
+     "median": 0.294,
+     "p95": 0.487,
+     "mean": 0.315,
+     "max": 0.615,
+     "total": 39.352
+    },
+    "native": {
+     "n": 125,
+     "median": 0.258,
+     "p95": 0.45,
+     "mean": 0.275,
+     "max": 0.562,
+     "total": 34.419
+    },
+    "after_rejection_worker": {
+     "n": 0
+    },
+    "labels": [
+     "TRANSFER_LINE"
+    ]
+   },
+   "POINT:SCREENED_BESIDE_CHOSEN_DISCARDED": {
+    "count": 11,
+    "wall": {
+     "n": 11,
+     "median": 0.333,
+     "p95": 0.728,
+     "mean": 0.424,
+     "max": 0.728,
+     "total": 4.663
+    },
+    "native": {
+     "n": 11,
+     "median": 0.282,
+     "p95": 0.621,
+     "mean": 0.35,
+     "max": 0.621,
+     "total": 3.849
+    },
+    "after_rejection_worker": {
+     "n": 0
+    },
+    "labels": [
+     "None"
+    ]
+   },
+   "PROFILE:5F_PRECHECK": {
+    "count": 4,
+    "wall": {
+     "n": 4,
+     "median": 0.576,
+     "p95": 0.589,
+     "mean": 0.576,
+     "max": 0.589,
+     "total": 2.305
+    },
+    "native": {
+     "n": 4,
+     "median": 0.411,
+     "p95": 0.427,
+     "mean": 0.412,
+     "max": 0.427,
+     "total": 1.647
+    },
+    "after_rejection_worker": {
+     "n": 4,
+     "median": 1.225,
+     "p95": 1.289,
+     "mean": 1.134,
+     "max": 1.289,
+     "total": 4.535
+    },
+    "labels": [
+     "detach:SENT_PATH_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION"
+    ]
+   },
+   "PROFILE:REGION_EXHAUSTED": {
+    "count": 2,
+    "wall": {
+     "n": 2,
+     "median": 3.112,
+     "p95": 3.437,
+     "mean": 3.112,
+     "max": 3.437,
+     "total": 6.224
+    },
+    "native": {
+     "n": 2,
+     "median": 5.683,
+     "p95": 6.248,
+     "mean": 5.683,
+     "max": 6.248,
+     "total": 11.366
+    },
+    "after_rejection_worker": {
+     "n": 2,
+     "median": 0.0,
+     "p95": 0.0,
+     "mean": 0.0,
+     "max": 0.0,
+     "total": 0.0
+    },
+    "labels": [
+     "transfer:NO_RELEASE_REGION_POINT_PASSED"
+    ]
+   },
+   "TARGET:BEFORE_SEARCH": {
+    "count": 1,
+    "wall": {
+     "n": 0
+    },
+    "native": {
+     "n": 1,
+     "median": 0.0,
+     "p95": 0.0,
+     "mean": 0.0,
+     "max": 0.0,
+     "total": 0.0
+    },
+    "after_rejection_worker": {
+     "n": 0
+    },
+    "labels": [
+     "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST"
+    ]
+   },
+   "TARGET:SEARCH": {
+    "count": 2,
+    "wall": {
+     "n": 2,
+     "median": 2.788,
+     "p95": 2.83,
+     "mean": 2.788,
+     "max": 2.83,
+     "total": 5.577
+    },
+    "native": {
+     "n": 2,
+     "median": 7.057,
+     "p95": 7.083,
+     "mean": 7.057,
+     "max": 7.083,
+     "total": 14.114
+    },
+    "after_rejection_worker": {
+     "n": 2,
+     "median": 0.0,
+     "p95": 0.0,
+     "mean": 0.0,
+     "max": 0.0,
+     "total": 0.0
+    },
+    "labels": [
+     "detach:ALL_PROFILES_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION"
+    ]
+   }
+  }
+ },
+ "records": [
+  {
+   "record": "0289b141",
+   "plan_ready_s": 5.449765766039491,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.454,
+     "wall_s": 0.599,
+     "native_s": 0.562,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.054,
+     "wall_s": 0.689,
+     "native_s": 0.592,
+     "requests": 4,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 3.057,
+     "wall_s": 0.333,
+     "native_s": 0.282,
+     "requests": 2
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 3.058,
+     "wall_s": 0.67,
+     "native_s": 0.574,
+     "requests": 4
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.600267
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.289,
+     "queue_estimate_s": 1.288,
+     "saving_estimate_s": 0.001,
+     "points": 2,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "16729295",
+   "plan_ready_s": 5.035996018035803,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.528,
+     "wall_s": 0.832,
+     "native_s": 0.73,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "21610fb9",
+   "plan_ready_s": 8.9842451440054,
+   "objects": [
+    {
+     "kind": "PROFILE",
+     "target": "chosen target",
+     "profile": "OUTWARD",
+     "stage": "REGION_EXHAUSTED",
+     "label": "transfer:NO_RELEASE_REGION_POINT_PASSED",
+     "start_s": 1.977,
+     "wall_s": 3.437,
+     "native_s": 6.248,
+     "audit_native_s": 4.22,
+     "critical_path_s": 3.437,
+     "after_rejection_worker_s": 0.0,
+     "after_rejection_wall_s": 0.0,
+     "points_screened": 21,
+     "tail_3_3": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.587,
+     "wall_s": 0.487,
+     "native_s": 0.459,
+     "requests": 2,
+     "worker": "candidate-lane-0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.076,
+     "wall_s": 0.306,
+     "native_s": 0.268,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.078,
+     "wall_s": 0.347,
+     "native_s": 0.306,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.079,
+     "wall_s": 0.362,
+     "native_s": 0.311,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.443,
+     "wall_s": 0.311,
+     "native_s": 0.272,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.443,
+     "wall_s": 0.286,
+     "native_s": 0.247,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.444,
+     "wall_s": 0.292,
+     "native_s": 0.259,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 7,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.756,
+     "wall_s": 0.311,
+     "native_s": 0.273,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 8,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.756,
+     "wall_s": 0.311,
+     "native_s": 0.281,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 9,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.756,
+     "wall_s": 0.276,
+     "native_s": 0.241,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 10,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.069,
+     "wall_s": 0.317,
+     "native_s": 0.286,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 11,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.069,
+     "wall_s": 0.278,
+     "native_s": 0.251,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 12,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.07,
+     "wall_s": 0.28,
+     "native_s": 0.244,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 13,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.387,
+     "wall_s": 0.314,
+     "native_s": 0.272,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 14,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.387,
+     "wall_s": 0.346,
+     "native_s": 0.303,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 15,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.388,
+     "wall_s": 0.275,
+     "native_s": 0.23,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 16,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.735,
+     "wall_s": 0.346,
+     "native_s": 0.301,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 17,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.735,
+     "wall_s": 0.271,
+     "native_s": 0.223,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 18,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.736,
+     "wall_s": 0.274,
+     "native_s": 0.23,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 19,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 5.082,
+     "wall_s": 0.273,
+     "native_s": 0.251,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 20,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 5.083,
+     "wall_s": 0.327,
+     "native_s": 0.307,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD_100MM",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 5.987,
+     "wall_s": 1.036,
+     "native_s": 0.907,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "outward_60mm_tail_3_3": 3.436556,
+    "release_points_before_chosen": 0.0
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 2.822,
+     "queue_estimate_s": 2.658,
+     "saving_estimate_s": 0.164,
+     "points": 21,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "351f1175",
+   "plan_ready_s": 4.772823883977253,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.407,
+     "wall_s": 0.848,
+     "native_s": 0.762,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "3709759c",
+   "plan_ready_s": 5.358374773000833,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.574,
+     "wall_s": 0.545,
+     "native_s": 0.492,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.12,
+     "wall_s": 0.71,
+     "native_s": 0.54,
+     "requests": 4,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 3.124,
+     "wall_s": 0.326,
+     "native_s": 0.267,
+     "requests": 2
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 3.124,
+     "wall_s": 0.697,
+     "native_s": 0.536,
+     "requests": 4
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.546533
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.257,
+     "queue_estimate_s": 1.255,
+     "saving_estimate_s": 0.002,
+     "points": 2,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "3ce03836",
+   "plan_ready_s": 5.312775674043223,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.44,
+     "wall_s": 0.469,
+     "native_s": 0.425,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.911,
+     "wall_s": 0.329,
+     "native_s": 0.28,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.912,
+     "wall_s": 0.304,
+     "native_s": 0.258,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.914,
+     "wall_s": 0.407,
+     "native_s": 0.356,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.323,
+     "wall_s": 0.249,
+     "native_s": 0.208,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.323,
+     "wall_s": 0.262,
+     "native_s": 0.218,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.323,
+     "wall_s": 0.574,
+     "native_s": 0.48,
+     "requests": 4,
+     "worker": "release-region_2"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.883273
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.457,
+     "queue_estimate_s": 1.45,
+     "saving_estimate_s": 0.007,
+     "points": 7,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "3d6ec7b8",
+   "plan_ready_s": 7.5297615810413845,
+   "objects": [
+    {
+     "kind": "TARGET",
+     "target": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+     "stage": "SEARCH",
+     "label": "detach:ALL_PROFILES_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+     "start_s": 0.512,
+     "wall_s": 2.747,
+     "native_s": 7.083,
+     "critical_path_s": 2.747,
+     "after_rejection_worker_s": 0.0,
+     "after_rejection_wall_s": 0.001
+    },
+    {
+     "kind": "PROFILE",
+     "target": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+     "profile": "OUTWARD",
+     "stage": "5F_PRECHECK",
+     "label": "detach:SENT_PATH_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+     "start_s": 1.991,
+     "wall_s": 0.564,
+     "native_s": 0.397,
+     "audit_native_s": 1.551,
+     "critical_path_s": 0.564,
+     "after_rejection_worker_s": 1.289,
+     "after_rejection_wall_s": 0.196,
+     "points_screened": 0,
+     "tail_3_3": false
+    },
+    {
+     "kind": "PROFILE",
+     "target": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+     "profile": "OUTWARD_100MM",
+     "stage": "5F_PRECHECK",
+     "label": "detach:SENT_PATH_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+     "start_s": 2.556,
+     "wall_s": 0.566,
+     "native_s": 0.416,
+     "audit_native_s": 1.354,
+     "critical_path_s": 0.566,
+     "after_rejection_worker_s": 1.181,
+     "after_rejection_wall_s": 0.138,
+     "points_screened": 0,
+     "tail_3_3": false
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 5.283,
+     "wall_s": 0.801,
+     "native_s": 0.726,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "failed_target": 2.747456,
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "420ff275",
+   "plan_ready_s": 5.381136327981949,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.544,
+     "wall_s": 0.498,
+     "native_s": 0.468,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.044,
+     "wall_s": 0.78,
+     "native_s": 0.668,
+     "requests": 4,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 3.048,
+     "wall_s": 0.389,
+     "native_s": 0.341,
+     "requests": 2
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 3.048,
+     "wall_s": 0.728,
+     "native_s": 0.621,
+     "requests": 4
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.500339
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.28,
+     "queue_estimate_s": 1.278,
+     "saving_estimate_s": 0.002,
+     "points": 2,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "4503c9b9",
+   "plan_ready_s": 5.462991442007478,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.357,
+     "wall_s": 0.431,
+     "native_s": 0.383,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.79,
+     "wall_s": 0.372,
+     "native_s": 0.316,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.792,
+     "wall_s": 0.343,
+     "native_s": 0.288,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.793,
+     "wall_s": 0.615,
+     "native_s": 0.562,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.41,
+     "wall_s": 0.243,
+     "native_s": 0.209,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.411,
+     "wall_s": 0.255,
+     "native_s": 0.225,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.411,
+     "wall_s": 0.557,
+     "native_s": 0.48,
+     "requests": 4,
+     "worker": "release-region_2"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 1.054705
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.612,
+     "queue_estimate_s": 1.574,
+     "saving_estimate_s": 0.038,
+     "points": 7,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "605c05c3",
+   "plan_ready_s": 4.898987487016711,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.452,
+     "wall_s": 0.795,
+     "native_s": 0.72,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "8e3bee4a",
+   "plan_ready_s": 5.219221274019219,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.379,
+     "wall_s": 0.418,
+     "native_s": 0.374,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.798,
+     "wall_s": 0.313,
+     "native_s": 0.276,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.802,
+     "wall_s": 0.303,
+     "native_s": 0.257,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.803,
+     "wall_s": 0.39,
+     "native_s": 0.345,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.194,
+     "wall_s": 0.243,
+     "native_s": 0.203,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.194,
+     "wall_s": 0.245,
+     "native_s": 0.204,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.195,
+     "wall_s": 0.572,
+     "native_s": 0.495,
+     "requests": 4,
+     "worker": "release-region_2"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.815449
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.387,
+     "queue_estimate_s": 1.38,
+     "saving_estimate_s": 0.007,
+     "points": 7,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "98dc1d9d",
+   "plan_ready_s": 4.9628567270119675,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.407,
+     "wall_s": 0.362,
+     "native_s": 0.329,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.769,
+     "wall_s": 0.398,
+     "native_s": 0.317,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.771,
+     "wall_s": 0.349,
+     "native_s": 0.261,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.776,
+     "wall_s": 0.72,
+     "native_s": 0.585,
+     "requests": 4,
+     "worker": "release-region_2"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.369263
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.089,
+     "queue_estimate_s": 1.082,
+     "saving_estimate_s": 0.007,
+     "points": 4,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "a4fd78b6",
+   "plan_ready_s": 6.3463370890240185,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.168,
+     "wall_s": 0.357,
+     "native_s": 0.291,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.526,
+     "wall_s": 0.254,
+     "native_s": 0.208,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.527,
+     "wall_s": 0.291,
+     "native_s": 0.241,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.528,
+     "wall_s": 0.296,
+     "native_s": 0.244,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.825,
+     "wall_s": 0.267,
+     "native_s": 0.237,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.825,
+     "wall_s": 0.235,
+     "native_s": 0.208,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.826,
+     "wall_s": 0.244,
+     "native_s": 0.216,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 7,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.093,
+     "wall_s": 0.263,
+     "native_s": 0.227,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 8,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.094,
+     "wall_s": 0.298,
+     "native_s": 0.259,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 9,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.094,
+     "wall_s": 0.233,
+     "native_s": 0.195,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 10,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.393,
+     "wall_s": 0.293,
+     "native_s": 0.26,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 11,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.394,
+     "wall_s": 0.236,
+     "native_s": 0.202,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 12,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.394,
+     "wall_s": 0.23,
+     "native_s": 0.2,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 13,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.687,
+     "wall_s": 0.27,
+     "native_s": 0.248,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 14,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.687,
+     "wall_s": 0.305,
+     "native_s": 0.283,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 15,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.687,
+     "wall_s": 0.218,
+     "native_s": 0.191,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 16,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.993,
+     "wall_s": 0.335,
+     "native_s": 0.307,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 17,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.993,
+     "wall_s": 0.233,
+     "native_s": 0.201,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 18,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.994,
+     "wall_s": 0.223,
+     "native_s": 0.194,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 19,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.329,
+     "wall_s": 0.277,
+     "native_s": 0.259,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 20,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 4.33,
+     "wall_s": 0.634,
+     "native_s": 0.584,
+     "requests": 4,
+     "worker": "release-region_2"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 2.161408
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 2.795,
+     "queue_estimate_s": 2.573,
+     "saving_estimate_s": 0.222,
+     "points": 21,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "bf0ab8b6",
+   "plan_ready_s": 6.921799540985376,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.616,
+     "wall_s": 0.457,
+     "native_s": 0.427,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.075,
+     "wall_s": 0.308,
+     "native_s": 0.266,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.076,
+     "wall_s": 0.356,
+     "native_s": 0.304,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.077,
+     "wall_s": 0.364,
+     "native_s": 0.312,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.443,
+     "wall_s": 0.337,
+     "native_s": 0.299,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.443,
+     "wall_s": 0.28,
+     "native_s": 0.248,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.444,
+     "wall_s": 0.291,
+     "native_s": 0.257,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 7,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.781,
+     "wall_s": 0.305,
+     "native_s": 0.275,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 8,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.781,
+     "wall_s": 0.337,
+     "native_s": 0.305,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 9,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.782,
+     "wall_s": 0.267,
+     "native_s": 0.237,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 10,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.12,
+     "wall_s": 0.36,
+     "native_s": 0.321,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 11,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.121,
+     "wall_s": 0.276,
+     "native_s": 0.238,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 12,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.121,
+     "wall_s": 0.277,
+     "native_s": 0.237,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 13,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.482,
+     "wall_s": 0.329,
+     "native_s": 0.3,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 14,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 4.482,
+     "wall_s": 0.753,
+     "native_s": 0.677,
+     "requests": 4,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 15,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 4.483,
+     "wall_s": 0.27,
+     "native_s": 0.24,
+     "requests": 2
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 1.865671
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 2.619,
+     "queue_estimate_s": 2.469,
+     "saving_estimate_s": 0.15,
+     "points": 15,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "c2d4e64c",
+   "plan_ready_s": 5.429358276014682,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.55,
+     "wall_s": 1.003,
+     "native_s": 0.883,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "c3752a7c",
+   "plan_ready_s": 5.5442850650288165,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.66,
+     "wall_s": 0.488,
+     "native_s": 0.45,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.151,
+     "wall_s": 0.38,
+     "native_s": 0.314,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.152,
+     "wall_s": 0.343,
+     "native_s": 0.271,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 3.153,
+     "wall_s": 0.789,
+     "native_s": 0.671,
+     "requests": 4,
+     "worker": "release-region_2"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.492515
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.282,
+     "queue_estimate_s": 1.277,
+     "saving_estimate_s": 0.005,
+     "points": 4,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "ca7a7716",
+   "plan_ready_s": 5.0946675930172205,
+   "objects": [
+    {
+     "kind": "TARGET",
+     "target": "34e749f0-1804-449d-83dc-db2f257a3d28-carton-1",
+     "stage": "BEFORE_SEARCH",
+     "label": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST",
+     "wall_s": null,
+     "native_s": 0.0,
+     "critical_path_s": 0.0,
+     "after_rejection_s": 0.0,
+     "note": "rejected by the pre-search rest overlap check (no search span)"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.606,
+     "wall_s": 0.868,
+     "native_s": 0.768,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "ca7aee32",
+   "plan_ready_s": 7.62733579199994,
+   "objects": [
+    {
+     "kind": "PROFILE",
+     "target": "chosen target",
+     "profile": "OUTWARD",
+     "stage": "REGION_EXHAUSTED",
+     "label": "transfer:NO_RELEASE_REGION_POINT_PASSED",
+     "start_s": 1.807,
+     "wall_s": 2.787,
+     "native_s": 5.118,
+     "audit_native_s": 3.029,
+     "critical_path_s": 2.787,
+     "after_rejection_worker_s": 0.0,
+     "after_rejection_wall_s": 0.0,
+     "points_screened": 21,
+     "tail_3_3": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.211,
+     "wall_s": 0.412,
+     "native_s": 0.375,
+     "requests": 2,
+     "worker": "candidate-lane-0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.625,
+     "wall_s": 0.231,
+     "native_s": 0.203,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.626,
+     "wall_s": 0.265,
+     "native_s": 0.23,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.626,
+     "wall_s": 0.281,
+     "native_s": 0.243,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.909,
+     "wall_s": 0.266,
+     "native_s": 0.227,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.909,
+     "wall_s": 0.243,
+     "native_s": 0.206,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.91,
+     "wall_s": 0.246,
+     "native_s": 0.21,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 7,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.176,
+     "wall_s": 0.26,
+     "native_s": 0.227,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 8,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.176,
+     "wall_s": 0.263,
+     "native_s": 0.236,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 9,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.177,
+     "wall_s": 0.228,
+     "native_s": 0.198,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 10,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.44,
+     "wall_s": 0.279,
+     "native_s": 0.244,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 11,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.441,
+     "wall_s": 0.235,
+     "native_s": 0.197,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 12,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.441,
+     "wall_s": 0.243,
+     "native_s": 0.204,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 13,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.72,
+     "wall_s": 0.259,
+     "native_s": 0.231,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 14,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.721,
+     "wall_s": 0.283,
+     "native_s": 0.257,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 15,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.721,
+     "wall_s": 0.219,
+     "native_s": 0.192,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 16,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.005,
+     "wall_s": 0.29,
+     "native_s": 0.258,
+     "requests": 2,
+     "worker": "release-region_0",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 17,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.005,
+     "wall_s": 0.218,
+     "native_s": 0.188,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 18,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.005,
+     "wall_s": 0.227,
+     "native_s": 0.198,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 19,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.296,
+     "wall_s": 0.252,
+     "native_s": 0.228,
+     "requests": 2,
+     "worker": "release-region_1",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 20,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.296,
+     "wall_s": 0.294,
+     "native_s": 0.272,
+     "requests": 2,
+     "worker": "release-region_2",
+     "in_rejected_profile": true
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD_100MM",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 5.096,
+     "wall_s": 0.284,
+     "native_s": 0.177,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD_100MM",
+     "order": 1,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 5.381,
+     "wall_s": 0.64,
+     "native_s": 0.538,
+     "requests": 4,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD_100MM",
+     "order": 2,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 5.383,
+     "wall_s": 0.172,
+     "native_s": 0.121,
+     "requests": 2
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD_100MM",
+     "order": 3,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 5.384,
+     "wall_s": 0.175,
+     "native_s": 0.112,
+     "requests": 2
+    }
+   ],
+   "critical_path_rejected": {
+    "outward_60mm_tail_3_3": 2.786869,
+    "release_points_before_chosen": 0.285604
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 2.379,
+     "queue_estimate_s": 2.23,
+     "saving_estimate_s": 0.149,
+     "points": 21,
+     "workers": 3
+    },
+    {
+     "profile": "OUTWARD_100MM",
+     "target": "chosen target",
+     "measured_s": 0.926,
+     "queue_estimate_s": 0.924,
+     "saving_estimate_s": 0.002,
+     "points": 2,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "cbf75e19",
+   "plan_ready_s": 5.073094594001304,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.371,
+     "wall_s": 0.541,
+     "native_s": 0.49,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.914,
+     "wall_s": 0.644,
+     "native_s": 0.514,
+     "requests": 4,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 2.93,
+     "wall_s": 0.277,
+     "native_s": 0.245,
+     "requests": 2
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "SCREENED_BESIDE_CHOSEN_DISCARDED",
+     "label": null,
+     "start_s": 2.931,
+     "wall_s": 0.626,
+     "native_s": 0.51,
+     "requests": 4
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.542795
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 1.187,
+     "queue_estimate_s": 1.185,
+     "saving_estimate_s": 0.002,
+     "points": 2,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "cd9da9ce",
+   "plan_ready_s": 4.794064651010558,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.358,
+     "wall_s": 0.859,
+     "native_s": 0.782,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "ee697260",
+   "plan_ready_s": 7.9010324160335585,
+   "objects": [
+    {
+     "kind": "TARGET",
+     "target": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+     "stage": "SEARCH",
+     "label": "detach:ALL_PROFILES_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+     "start_s": 0.546,
+     "wall_s": 2.83,
+     "native_s": 7.031,
+     "critical_path_s": 2.83,
+     "after_rejection_worker_s": 0.0,
+     "after_rejection_wall_s": 0.0
+    },
+    {
+     "kind": "PROFILE",
+     "target": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+     "profile": "OUTWARD",
+     "stage": "5F_PRECHECK",
+     "label": "detach:SENT_PATH_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+     "start_s": 2.058,
+     "wall_s": 0.589,
+     "native_s": 0.427,
+     "audit_native_s": 1.62,
+     "critical_path_s": 0.589,
+     "after_rejection_worker_s": 1.269,
+     "after_rejection_wall_s": 0.175,
+     "points_screened": 0,
+     "tail_3_3": false
+    },
+    {
+     "kind": "PROFILE",
+     "target": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+     "profile": "OUTWARD_100MM",
+     "stage": "5F_PRECHECK",
+     "label": "detach:SENT_PATH_REJECTED / SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+     "start_s": 2.647,
+     "wall_s": 0.586,
+     "native_s": 0.407,
+     "audit_native_s": 1.179,
+     "critical_path_s": 0.586,
+     "after_rejection_worker_s": 0.796,
+     "after_rejection_wall_s": 0.128,
+     "points_screened": 0,
+     "tail_3_3": false
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 5.419,
+     "wall_s": 0.893,
+     "native_s": 0.801,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "failed_target": 2.830204,
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "f11ee239",
+   "plan_ready_s": 4.763543802953791,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.347,
+     "wall_s": 0.846,
+     "native_s": 0.713,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "f2482243",
+   "plan_ready_s": 7.603944032045547,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.541,
+     "wall_s": 0.405,
+     "native_s": 0.385,
+     "requests": 2,
+     "worker": "candidate-lane-0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 1,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.947,
+     "wall_s": 0.348,
+     "native_s": 0.283,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 2,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.949,
+     "wall_s": 0.4,
+     "native_s": 0.326,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 3,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 2.95,
+     "wall_s": 0.402,
+     "native_s": 0.341,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 4,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.353,
+     "wall_s": 0.318,
+     "native_s": 0.282,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 5,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.354,
+     "wall_s": 0.292,
+     "native_s": 0.246,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 6,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.355,
+     "wall_s": 0.298,
+     "native_s": 0.258,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 7,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.673,
+     "wall_s": 0.304,
+     "native_s": 0.267,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 8,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.674,
+     "wall_s": 0.328,
+     "native_s": 0.291,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 9,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 3.675,
+     "wall_s": 0.275,
+     "native_s": 0.236,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 10,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.003,
+     "wall_s": 0.337,
+     "native_s": 0.301,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 11,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.004,
+     "wall_s": 0.263,
+     "native_s": 0.23,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 12,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.004,
+     "wall_s": 0.269,
+     "native_s": 0.238,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 13,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.342,
+     "wall_s": 0.316,
+     "native_s": 0.282,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 14,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.343,
+     "wall_s": 0.37,
+     "native_s": 0.329,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 15,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.343,
+     "wall_s": 0.266,
+     "native_s": 0.221,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 16,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.714,
+     "wall_s": 0.382,
+     "native_s": 0.338,
+     "requests": 2,
+     "worker": "release-region_0"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 17,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.715,
+     "wall_s": 0.259,
+     "native_s": 0.216,
+     "requests": 2,
+     "worker": "release-region_1"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 18,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 4.715,
+     "wall_s": 0.256,
+     "native_s": 0.217,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 19,
+     "stage": "REJECTED",
+     "label": "TRANSFER_LINE",
+     "start_s": 5.098,
+     "wall_s": 0.3,
+     "native_s": 0.278,
+     "requests": 2,
+     "worker": "release-region_2"
+    },
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 20,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 5.098,
+     "wall_s": 0.723,
+     "native_s": 0.662,
+     "requests": 4,
+     "worker": "release-region_1"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 2.557299
+   },
+   "region_schedules": [
+    {
+     "profile": "OUTWARD",
+     "target": "chosen target",
+     "measured_s": 3.28,
+     "queue_estimate_s": 3.043,
+     "saving_estimate_s": 0.237,
+     "points": 21,
+     "workers": 3
+    }
+   ]
+  },
+  {
+   "record": "f3af28e1",
+   "plan_ready_s": 4.9030724270269275,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.493,
+     "wall_s": 0.857,
+     "native_s": 0.758,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  },
+  {
+   "record": "ffbc8032",
+   "plan_ready_s": 5.47734456602484,
+   "objects": [
+    {
+     "kind": "POINT",
+     "profile": "OUTWARD",
+     "order": 0,
+     "stage": "CHOSEN",
+     "label": null,
+     "start_s": 2.538,
+     "wall_s": 1.173,
+     "native_s": 1.078,
+     "requests": 4,
+     "worker": "candidate-lane-0"
+    }
+   ],
+   "critical_path_rejected": {
+    "release_points_before_chosen": 0.0
+   }
+  }
+ ]
+}
