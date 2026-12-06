@@ -370,6 +370,9 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
     order and the steps after (duplicates, cuts, demotion) run here exactly as in the serial loop."""
     from .size_policy import size_policy
     policy=size_policy(geometry)
+    # round 4 2.1: measurement-only spans (observe.reconstruct.*) splitting the parent's own steps from the
+    # children's work; nothing else changes.
+    prefilter=timing.span('observe.reconstruct.prefilter');prefilter.__enter__()
     points=metric_points(f);boxes=[];rejected=[];seen=[];work=[]
     for i,(item,mask) in enumerate(zip(detections,masks)):
         # Also handle old saved observations produced before detector NMS.
@@ -385,11 +388,14 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
                         workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)))))
                 continue
         work.append((i,None))
+    prefilter.__exit__(None,None,None)
     release=None
     if pool is not None:
         pending=[i for i,done in work if done is None]
-        if hasattr(pool,'submit_frame'):futures,release=pool.submit_frame(f,world_camera,detections,masks,pending,geometry,policy,options)
-        else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+        with timing.span('observe.reconstruct.dispatch',detections=len(pending)):
+            if hasattr(pool,'submit_frame'):futures,release=pool.submit_frame(f,world_camera,detections,masks,pending,geometry,policy,options)
+            else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+    collect=timing.span('observe.reconstruct.collect');collect.__enter__()
     try:
         for i,done in work:
             if done is not None:
@@ -403,19 +409,23 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
             import concurrent.futures as _cf
             _cf.wait(list(futures.values()))
             release()
+        collect.__exit__(None,None,None)
     from .site_scene import own_mask_claim_policy
     if policy=='MEASURED_PER_INSTANCE' and own_mask_claim_policy(geometry) is not None:
         # Same carton measured twice (field 8af1e4ef); with the own-mask claim
         # policy only, so defaults are unchanged.
-        boxes,rejected=drop_nested_duplicates(boxes,rejected,points,masks,world_camera)
+        with timing.span('observe.reconstruct.nested_duplicates'):
+            boxes,rejected=drop_nested_duplicates(boxes,rejected,points,masks,world_camera)
     from .non_interpenetration import policy as ni_policy,cut_by_other_instances
     setting=ni_policy(geometry) if policy=='MEASURED_PER_INSTANCE' else None
     if setting is not None and boxes:
         from .site_scene import own_mask_claim_policy,SILHOUETTE_ARTIFACT_PX
-        cut_by_other_instances(boxes,points,masks,world_camera,setting,
-            face_band_px=SILHOUETTE_ARTIFACT_PX if own_mask_claim_policy(geometry) is not None else None)
+        with timing.span('observe.reconstruct.cut_by_other_instances',boxes=len(boxes)):
+            cut_by_other_instances(boxes,points,masks,world_camera,setting,
+                face_band_px=SILHOUETTE_ARTIFACT_PX if own_mask_claim_policy(geometry) is not None else None)
     from .stack_support import demote_resting_lowers
-    if policy=='MEASURED_PER_INSTANCE':boxes,rejected=demote_resting_lowers(boxes,rejected,geometry)
+    if policy=='MEASURED_PER_INSTANCE':
+        with timing.span('observe.reconstruct.demote_resting_lowers'):boxes,rejected=demote_resting_lowers(boxes,rejected,geometry)
     return boxes,rejected
 
 
