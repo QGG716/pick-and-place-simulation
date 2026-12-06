@@ -1,0 +1,350 @@
+{
+ "schema": "eco65_e2e_fake_io_job_v1",
+ "label": "before",
+ "scope": "FAKE_IO_END_TO_END_NOT_EXECUTABLE_PHYSICAL_NOT_RUN",
+ "record": "/home/jd/eco65-field/20261205-78ac99f/outputs/single_carton/978aac04a2344cc2855c7a63be5f13e6",
+ "config": "outputs/workbench/single_carton.field_obsR_software_gap_20261207.json",
+ "derived_config": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3e-03edafa/before/config.json",
+ "cartons": 6,
+ "motion_scale": 1.0,
+ "detect_s": 0.35,
+ "segment_s": 0.25,
+ "frame_stamp": "SYNTHETIC_IN_PROCESS_LIVE_STAMP",
+ "taken_cartons": "DEPTH_REMOVED_AT_RELEASE_CONFIRMATION_RESTOCKED_AT_THE_BATCH_LAST_RELEASE_OR_BATCH_END",
+ "record_only_audits": {
+  "mode": "AFTER_PLAN_READY_ASYNC",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - M (as proposed)",
+  "worker": {
+   "mode": "DEDICATED_PROCESS",
+   "basis": "Round 2 task section 2.4 option (b), user decision D6 2026-12-05: record-only audits on one nice+10 process, never the planning pool"
+  }
+ },
+ "rejected_contact_evidence": {
+  "mode": "AFTER_PLAN_READY_FILE",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - step 4e"
+ },
+ "ui_gc": null,
+ "batch_preplan_process": {
+  "mode": "SEPARATE_PROCESS",
+  "nice": 5,
+  "basis": "User decision 2026-12-05 \"改成独立进程规划\" after field job eb2f57f6 (the UI-process cycle check stalled 0.39 s during an in-process preplan); nice 5: user decision D10 2026-12-06 \"独立规划进程的优先级按 nice 5\""
+ },
+ "not_covered": [
+  "Tk UI, 3D view and display refresh of the field UI process (no window here)",
+  "remote GPU detection (fake model with fixed delays)",
+  "real devices and their drivers"
+ ],
+ "end": {
+  "reason": "CYCLE_NOT_COMPLETE",
+  "label": "本轮循环未完成",
+  "detail": "STOP_UNCONFIRMED LIVE_ROBOT_STALE_DISCONNECTED_OR_FAULT",
+  "utc_ns": 1796548976004287699
+ },
+ "completed": 0,
+ "job_wall_s": 15.02,
+ "job_folder": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3e-03edafa/before/records/jobs/5deaab839ceb4f1694aa4b7ff46a7b0d",
+ "job_events": [
+  {
+   "kind": "round_plan_ready",
+   "batch": 1,
+   "batch_position": 1,
+   "target": "e2e-978aac04-958-carton-2",
+   "plan_source": "BATCH_HEAD"
+  },
+  {
+   "kind": "round_cycle_terminal",
+   "cycle": {
+    "task_id": "dfd8acb2aba24df1b0688be2b017f485",
+    "state": "STOP_UNCONFIRMED",
+    "reason": "LIVE_ROBOT_STALE_DISCONNECTED_OR_FAULT",
+    "holding": false,
+    "dry_run_no_vacuum": null,
+    "grip_failed": false,
+    "grip_failure_policy": "RECORD_RELEASE_AND_CONTINUE_EMPTY",
+    "hardware_motion": "SUBMITTED",
+    "cycle_release_command_attempted": false,
+    "cycle_structure": "OBSERVATION_RELEASE_SEPARATE",
+    "release_confirmed": false,
+    "release_confirmed_monotonic_s": null,
+    "receiver_gate_remaining_s": null,
+    "cycle_release_command_sent": false,
+    "physical_result": "NOT_COMPLETE",
+    "receiver_qualification": "RECEIVER_QUALIFICATION_DEFERRED_BY_USER",
+    "support_confirmed": false,
+    "robot": {
+     "task_id": "motion-1",
+     "state": "EXECUTING",
+     "arrival_confirmed": false,
+     "stop_confirmed": false
+    },
+    "stage_elapsed_s": 0.0003344520227983594
+   }
+  },
+  {
+   "kind": "job_ended",
+   "reason": "CYCLE_NOT_COMPLETE"
+  }
+ ],
+ "perception_calls": {
+  "batch_heads": 1,
+  "batches_ended": 0,
+  "total": {
+   "detect": 58,
+   "standing_detect": 2,
+   "perceive": 2,
+   "scene_precompute": 2
+  },
+  "inside_batches": {
+   "detect": 0,
+   "standing_detect": 0,
+   "perceive": 0,
+   "scene_precompute": 0
+  },
+  "scope": "inside = after the batch head PLAN_READY until the release confirmation of the batch last carton (the next head frame is captured then) or batch_ended; totals include standing refreshes between batches"
+ },
+ "cycle_terminals": [
+  {
+   "task": "dfd8acb2aba24df1b0688be2b017f485",
+   "state": "STOPPING",
+   "reason": "LIVE_ROBOT_STALE_DISCONNECTED_OR_FAULT"
+  },
+  {
+   "task": "dfd8acb2aba24df1b0688be2b017f485",
+   "state": "STOP_UNCONFIRMED",
+   "reason": "LIVE_ROBOT_STALE_DISCONNECTED_OR_FAULT"
+  }
+ ],
+ "live_robot_stale": 2,
+ "measurement": {
+  "active_windows": [
+   {
+    "task": "dfd8acb2aba24df1b0688be2b017f485",
+    "start_s": 421777.00339704,
+    "seconds": 4.18
+   }
+  ],
+  "active": {
+   "cycle_tick_interval": {
+    "n": 197,
+    "max_ms": 124.73,
+    "p99_ms": 27.75,
+    "median_ms": 20.23,
+    "over_50ms": 1,
+    "over_100ms": 1
+   },
+   "ticker_20ms_gap": {
+    "n": 197,
+    "max_ms": 38.32,
+    "p99_ms": 27.45,
+    "median_ms": 20.12,
+    "over_50ms": 0,
+    "over_100ms": 0
+   },
+   "gc": {
+    "count": 97,
+    "over_20ms": [
+     {
+      "t": 421781.063,
+      "generation": 2,
+      "duration_s": 0.12396412901580334,
+      "collected": 80,
+      "uncollectable": 0,
+      "thread": "ThreadPoolExecutor-3_0",
+      "state": "STOPPING"
+     }
+    ],
+    "max_ms": 123.96
+   }
+  },
+  "moving": {
+   "cycle_tick_interval": {
+    "n": 197,
+    "max_ms": 124.73,
+    "p99_ms": 27.75,
+    "median_ms": 20.23,
+    "over_50ms": 1,
+    "over_100ms": 1
+   },
+   "ticker_20ms_gap": {
+    "n": 197,
+    "max_ms": 38.32,
+    "p99_ms": 27.45,
+    "median_ms": 20.12,
+    "over_50ms": 0,
+    "over_100ms": 0
+   },
+   "gc": {
+    "count": 97,
+    "over_20ms": [
+     {
+      "t": 421781.063,
+      "generation": 2,
+      "duration_s": 0.12396412901580334,
+      "collected": 80,
+      "uncollectable": 0,
+      "thread": "ThreadPoolExecutor-3_0",
+      "state": "STOPPING"
+     }
+    ],
+    "max_ms": 123.96
+   }
+  },
+  "inactive": {
+   "cycle_tick_interval": {
+    "n": 95,
+    "max_ms": 31.3,
+    "p99_ms": 30.5,
+    "median_ms": 20.25,
+    "over_50ms": 0,
+    "over_100ms": 0
+   },
+   "ticker_20ms_gap": {
+    "n": 2032,
+    "max_ms": 663.66,
+    "p99_ms": 81.54,
+    "median_ms": 20.38,
+    "over_50ms": 40,
+    "over_100ms": 15
+   },
+   "gc": {
+    "count": 2663,
+    "max_ms": 318.46,
+    "over_20ms": 11
+   }
+  },
+  "per_active_window": [
+   {
+    "task": "dfd8acb2aba24df1b0688be2b017f485",
+    "seconds": 4.18,
+    "max_tick_interval_ms": 124.73,
+    "at_s_from_approach": 4.183,
+    "ticker_max_ms": 38.32,
+    "gc_in_window": [
+     {
+      "generation": 2,
+      "ms": 123.96,
+      "thread": "ThreadPoolExecutor-3_0"
+     }
+    ]
+   }
+  ]
+ },
+ "gc_all": {
+  "count": 2760,
+  "by_generation": {
+   "0": 2522,
+   "1": 229,
+   "2": 9
+  },
+  "over_20ms": [
+   {
+    "t": 0.869,
+    "generation": 0,
+    "duration_s": 0.318462293012999,
+    "collected": 0,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 1.191,
+    "generation": 1,
+    "duration_s": 0.0373510789941065,
+    "collected": 0,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 1.235,
+    "generation": 2,
+    "duration_s": 0.05270674196071923,
+    "collected": 10,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 1.454,
+    "generation": 2,
+    "duration_s": 0.06994219403713942,
+    "collected": 0,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 1.686,
+    "generation": 2,
+    "duration_s": 0.09297332598362118,
+    "collected": 0,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 2.322,
+    "generation": 2,
+    "duration_s": 0.10182075900956988,
+    "collected": 0,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 3.235,
+    "generation": 2,
+    "duration_s": 0.08640124800149351,
+    "collected": 10,
+    "uncollectable": 0,
+    "thread": "site-layout-prebuild",
+    "state": "IDLE"
+   },
+   {
+    "t": 10.454,
+    "generation": 1,
+    "duration_s": 0.021994058042764664,
+    "collected": 1491,
+    "uncollectable": 0,
+    "thread": "resident-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 22.168,
+    "generation": 2,
+    "duration_s": 0.09981934900861233,
+    "collected": 3757,
+    "uncollectable": 0,
+    "thread": "observation-prewarm",
+    "state": "IDLE"
+   },
+   {
+    "t": 44.311,
+    "generation": 2,
+    "duration_s": 0.07598214299650863,
+    "collected": 1112,
+    "uncollectable": 0,
+    "thread": "candidate-chain_0",
+    "state": "IDLE"
+   },
+   {
+    "t": 46.067,
+    "generation": 2,
+    "duration_s": 0.07566628302447498,
+    "collected": 70,
+    "uncollectable": 0,
+    "thread": "candidate-lane-0",
+    "state": "IDLE"
+   },
+   {
+    "t": 51.752,
+    "generation": 2,
+    "duration_s": 0.12396412901580334,
+    "collected": 80,
+    "uncollectable": 0,
+    "thread": "ThreadPoolExecutor-3_0",
+    "state": "STOPPING"
+   }
+  ]
+ }
+}
