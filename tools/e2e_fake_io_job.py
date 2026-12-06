@@ -55,7 +55,9 @@ LOG = []
 LOG_LOCK = threading.Lock()
 # Round 3 task 5.1: detection, box recovery + scene build (TaskManager.perceive) and the scene
 # precompute child, each call's time; inside a batch (after its head to its end) all must be 0.
-PERCEPTION_CALLS = dict(detect=[], perceive=[], scene_precompute=[])
+PERCEPTION_CALLS = dict(detect=[], standing_detect=[], perceive=[], scene_precompute=[])
+# detect: every fake-model detection (the live display inference included); standing_detect: the
+# standing observation's own detection (LiveVision.infer_standing), the one a batch must not run.
 
 
 def log(kind, **values):
@@ -270,17 +272,19 @@ def analyse(rec):
     inside = lambda t, ws: any(a <= t <= b for a, b, _ in ws)
     tick_times = [t for t, _ in rec.ticks]
     tick_gaps = [(tick_times[k], tick_times[k] - tick_times[k - 1]) for k in range(1, len(tick_times))]
-    # A tick gap belongs to a window when the tick that ends it lies inside (the supervisor ran late there).
+    # A tick gap belongs to a window when both ticks around it lie in that window (the supervisor ran late
+    # there); a gap from one cycle's end to the next cycle's start is not a late tick.
+    within = lambda t, g, ws: any(a <= t - g and t <= b for a, b, _ in ws)
     out = dict(active_windows=[dict(task=w[2], start_s=w[0], seconds=round(w[1] - w[0], 2)) for w in active])
     for name, ws in (('active', active), ('moving', moving)):
         out[name] = dict(
-            cycle_tick_interval=stats([g for t, g in tick_gaps if inside(t, ws)]),
+            cycle_tick_interval=stats([g for t, g in tick_gaps if within(t, g, ws)]),
             ticker_20ms_gap=stats([g for t, g in rec.ticker if inside(t, ws)]),
             gc=dict(count=sum(1 for g in rec.gcs if inside(g['t'], ws)),
                     over_20ms=[dict(g, t=round(g['t'], 3)) for g in rec.gcs if inside(g['t'], ws) and g['duration_s'] > .02],
                     max_ms=round(max([g['duration_s'] for g in rec.gcs if inside(g['t'], ws)] or [0.]) * 1e3, 2)))
     out['inactive'] = dict(
-        cycle_tick_interval=stats([g for t, g in tick_gaps if not inside(t, moving)]),
+        cycle_tick_interval=stats([g for t, g in tick_gaps if not inside(t, moving) and not inside(t - g, moving)]),
         ticker_20ms_gap=stats([g for t, g in rec.ticker if not inside(t, moving)]),
         gc=dict(count=sum(1 for g in rec.gcs if not inside(g['t'], moving)),
                 max_ms=round(max([g['duration_s'] for g in rec.gcs if not inside(g['t'], moving)] or [0.]) * 1e3, 2),
@@ -288,7 +292,7 @@ def analyse(rec):
     # Per active window: the largest supervisor gap and the ticker samples around it.
     per = []
     for a, b, task in active:
-        g = [x for x in tick_gaps if a <= x[0] <= b]
+        g = [x for x in tick_gaps if a <= x[0] - x[1] and x[0] <= b]
         worst = max(g, key=lambda x: x[1]) if g else None
         per.append(dict(task=task, seconds=round(b - a, 2), max_tick_interval_ms=None if worst is None else round(worst[1] * 1e3, 2),
                         at_s_from_approach=None if worst is None else round(worst[0] - a, 3),
@@ -299,7 +303,20 @@ def analyse(rec):
     return out
 
 
+def reanalyse(folder):
+    """Recompute the measurement of a finished run from its e2e-series.json (same analysis code)."""
+    folder = Path(folder); series = json.loads((folder / 'e2e-series.json').read_text())
+    rec = SimpleNamespace(ticker=[(t, g / 1e3) for t, g in series['ticker']], ticks=[tuple(x) for x in series['ticks']],
+                          states=[tuple(x) for x in series['states']], gcs=[dict(x) for x in series['gcs']])
+    report = json.loads((folder / 'e2e-report.json').read_text())
+    report['measurement'] = analyse(rec); report['reanalysed'] = True
+    (folder / 'e2e-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str))
+    return report
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == '--reanalyse':
+        print(json.dumps(reanalyse(sys.argv[2])['measurement']['active'], ensure_ascii=False)); return
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('record')
     ap.add_argument('--config', type=Path, required=True)
@@ -408,6 +425,12 @@ def main():
     manager.batch_end = batch_end
     fake = RecordModel(detections, masks, args.detect_s, args.segment_s)
     vision = LiveVision({}, factory=lambda **_: fake); backend.vision = vision
+    original_standing = vision.infer_standing
+
+    def infer_standing(*a, **k):
+        PERCEPTION_CALLS['standing_detect'].append(time.monotonic())
+        return original_standing(*a, **k)
+    vision.infer_standing = infer_standing
     vision.invalidate(backend.observation_generation); vision.start()
     threading.Thread(target=camera, daemon=True, name='e2e-camera').start()
     report = dict(schema='eco65_e2e_fake_io_job_v1', label=args.label, scope='FAKE_IO_END_TO_END_NOT_EXECUTABLE_PHYSICAL_NOT_RUN',
