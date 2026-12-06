@@ -414,7 +414,7 @@ def release_region_screen_order(site):
     return value['mode']
 
 
-CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER')
+CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER','REGION_POINT')
 def candidate_loop_parts(site):
     """candidate_loop_implementation (round 2 task section 4.1, decision D7; slices of step 1 user decision
     2026-12-06 "直接做整条车道"): absent / 'PYTHON' -> no part; {mode: NATIVE_IN_PROCESS, parts: [...],
@@ -431,6 +431,8 @@ def candidate_loop_parts(site):
     if parts is None:parts=list(CANDIDATE_LOOP_PARTS)
     if not isinstance(parts,list) or not parts or any(x not in CANDIDATE_LOOP_PARTS for x in parts):
         raise ValueError('CANDIDATE_LOOP_PARTS_INVALID: '+'|'.join(CANDIDATE_LOOP_PARTS))
+    if 'REGION_POINT' in parts and concurrent_native_checks(site)!='OFF':
+        raise ValueError('CANDIDATE_LOOP_REGION_POINT_EXCLUDES_CONCURRENT_NATIVE_CHECKS')
     return frozenset(parts)
 # ECO65_VERIFY_CANDIDATE_LOOP: the Python reference run of one segment on this thread (planner id),
 # so that neither the native path nor the audit hook applies to it; other lanes are unaffected.
@@ -2358,6 +2360,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_SEGMENT')
         if 'DETACH_TRANSFER' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_detach_transfer_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_DETACH_TRANSFER')
+        if 'REGION_POINT' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_validate_chain_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_REGION_POINT')
         self.defer_output_check=bool(capabilities.get('single_carton_output_check_deferral'))
         if 'absent_tool_parts' in self.clearance and not capabilities.get('absent_tool_parts_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_ABSENT_TOOL_PARTS')
@@ -4160,6 +4164,112 @@ class SinglePlanner(EmptyPlanner):
                 finish()
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
+        chained=('REGION_POINT' in candidate_loop_parts(getattr(self,'site',None)) and not cycle_structure.withdraws(self.cycle_policy)
+                 and getattr(_LOOP_REFERENCE,'planner',None)!=id(self) and getattr(primary,'prepare_segment',None) is None)
+        def screen_chain(k,key,client):
+            """candidate_loop_implementation slice REGION_POINT: ``screen`` with the point's native checks as one
+            sc_validate_chain request. The Python steps are computed first (no side effects); the chain holds the
+            native checks in the order the sequential screen reaches them, up to the first Python-side rejection,
+            and the worker stops at the first native check that does not pass. The decisions then walk the
+            unchanged sequential order on the replies, so rows, records and outcome are those of ``screen``."""
+            row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
+            if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
+            with timing.span('search.release_region_point',order=k,chain=True):
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                release=self.release_check(qR,r['attachment'],box,world)
+                line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
+                if line_first:row['screen_order']='LINE_FIRST'
+                record_only=self.loaded_return_record_only('transfer')
+                # The Python steps of the sequential screen, in its order (no side effects).
+                wrong_transfer=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
+                states=line_states(qe,qR)
+                over=(posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
+                      if posture.front_only(self.posture_policy) else None)
+                verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
+                landing_error=None
+                try:
+                    landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
+                except ValueError as e:landing_error=str(e)
+                qw=qR
+                wrong_return=None if landing_error is not None else cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
+                endpoint_request=dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate')
+                line_request,line_audit=self.joint_line_request(transfer_context,qe,qR)
+                back_context=self.context(qw,release_world,rbox,rcandidate,'return_empty') if landing_error is None else None
+                back_request,back_audit=self.joint_line_request(back_context,qw,q) if back_context is not None else (None,None)
+                # The native checks the sequential walk reaches when every earlier native check passes.
+                items=[]
+                def add(key_,request,name_,rule,stop=True):
+                    items.append(dict(key=key_,request=request,name=name_,rule=rule,stop_on_failure=stop))
+                def plan_items():
+                    if not line_first:add('endpoint',endpoint_request,'release-region-loaded-'+tag,'state',not record_only)
+                    if wrong_transfer:return
+                    add('line',line_request,'release-region-transfer-line-'+tag,'line')
+                    if over:return
+                    if verdict is not None and verdict['status']=='BELOW_MINIMUM':return
+                    if line_first:add('endpoint',endpoint_request,'release-region-loaded-'+tag,'state',not record_only)
+                    if landing_error is not None or wrong_return:return
+                    add('back',back_request,'release-region-return-line-'+tag,'line')
+                plan_items()
+                replies={}
+                if items:
+                    lane_identity=dict(op='sc_validate_chain',implementation='NATIVE_IN_PROCESS',slice='REGION_POINT')
+                    sent=[]
+                    for it in items:
+                        request=self.with_scene_handle(it['request'],client,sub,cancelled) if self.enabled('scene_handles') else it['request']
+                        sent.append(dict(name=it['name'],rule=it['rule'],stop_on_failure=it['stop_on_failure'],request=request))
+                    op=dict(op='sc_validate_chain',identity=self.init['identity'],items=sent,task_id=getattr(self,'task_id',None) or sub.name,
+                            journal_directory=str(Path(sub).resolve()),
+                            deadline=None if self.deadline is None else dict(deadline_monotonic_s=self.deadline,reply_reserve_s=DEADLINE_REPLY_RESERVE_S,
+                                                                             reference_monotonic_s=self.deadline_reference))
+                    started=time.monotonic()
+                    # The composite request is persisted once before dispatch (all items, in order); each check
+                    # that ran gets its own record under its usual name, as the sequential screen writes it.
+                    chain_path=sub/('release-region-chain-'+tag+'-native.json')
+                    chain_request=dict(op='sc_validate_chain',items=sent)
+                    with timing.span('search.region_point_chain',order=k,requests=len(items)):
+                        reply=self.lane_request(op,client,sub,'release-region-chain-'+tag,cancelled,[(chain_path,chain_request)],lane_identity)
+                    if reply.get('status')!='VALIDATE_CHAIN_DONE':raise RuntimeError(f'release-region-chain-{tag}:NATIVE_CHAIN_REPLY_INVALID:{str(reply)[:300]}')
+                    ran=reply.get('subs') or []
+                    self.write_evidence(chain_path,dict(request=chain_request,status='REPLIED',native_lane=lane_identity,
+                                                        ran=[x['name'] for x in ran],passed=reply.get('passed'),
+                                                        not_reached=[it['name'] for it in items[len(ran):]],stopped=reply.get('stopped'),
+                                                        rule='STOPS_AT_THE_FIRST_CHECK_THAT_DOES_NOT_PASS_AS_THE_SEQUENTIAL_SCREEN'),
+                                        'native-record:final')
+                    for it,x in zip(items,ran):
+                        if x['name']!=it['name']:raise RuntimeError(f'release-region-chain-{tag}:NATIVE_CHAIN_ORDER_MISMATCH')
+                        replies[it['key']]=self.lane_sub_record(x,sub,lane_identity)
+                    if reply.get('stopped'):self.lane_stopped(reply,'release-region-chain-'+tag)
+                else:started=time.monotonic()
+                def reached(key_):
+                    if key_ not in replies:raise RuntimeError(f'release-region-chain-{tag}:NATIVE_CHAIN_CHECK_NOT_RUN:{key_}')
+                    return replies[key_]
+                def loaded_endpoint():
+                    at_release=reached('endpoint')
+                    valid=bool(at_release.get('native_valid') and at_release.get('legacy_intersection_valid'))
+                    row['screen']['loaded_endpoint']='PASS' if valid else at_release.get('failure')
+                    if not valid and not record_only:
+                        reject(row,'LOADED_ENDPOINT:'+str(at_release.get('failure')));return False
+                    return True
+                if not line_first and not loaded_endpoint():return row
+                if wrong_transfer:reject(row,'TRANSFER_J1:'+json.dumps(wrong_transfer));return row
+                line=self.joint_line_result(reached('line'),line_audit,started)
+                row['screen']['transfer_line']=line['conclusion'] if line['clear'] else line['failure']
+                if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));return row
+                if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');return row
+                if verdict is not None:
+                    row['screen']['layout_clearance']={k_:verdict.get(k_) for k_ in ('status','min_lower_bound_m','nearest')}
+                    if verdict['status']=='BELOW_MINIMUM':reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM');return row
+                if line_first and not loaded_endpoint():return row
+                if landing_error is not None:reject(row,landing_error);return row
+                if wrong_return:reject(row,'RETURN_J1:'+json.dumps(wrong_return));return row
+                back=self.joint_line_result(reached('back'),back_audit,started)
+                row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
+                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
+            row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
+            return row
         pending=[(k,(round(p[0],6),round(p[1],6))) for k,p in enumerate(points) if (round(p[0],6),round(p[1],6)) not in done]
         if pending and extraction is not None and detach_end_precheck(getattr(self,'site',None)) is not None:
             if grouped:
@@ -4180,6 +4290,7 @@ class SinglePlanner(EmptyPlanner):
                     error=self.detach_end_result(self.group_reply(answer,prepared[1]),extraction,prepared[0],sub)
             if error is not None:raise DetachAuditRejected(error)
         if grouped:screen=screen_group
+        elif chained:screen=screen_chain
         chosen=None;i=0
         with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
             while i<len(pending) and chosen is None:

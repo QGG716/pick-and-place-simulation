@@ -1268,3 +1268,61 @@ def test_native_detach_transfer_scope_and_timing_order():
                          'velocity_fraction', 'acceleration_fraction', 'fraction_tries', 'cartesian_limits', 'straight_knot_max_line_deviation_m',
                          'joint_path_length_rad']
     assert list(out['fraction_tries'][0])[0] == 'velocity_fraction' and list(out['cartesian_limits'])[0] == 'velocity_m_s'
+
+
+# --- slice REGION_POINT ----------------------------------------------------------------------------
+
+def _chain_fake(blocked, endpoint_bad, back_bad, chained):
+    fake = _group_fake(blocked, endpoint_bad, back_bad, False)
+    fake.chains = []
+
+    def lane_request(op, client, folder, name, cancelled, pending_paths, lane_identity, timeout=600.):
+        assert op['op'] == 'sc_validate_chain'
+        subs, passed = [], []
+        for k, it in enumerate(op['items']):
+            res = fake.answer(it['request'], it['name'])
+            ok = bool(res.get('native_valid') and res.get('legacy_intersection_valid'))
+            if it['rule'] == 'line':
+                ok = ok and res.get('path_failure') is None
+            subs.append(dict(name=it['name'], result=res, index=k)); passed.append(ok)
+            if not ok and it['stop_on_failure']:
+                break
+        fake.chains.append([s['name'] for s in subs])
+        fake.calls.extend(s['name'] for s in subs)
+        return dict(status='VALIDATE_CHAIN_DONE', subs=subs, passed=passed)
+    fake.lane_request = lane_request
+    fake.lane_sub_record = lambda sub, folder, identity: sub['result']
+    fake.lane_stopped = lambda reply, name: None
+    fake.init = dict(identity={})
+    fake.deadline = None
+    fake.enabled = lambda key: False
+    if chained:
+        fake.site['candidate_loop_implementation'] = dict(mode='NATIVE_IN_PROCESS', parts=['REGION_POINT'], basis='test')
+    return fake
+
+
+def test_chained_region_screen_takes_the_same_decisions_and_runs_no_extra_check(tmp_path):
+    from test_observation_release_separate_20261202 import transfer, RELEASE
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    points = rp.region_points(RELEASE)
+    for blocked, endpoint_bad, back_bad in ((set(points[:4]), {points[4]}, {points[5]}), (set(), set(), set()),
+                                            (set(points[1:3]), {points[0]}, set(points[3:6]))):
+        out = {}
+        for chained in (False, True):
+            fake = _chain_fake(blocked, endpoint_bad, back_bad, chained)
+            seg, r = transfer(fake, tmp_path / f'{chained}-{len(blocked)}-{len(back_bad)}')
+            rows = r['release_region'].get('screened', [])
+            out[chained] = (r['release_region']['chosen']['point'], fake.planned, [t['reason'] for t in r['region_tried']], rows,
+                            sorted(c for c in fake.calls if c.startswith('release-region')))
+            if chained:
+                assert fake.chains
+        assert out[True][:4] == out[False][:4]
+        assert out[True][4] == out[False][4]      # the same native checks, none more
+
+
+def test_region_point_excludes_concurrent_checks():
+    from unloading_sim.workbench.single_carton.planner import candidate_loop_parts
+    site = dict(candidate_loop_implementation=dict(mode='NATIVE_IN_PROCESS', parts=['REGION_POINT'], basis='t'),
+                concurrent_native_checks=dict(mode='REGION_POINT_AND_DETACH_END', basis='t'))
+    with pytest.raises(ValueError, match='EXCLUDES_CONCURRENT'):
+        candidate_loop_parts(site)

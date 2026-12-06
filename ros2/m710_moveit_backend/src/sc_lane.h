@@ -518,4 +518,39 @@ class LaneDetachTransferRunner : public LaneSegmentRunner {
   }
 };
 
+// Slice REGION_POINT: one release region point's native checks (built by Python with its own functions,
+// in the order the sequential screen reaches them) run one after another; the chain stops at the first
+// check that does not pass, so nothing is run that the sequential screen would not run. Each item names
+// its pass rule: "line" (native_valid, legacy_intersection_valid, no path_failure - joint_line_result) or
+// "state" (native_valid and legacy_intersection_valid - the loaded endpoint), and whether a failure ends
+// the chain (an endpoint failure under a record-only policy does not).
+class LaneValidateChainRunner : public LaneSegmentRunner {
+ public:
+  using LaneSegmentRunner::LaneSegmentRunner;
+  J run() {
+    J out = {{"status", "VALIDATE_CHAIN_DONE"}};
+    log({{"event", "LANE_VALIDATE_CHAIN_START"}, {"items", request.at("items").size()}});
+    J passed = J::array();
+    try {
+      for (const auto& item : request.at("items")) {
+        J result = subCall(item.at("request"), item.at("name").get<std::string>(), 120.);
+        const std::string rule = item.at("rule");
+        bool ok = result.value("native_valid", false) && result.value("legacy_intersection_valid", false);
+        if (rule == "line") ok = ok && result.value("path_failure", J()).is_null();
+        passed.push_back(ok);
+        if (!ok && item.value("stop_on_failure", true)) break;
+      }
+      out["outcome"] = "DONE";
+    } catch (const Stop& s) {
+      out["stopped"] = s.reason;
+      out["outcome"] = "STOPPED";
+    }
+    out["subs"] = subs;
+    out["passed"] = passed;
+    out["journal_path"] = journal_path;
+    log({{"event", "LANE_VALIDATE_CHAIN_END"}, {"sub_requests", subs.size()}});
+    return out;
+  }
+};
+
 }  // namespace m710
