@@ -5,6 +5,8 @@ docs/evidence/20261206_round4/variants). Offline ones carry offline_configuratio
   _r4_s_all_det   + candidate_loop_implementation all three slices (dev18 or later), offline
   _r4_cand        + candidate_generation_implementation PYTHON_BATCHED, kd_workers 4 (3.3 timing)
   _r4_cand_cpu    + cpu_affinity P_LANES_E_AUDITS as round 3 4.2 (lanes 0-5, audits 8-15, 6-7 free)
+  _r4_plan        planning switches with unchanged results: candidate batching (kd 4) + binding_track_reuse (3.3)
+  _r4_plan_cpu    _r4_plan + cpu_affinity as round 3 4.2
   _r4_percep_r3   perception: box_recovery_early_reject + PYTHON_VECTORIZED + SHARED_MEMORY + scene PYTHON_VECTORIZED (2.1)
   _r4_percep_fast _r4_percep_r3 with scene_build_implementation PYTHON_FAST (2.3)
   _r4_percep_nat  _r4_percep_fast with box_recovery_implementation NATIVE_LIBRARY (2.1/2.2, needs install/moveit-dev19)"""
@@ -27,6 +29,7 @@ slices = dict(mode='NATIVE_IN_PROCESS', parts=['SEGMENT', 'DETACH_TRANSFER', 'RE
 cand = dict(mode='PYTHON_BATCHED', kd_workers=4, basis=B + ': 3.3 candidate generation, k-d queries of all placements in one call')
 cpu = dict(mode='P_LANES_E_AUDITS', lane_cpus=[0, 1, 2, 3, 4, 5], audit_cpus=list(range(8, 16)), keep_free_cpus=[6, 7],
            basis='Round 3 task 4.2 setting (scheduling only)')
+track = dict(mode='REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED', basis=B + ': 3.3 track() reuses the AGENTS 3f stored hash')
 percep = dict(box_recovery_early_reject=dict(mode='CLIPPED_MASK_SKIPS_MEASUREMENT', basis=B + ': round 3 5.2 switch'),
               box_recovery_implementation='PYTHON_VECTORIZED',
               box_recovery_transport=dict(mode='SHARED_MEMORY', basis=B + ': round 3 5.4 switch'),
@@ -36,6 +39,8 @@ out = {
     '_r4_s_all_det': offline(dict(base, deterministic_search=det, candidate_loop_implementation=slices), 'Round 4 task 3.2 deterministic equivalence run, three slices'),
     '_r4_cand': dict(base, candidate_generation_implementation=cand),
     '_r4_cand_cpu': dict(base, candidate_generation_implementation=cand, cpu_affinity=cpu),
+    '_r4_plan': dict(base, candidate_generation_implementation=cand, binding_track_reuse=track),
+    '_r4_plan_cpu': dict(base, candidate_generation_implementation=cand, binding_track_reuse=track, cpu_affinity=cpu),
     '_r4_percep_r3': dict(base, **percep),
     '_r4_percep_fast': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST')),
     '_r4_percep_nat': dict(base, **dict(percep, scene_build_implementation='PYTHON_FAST', box_recovery_implementation='NATIVE_LIBRARY')),
