@@ -625,6 +625,11 @@ def issues(c):
         from .site_scene import scene_build_implementation
         scene_build_implementation(c)
     except ValueError as e:errors.append('scene_build_implementation: '+str(e))
+    # candidate_generation_implementation (round 4 task 3.3; absent = PYTHON).
+    try:
+        from .geometry import candidate_generation_setting
+        candidate_generation_setting(c)
+    except ValueError as e:errors.append('candidate_generation_implementation: '+str(e))
     # cpu_affinity (round 3 task 4.2; absent = unchanged).
     try:
         from .cpu_roles import policy as cpu_policy

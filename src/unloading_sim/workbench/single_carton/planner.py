@@ -1576,6 +1576,12 @@ class SinglePlanner(EmptyPlanner):
         except Exception as error:
             record.update(status='REQUEST_FAILED',error=str(error),replies=replies,last_cancellation=getattr(client or self.client,'last_cancellation',None),elapsed_s=time.monotonic()-started);raise
         finally:self.write_evidence(path,record,'ik-record:final')
+    def contact_candidates(self,box):
+        """geometry.contact_candidates with candidate_generation_implementation (round 4 task 3.3; absent = PYTHON)."""
+        from .geometry import CANDIDATE_GENERATION,candidate_generation_setting
+        token=CANDIDATE_GENERATION.set(candidate_generation_setting(getattr(self,'site',None)))
+        try:return contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+        finally:CANDIDATE_GENERATION.reset(token)
     def payload_world_blocked(self,failure,box,world):
         """A payload/world failure bigger than the IK tolerance, at the box's rest pose."""
         pair=list((failure or {}).get('pair') or []);others={o['id'] for o in world}-{box['id']}
@@ -1734,7 +1740,7 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('MOVE_REQUIRES_THIS_TASK_SCENE: 请先“准备观测”并“规划所选箱”一次（失败也可），再移到观测起点')
         if execution_lock(self.site):raise ValueError('EXECUTION_LOCKED_BY_USER')
         q_now=np.asarray(q_now,float);goal=np.asarray(goal,float)
-        candidates=contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+        candidates=self.contact_candidates(box)
         if not candidates:raise ValueError('MOVE_CONTEXT_CANDIDATE_UNAVAILABLE')
         candidate=candidates[0];scale=self.site['time_scale']
         self.deadline=None;self.deadline_reference=None;self.wrist_reference=list(q_now)
@@ -5138,7 +5144,7 @@ class SinglePlanner(EmptyPlanner):
         self.search_counts[box['id']]=dict(candidates=None,phase='CANDIDATE_GENERATION',screened=0,considered=None)
         try:
             with timing.span('search.contact_candidates'):
-                candidates=contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+                candidates=self.contact_candidates(box)
         except ValueError as e:failures.append(dict(target=box['id'],reason=str(e)));return None
         if self.release_policy is not None and (self.cycle_policy is None or observation_cycle(self)) and candidates:
             # The release orientation follows this target's contact orientation
