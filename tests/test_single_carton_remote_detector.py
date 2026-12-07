@@ -157,3 +157,21 @@ def test_default_upload_is_jpeg_and_recorded(models):
         assert detection.detections[0]['inference']['image_encoding'] == 'JPEG95'
         assert len(d.segment(frame(), detection).masks) == 2
     finally: d.close()
+
+
+def test_a_reply_arriving_in_pieces_is_read_whole():
+    """The client reads the unbuffered SSH stdout: read(n) may return fewer bytes (2026-12-07, a
+    reply with many masks was reported TRUNCATED_FRAME_BODY)."""
+    import io
+    from unloading_sim.workbench.single_carton.remote_detector_server import read_frame, write_frame
+    buffer = io.BytesIO(); payload = bytes(range(256)) * 4000
+    write_frame(buffer, dict(id=7, status='OK'), payload); data = buffer.getvalue()
+    class Trickle:
+        def __init__(self): self.at = 0
+        def read(self, n):
+            chunk = data[self.at:self.at + min(n, 1000)]; self.at += len(chunk); return chunk
+    header, body = read_frame(Trickle())
+    assert header == dict(id=7, status='OK') and body == payload
+    stream = Trickle(); stream.at = len(data) - 10
+    with pytest.raises(EOFError, match='TRUNCATED'):
+        read_frame(type('Cut', (), {'read': lambda self, n, s=io.BytesIO(data[:-10]): s.read(min(n, 1000))})())
