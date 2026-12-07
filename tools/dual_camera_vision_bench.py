@@ -415,6 +415,43 @@ def summary_lines(per_camera, fused, rejected, record, inference_s):
 
 
 STATUS_COLOURS = {'MEASURED': (40, 220, 80), 'BY_OTHER': (40, 200, 230), 'NOT': (235, 60, 50)}
+STAGES = (('detect', '检测'), ('segment', '分割'), ('recover', '箱体恢复'))
+
+
+def palette(i):
+    return (60 + (i * 53) % 170, 220 - (i * 37) % 150, 100 + (i * 71) % 150)
+
+
+def legend(image, text):
+    cv2.rectangle(image, (0, 0), (8 + 8 * len(text), 22), (0, 0, 0), -1)
+    cv2.putText(image, text, (4, 16), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 255, 255), 1)
+
+
+def detection_image(frame, result, role, threshold=None):
+    """Detection stage: every box with its index and score (missed cartons have no box)."""
+    image = np.asarray(frame.rgb).copy()
+    for i, item in enumerate(result.detections):
+        colour = palette(i); x1, y1, x2, y2 = np.round(item['bbox_xyxy']).astype(int)
+        cv2.rectangle(image, (int(x1), int(y1)), (int(x2), int(y2)), colour, 2)
+        cv2.putText(image, f"{TAGS[role]}{i} {item['score']:.2f}", (max(0, int(x1)) + 2, max(12, int(y1) + 12)),
+                    cv2.FONT_HERSHEY_SIMPLEX, .4, colour, 1)
+    legend(image, f'detections {len(result.detections)}' + ('' if threshold is None else f' | threshold {threshold:.2f}'))
+    return image
+
+
+def segmentation_image(frame, result, role):
+    """Segmentation stage: one coloured mask per detection with its contour and index."""
+    image = np.asarray(frame.rgb).copy()
+    for i, mask in enumerate(result.masks):
+        colour = np.array(palette(i)); m = np.asarray(mask, bool)
+        image[m] = (image[m] * .5 + colour * .5).astype('uint8')
+        contours, _ = cv2.findContours(m.astype('uint8'), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(image, contours, -1, tuple(int(c) for c in colour), 2)
+        ys, xs = np.nonzero(m)
+        if len(xs):
+            cv2.putText(image, f'{TAGS[role]}{i}', (int(xs.min()) + 2, int(ys.min()) + 14), cv2.FONT_HERSHEY_SIMPLEX, .45, (255, 255, 255), 1)
+    legend(image, f'masks {len(result.masks)}')
+    return image
 
 
 def result_image(frame, result, role, status):
@@ -436,7 +473,7 @@ def result_image(frame, result, role, status):
     return image
 
 
-def save_run(folder, frames, results, poses, run, inference_s, geometry, pose_source, poses_record):
+def save_run(folder, frames, results, poses, run, inference_s, geometry, pose_source, poses_record, threshold=None):
     """Write one run's records and overlays (GUI and headless alike); returns (lines, {role: overlay})."""
     per_camera, fused, rejected, record = run
     folder.mkdir(parents=True)
@@ -455,11 +492,14 @@ def save_run(folder, frames, results, poses, run, inference_s, geometry, pose_so
     details = summary_lines(per_camera, fused, rejected, record, inference_s)[2:]
     (folder / 'summary.txt').write_text('\n'.join(lines + ['', '逐箱明细：'] + details) + '\n', encoding='utf-8')
     status = camera_status(per_camera, fused, rejected, record, results)
-    pixels = {}
+    pixels = {stage: {} for stage, _ in STAGES}
     for role in ('upper', 'lower'):
-        image = result_image(frames[role], results[role], role, status[role])
-        cv2.imwrite(str(folder / f'overlay-{role}.png'), image[:, :, ::-1]); pixels[role] = image
-    lines.append(f'逐箱明细：{folder}/summary.txt；结果图：绿=本台测出，青=另一台测出，红=没测出')
+        f, r = frames[role], results[role]
+        for stage, image, name in (('detect', detection_image(f, r, role, threshold), 'detect'),
+                                   ('segment', segmentation_image(f, r, role), 'segment'),
+                                   ('recover', result_image(f, r, role, status[role]), 'overlay')):
+            cv2.imwrite(str(folder / f'{name}-{role}.png'), image[:, :, ::-1]); pixels[stage][role] = image
+    lines.append(f'逐箱明细：{folder}/summary.txt；"箱体恢复"页：绿=本台测出，青=另一台测出，红=没测出')
     return lines, pixels
 
 
@@ -490,7 +530,7 @@ class Bench:
         self.detector = None; self.detector_state = '正在连接 GPU 服务器'; self.busy = False
         self.serials = args.serials; self.camera_state = '相机连接中'
         self.upper_height_m = args.upper_height_m; self.upper_pitch_deg = args.upper_pitch_deg; self.pose_source = None
-        self.events = queue.Queue(); self.result_pixels = {}; self.photos = {}
+        self.events = queue.Queue(); self.result_pixels = {}; self.photos = {}; self.runs_shown = 0
 
         root = self.root = tk.Tk(); root.title('双 Gemini 335L 视觉试验台（不接机械臂）'); root.geometry('1500x950')
         top = ttk.Frame(root, padding=6); top.pack(fill='x')
@@ -500,16 +540,26 @@ class Bench:
         ttk.Button(top, text='标定（板平放、两台都看得到）', command=self.do_calibrate).pack(side='right', padx=4)
         ttk.Button(top, text='近似位姿（不标定）', command=self.do_approximate).pack(side='right', padx=4)
         ttk.Button(top, text='重新连接相机', command=self.reconnect).pack(side='right', padx=4)
-        grid = ttk.Frame(root, padding=4); grid.pack(fill='both', expand=True)
-        self.panes = {}
+        # Tabs: live view, then one tab per stage of the last run (user 2026-12-07 "把检测、分割、
+        # 箱体恢复单独做到一个标签页中"); each stage tab shows both cameras side by side.
+        self.tabs = ttk.Notebook(root); self.tabs.pack(fill='both', expand=True, padx=4, pady=2)
+        self.panes = {}; self.tab_frames = {}
+        def pane(parent, key, title, row, col):
+            frame = ttk.LabelFrame(parent, text=title, padding=2); frame.grid(row=row, column=col, sticky='nsew', padx=2, pady=2)
+            frame.pack_propagate(False)
+            label = ttk.Label(frame, text='—（运行后显示）', anchor='center'); label.pack(fill='both', expand=True)
+            self.panes[key] = (frame, label)
+        live = ttk.Frame(self.tabs, padding=2); self.tabs.add(live, text='实时画面'); self.tab_frames['live'] = live
         for row in range(2):
-            grid.rowconfigure(row, weight=1, uniform='r')
-            for col, title in enumerate(('实时 RGB', '实时深度（0–3 m）', '最近一次结果')):
-                grid.columnconfigure(col, weight=1, uniform='c')
-                frame = ttk.LabelFrame(grid, text=title, padding=2); frame.grid(row=row, column=col, sticky='nsew', padx=2, pady=2)
-                frame.pack_propagate(False)
-                label = ttk.Label(frame, text='—', anchor='center'); label.pack(fill='both', expand=True)
-                self.panes[(row, col)] = (frame, label)
+            live.rowconfigure(row, weight=1, uniform='r')
+            for col, title in enumerate(('实时 RGB', '实时深度（0–3 m）')):
+                live.columnconfigure(col, weight=1, uniform='c'); pane(live, ('live', row, col), title, row, col)
+        for stage, title in STAGES:
+            tab = ttk.Frame(self.tabs, padding=2); self.tabs.add(tab, text=title); self.tab_frames[stage] = tab
+            tab.rowconfigure(0, weight=1)
+            for col in range(2):
+                tab.columnconfigure(col, weight=1, uniform='c'); pane(tab, (stage, col), title, 0, col)
+        self.shown = {}
         self.text = scrolledtext.ScrolledText(root, height=14, font=('Noto Sans Mono CJK SC', 10)); self.text.pack(fill='x', padx=6, pady=4)
         self.say(f'记录目录：{self.folder}')
         if args.board != 'field':
@@ -575,6 +625,10 @@ class Bench:
     def show(self, key, pixels):
         frame, label = self.panes[key]
         w, h = max(frame.winfo_width() - 8, 64), max(frame.winfo_height() - 24, 48)
+        if key[0] != 'live':
+            if self.shown.get(key) == (id(pixels), w, h):
+                return   # a stage image of the last run already shown at this size
+            self.shown[key] = (id(pixels), w, h)
         from PIL import Image, ImageTk
         im = Image.fromarray(pixels); scale = min(w / im.width, h / im.height)
         im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.BILINEAR)
@@ -601,15 +655,22 @@ class Bench:
         except queue.Empty:
             pass
         rows = self.row_of()
+        current = next((k for k, f in self.tab_frames.items() if str(f) == str(self.tabs.select())), 'live')
         for row, serial in enumerate(rows[:2]):
-            camera = self.cameras.get(serial); f = camera.latest() if camera else None
-            self.panes[(row, 0)][0].configure(text=f'{self.name(serial)} · 实时 RGB' + (f' #{f.rgb_number}' if f else ''))
-            if f is not None:
-                self.show((row, 0), f.rgb)
-                d = np.uint8(np.clip(f.depth * f.depth_scale_m / 3.0, 0, 1) * 255)
-                self.show((row, 1), cv2.applyColorMap(d, cv2.COLORMAP_TURBO)[:, :, ::-1])
-            if serial in self.result_pixels:
-                self.show((row, 2), self.result_pixels[serial])
+            if current == 'live':
+                camera = self.cameras.get(serial); f = camera.latest() if camera else None
+                self.panes[('live', row, 0)][0].configure(text=f'{self.name(serial)} · 实时 RGB' + (f' #{f.rgb_number}' if f else ''))
+                self.panes[('live', row, 1)][0].configure(text=f'{self.name(serial)} · 实时深度（0–3 m）')
+                if f is not None:
+                    self.show(('live', row, 0), f.rgb)
+                    d = np.uint8(np.clip(f.depth * f.depth_scale_m / 3.0, 0, 1) * 255)
+                    self.show(('live', row, 1), cv2.applyColorMap(d, cv2.COLORMAP_TURBO)[:, :, ::-1])
+            else:
+                title = dict(STAGES)[current]
+                self.panes[(current, row)][0].configure(text=f'{self.name(serial)} · {title}' + (f'（第 {self.runs_shown} 次）' if self.runs_shown else ''))
+                image = self.result_pixels.get(current, {}).get(serial)
+                if image is not None:
+                    self.show((current, row), image)
         cams = '；'.join(f'{self.name(s)}：{c.state}{"（" + c.error[:80] + "）" if c.error else ""}' for s, c in self.cameras.items()) or self.camera_state
         calib = {'BOARD': '已标定', 'APPROXIMATE': '近似位姿（未标定）'}.get(self.pose_source, '未标定') if self.poses else '未标定'
         self.status.set(f'{cams} | 检测：{self.detector_state} | {calib}' + (' | 运行中…' if self.busy else ''))
@@ -685,10 +746,11 @@ class Bench:
             results, inference_s = detect_both(self.detector, frames)
             run = run_vision(frames, results, self.poses, ['upper', 'lower'], self.geometry, pool=self.pool, options=self.recovery_options)
             folder = self.folder / f'run-{number:03d}'
-            lines, by_role = save_run(folder, frames, results, self.poses, run, inference_s, self.geometry, self.pose_source,
-                                      f'calibration-{self.calibrations:02d}.json' if self.pose_source == 'BOARD'
-                                      else f'approximate-poses-{self.calibrations:02d}.json')
-            pixels = {self.roles[role]: image for role, image in by_role.items()}
+            lines, by_stage = save_run(folder, frames, results, self.poses, run, inference_s, self.geometry, self.pose_source,
+                                       f'calibration-{self.calibrations:02d}.json' if self.pose_source == 'BOARD'
+                                       else f'approximate-poses-{self.calibrations:02d}.json',
+                                       threshold=self.config['detector'].get('box_threshold'))
+            pixels = {stage: {self.roles[role]: image for role, image in images.items()} for stage, images in by_stage.items()}
             self.events.put(('run_done', (number, folder, lines, pixels)))
         except Exception as error:
             import traceback
@@ -697,7 +759,8 @@ class Bench:
             self.busy = False
 
     def finish_run(self, number, folder, lines, pixels):
-        self.busy = False; self.result_pixels.update(pixels)
+        self.busy = False; self.result_pixels = pixels; self.runs_shown = number
+        self.tabs.select(self.tab_frames['recover'])
         self.say(f'第 {number} 次双相机视觉（记录 {folder.name}）：')
         for line in lines: self.say(line)
 
@@ -760,7 +823,8 @@ def headless(args):
                 fr = {r: by_serial[s] for r, s in roles.items()}
                 results, inference_s = detect_both(detector_box['d'], fr)
                 run = run_vision(fr, results, role_poses, ['upper', 'lower'], config['geometry'], pool=pool, options=box_options(config))
-                lines, _ = save_run(folder / f'run-{number:03d}', fr, results, role_poses, run, inference_s, config['geometry'], source, name)
+                lines, _ = save_run(folder / f'run-{number:03d}', fr, results, role_poses, run, inference_s, config['geometry'], source, name,
+                                    threshold=config['detector'].get('box_threshold'))
                 print(f'== 第 {number} 次（{folder.name}/run-{number:03d}）', flush=True)
                 for line in lines: print(line, flush=True)
                 frames = by_serial
