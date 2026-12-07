@@ -39,6 +39,20 @@ Everything is base_link metres of the field layout revision (layout 20261127).
   is the straight OUTWARD line only. ``--wrist-cluster UP|DOWN`` keeps one
   wrist cluster; ``--screen-only`` maps endpoint feasibility of every carton
   per wrist cluster without path planning.
+* 2026-12-07 field carton ("长175mm×宽133mm×高113mm", "最近的测试都是长宽这一面面向
+  机械臂"; same day the field missing-boundary default size, AGENTS December 7):
+  ``--face-orientation`` LONG_HORIZONTAL (default: face toward the robot
+  175 wide x 133 high, thickness along X = the height 113), LONG_VERTICAL
+  (133 wide x 175 high), ALTERNATE (columns alternate the two, column 1 long
+  side horizontal; both were seen in one field layer) or LEGACY_LONG_ALONG_X
+  (the 2026-11-27 placement: long side along X, 180x130x110 unless
+  ``--carton-size-m`` is given; reproduces the earlier runs). Columns are as
+  many as fit between the side panels with at least ``--min-column-gap-m``
+  to each neighbour and panel (even spread), layers as many as fit under the
+  top cover per column. Order: highest top first (layers within the
+  continuous job's 0.05 m tolerance together), then middle, left (base -Y),
+  right. The top-suction face frame puts its u axis along the longer side of
+  the top face ("array long side along the carton length").
 
 Offline only: no device, no permit, no motion or valve command.
 """
@@ -55,10 +69,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from unloading_sim.workbench.single_carton.config import load  # noqa: E402
 
-BOX = np.array([0.180, 0.130, 0.110])
+LEGACY_SIZE_LWH = (0.180, 0.130, 0.110)   # 2026-11-27 simulation carton (length, width, height)
+CARTON_SIZE_LWH = (0.175, 0.133, 0.113)   # field carton 2026-12-07 "长175mm×宽133mm×高113mm"
+BOX = np.array(LEGACY_SIZE_LWH)           # legacy base-axis extents (LEGACY_LONG_ALONG_X: x = length)
+ORIENTATIONS = ('LONG_HORIZONTAL', 'LONG_VERTICAL', 'ALTERNATE', 'LEGACY_LONG_ALONG_X')
+MIN_COLUMN_GAP_M = 0.005  # implementer value: > 1.5 mm pair clearance; a touching neighbour's field adjacent-contact rule is not modelled here
+LAYER_TOLERANCE_M = 0.05  # continuous_job target order layer tolerance (implementer's value 2026-11-26)
 FLOOR_Z = -0.789          # feet bottoms / CAD carton bottoms of the first revision (CAD y -0.111)
 PANEL_Y = (-0.497, 0.210) # inner faces of layout_part_072 / layout_part_341
 COVER_Z = 0.800           # underside of the top cover layout_part_125
+REQUEST_20261207 = ('现场纸箱"长175mm×宽133mm×高113mm"，"最近的测试都是长宽这一面面向机械臂"；现场同一层里长边水平和长边竖直两种朝向都出现过'
+                    '（2026-12-07，同日现场缺边默认尺寸改为 175×133×113、厚度取高）')
 REQUEST = ('在仿真中把长180mm*宽130mm*高110mm的箱子铺满一整面，箱子长边都沿着x轴。在横传送带和纵传送带都保持水平的条件下，'
            '你要尝试能否将所有的箱子都卸到纵带上。一是上层优先正吸，中下层优先顶吸，不行再正吸。二是落箱时吸具平行于xy平面，'
            '落箱位置在x方向上不能超过机械臂所在的yz平面，落箱高度你可以根据路径规划的需求来调整，三是在布局上你仅可调整的是箱堆与'
@@ -167,17 +188,76 @@ def walls(bounds):
     return out
 
 
-def stack_specs(front_x, removed_top_layers=0):
-    columns = 5; full = int((COVER_Z-FLOOR_Z)//BOX[2]); layers = full-int(removed_top_layers)
-    if layers < 1: raise SystemExit('NO_LAYER_LEFT')
-    gap = (PANEL_Y[1]-PANEL_Y[0]-columns*BOX[1])/(columns+1)
+def carton_extent(size_lwh, orientation):
+    """Base-axis extents of one carton: x = thickness into the stack, y = face
+    width, z = face height (the face toward the robot is the +X face)."""
+    L, W, H = (float(x) for x in size_lwh)
+    if orientation == 'LONG_HORIZONTAL': return np.array([H, L, W])
+    if orientation == 'LONG_VERTICAL': return np.array([H, W, L])
+    if orientation == 'LEGACY_LONG_ALONG_X': return np.array([L, W, H])
+    raise ValueError('UNKNOWN_CARTON_ORIENTATION: '+str(orientation))
+
+
+def column_orientations(face_orientation, size_lwh, min_gap_m=MIN_COLUMN_GAP_M):
+    """As many columns as fit between the side panels with at least ``min_gap_m``
+    to every neighbour and panel (gaps spread evenly)."""
+    if face_orientation not in ORIENTATIONS: raise ValueError('UNKNOWN_FACE_ORIENTATION: '+str(face_orientation))
+    cycle = ('LONG_HORIZONTAL', 'LONG_VERTICAL') if face_orientation == 'ALTERNATE' else (face_orientation,)
     out = []
-    for k in range(layers):
+    while True:
+        trial = out+[cycle[len(out) % len(cycle)]]
+        width = sum(carton_extent(size_lwh, o)[1] for o in trial)
+        if (PANEL_Y[1]-PANEL_Y[0]-width)/(len(trial)+1) < min_gap_m-1e-12: break
+        out = trial
+    if not out: raise SystemExit('NO_COLUMN_FITS_BETWEEN_THE_SIDE_PANELS')
+    return out
+
+
+def stack_specs(front_x, removed_top_layers=0, face_orientation='LEGACY_LONG_ALONG_X', size_lwh=LEGACY_SIZE_LWH,
+                min_gap_m=MIN_COLUMN_GAP_M):
+    """Front face ``front_x``; columns from base -Y (column 1, panel 072) to +Y,
+    layers from the floor up, ``removed_top_layers`` left out of every column."""
+    kinds = column_orientations(face_orientation, size_lwh, min_gap_m)
+    ext = [carton_extent(size_lwh, o) for o in kinds]; columns = len(kinds)
+    uniform = len(set(kinds)) == 1
+    if uniform:   # the 2026-11-27 expressions (bit-identical for LEGACY_LONG_ALONG_X)
+        gap = (PANEL_Y[1]-PANEL_Y[0]-columns*ext[0][1])/(columns+1)
+        ys = [PANEL_Y[0]+gap*(j+1)+ext[0][1]*(j+.5) for j in range(columns)]
+    else:
+        gap = (PANEL_Y[1]-PANEL_Y[0]-sum(e[1] for e in ext))/(columns+1)
+        ys = [PANEL_Y[0]+gap*(j+1)+sum(e[1] for e in ext[:j])+ext[j][1]/2 for j in range(columns)]
+    full = [int((COVER_Z-FLOOR_Z)//e[2]) for e in ext]; layers = [f-int(removed_top_layers) for f in full]
+    if max(layers) < 1: raise SystemExit('NO_LAYER_LEFT')
+    out = []
+    for k in range(max(layers)):
         for j in range(columns):
-            c = np.array([front_x-BOX[0]/2, PANEL_Y[0]+gap*(j+1)+BOX[1]*(j+.5), FLOOR_Z+BOX[2]*(k+.5)])
-            out.append(dict(id=f'sim_L{k+1:02d}_C{j+1}', layer=k+1, column=j+1, centre=c.tolist()))
-    return out, dict(columns=columns, layers=layers, full_layers=full, removed_top_layers=int(removed_top_layers),
-                     column_gap_m=gap, top_gap_to_cover_m=COVER_Z-(FLOOR_Z+layers*BOX[2]))
+            if k >= layers[j]: continue
+            e = ext[j]
+            c = np.array([front_x-e[0]/2, ys[j], FLOOR_Z+e[2]*(k+.5)])
+            out.append(dict(id=f'sim_L{k+1:02d}_C{j+1}', layer=k+1, column=j+1, centre=c.tolist(), extent_m=e.tolist(),
+                            orientation=kinds[j], column_layers=layers[j]))
+    grid = dict(columns=columns, layers=max(layers), full_layers=max(full), removed_top_layers=int(removed_top_layers),
+                column_gap_m=gap, top_gap_to_cover_m=min(COVER_Z-(FLOOR_Z+n*e[2]) for n, e in zip(layers, ext)),
+                face_orientation=face_orientation, size_lwh_m=[float(x) for x in size_lwh], min_column_gap_m=float(min_gap_m),
+                column_orientations=kinds, column_layers=layers, column_full_layers=full,
+                columns_fit_without_gap_rule=len(column_orientations(face_orientation, size_lwh, 0.0)))
+    return out, grid
+
+
+def extent_of(spec):
+    return np.asarray(spec.get('extent_m', BOX), float)
+
+
+def obstacle(spec):
+    """A standing carton as a world box (axis-aligned, base-axis extents)."""
+    T = np.eye(4); T[:3, 3] = spec['centre']
+    return dict(id=spec['id'], size=extent_of(spec).tolist(), pose=T.tolist(), category='carton')
+
+
+def hanging_extent(spec, mode):
+    """Carton extent below the cups with the tool down: along the gripped face normal."""
+    e = extent_of(spec)
+    return float(e[2] if mode == 'TOP' else e[0])
 
 
 def face(centre, normal, u, v, size):
@@ -190,12 +270,17 @@ def face(centre, normal, u, v, size):
 
 def sim_box(spec, mode, index):
     """Known cuboid whose local frame is (u, v, n) of the gripped face (native
-    single-carton binding: local +Z = face normal, the patch covers the face)."""
-    c = np.asarray(spec['centre'], float)
+    single-carton binding: local +Z = face normal, the patch covers the face).
+
+    FRONT: the +X face, u = base Y (face width), v = base Z (face height).
+    TOP: the +Z face, u along its longer side (base X for the long-along-X
+    legacy carton, else base Y with v = base -X)."""
+    c = np.asarray(spec['centre'], float); box = extent_of(spec)
     if mode == 'FRONT': u, v, n = np.eye(3)[1], np.eye(3)[2], np.eye(3)[0]
-    else: u, v, n = np.eye(3)[0], np.eye(3)[1], np.eye(3)[2]
-    R = np.column_stack((u, v, n)); size = np.abs(R.T@BOX)
-    T = np.eye(4); T[:3, :3] = R; T[:3, 3] = c; h = BOX/2
+    elif box[0] >= box[1]: u, v, n = np.eye(3)[0], np.eye(3)[1], np.eye(3)[2]
+    else: u, v, n = np.eye(3)[1], -np.eye(3)[0], np.eye(3)[2]
+    R = np.column_stack((u, v, n)); size = np.abs(R.T@box)
+    T = np.eye(4); T[:3, :3] = R; T[:3, 3] = c; h = box/2
     corners = [(c+np.array([sx, sy, sz])*h).tolist() for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
     f = face(c+n*size[2]/2, n, u, v, size[:2])
     geom = dict(pose=T.tolist(), size_m=size.tolist(), corners_m=corners, faces=[f])
@@ -207,11 +292,24 @@ def sim_box(spec, mode, index):
                 size_policy='SIMULATION_KNOWN', prior_applied=False)
 
 
+def top_z(spec):
+    return float(spec['centre'][2]+extent_of(spec)[2]/2)
+
+
 def order(specs):
-    return sorted(specs, key=lambda s: (-s['layer'], abs(s['column']-3), s['column']))
+    """Highest top first; tops within LAYER_TOLERANCE_M of a group's highest top
+    form one layer; inside a layer middle first, then outwards, the left one
+    (base -Y, smaller column) first at equal distance (December 5 D3/D4). For
+    a uniform face this is (-layer, |column - middle|, column)."""
+    mid = (PANEL_Y[0]+PANEL_Y[1])/2; groups = []
+    for s in sorted(specs, key=lambda s: (-top_z(s), s['column'])):
+        if groups and groups[-1][0]-top_z(s) <= LAYER_TOLERANCE_M: groups[-1][1].append(s)
+        else: groups.append((top_z(s), [s]))
+    return [s for _, g in groups for s in sorted(g, key=lambda s: (round(abs(s['centre'][1]-mid), 6), s['column']))]
 
 
 def preference(spec, layers):
+    layers = spec.get('column_layers', layers)
     upper = spec['layer'] > layers-int(np.ceil(layers/3))
     return ('FRONT', 'TOP') if upper else ('TOP', 'FRONT')
 
@@ -244,7 +342,7 @@ def plan_posture(pl, plan):
     return out
 
 
-def main():
+def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--config', default='outputs/workbench/single_carton.field_step_layout_v2_20261127.json')
     p.add_argument('--gap-m', type=float, default=0.020, help='stack front to scissor -X end (minimum 0.020)')
@@ -270,8 +368,26 @@ def main():
     p.add_argument('--top-candidates', type=int, default=1, help='top-suction contacts (generic face search, best seal count first)')
     p.add_argument('--screen-only', action='store_true', help='endpoint screening per wrist cluster for every carton, no path planning')
     p.add_argument('--screen-clusters', default='UP,DOWN')
+    p.add_argument('--face-orientation', choices=ORIENTATIONS, default='LONG_HORIZONTAL',
+                   help='carton placement: face toward the robot = length x width with the long side horizontal (default) or vertical, '
+                        'columns alternating the two, or the 2026-11-27 long-side-along-X placement (LEGACY_LONG_ALONG_X)')
+    p.add_argument('--carton-size-m', type=float, nargs=3, metavar=('L', 'W', 'H'),
+                   help='carton length, width, height (default 0.175 0.133 0.113; LEGACY_LONG_ALONG_X: 0.180 0.130 0.110)')
+    p.add_argument('--min-column-gap-m', type=float, default=MIN_COLUMN_GAP_M,
+                   help='least gap to each neighbour column and side panel; columns = as many as fit (default 0.005 > 1.5 mm pair clearance)')
     p.add_argument('--output', required=True)
-    a = p.parse_args()
+    return p
+
+
+def carton_size(a):
+    """Length, width, height: ``--carton-size-m`` or the orientation's default."""
+    if a.carton_size_m: return tuple(float(x) for x in a.carton_size_m)
+    return LEGACY_SIZE_LWH if a.face_orientation == 'LEGACY_LONG_ALONG_X' else CARTON_SIZE_LWH
+
+
+def main():
+    a = build_parser().parse_args()
+    size_lwh = carton_size(a)
     if a.gap_m < .020-1e-9: raise SystemExit('GAP_BELOW_USER_MINIMUM_20_MM')
     if a.release_x > 0: raise SystemExit('RELEASE_X_BEYOND_ROBOT_YZ_PLANE')
     out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
@@ -283,11 +399,11 @@ def main():
     world0, belt = flatten_belt(layout_world, base)
     if a.belt_top_z is not None: world0, belt = raise_belts(world0, belt, a.belt_top_z)
     end_x = scissor_end_x(world0); front_x = end_x-a.gap_m
-    specs, grid = stack_specs(front_x, a.remove_top_layers)
+    specs, grid = stack_specs(front_x, a.remove_top_layers, a.face_orientation, size_lwh, a.min_column_gap_m)
     # Fixed structure the stack itself would overlap at this distance (not placeable).
     blocked = {}
     for s in specs:
-        lo = np.asarray(s['centre'])-BOX/2; hi = np.asarray(s['centre'])+BOX/2
+        lo = np.asarray(s['centre'])-extent_of(s)/2; hi = np.asarray(s['centre'])+extent_of(s)/2
         hits = [o['id'] for o in world0 if np.all(extent(o)[1] > lo+1e-6) and np.all(extent(o)[0] < hi-1e-6)]
         if hits: blocked[s['id']] = hits
     release_y = float(a.release_y)
@@ -326,21 +442,21 @@ def main():
     from unloading_sim.workbench.controlled.trajectory import Authority
     from unloading_sim.workbench.ui import load_mapping, URDF, URDF_SHA
     from unloading_sim.workbench.coordinates import Installation, CoordinateModel
-    def release_for(mode):
-        hang = BOX[2] if mode == 'TOP' else BOX[0]
+    def release_for(mode, spec):
+        hang = hanging_extent(spec, mode)
         return dict(mode='TOOL_DOWN_SAME_POSITION', basis='USER_REQUEST_2026_11_27 落箱时吸具平行于xy平面，落箱高度可按路径规划需要调整',
                     position_xy_m=[a.release_x, release_y], start_height_m=belt['belt_top_z_m']+hang+a.drop_gap_m,
                     position_basis=f'SIMULATION: longitudinal belt centre line y {release_y:.3f}, TCP x {a.release_x} <= 0 '
                                    f'(robot YZ plane), belt top + hanging extent {hang} m + drop gap {a.drop_gap_m} m')
     def build_planner():
-        c = deepcopy(cfg); c['release_pose'] = release_for('TOP')
+        c = deepcopy(cfg); c['release_pose'] = release_for('TOP', specs[0])
         path = out/'sim-config.json'; path.write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding='utf-8')
         conf = load(path); front_search = deepcopy(conf.get('contact_search'))
         inst = Installation.load(conf['execution']['installation'])
         model = CoordinateModel(URDF, URDF_SHA, inst.world_from_base, inst.tool)
         pl = SinglePlanner(conf, load_mapping(conf['execution']['mapping']), Authority('eco65_single_carton_segment_v1'), model)
         pl.build(); return pl, front_search
-    def set_mode(pl, front_search, mode):
+    def set_mode(pl, front_search, mode, spec):
         # FRONT: the field single face-centre contact; TOP: the generic face
         # search on the top face (single_contact only spans base Y/Z faces).
         pl.site['contact_search'] = deepcopy(front_search) if mode == 'FRONT' else dict(
@@ -348,7 +464,7 @@ def main():
             precontact_m=front_search.get('precontact_m', 0.06),
             basis='SIMULATION 2026-11-28 ("会尝试很多个吸取点 ... 很耗时"): top face, array long side along the carton length, '
                   'best anticipated seal count first')
-        pl.release_policy = release_for(mode); pl.release_for = None; pl.q_release = None
+        pl.release_policy = release_for(mode, spec); pl.release_for = None; pl.q_release = None
     pl, front_search = build_planner()
     remaining = {s['id']: s for s in specs if s['id'] not in blocked and (a.start_layer is None or s['layer'] <= a.start_layer)}
     q = np.deg2rad(a.start_q_deg); summary = []
@@ -363,7 +479,9 @@ def main():
             try: pl.close()
             except Exception: pass
         report = dict(scope='OFFLINE_SIMULATION_ENDPOINT_SCREEN_NOT_EXECUTABLE', hardware_execution='NOT_RUN', user_request=REQUEST,
-                      config=a.config, gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, grid=grid, box_m=BOX.tolist(),
+                      config=a.config, gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, grid=grid, box_m=extent_of(specs[0]).tolist(),
+                      carton=dict(size_lwh_m=list(size_lwh), face_orientation=a.face_orientation, min_column_gap_m=a.min_column_gap_m,
+                                  request=REQUEST_20261207),
                       belt=belt, release=dict(x=a.release_x, y=release_y, drop_gap_m=a.drop_gap_m), clusters=a.screen_clusters.split(','),
                       results=summary, seconds=round(time.monotonic()-started, 1), blocked_by_fixed_structure=blocked)
         (out/'screen-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
@@ -377,13 +495,13 @@ def main():
                 print(f'[{n+1}/{len(todo)}] {spec["id"]} skipped: {above} on top', flush=True)
                 (out/'progress.json').write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding='utf-8')
                 continue
-            others = [dict(id=o['id'], size=BOX.tolist(), pose=sim_box(o, 'TOP', 0)['pose'], category='carton')
-                      for o in remaining.values() if o['id'] != spec['id']]
+            others = [obstacle(o) for o in remaining.values() if o['id'] != spec['id']]
             world = deepcopy(world0)+walls(bounds)+others
             row = dict(id=spec['id'], layer=spec['layer'], column=spec['column'], centre=spec['centre'],
+                       orientation=spec.get('orientation'), extent_m=extent_of(spec).tolist(),
                        preference=list(preference(spec, grid['layers'])), attempts=[], q_start=q.tolist())
             for mode in row['preference']:
-                set_mode(pl, front_search, mode)
+                set_mode(pl, front_search, mode, spec)
                 box = sim_box(spec, mode, n)
                 world_t = world+[dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
                 folder = out/f'{n:02d}-{spec["id"]}-{mode.lower()}'; folder.mkdir()
@@ -435,7 +553,9 @@ def main():
         try: pl.close()
         except Exception: pass
     report = dict(scope='OFFLINE_SIMULATION_NOT_EXECUTABLE', remove_top_layers=a.remove_top_layers, belt_top_z=a.belt_top_z, candidates_per_mode=a.candidates, budget_s_per_attempt=a.budget_s, ompl_budget_s=a.ompl_budget_s, start_layer=a.start_layer, hardware_execution='NOT_RUN', user_request=REQUEST,
-                  config=a.config, gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, grid=grid, box_m=BOX.tolist(),
+                  config=a.config, gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, grid=grid, box_m=extent_of(specs[0]).tolist(),
+                  carton=dict(size_lwh_m=list(size_lwh), face_orientation=a.face_orientation, min_column_gap_m=a.min_column_gap_m,
+                              request=REQUEST_20261207),
                   belt=belt, release=dict(x=a.release_x, y=release_y, drop_gap_m=a.drop_gap_m), workspace_bounds_m=bounds,
                   stack=specs, blocked_by_fixed_structure=blocked, order=[s['id'] for s in todo], results=summary,
                   unloaded=sum(r['result'] == 'UNLOADED' for r in summary), attempted=len(summary), total=len(specs),
@@ -457,12 +577,11 @@ def screen_all(pl, a, todo, specs, remaining, world0, bounds, q, out, set_mode, 
     rows = []
     clusters = [c for c in a.screen_clusters.split(',') if c]
     for n, spec in enumerate(todo):
-        others = [dict(id=o['id'], size=BOX.tolist(), pose=sim_box(o, 'TOP', 0)['pose'], category='carton')
-                  for o in remaining.values() if o['id'] != spec['id'] and o['layer'] <= spec['layer']]
+        others = [obstacle(o) for o in remaining.values() if o['id'] != spec['id'] and o['layer'] <= spec['layer']]
         world = deepcopy(world0)+walls(bounds)+others
         row = dict(id=spec['id'], layer=spec['layer'], column=spec['column'], modes={})
         for mode in ('FRONT', 'TOP'):
-            set_mode(pl, front_search, mode)
+            set_mode(pl, front_search, mode, spec)
             box = sim_box(spec, mode, n)
             world_t = world+[dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
             res = row['modes'][mode] = {}

@@ -72,9 +72,9 @@ def stack_image(report, target_id, world_ids):
     plt.rcParams['axes.unicode_minus'] = False
     fig, ax = plt.subplots(figsize=(3.6, 4.6), dpi=110)
     fig.patch.set_facecolor('#172435'); ax.set_facecolor('#101a25')
-    box = report['box_m']
     for s in report['stack']:
         y, z = s['centre'][1], s['centre'][2]
+        box = s.get('extent_m', report['box_m'])   # per carton since 2026-12-07 (orientation option)
         if s['id'] == target_id: c, a = '#e8b45b', 1.
         elif s['id'] in report['blocked_by_fixed_structure']: c, a = '#8b2c35', 1.
         elif s['id'] in world_ids: c, a = '#b98d5a', .85
@@ -582,12 +582,11 @@ def build_combined(run, report, coordinates):
                            '⓪ 每箱一轮（四段连续）', list(range(k)), ''))
     for path in paths: path.pop('_attach', None)
     initial = {o['id'] for o in first['world'] if o.get('category') == 'carton'} | {first['target']['id']}
-    box = np.asarray(report['box_m'], float)
     world = [o for o in first['world'] if o.get('category') not in ('carton', 'workspace_boundary')]
     for spec in report['stack']:
         if spec['id'] not in initial: continue
         T = np.eye(4); T[:3, 3] = spec['centre']
-        world.append(dict(id=spec['id'], size=box.tolist(), pose=T.tolist(), category='carton'))
+        world.append(dict(id=spec['id'], size=list(map(float, spec.get('extent_m', report['box_m']))), pose=T.tolist(), category='carton'))
     rp = first['release_policy']; T = np.eye(4); T[:3, 3] = [*rp['position_xy_m'], rp['start_height_m']]
     world.append(dict(id='落箱点（TCP 目标）', size=[.02, .02, .02], pose=T.tolist(), category='marker'))
     centre = np.mean([s['centre'] for s in report['stack'] if s['id'] in initial], axis=0)
