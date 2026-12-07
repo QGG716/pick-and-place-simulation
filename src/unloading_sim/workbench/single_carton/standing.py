@@ -111,8 +111,12 @@ class StandingObserver:
         sample = m.service.snapshot()
         try: q = validate_robot(sample, time.monotonic())
         except ValueError: return None
-        if joint_offset_deg(q, s.observation.q_start) > self.settings['joint_drift_deg']:
-            m.drop_standing('机械臂已离开常驻观测起点（>0.02°），等待停稳后重新观测')
+        # start_rebind (user decision 2026-12-07): the frame stays while the joints are
+        # within max_drift_deg of its q_start; planning re-binds q_start to the live joints.
+        rebind = self.settings.get('start_rebind')
+        limit = self.settings['joint_drift_deg'] if rebind is None else rebind['max_drift_deg']
+        if joint_offset_deg(q, s.observation.q_start) > limit:
+            m.drop_standing(f'机械臂已离开常驻观测起点（>{limit:g}°），等待停稳后重新观测')
             return '机械臂已移动'
         return None
     def _step(self):

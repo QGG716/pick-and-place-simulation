@@ -366,7 +366,22 @@ class TaskManager:
             from .perception import validate_robot
             from .standing import joint_offset_deg
             q=validate_robot(self.service.snapshot(),time.monotonic());offset=joint_offset_deg(q,s.observation.q_start)
-            if offset>settings['joint_drift_deg']:raise ValueError(f'STANDING_OBSERVATION_ROBOT_MOVED: 机械臂已离开常驻观测起点 {offset:.4f}°')
+            rebind=settings.get('start_rebind');rebound=None
+            if offset>settings['joint_drift_deg']:
+                if rebind is None or offset>rebind['max_drift_deg']:
+                    raise ValueError(f'STANDING_OBSERVATION_ROBOT_MOVED: 机械臂已离开常驻观测起点 {offset:.4f}°')
+                # start_rebind LIVE_JOINTS_AT_BIND (user decision 2026-12-07 "重点不是回到观测点，重点是
+                # 尽快开展下一轮观测和规划"): the task starts from the fresh live joints; the frame,
+                # q_capture and camera pose stay those of the exposure (as a batch preplan's q_start).
+                from dataclasses import replace
+                original=s.observation.q_start
+                s.observation=replace(s.observation,q_start=tuple(map(float,q)),
+                                      world_tcp_start=tuple(map(tuple,np.asarray(self.model.tcp(np.asarray(q,float)),float))))
+                self.observation=s.observation
+                rebound=dict(mode=rebind['mode'],max_drift_deg=rebind['max_drift_deg'],basis=rebind['basis'],
+                             offset_deg=offset,q_start_frame=list(map(float,original)),q_start_bound=list(map(float,q)),
+                             q_capture=list(map(float,s.observation.q_capture)),
+                             camera_pose='UNCHANGED_FRAME_Q_CAPTURE_AND_WORLD_CAMERA')
             age=s.receipt_age_s()
             if not np.isfinite(age) or age<0 or age>=plan_validity(self.config)['seconds']:raise ValueError('STANDING_OBSERVATION_EXPIRED')
         except Exception:
@@ -378,7 +393,8 @@ class TaskManager:
         self.journal(kind='standing_observation',mode='CONTINUOUS_STANDING',standing_id=s.standing_id,
             observation_id=s.observation.frame.observation_id,receipt_age_at_bind_s=age,joint_offset_at_bind_deg=offset,
             build_s=s.build_s,refresh_s=settings['refresh_s'],basis=settings['basis'],forced=s.extra.get('forced',False),
-            gate='perception.FreezeGate (same as the operator observe button)',physical_result='NOT_RUN')
+            gate='perception.FreezeGate (same as the operator observe button)',physical_result='NOT_RUN',
+            **({} if rebound is None else dict(start_rebind=rebound)))
         self.journal(kind='perception',duration_s=s.build_s,observation_id=s.observation.frame.observation_id,boxes=len(s.boxes),rejected=s.rejected)
         self.rejected_contact_faces=s.extra.get('rejected_contact_faces')
         self.journal_camera_correction()

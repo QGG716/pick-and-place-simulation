@@ -143,9 +143,25 @@ def observation_mode(c):
     if not isinstance(after,dict) or after.get('mode') not in AFTER_CYCLE_MODES:
         raise ValueError('STANDING_OBSERVATION_AFTER_CYCLE_INVALID: '+'|'.join(AFTER_CYCLE_MODES))
     if after['mode']!='AFTER_COMPLETE' and not str(after.get('basis','')).strip():raise ValueError('STANDING_OBSERVATION_AFTER_CYCLE_BASIS_REQUIRED')
+    # start_rebind (user decision 2026-12-07 "观测起点不要做那么严格的要求 ... 重点不是回到
+    # 观测点，重点是尽快开展下一轮观测和规划"; absent = unchanged): LIVE_JOINTS_AT_BIND keeps
+    # the standing frame while the joints stay within max_drift_deg of its q_start
+    # (0.02-0.5 deg, at most the existing non-waivable start hard cap and arrival
+    # tolerance), and at planning a drift beyond 0.02 deg re-binds the task's q_start
+    # to the fresh live joints. The frame, q_capture and the camera pose are unchanged
+    # (the camera is on link_1; perception uses q_capture). The execute start check
+    # (tolerance and hard cap) is unchanged against the re-bound q_start.
+    rebind=standing.get('start_rebind')
+    if rebind is not None:
+        drift=rebind.get('max_drift_deg') if isinstance(rebind,dict) else None
+        if (not isinstance(rebind,dict) or rebind.get('mode')!='LIVE_JOINTS_AT_BIND' or type(drift) not in (int,float)
+                or not math.isfinite(drift) or not .02<drift<=.5 or not str(rebind.get('basis','')).strip()):
+            raise ValueError('STANDING_OBSERVATION_START_REBIND_INVALID: {mode: LIVE_JOINTS_AT_BIND, max_drift_deg 0.02-0.5, basis}')
+        rebind=dict(mode='LIVE_JOINTS_AT_BIND',max_drift_deg=float(drift),basis=str(rebind['basis']))
     return dict(mode=mode,refresh_s=float(refresh),basis=basis,
                 joint_drift_deg=.02,joint_drift_basis='EXISTING_STATIONARY_RANGE_0_02_DEG',
-                after_cycle=dict(mode=after['mode'],basis=after.get('basis')))
+                after_cycle=dict(mode=after['mode'],basis=after.get('basis')),
+                **({} if rebind is None else dict(start_rebind=rebind)))
 AFTER_CYCLE_MODES=('AFTER_COMPLETE','RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE')
 
 
