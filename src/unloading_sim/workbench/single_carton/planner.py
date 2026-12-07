@@ -448,7 +448,10 @@ def detach_profile_switch(site):
     """detach_profile_switch (round 3 task 6.1, a report only, never in a field variant; absent = off):
     a detach profile's release region screen ends once its first k points (in region order) were all
     rejected on the transfer line by the carried carton against its own resting support body
-    (pair carton / rgbd_resting_support_*_for_<carton>); the next profile follows. Returns k or None."""
+    (pair carton / rgbd_resting_support_*_for_<carton>); the next profile follows. Returns k or None.
+    It acts on every profile, the last one included: ending the last profile fails the candidate.
+    A configuration with one straight clearance (detach_outward_clearance_m
+    [0.06], the 20261208 variant) has no next profile and is refused by config.issues."""
     value=(site or {}).get('detach_profile_switch')
     if value is None:return None
     if not isinstance(value,dict) or value.get('mode') not in ('OFF',OWN_SUPPORT_SWITCH_MODE):

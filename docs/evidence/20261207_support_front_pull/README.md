@@ -330,3 +330,60 @@ V3 的 27 个目标世界里实际切了 29 个实测支撑（每个箱子的实
   - 我的队列每 3 条留一次让出窗口，但负载一直在 3 以上，k1 一次也没能插进来。
 - 我的队列有一次误杀：16:12:04 一个一闪而过的进程被当成现场界面，那条已按原顺序重跑。之后判断改为排除 `--ui-smoke`、隔 2 秒再确认。
 - 汇报里规划用时（plan_ready_s）只作参考，受其他会话负载影响。
+
+## 6. 补测（2026-12-07 晚）：单档外拉下的 `detach_profile_switch`，以及批内第二箱（0f）
+
+来源：“外拉距离决策逻辑测试”会话转来用户的话“两点要注意的，通知那个对话去测一下”。20261208 变体只有一档外拉 `[0.06]`，要确认两点：
+(1) `detach_profile_switch` 必须保持关闭；(2) 0f 批内第二箱会不会因为没有 100 mm 退路而丢箱。
+
+### 6.1 `detach_profile_switch` 在单档下
+
+- 这个开关作用于每一档，最后一档也算：前 k 个点都在转运线上撞本箱支撑体，就结束这一档。只有一档时，结束这一档就等于候选失败。
+- 它本来就是离线开关，现场变体拒绝（`REPORT_ONLY_NOT_FOR_A_FIELD_VARIANT`）。
+- 新加：`config.issues` 在显式配置的 `detach_outward_clearance_m` 只有一档时也拒绝它（离线配置同样拒绝），
+  报 `DETACH_PROFILE_SWITCH_NEEDS_A_FURTHER_STRAIGHT_PROFILE`。没写 `detach_outward_clearance_m` 的配置走代码默认
+  `[0.06, 0.10]`，照旧能开（k1/k3/k5 的离线变体不受影响）。`planner.detach_profile_switch` 的说明写明了最后一档的行为。
+- 扫过 `outputs/workbench/` 和 `docs/evidence/` 下全部 `single_carton*.json`：没有一个同时是单档外拉并开了这个开关。
+- 测试 `test_detach_profile_switch_needs_a_further_straight_profile`：单档（列表或数字）拒绝；两档通过；20261208 变体
+  （证据副本）是单档且没开开关，加上开关就同时报“现场变体不许”和“需要下一档”。
+- 实际影响：V3 下 0a 的 27 个网格、0f 的 50 个网格，本箱支撑体拒收都是 0。所以就算开着，这个开关也一次都不会触发。
+
+### 6.2 0f（25 帧 × 2 箱），场景按变体重建
+
+**做法。** `tools/batch_feasibility.py` 读录制里存好的 `geometry.json` / `site-scene.json`（冻结场景）。在那里
+`support_front_policy` 和 `thickness_check` 都不起作用，所以第一次直接跑的 4 帧作废（`replay/0f/frozen-scene-first-attempt.txt`）。
+现在每帧先用该变体跑 `tools/replay_single_carton_record.py --scene-only`，从存下的 RGB-D 和掩码重建箱体和场景（和本任务的 0a
+回放一样），再在重建结果上跑 `batch_feasibility.py`。
+
+- 脚本：`scripts/queue_sfp_0f.sh`、`scripts/analyze_0f.py`。
+- 测量树：`/home/jd/eco65-measure/20261207-1a9d172-sfp`（5a20697），dev19，生产模式，nice 19。
+- 帧记录和起始姿态同第 4 轮队列 C 的 0f。V3 先跑（20:08–20:33），V0（`20261207_default_size`）后跑（20:33–20:55）。
+- 现场界面没开，也没有其他规划测量。V3 的 25 帧里有 15 帧和另一个会话的双相机台架 `dual_camera_vision_bench` 同时跑，V0 一帧都没有。
+  所以规划用时不可比（下表 V3 比 V0 多约 1 s，主要是负载）。
+- 本箱支撑体按 `_for_<箱>`、`_for_<箱>_top`、`_for_<箱>_body` 认，不含 `_adj_for_<箱>`（共用下层时别的上箱的支撑体被裁成相邻接触，
+  `planner.own_resting_support_id` 把它也算进去，本次两边都是 0 次）。
+
+| | 第 1 箱有计划 | 第 2 箱有计划 | 停止原因 | 本箱支撑体拒收（第一点 / 全部） | 第一点被 072 拒 | 第一点“布局余量只到最小、备用点已留” | 释放点最大序号 |
+|---|---|---|---|---|---|---|---|
+| V3（20261208） | 25/25 | **25/25** | 全部 QUEUE_DONE | **0 / 0** | 16 | 4 | 6 |
+| V0（default_size） | 25/25 | 21/25 | 24 QUEUE_DONE + 1 NO_PLAN_FOR_REMAINING_QUEUE | 5 / 66 | 2 | 10 | 20 |
+| 第 4 轮队列 C 0f-base（冻结场景，ee0889a） | 25/25 | 22/25 | 全部 QUEUE_DONE | 7 / 103 | 16 | 0 | 20 |
+
+- **V3 没有丢箱。** 50 箱都是 60 mm 一档、都有计划；本箱支撑体拒收为 0。没有一箱需要 100 mm 退路。
+- V0 少的 4 箱：
+  - 3d6ec7b8、ee697260、ffbc8032 的第 1 个目标（carton-1）在外拉终点报 `SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION`，60 mm 和 100 mm
+    两档都被拒，被跳过，批次只剩 carton-2（和 0a 的 V0 一样）。
+  - 3709759c 的第 2 箱外拉路径报同一原因，`NO_PLAN_FOR_REMAINING_QUEUE`。
+  - V3 下这 4 箱都有计划。
+- 对方会话点名的几箱（V0 → V3，释放点序号）：
+  - 0289b141 第 2 箱（批内）：0 → 0。冻结场景下是 4（前 4 点本箱支撑拒），重建后 V0 已经是 0。第 1 箱 1 → 3（072）。
+  - cbf75e19 第 1 箱：0 → 0（冻结场景 3）。
+  - a4fd78b6 / bf0ab8b6 / f2482243 第 1 箱：8 / 4 / 14 → 0 / 0 / 0（冻结场景 20 / 14 / 20）。
+- V3 用到序号 3 或 6 的箱比 V0 多：第一点被 072 拒的从 2 次变成 16 次。和 0a 的 V2/V3 一样，是外拉变短后转运线离左挡板更近；
+  没有因此丢箱。
+- 计划动作时长（0.10 rad/s 下的四段 send_duration 之和，不能和规划时间相减），目标相同的箱配对 V3 − V0：
+  - 第 1 箱：中位 −2.38 s（n 22，−2.87 … +0.12）；
+  - 第 2 箱：中位 −1.48 s（n 21，−2.83 … +0.43）。
+- 规划用时配对 V3 − V0：第 1 箱 +1.03 s，第 2 箱 +1.27 s。受台架负载影响，不作结论。
+- 文件：`replay/0f/0f-analysis.json`（逐帧逐箱：目标、结果、选中点、第一点类别、拒收计数、动作时长、本箱支撑体是否拆成两块），
+  `0f-V3-vs-V0.json`、`0f-V*-vs-r4c-base.json`（compare_0f；场景重建后计划逐位不同是预期的），`queue-0f.log`、`guard-0f.log`。

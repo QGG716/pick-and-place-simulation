@@ -34,6 +34,10 @@ support on the transfer line). Everything of the earlier December 7 sections sta
   be8ad081 cartons PLAN_READY; the five long-edge-inward records take their first release point with
   no own-support rejection (V0 of this task: 66), 18.7-22.7 mm from their own support on the transfer
   (V0: 1.6-4.5); straight pull of the tall cartons 0.248 -> 0.179 m, detach_transfer -2.4 s median.
+  0f with the scene rebuilt per variant (`batch_feasibility.py` alone reads the record's frozen
+  scene, where neither geometry switch acts): V3 50/50 cartons planned with the one 60 mm profile, no
+  own-support rejection; V0 46/50. With one straight clearance `detach_profile_switch` would end the
+  only profile, so `config.issues` refuses it (DETACH_PROFILE_SWITCH_NEEDS_A_FURTHER_STRAIGHT_PROFILE).
   No threshold, release grid or J1 rule changed; the active field configuration is unchanged.
   Physical acceptance NOT_RUN.
 

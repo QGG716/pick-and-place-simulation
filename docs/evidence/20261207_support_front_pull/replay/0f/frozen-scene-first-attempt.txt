@@ -1,0 +1,1 @@
+stopped 20:08:13: batch_feasibility uses the record's saved geometry.json / site-scene.json, so support_front_policy and thickness_check do not act; rerun with the scene rebuilt

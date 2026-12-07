@@ -1,0 +1,9 @@
+2026-12-07 20:08:52 queue 0f start (tree /home/jd/eco65-measure/20261207-1a9d172-sfp at 5a20697, moveit-dev19)
+20:08:52 0f-V3 start
+{"frames": 25, "identical_frames": 0, "reference_batch2": 22, "candidate_batch2": 25, "differing": ["0289b141", "16729295", "21610fb9", "351f1175", "3709759c", "3ce03836", "3d6ec7b8", "420ff275", "4503c9b9", "605c05c3", "8e3bee4a", "98dc1d9d", "a4fd78b6", "bf0ab8b6", "c2d4e64c", "c3752a7c", "ca7a7716", "ca7aee32", "cbf75e19", "cd9da9ce", "ee697260", "f11ee239", "f2482243", "f3af28e1", "ffbc8032"]}
+20:33:48 0f-V3 done
+20:33:48 0f-V0 start
+{"frames": 25, "identical_frames": 0, "reference_batch2": 22, "candidate_batch2": 21, "differing": ["0289b141", "16729295", "21610fb9", "351f1175", "3709759c", "3ce03836", "3d6ec7b8", "420ff275", "4503c9b9", "605c05c3", "8e3bee4a", "98dc1d9d", "a4fd78b6", "bf0ab8b6", "c2d4e64c", "c3752a7c", "ca7a7716", "ca7aee32", "cbf75e19", "cd9da9ce", "ee697260", "f11ee239", "f2482243", "f3af28e1", "ffbc8032"]}
+20:55:08 0f-V0 done
+{"frames": 25, "identical_frames": 0, "reference_batch2": 21, "candidate_batch2": 25, "differing": ["0289b141", "16729295", "21610fb9", "351f1175", "3709759c", "3ce03836", "3d6ec7b8", "420ff275", "4503c9b9", "605c05c3", "8e3bee4a", "98dc1d9d", "a4fd78b6", "bf0ab8b6", "c2d4e64c", "c3752a7c", "ca7a7716", "ca7aee32", "cbf75e19", "cd9da9ce", "ee697260", "f11ee239", "f2482243", "f3af28e1", "ffbc8032"]}
+ALL_DONE_0F

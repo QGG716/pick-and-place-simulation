@@ -582,7 +582,12 @@ def issues(c):
     # detach_profile_switch (round 3 6.1; a report only, never in a field variant).
     try:
         from .planner import detach_profile_switch
-        if detach_profile_switch(c) is not None:offline_only('detach_profile_switch','REPORT_ONLY')
+        if detach_profile_switch(c) is not None:
+            offline_only('detach_profile_switch','REPORT_ONLY')
+            # 2026-12-07 (peer session on the 20261208 variant): the switch ends a profile and hands over to the next
+            # straight one; with one configured clearance (e.g. [0.06]) there is none, so ending it fails the candidate.
+            if c.get('detach_outward_clearance_m') is not None and len(detach_outward_clearances(c))==1:
+                errors.append('detach_profile_switch: DETACH_PROFILE_SWITCH_NEEDS_A_FURTHER_STRAIGHT_PROFILE')
     except ValueError as e:errors.append('detach_profile_switch: '+str(e))
     # release_region_warm_start (round 2 3.5; a measurement only, never in a field variant).
     try:

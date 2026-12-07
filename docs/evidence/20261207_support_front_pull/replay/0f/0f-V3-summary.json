@@ -1,0 +1,49 @@
+{
+ "0f-V3": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 25
+  },
+  "stops": {
+   "QUEUE_DONE": 25
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 7.058,
+    "p95": 9.873,
+    "max": 11.729
+   },
+   "2": {
+    "n": 25,
+    "median": 6.627,
+    "p95": 8.806,
+    "max": 9.109
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 7.058,
+    "p95": 9.873,
+    "max": 11.729
+   },
+   "2": {
+    "n": 25,
+    "median": 6.627,
+    "p95": 8.806,
+    "max": 9.109
+   }
+  },
+  "failures": {},
+  "carton1_skipped_first_targets": [],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 50
+  },
+  "job_cache": null
+ }
+}

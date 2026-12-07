@@ -414,3 +414,22 @@ def test_rest_overlap_support_piece_ends_at_the_front_plane():
     assert v[:, 0].max() == pytest.approx(.45, abs=1e-9)    # the measured face plane x = .40 + .05
     ref_piece = next(o for o in target_world(world, target, setting)[0] if o.get('rule') == RULE and o['category'] == 'confirmed_stack_support')
     assert np.asarray(ref_piece['convex_mesh']['vertices'])[:, 0].max() == pytest.approx(.46, abs=1e-9) and 'support_front' not in ref_piece
+
+
+def test_detach_profile_switch_needs_a_further_straight_profile():
+    # 2026-12-07 (peer session on the 20261208 variant): with one straight clearance the switch would end the only
+    # profile and fail the candidate; the configuration refuses it. Two clearances keep the round 3 report switch.
+    import json
+    from pathlib import Path
+    switch = dict(mode='AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS', k=1, basis='6.1 report')
+    offline = dict(offline_configuration=dict(basis='test'), detach_profile_switch=switch)
+    code = 'detach_profile_switch: DETACH_PROFILE_SWITCH_NEEDS_A_FURTHER_STRAIGHT_PROFILE'
+    assert code in issues(dict(offline, detach_outward_clearance_m=[.06]))
+    assert code in issues(dict(offline, detach_outward_clearance_m=.06))
+    assert not [e for e in issues(dict(offline, detach_outward_clearance_m=[.06, .10])) if e.startswith('detach_profile_switch')]
+    # The 20261208 variant (evidence copy) has one clearance and no switch; adding it is refused twice over.
+    variant = json.loads((Path(__file__).resolve().parents[1] / 'docs/evidence/20261207_support_front_pull/'
+                          'single_carton.field_obsR_20261208_support_front_pull.json').read_text())
+    assert variant['detach_outward_clearance_m'] == [.06] and 'detach_profile_switch' not in variant
+    errors = issues(dict(variant, detach_profile_switch=switch))
+    assert code in errors and 'detach_profile_switch: REPORT_ONLY_NOT_FOR_A_FIELD_VARIANT' in errors

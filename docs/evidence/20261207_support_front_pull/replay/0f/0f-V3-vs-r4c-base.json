@@ -1,0 +1,1310 @@
+{
+ "summary": {
+  "frames": 25,
+  "identical_frames": 0,
+  "reference_batch2": 22,
+  "candidate_batch2": 25,
+  "differing": [
+   "0289b141",
+   "16729295",
+   "21610fb9",
+   "351f1175",
+   "3709759c",
+   "3ce03836",
+   "3d6ec7b8",
+   "420ff275",
+   "4503c9b9",
+   "605c05c3",
+   "8e3bee4a",
+   "98dc1d9d",
+   "a4fd78b6",
+   "bf0ab8b6",
+   "c2d4e64c",
+   "c3752a7c",
+   "ca7a7716",
+   "ca7aee32",
+   "cbf75e19",
+   "cd9da9ce",
+   "ee697260",
+   "f11ee239",
+   "f2482243",
+   "f3af28e1",
+   "ffbc8032"
+  ]
+ },
+ "rows": [
+  {
+   "frame": "0289b141",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "16729295",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "21610fb9",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "2:detach_transfer:detach_profile"
+     ],
+     "reference_profile": [
+      "OUTWARD_100MM"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "351f1175",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "3709759c",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "3ce03836",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "3d6ec7b8",
+   "reference": {
+    "batch_size": 1,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "target",
+      "q_release",
+      "0:approach:points",
+      "0:approach:collision_path",
+      "0:approach:send_duration_s",
+      "1:contact:points",
+      "1:contact:collision_path",
+      "1:contact:send_duration_s",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": false,
+     "candidate_planned": true,
+     "differences": null,
+     "reference_profile": null,
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "420ff275",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "4503c9b9",
+   "reference": {
+    "batch_size": 1,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "target",
+      "q_release",
+      "0:approach:points",
+      "0:approach:collision_path",
+      "0:approach:send_duration_s",
+      "1:contact:points",
+      "1:contact:collision_path",
+      "1:contact:send_duration_s",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": false,
+     "candidate_planned": true,
+     "differences": null,
+     "reference_profile": null,
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "605c05c3",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "8e3bee4a",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "98dc1d9d",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "a4fd78b6",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "bf0ab8b6",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "c2d4e64c",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "c3752a7c",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "ca7a7716",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "ca7aee32",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "2:detach_transfer:detach_profile",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD_100MM"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "cbf75e19",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "cd9da9ce",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "ee697260",
+   "reference": {
+    "batch_size": 1,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "target",
+      "q_release",
+      "0:approach:points",
+      "0:approach:collision_path",
+      "0:approach:send_duration_s",
+      "1:contact:points",
+      "1:contact:collision_path",
+      "1:contact:send_duration_s",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": false,
+     "candidate_planned": true,
+     "differences": null,
+     "reference_profile": null,
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "f11ee239",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "f2482243",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "f3af28e1",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  },
+  {
+   "frame": "ffbc8032",
+   "reference": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "candidate": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE"
+   },
+   "cartons": [
+    {
+     "carton": 1,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "q_release",
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s",
+      "3:return_empty:points",
+      "3:return_empty:collision_path",
+      "3:return_empty:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    },
+    {
+     "carton": 2,
+     "identical": false,
+     "reference_planned": true,
+     "candidate_planned": true,
+     "differences": [
+      "2:detach_transfer:points",
+      "2:detach_transfer:collision_path",
+      "2:detach_transfer:send_duration_s"
+     ],
+     "reference_profile": [
+      "OUTWARD"
+     ],
+     "candidate_profile": [
+      "OUTWARD"
+     ]
+    }
+   ],
+   "identical": false
+  }
+ ]
+}

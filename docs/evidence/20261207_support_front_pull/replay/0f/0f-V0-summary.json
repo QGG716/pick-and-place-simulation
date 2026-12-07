@@ -1,0 +1,76 @@
+{
+ "0f-V0": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 21,
+   "1": 4
+  },
+  "stops": {
+   "QUEUE_DONE": 24,
+   "NO_PLAN_FOR_REMAINING_QUEUE": 1
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 5.891,
+    "p95": 9.933,
+    "max": 10.576
+   },
+   "2": {
+    "n": 21,
+    "median": 5.882,
+    "p95": 7.238,
+    "max": 11.474
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 5.891,
+    "p95": 9.933,
+    "max": 10.576
+   },
+   "2": {
+    "n": 22,
+    "median": 5.762,
+    "p95": 7.238,
+    "max": 11.474
+   }
+  },
+  "failures": {
+   "carton2:detach:ALL_PROFILES_REJECTED:SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION": 1
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 9.092
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 6.865
+   },
+   {
+    "record": "ffbc8032",
+    "skipped": [
+     1
+    ],
+    "planning_s": 6.645
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 46,
+   "REJECTED": 8
+  },
+  "job_cache": null
+ }
+}
