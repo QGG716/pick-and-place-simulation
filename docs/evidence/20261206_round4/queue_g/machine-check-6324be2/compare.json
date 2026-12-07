@@ -1,0 +1,78 @@
+{
+ "reference_machine": {
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "threads": 16,
+  "kernel": "6.8.0-149-generic",
+  "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+  "python": "3.10.12",
+  "performance_cpus": "0-7",
+  "efficiency_cpus": "8-15",
+  "preemption": "PREEMPT_DYNAMIC",
+  "preempt_cmdline": "preempt=full"
+ },
+ "rows": [
+  {
+   "record": "16729295",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "ca7aee32",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "3d6ec7b8",
+   "differences": [
+    "segment 0 approach: |dq| 2.257e-06 > 1e-12 rad",
+    "segment 1 contact: |dq| 2.258e-06 > 1e-12 rad",
+    "segment 2 detach_transfer: |dq| 7.488e-09 > 1e-12 rad"
+   ],
+   "max_dq_rad": {
+    "0": 2.2574703464339763e-06,
+    "1": 2.2583855816549203e-06,
+    "2": 7.488087483409345e-09,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "a4fd78b6",
+   "differences": [
+    "segment 0 approach: |dq| 1.170e-07 > 1e-12 rad",
+    "segment 1 contact: |dq| 1.170e-07 > 1e-12 rad",
+    "segment 2 detach_transfer: |dq| 4.629e-09 > 1e-12 rad"
+   ],
+   "max_dq_rad": {
+    "0": 1.169980822779415e-07,
+    "1": 1.1699808136200751e-07,
+    "2": 4.629388317134442e-09,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "0289b141",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  }
+ ],
+ "failures": [
+  "3d6ec7b8: segment 0 approach: |dq| 2.257e-06 > 1e-12 rad; segment 1 contact: |dq| 2.258e-06 > 1e-12 rad; segment 2 detach_transfer: |dq| 7.488e-09 > 1e-12 rad",
+  "a4fd78b6: segment 0 approach: |dq| 1.170e-07 > 1e-12 rad; segment 1 contact: |dq| 1.170e-07 > 1e-12 rad; segment 2 detach_transfer: |dq| 4.629e-09 > 1e-12 rad"
+ ],
+ "verdict": "FAIL"
+}

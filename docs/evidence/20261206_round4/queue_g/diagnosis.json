@@ -1,0 +1,93 @@
+{
+ "finding": "Queue G (6324be2) differs from the reference in 2 of 5 records only through cross-cycle inheritance: the reference plans came out of queue A's 25-record deterministic pass (each record used IK seeds of the records replayed before it), the check replays 5 records into one folder (other seeds or none). A lone replay of 3d6ec7b8 at the reference commit 615661d equals queue G bit for bit, so neither the code since 615661d nor the machine changed anything. Fix 161aae9: every record replayed alone, compare/save refuse an inherited replay.",
+ "inheritance": [
+  {
+   "record": "16729295",
+   "reference_queue_a_9bbbbce": {
+    "status": "NO_MATCHING_ENTRY",
+    "used": []
+   },
+   "queue_g_6324be2": {
+    "status": "NO_STORE",
+    "used": []
+   }
+  },
+  {
+   "record": "ca7aee32",
+   "reference_queue_a_9bbbbce": {
+    "status": "USED",
+    "used": [
+     "bf0ab8b6",
+     "a4fd78b6",
+     "8e3bee4a"
+    ]
+   },
+   "queue_g_6324be2": {
+    "status": "USED",
+    "used": [
+     "16729295"
+    ]
+   }
+  },
+  {
+   "record": "3d6ec7b8",
+   "reference_queue_a_9bbbbce": {
+    "status": "USED",
+    "used": [
+     "3ce03836",
+     "3709759c"
+    ]
+   },
+   "queue_g_6324be2": {
+    "status": "NO_MATCHING_ENTRY",
+    "used": []
+   }
+  },
+  {
+   "record": "a4fd78b6",
+   "reference_queue_a_9bbbbce": {
+    "status": "USED",
+    "used": [
+     "8e3bee4a",
+     "605c05c3",
+     "351f1175"
+    ]
+   },
+   "queue_g_6324be2": {
+    "status": "USED",
+    "used": [
+     "ca7aee32",
+     "16729295"
+    ]
+   }
+  },
+  {
+   "record": "0289b141",
+   "reference_queue_a_9bbbbce": {
+    "status": "NO_STORE",
+    "used": []
+   },
+   "queue_g_6324be2": {
+    "status": "NO_MATCHING_ENTRY",
+    "used": []
+   }
+  }
+ ],
+ "lone_rerun": {
+  "record": "3d6ec7b8",
+  "commit": "615661d (reference commit)",
+  "inheritance": "NO_STORE",
+  "max_dq_vs_queue_g_rad": {
+   "s0_q": 0.0,
+   "s1_q": 0.0,
+   "s2_q": 0.0,
+   "s3_q": 0.0
+  },
+  "max_dq_vs_reference_rad": {
+   "s0_q": 2.2574703464339763e-06,
+   "s1_q": 2.2583855816549203e-06,
+   "s2_q": 7.488087483409345e-09,
+   "s3_q": 0.0
+  }
+ }
+}

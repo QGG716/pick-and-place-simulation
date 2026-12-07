@@ -1,9 +1,9 @@
 {
  "schema": "eco65_machine_reference_v1",
- "created_from": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r4a-9bbbbce/0a-det",
+ "created_from": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207r4g2-161aae9/save-reference/replay",
  "config": "docs/evidence/20261206_round4/variants/single_carton.field_obsR_software_gap_20261207_r4_det.json",
  "prefix": "install/moveit-dev19",
- "commit": "615661d",
+ "commit": "161aae9",
  "machine": {
   "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
   "threads": 16,
@@ -98,8 +98,8 @@
     90.0,
     -87.3
    ],
-   "reference_plan_sha256": "976bd47e0fb2f5fac6d1302c29dc8e1ef456836113af8b69fb34aa6c6c26db88",
-   "reference_arrays_sha256": "210b906ccfcfd882cf1eafcc09d93ba79951510efaa65b3cf5b765df4bfef9cd"
+   "reference_plan_sha256": "214432d384ba86222e7b0983275892be3652ac7c51f9fe82aebf9a48d717ff27",
+   "reference_arrays_sha256": "a2efcbb2d3a4988a89155f78eba78db1403ddd34b90ba93ed63152d42b9dfee9"
   },
   {
    "record": "a4fd78b6",
@@ -119,8 +119,8 @@
     90.0,
     -87.3
    ],
-   "reference_plan_sha256": "3d74eeab7ad20c3f2e7c255980a41e8b1fb1a73166080a5d13b4775f0e1be511",
-   "reference_arrays_sha256": "eddac8215b6be9ba17ba83c3f63b91d9847e1a02dfa7fa6bbec10e39ef7afe4b"
+   "reference_plan_sha256": "79b651e7ff53567c2c3444fe7d686197219fd1eff984e884790cd389e0ae655a",
+   "reference_arrays_sha256": "0fee28a5fc4037e9419f8a1d64eeec88086f726e06006d26665383e351312a88"
   },
   {
    "record": "0289b141",

@@ -1,0 +1,50 @@
+{
+ "note": "Isolated reference (each record alone, commit 161aae9, dev19) against the queue A reference (25-record pass, inherited IK seeds): same decisions, send points moved only where seeds had been inherited. Old plans kept in outputs/machine_reference-queueA-9bbbbce (outside git); inputs unchanged (same SHA-256 in the manifest).",
+ "rows": [
+  {
+   "record": "16729295",
+   "inheritance": [
+    "NO_STORE",
+    "NO_STORE"
+   ],
+   "decisions_identical_to_queue_a_reference": true,
+   "max_dq_queue_a_to_isolated_rad": 0.0
+  },
+  {
+   "record": "ca7aee32",
+   "inheritance": [
+    "NO_STORE",
+    "NO_STORE"
+   ],
+   "decisions_identical_to_queue_a_reference": true,
+   "max_dq_queue_a_to_isolated_rad": 0.0
+  },
+  {
+   "record": "3d6ec7b8",
+   "inheritance": [
+    "NO_STORE",
+    "NO_STORE"
+   ],
+   "decisions_identical_to_queue_a_reference": true,
+   "max_dq_queue_a_to_isolated_rad": 2.2583855816549203e-06
+  },
+  {
+   "record": "a4fd78b6",
+   "inheritance": [
+    "NO_STORE",
+    "NO_STORE"
+   ],
+   "decisions_identical_to_queue_a_reference": true,
+   "max_dq_queue_a_to_isolated_rad": 2.3186207884218213e-07
+  },
+  {
+   "record": "0289b141",
+   "inheritance": [
+    "NO_STORE",
+    "NO_STORE"
+   ],
+   "decisions_identical_to_queue_a_reference": true,
+   "max_dq_queue_a_to_isolated_rad": 0.0
+  }
+ ]
+}

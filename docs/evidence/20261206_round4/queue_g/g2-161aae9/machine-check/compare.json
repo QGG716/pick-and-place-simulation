@@ -1,0 +1,67 @@
+{
+ "reference_machine": {
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "threads": 16,
+  "kernel": "6.8.0-149-generic",
+  "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+  "python": "3.10.12",
+  "performance_cpus": "0-7",
+  "efficiency_cpus": "8-15",
+  "preemption": "PREEMPT_DYNAMIC",
+  "preempt_cmdline": "preempt=full"
+ },
+ "rows": [
+  {
+   "record": "16729295",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "ca7aee32",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "3d6ec7b8",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "a4fd78b6",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  },
+  {
+   "record": "0289b141",
+   "differences": [],
+   "max_dq_rad": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0
+   }
+  }
+ ],
+ "failures": [],
+ "verdict": "PASS"
+}

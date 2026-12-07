@@ -1,0 +1,1 @@
+{"verdict": "FAIL", "failures": ["3d6ec7b8: segment 0 approach: |dq| 2.257e-06 > 1e-12 rad; segment 1 contact: |dq| 2.258e-06 > 1e-12 rad; segment 2 detach_transfer: |dq| 7.488e-09 > 1e-12 rad", "a4fd78b6: segment 0 approach: |dq| 1.170e-07 > 1e-12 rad; segment 1 contact: |dq| 1.170e-07 > 1e-12 rad; segment 2 detach_transfer: |dq| 4.629e-09 > 1e-12 rad"]}
