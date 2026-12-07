@@ -57,11 +57,18 @@
 | 只开缺边按默认尺寸 | 2（左箱，先试） | **PLAN_READY 16.9 s**，释放点 (−0.10, −0.28)（第 4 个点），带箱离左侧挡板最近 26 mm |
 | 只开缺边按默认尺寸 | 3（右箱单独） | **PLAN_READY 17.4 s**（厚度 206 → 107 mm 后外拉终点变了，不再压到那块接触面） |
 
+默认尺寸改为 175×133×113 mm（长宽面朝机械臂，厚度取高）后再放一次（10:43–10:45，现场树 `20261207-a96a611`，与另一会话的计时队列可能重叠，时间仅供参考）：
+
+| 变体 | 目标 | 包络（左 / 右，mm） | 结果 |
+|---|---|---|---|
+| `single_carton.field_obsR_20261207_default_size.json` | 2,3（先左箱） | 185×151×119 / 149×187×119 | **PLAN_READY 24.6 s**，释放点 (−0.10, −0.28)（第 4 个点） |
+| 同上 | 3（右箱单独） | 同上 | **PLAN_READY 19.4 s**，释放点 (−0.10, −0.30)（第 1 个点） |
+
 - 结论：开关 B（支撑体只记录）要改原生规划进程才能生效：加原生能力 `payload_support_record_only_v1`，
   按 `single_carton_contact.payload_support_record_only.object_ids` 在支撑体之后追加允许对。
   Python 侧已按这个顺序生成请求；没有这个能力时，`worker_ready` 在启动时就报
   `NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY`，不会等到每次规划才失败。
-- 现场树 `20261207-9a7d815` 的启动脚本改用只开开关 A 的变体 `single_carton.field_obsR_20261207_default_size.json`（本目录有副本）。
+- 现场树（原 `20261207-9a7d815`，改名为 `20261207-a96a611` 并切到 a96a611）的启动脚本改用只开开关 A 的变体 `single_carton.field_obsR_20261207_default_size.json`（本目录有副本）。
 - 两箱同帧批量（第二箱在预测场景上）没有重放：`tools/batch_feasibility.py` 用保存的几何，不重做箱体恢复。
 
 ## 未运行 / 未验证
