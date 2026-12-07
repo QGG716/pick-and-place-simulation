@@ -2348,7 +2348,10 @@ class SinglePlanner(EmptyPlanner):
         setting=rest_overlap_policy((self.site or {}).get('geometry'));overlap=[]
         if setting is not None:
             keep={s['id'] for s in self.detach_supports(world,box)}
-            world,overlap=rest_overlap_world(world,box,setting,keep_ids=keep)
+            from .stack_support import support_front_policy
+            front=support_front_policy((self.site or {}).get('geometry'))
+            world,overlap=(rest_overlap_world(world,box,setting,keep_ids=keep) if front is None else
+                           rest_overlap_world(world,box,setting,keep_ids=keep,front_setting=front))
         if neighbour or lower or overlap:
             self.write_evidence(folder/(box['id']+'-target-world.json'),
                 dict(target=box['id'],basis='User decisions 2026-11-26 "按此扩展，现在实现" (measured touching neighbour), '

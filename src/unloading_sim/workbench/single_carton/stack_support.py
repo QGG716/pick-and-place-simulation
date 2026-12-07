@@ -83,6 +83,50 @@ def _plane_height(normal,offset,point_xy_world):
     return float((offset-normal[0]*p[0]-normal[1]*p[1])/normal[2])
 
 
+def upper_front_line(upper,normal,offset,outward=None):
+    """(f, P_upper, lateral) of support_front_policy: f = the horizontal part of the upper's measured
+    front-face normal (toward ``outward`` when given), P_upper = that face meets the plane
+    normal.x = offset, laterally at the measured centre. None when the face is not upright."""
+    up=np.array([0.,0.,1.]);normal=np.asarray(normal,float)
+    m=upper.get('measured_box') or upper
+    Tm=rigid(m['pose']);Rm=Tm[:3,:3];half=np.asarray(m['size_m'],float)/2;centre=Tm[:3,3]
+    s=1. if outward is None or Rm[:,2]@np.asarray(outward,float)>=0 else -1.
+    face_normal=Rm[:,2]*s
+    f=face_normal-up*(face_normal@up);norm=float(np.linalg.norm(f))
+    if norm<.5:return None
+    f/=norm;lat=np.cross(up,f)
+    face_point=centre+face_normal*half[2]
+    try:P=np.linalg.solve(np.array([face_normal,normal,lat]),np.array([face_normal@face_point,float(offset),lat@centre]))
+    except np.linalg.LinAlgError:return None
+    return f,P,lat
+
+
+def cut_box_front(obj,f,h):
+    """(object, cut m) - a cuboid world object whose frame has a horizontal axis close to f, shortened on
+    its f side so that its most forward corner lies on f.x = h (unchanged when it already does)."""
+    T=np.asarray(obj['pose'],float);half=np.asarray(obj['size'],float)/2
+    reach=float(T[:3,3]@f+np.sum(np.abs(T[:3,:3].T@f)*half))
+    if reach<=h+1e-12:return obj,0.
+    k=int(np.argmax(np.abs(T[:3,:3].T@f)));c=float(T[:3,k]@f)
+    cut=(reach-h)/abs(c)
+    if cut>=2*half[k]-1e-6:return None,cut
+    size=2*half;size[k]-=cut
+    pose=T.copy();pose[:3,3]=T[:3,3]-T[:3,k]*np.sign(c)*cut/2
+    return dict(obj,pose=pose.tolist(),size=size.tolist()),float(cut)
+
+
+def front_cut_record(setting,f,P,h,before,kind):
+    """support_front record of a support object other than a possible-lower body (task section 1.2)."""
+    protrusion=float(before-h)
+    aligned=protrusion<=setting['alignment_tolerance_m']+1e-12
+    out=dict(mode=setting['mode'],tolerance_m=setting['alignment_tolerance_m'],basis=setting['basis'],object_kind=kind,
+             front_normal_world=np.asarray(f).tolist(),upper_front_point_m=np.asarray(P).tolist(),front_plane_offset_m=float(h),
+             original_front_beyond_upper_m=protrusion,aligned=bool(aligned),
+             rule='FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE')
+    if not aligned:out['status']='LOWER_FRONT_NOT_ALIGNED'
+    return out
+
+
 def vertical_front_parts(body,upper,A,b,vertices,normal,offset,setting,front_bound_kind):
     """(parts or None, support_front record) for one support body (see support_front_policy)."""
     normal=np.asarray(normal,float);offset=float(offset);up=np.array([0.,0.,1.])

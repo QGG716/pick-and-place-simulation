@@ -381,3 +381,36 @@ def test_switches_need_a_basis_and_the_native_flow_refuses_them():
     native = issues(dict(good, planning_module='NATIVE'))
     for k in ('support_front_policy', 'thickness_check', 'detach_pull_extent'):
         assert any(k in e and 'PYTHON' in e for e in native), k
+
+
+# -- 1.2 other support objects under the target --------------------------------------------------------
+def test_box_front_cut_keeps_the_back_and_puts_the_front_on_the_plane():
+    from unloading_sim.workbench.single_carton.stack_support import cut_box_front
+    T = np.eye(4); T[:3, 3] = [.50, 0, .25]
+    o = dict(id='rgbd_support_x', pose=T.tolist(), size=[.20, .30, .02], category='observed_support')
+    f = np.array([1., 0, 0])
+    cut, amount = cut_box_front(o, f, .58)                 # front was at 0.60
+    assert amount == pytest.approx(.02) and np.max(solid_corners(cut)@f) == pytest.approx(.58)
+    assert np.min(solid_corners(cut)@f) == pytest.approx(.40) and cut['size'][1:] == [.30, .02]
+    assert cut_box_front(o, f, .62) == (o, 0.)             # already behind the plane
+    assert cut_box_front(o, f, .30)[0] is None              # entirely in front: the caller keeps it
+
+
+def test_rest_overlap_support_piece_ends_at_the_front_plane():
+    from unloading_sim.workbench.single_carton.rest_overlap import target_world, RULE
+    R = np.column_stack(([0, 1., 0], [0, 0, 1.], [1., 0, 0]))  # measured +Z = world +X (toward the robot)
+    T = np.eye(4); T[:3, :3] = R; T[:3, 3] = [.40, 0, .30]
+    size = [.175, .113, .10]
+    target = dict(id='t', pose=T.tolist(), size_m=size, corners_m=corners(T, size).tolist(),
+                  measured_box=dict(pose=T.tolist(), size_m=size))
+    V = np.eye(4); V[:3, 3] = [.44, 0, .30-.0565-.01]        # an observed box under the bottom, 9 mm past the face (x .45)
+    world = [dict(id='rgbd_observed_1', pose=V.tolist(), size=[.04, .05, .03], category='observed')]
+    setting = dict(mode='UNRESOLVED_REST_OVERLAP_IGNORED', basis='S')
+    _, ref = target_world(world, target, setting)
+    out, rec = target_world(world, target, setting, front_setting=dict(FRONT))
+    piece = next(o for o in out if o.get('rule') == RULE and o['category'] == 'confirmed_stack_support')
+    v = np.asarray(piece['convex_mesh']['vertices'])
+    assert piece['support_front']['applied'] and piece['support_front']['original_front_beyond_upper_m'] == pytest.approx(.01, abs=1e-9)
+    assert v[:, 0].max() == pytest.approx(.45, abs=1e-9)    # the measured face plane x = .40 + .05
+    ref_piece = next(o for o in target_world(world, target, setting)[0] if o.get('rule') == RULE and o['category'] == 'confirmed_stack_support')
+    assert np.asarray(ref_piece['convex_mesh']['vertices'])[:, 0].max() == pytest.approx(.46, abs=1e-9) and 'support_front' not in ref_piece

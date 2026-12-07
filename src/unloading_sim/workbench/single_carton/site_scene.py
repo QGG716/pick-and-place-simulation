@@ -590,7 +590,8 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
     lap('points_and_depth_jumps')
     # A confirmed stack sets the upper envelope bottom (in place) before any
     # point is claimed, so claims, supports and the planner use one bottom.
-    from .stack_support import infer_supports,support_solids
+    from .stack_support import infer_supports,support_solids,support_front_policy
+    front_setting=support_front_policy(geometry)
     stack_bodies,stack_evidence=infer_supports(observation,result,boxes,unresolved_cartons,config,geometry,
         world_points,valid,outside_ignored)
     claimed=np.zeros(valid.shape,bool);flying=np.zeros(valid.shape,bool);evidence=[]
@@ -895,6 +896,23 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
         support,selected,info=(_support_below(box,observed[~represented]) if len(observed) and not visibility_bound
             else (None,None,dict(support='NONE_NO_MEASURED_BOTTOM' if visibility_bound else 'NONE_NO_POINTS')))
         record.update(info)
+        if support is not None and front_setting is not None and box.get('measured_box'):
+            # support_front_policy (task 2026-12-07 section 1.2): the observed support under the target ends at
+            # the vertical plane through its measured bottom-front edge when it reaches past it by no more than
+            # the tolerance; the returns it represents stay represented (user premise, as for the lower body).
+            from .stack_support import upper_front_line,front_cut_record,cut_box_front
+            line=upper_front_line(box,[0.,0.,1.],float(info['top_world_m']))
+            if line is not None:
+                fw,P,_=line;h=float(fw@P);T=np.asarray(support['pose'],float)
+                reach=float(T[:3,3]@fw+np.sum(np.abs(T[:3,:3].T@fw)*np.asarray(support['size'],float)/2))
+                if reach>h+1e-9:
+                    front=front_cut_record(front_setting,fw,P,h,reach,'OBSERVED_SUPPORT')
+                    if front['aligned']:
+                        cut,amount=cut_box_front(support,fw,h)
+                        if cut is None:front.update(applied=False,reason='WHOLE_SUPPORT_IN_FRONT_OF_THE_FRONT_PLANE')
+                        else:support=dict(cut,support_front=dict(front,applied=True,cut_m=amount));front.update(applied=True,cut_m=amount)
+                    else:front['applied']=False
+                    record['observed_support_front']=front
         if support is not None:
             keep=np.flatnonzero(~represented);represented[keep[selected]]=True
             world.append(support);supports.append(support['id'])

@@ -81,7 +81,7 @@ def _vertices(o):
     return corners@T[:3, :3].T+T[:3, 3]
 
 
-def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=()):
+def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=(), front_setting=None):
     """(world, records) for ``target``; the same world object when nothing applies.
 
     ``keep_ids``: objects the existing rules already accept as this target's
@@ -126,6 +126,21 @@ def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=()):
             # in adjacent_contact._clip_to_plane.
             kind = 'SUPPORT' if n[2] >= np.cos(np.deg2rad(10)) else (
                 'ADJACENT_CONTACT' if abs(n[2]) <= np.sin(np.deg2rad(10)) else None)
+            front = None
+            if kind == 'SUPPORT' and front_setting is not None:
+                # support_front_policy (task 2026-12-07 section 1.2): a support piece under the target ends at
+                # the vertical plane through the target's measured bottom-front edge (within the tolerance).
+                from .stack_support import upper_front_line, front_cut_record
+                line = upper_front_line(target, n, e)
+                if line is not None:
+                    f, P, _ = line; h = float(f@P); reach = float((part@f).max())
+                    if reach > h+1e-9:
+                        front = front_cut_record(front_setting, f, P, h, reach, 'UNRESOLVED_REST_OVERLAP_SUPPORT_PIECE')
+                        if front['aligned']:
+                            cut = clip(part, np.r_[f, -h])
+                            if cut is None:front.update(applied=False, reason='WHOLE_PIECE_IN_FRONT_OF_THE_FRONT_PLANE')
+                            else:part = cut;front.update(applied=True)
+                        else:front['applied'] = False
             if kind is not None and float((part@n).max()) < e-1e-12:
                 lift = part[part@n >= float((part@n).max())-1e-9]
                 part = np.unique(np.round(np.r_[part, lift+np.outer(e-lift@n, n)], 12), axis=0)
@@ -150,6 +165,7 @@ def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=()):
                              original_id=o['id'], original_category=o.get('category'), geometry_uncertain=True,
                              support_contact_qualified=False, rule=RULE))
             bound.append(dict(id=ident, kind=kind, face=int(j)))
+            if front is not None:kept[-1]['support_front'] = front;bound[-1]['support_front'] = front
         out.extend(kept)
         records.append(dict(original_id=o['id'], original_category=o.get('category'), overlapped=bool(overlapped),
                             ignored_inside_envelope=remaining is not None, pieces=[p['id'] for p in kept],
