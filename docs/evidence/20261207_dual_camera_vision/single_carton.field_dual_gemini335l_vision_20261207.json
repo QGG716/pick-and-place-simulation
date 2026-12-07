@@ -108,8 +108,8 @@
       "max_height_spread_m": 0.025,
       "max_height_spread_basis": "USER_DECISION_2026_11_23_RELAX_STACK_HEIGHT_SPREAD_FIELD_TASK_7d34bd14_LOWER_VISIBLE_TOP_17MM_BELOW_UNDER_34MM_UPPER_OVERHANG"
     },
-    "max_carton_extent_m": 0.2,
-    "max_carton_extent_basis": "USER_DECISION_2026_11_23_SITE_CARTON_EXTENT_UPPER_BOUND_0_20_M_REPLACES_0_40",
+    "max_carton_extent_m": 0.4,
+    "max_carton_extent_basis": "USER_DECISION_2026_12_07 \"把箱子最大尺寸放宽到 0.4 m\" (dual-camera tripod test with mixed warehouse cartons; this dual-camera vision template only, field configurations keep 0.20 m of 2026-11-23)",
     "missing_boundary_policy": {
       "mode": "DEFAULT_SIZE",
       "size_m": [
