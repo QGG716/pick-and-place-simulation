@@ -81,11 +81,14 @@ def front_corridor(box, near, depth):
     return C, np.array([half[0] + near, half[1] + near, depth / 2])
 
 
-def apply(site, world, targets, supports_of):
+def apply(site, world, targets, supports_of, corridor_exempt=None):
     """Return (world, evidence); world is unchanged without the policy.
 
     ``supports_of(world, box)`` gives the target's detach supports, which keep
-    their contact semantics and are never removed.
+    their contact semantics and are never removed. ``corridor_exempt(obj)``
+    (release_strategy receiver_vision, user confirmation 2026-12-07 of task 4.6):
+    an object it accepts is not removed by the front corridor rule (the near
+    rule is unchanged); None keeps every object subject to both rules.
     """
     p = policy(site)
     if p is None:
@@ -102,7 +105,7 @@ def apply(site, world, targets, supports_of):
             if bound is None:
                 continue
             rule = 'NEAR_ENVELOPE' if bound <= p['near_m'] else None
-            if rule is None and p['front_corridor_m'] > 0:
+            if rule is None and p['front_corridor_m'] > 0 and not (corridor_exempt is not None and corridor_exempt(o)):
                 corridor = dict(pose=(C := front_corridor(box, p['near_m'], p['front_corridor_m']))[0], size_m=2 * C[1])
                 if distance_lower_bound(corridor, o) <= 0:
                     rule = 'FRONT_CORRIDOR'

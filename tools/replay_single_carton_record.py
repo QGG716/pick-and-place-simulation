@@ -405,7 +405,15 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
         guard('CYCLE_READY')
         cycle = Cycle(None, Vacuum(), {}, lambda **event: None, None, None)
         with timing.span('prepare_plan.cycle_ready'):
-            cycle.ready(out.name, plan, digest_memo=getattr(planner, 'digest_memo', lambda: None)())
+            try:
+                cycle.ready(out.name, plan, digest_memo=getattr(planner, 'digest_memo', lambda: None)())
+            except ValueError as error:
+                # release_strategy plan A (task 2026-12-07): the execution cycle refuses it (no lift command exists);
+                # the offline measurement keeps the complete plan as PLAN_READY_NOT_EXECUTABLE.
+                if not (str(error).startswith('LIFT_INTERFACE_NOT_AVAILABLE')
+                        and (plan.get('release_strategy') or {}).get('plan') == 'TRANSVERSE_SYNC_KEEP_GRASP'):
+                    raise
+                marks['cycle_ready_refused'] = str(error)
         marks['plan_ready'] = timing.now()
     progress = lambda text: print(f'[{time.monotonic()-entered:7.1f}s] {text}', flush=True)
     sampler = thread_sampler.start(lambda: None if planner.evidence is None else planner.evidence._queue)
@@ -459,7 +467,10 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
     report['plan_cycle_entry'] = dict(
         scope='OFFLINE_MEASUREMENT_SYNTHETIC_IN_PROCESS_LIVE_STAMP_NOT_EXECUTABLE',
         entry_to_plan_ready_s=None if 'plan_ready' not in marks else marks['plan_ready']-entered,
-        entry_to_return_s=returned-entered, outcome='PLAN_READY' if plan else 'NO_PLAN',
+        entry_to_return_s=returned-entered,
+        outcome=('PLAN_READY_PLAN_A_NOT_EXECUTABLE' if plan and 'cycle_ready_refused' in marks else 'PLAN_READY' if plan else 'NO_PLAN'),
+        cycle_ready_refused=marks.get('cycle_ready_refused'),
+        release_strategy_plan=None if plan is None else (plan.get('release_strategy') or {}).get('plan'),
         permits_registered_in_process=permits, permits_invalidated_before_return=True,
         candidate_index=None if plan is None else plan['candidate_index'],
         segments=None if plan is None else [dict(stage=s['stage'], points=len(s['package']['prepared']['points']),

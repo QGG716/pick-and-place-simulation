@@ -1,0 +1,318 @@
+"""Plan A / plan B search of one target (task 2026-12-07, ``release_strategy``; see transverse_sync.py).
+
+``SinglePlanner.search_box`` hands over here when ``release_strategy`` is configured. Plan A runs the planner's own
+unchanged search (payload rest check, candidate screening and ranking, segment planning, every sent-path audit) in
+"plan A mode" on the world with the lift at the candidate's H_sync (``mechanism.boxes(h)``, h in every moved object
+and so in the scene fingerprint). Plan A mode changes only:
+
+- the cycle structure: approach, contact, detach, transfer, withdraw, return_empty (transverse_sync.plan_a_policy);
+- the detach goal: the straight OUTWARD pull (thickness along the pull + clearance + rise, the configured rule),
+  continued along the same normal until the carton enters across the belt (task 4.2.4); other profiles are not used;
+- the release: no tool-down region point; the transfer is a straight line at the kept attitude along the belt
+  (or the last TRANSFER_TAIL_M of the pull line), the release is its end, checked by transverse_sync.release_record
+  (projection inside, landing support = the transverse belt part, attitude unchanged); then the withdraw LIN along
+  the face normal (cycle_structure.withdraw_goal, the released carton at its release pose under the contact rules)
+  and the empty return.
+
+When plan A gives no plan, the same target is searched again by the unchanged search on the unchanged world (plan B:
+the current release rule at the home lift height); nothing of plan A is reused. Plan A succeeding ends the target.
+With ``lift_interface.status`` NOT_AVAILABLE plan A is not searched (LIFT_INTERFACE_NOT_AVAILABLE) and the result is
+the unchanged search's. Pure orchestration; no device.
+"""
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import cycle_structure
+from . import transverse_sync as ts
+
+_MECHANISM_CACHE = {}
+_MECHANISM_LOCK = threading.Lock()
+
+
+def mechanism(planner):
+    """(LiftMechanism, T_base_layout, top plate upper CAD Y at h 0, layout record) of the configured site layout."""
+    from ...eco65.site_mechanism import load_roles, LiftMechanism
+    from .site_layout import load_layout
+    c = planner.site.get('site_layout')
+    if not isinstance(c, dict) or 'roles' not in c:
+        raise ValueError('RELEASE_STRATEGY_NEEDS_SITE_LAYOUT_ROLES_AND_LIFT')
+    root = Path(__file__).resolve().parents[4]
+    key = json.dumps([c, str(root)], sort_keys=True, default=str)
+    with _MECHANISM_LOCK:
+        if key not in _MECHANISM_CACHE:
+            layout = load_layout(planner.site, root)
+            manifest = json.loads((root / c['manifest']).read_text(encoding='utf-8'))
+            roles = load_roles(root / c['roles'])
+            mech = LiftMechanism(manifest, roles)
+            plate = [p for p in manifest['parts'] if re.search(roles['mechanism']['top_plate'], p.get('body_name') or '')]
+            top = float(max(np.asarray(p['collision_bounds_m'], float)[1][1] for p in plate))
+            _MECHANISM_CACHE[key] = (mech, np.asarray(layout['identity']['T_base_layout'], float), top,
+                                     dict(source_sha256=layout['identity']['source_sha256'],
+                                          excluded_part_ids=list(layout['identity']['excluded_part_ids']),
+                                          home_h_m=float(layout['identity']['mechanism']['lift']['h_m'])))
+        return _MECHANISM_CACHE[key]
+
+
+def candidate_key(candidate):
+    return json.dumps(np.round(np.asarray(candidate['tcp_pose'], float), 9).tolist())
+
+
+class PlanAMode:
+    """Planner state of plan A for one H_sync group (restored on exit, also on error)."""
+
+    def __init__(self, planner, state):
+        self.planner, self.state = planner, state
+
+    def __enter__(self):
+        p = self.planner
+        self.saved = dict(cycle_policy=p.cycle_policy, q_release=p.q_release, release_evidence=p.release_evidence,
+                          release_for=getattr(p, 'release_for', None))
+        p.cycle_policy = self.state['policy']; p._plan_a = self.state; p._strategy_inner = True
+        return self
+
+    def __exit__(self, *exc):
+        p = self.planner
+        p.cycle_policy = self.saved['cycle_policy']; p._plan_a = None; p._strategy_inner = False
+        if not self.state.get('accepted'):
+            p.q_release, p.release_evidence = self.saved['q_release'], self.saved['release_evidence']
+            p.release_for = self.saved['release_for']
+        return False
+
+
+def outward_goal(planner, actual, box, candidate):
+    """The configured OUTWARD straight pull goal (allowed_detach_goals' rule, first clearance)."""
+    for name, goal in planner.allowed_detach_goals(actual, box, candidate, _strategy_rule=True):
+        if name == 'OUTWARD':
+            return np.asarray(goal, float)
+    raise ValueError(ts.PLAN_A_NO_SEGMENT + ':(detach,NO_OUTWARD_PROFILE)')
+
+
+def receiver_frame_at(planner, h):
+    """The transverse belt surface (receiver_frame) at lift height h, from the lift model."""
+    mech, T, _, _ = mechanism(planner)
+    return ts.mechanism_part_frame(mech, T, planner.release_strategy['transverse']['receiver_part_pattern'], h)
+
+
+def fit_for(planner, policy, h, box, candidate, actual):
+    """Release of plan A for one candidate at the TCP ``actual``: (fit, outward goal, release TCP, normal, frame).
+    The belt rectangle in x / y does not depend on h (the plate moves along base z only)."""
+    T0 = np.asarray(actual, float)
+    goal = outward_goal(planner, T0, box, candidate)
+    n = np.asarray(candidate['face']['normal'], float); n = n / np.linalg.norm(n)
+    G = goal @ np.linalg.inv(T0)                   # rigid motion of the carried carton to the straight pull end
+    pose = G @ np.asarray(box['pose'], float)
+    frame = receiver_frame_at(planner, h)
+    fit = ts.fit_release(pose, box['size_m'], n, frame, policy['transverse']['edge_reserve_m'])
+    release = goal.copy(); release[:3, 3] += n * fit['extra_pull_m'] + frame['ay'] * fit['shift_y_m']
+    return fit, goal, release, n, frame
+
+
+def detach_goals(planner, goals, actual, box, candidate):
+    """Plan A's only detach goal: the straight pull continued to the release line (minus the transfer tail)."""
+    st = planner._plan_a
+    fit, goal, release, n, frame = fit_for(planner, st['strategy'], st['h_m'], box, candidate, actual)
+    if fit['shift_y_m'] != 0.:
+        detach = goal.copy(); detach[:3, 3] += n * fit['extra_pull_m']
+        transfer = frame['ay'] * fit['shift_y_m']
+    else:
+        detach = release.copy(); detach[:3, 3] -= n * ts.TRANSFER_TAIL_M
+        transfer = n * ts.TRANSFER_TAIL_M
+    st['fits'][candidate_key(candidate)] = dict(fit=fit, release_tcp=release, transfer_delta=transfer, frame=frame, normal=n)
+    return [('OUTWARD', detach)]
+
+
+def transfer(planner, q, qe, r, name, world, box, candidate, sub, progress, cancelled, plan, scale, primary, release_supports,
+             clients=None, extraction=None):
+    """Plan A's region_transfer: transfer LIN onto the release at the kept attitude, the release check, the withdraw
+    and the empty return. Returns the transfer segment (r updated as region_transfer does) or None (r['rejected'])."""
+    st = planner._plan_a; policy = st['strategy']
+    if any(t.get('profile') == name for t in r.get('region_tried') or []):
+        # A rejected transfer / withdraw / return audit: plan A has no other release point.
+        r['rejected'].append(dict(profile=name, reason='PLAN_A_RELEASE_REJECTED_BY_AUDIT:' + str(r['region_tried'][-1].get('reason'))[:300]))
+        return None
+    f = st['fits'].get(candidate_key(candidate))
+    if f is None:
+        raise ValueError('PLAN_A_FIT_NOT_COMPUTED_FOR_CANDIDATE')
+    Te = planner.coordinate_model.tcp(np.asarray(qe, float))
+    goal = np.asarray(Te, float).copy(); goal[:3, 3] += f['transfer_delta']
+    context = planner.context(qe, world, box, candidate, 'transfer', r['attachment'], release_supports)
+    from .planner import SegmentRejected
+    try:
+        seg = plan(context, goal, 'transfer', scale, sub, progress, True, cancelled, 'transfer-plan-a')
+    except SegmentRejected as e:
+        r['rejected'].append(dict(profile=name, reason=str(e)[:400])); return None
+    from . import posture
+    states = np.asarray(seg['prepared']['collision_path'], float)
+    if posture.front_only(planner.posture_policy):
+        from .native_kernels import implementation as kernel_impl
+        over = posture.reach_over_violation(planner.posture_policy, implementation=kernel_impl(planner.site, 'reach_over_implementation'),
+                                            states=states)
+        if over:
+            r['rejected'].append(dict(profile=name, reason='transfer:PLAN_A_TRANSFER_REACH_OVER:' + json.dumps(over, default=float)[:300]))
+            return None
+    check_layout = getattr(planner, 'check_payload_layout_clearance', None)
+    verdict = None if check_layout is None else check_layout(seg, world, box, r['attachment'])
+    if verdict is not None and verdict['status'] not in ('PREFERRED', 'MINIMUM_ONLY'):
+        r['rejected'].append(dict(profile=name, reason='transfer:PAYLOAD_LAYOUT_CLEARANCE:' + json.dumps(verdict, default=str)[:300]))
+        return None
+    if verdict is not None and verdict['status'] == 'MINIMUM_ONLY':
+        seg.setdefault('planner', {}).setdefault('loaded_payload_layout_clearance', {})['used_as'] = 'MINIMUM_PLAN_A_HAS_ONE_RELEASE'
+    qR = np.asarray(seg['prepared']['points'][-1]['q'], float)
+    release = planner.release_check(qR, r['attachment'], box, world)
+    pose = np.asarray(release['pose'], float)
+    TR = planner.coordinate_model.tcp(qR)
+    try:
+        landing, drop = cycle_structure.landing_pose(pose, box['size_m'], world, exclude={box['id']})
+        receiver_ids = [st['receiver_id']]
+        measured = (box.get('measured_box') or {}).get('size_m')
+        record = ts.release_record(pose, box['size_m'], receiver_frame_at(planner, st['h_m']),
+                                   drop, receiver_ids, r['actual'], TR, policy, measured_size=measured)
+    except ValueError as e:
+        r['rejected'].append(dict(profile=name, reason='release:' + str(e)[:400])); return None
+    record.update(h_m=st['h_m'], belt_top_z_m=st['H_m'], fit=dict(kind=f['fit']['kind'], extra_pull_m=f['fit']['extra_pull_m'],
+                                                                 shift_y_m=f['fit']['shift_y_m'], first=f['fit']['first']),
+                  release_tcp_position_error_m=float(np.linalg.norm(TR[:3, 3] - goal[:3, 3])), landing_pose=landing.tolist())
+    r.update(q_release=qR.tolist(), release=release)
+    check = dict(valid=True, rule='PLAN_A_TRANSVERSE_RELEASE_KEEP_GRASP_ATTITUDE', lowered_by_m=0.,
+                 attitude_change_rad=record['attitude_change_rad'], position_error_m=record['release_tcp_position_error_m'])
+    r['release_region'] = dict(chosen=dict(point=[float(pose[0, 3]), float(pose[1, 3])], q_release=qR.tolist(),
+                                           release_point_m=TR[:3, 3].tolist(), goal_tcp=goal.tolist(), check=check),
+                               plan_a_release=record, policy='TRANSVERSE_SYNC_KEEP_GRASP')
+    try:
+        r['empty'] = planner.plan_empty_return(q, world, box, candidate, r, sub, progress, cancelled, plan, scale)
+    except SegmentRejected as e:
+        for key in ('empty', 'release_region'):
+            r.pop(key, None)
+        r['rejected'].append(dict(profile=name, reason=str(e)[:400])); return None
+    st['release_records'][candidate_key(candidate)] = record
+    return seg
+
+
+_PAIR = re.compile(r"""["']pair["']:\s*\[\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']\s*\]""")
+_STAGE = re.compile(r'\b(approach|contact|detach|transfer|withdraw|return_empty|release|holding_capacity)\b')
+
+
+def classify(failures, raised_ids):
+    """PLAN_A_NO_SEGMENT(stage, cause) per failure; cause RAISED_TRANSVERSE_BELT when its first failing pair names a
+    part of the raised lift (counted separately, task 4.3), else the reason code it carries."""
+    out = []
+    for f in failures:
+        reason = str(f.get('reason', ''))
+        for code in (ts.LIFT_OUT_OF_RANGE, ts.RECEIVER_FIT_FAILED, ts.RECEIVER_SUPPORT_MISMATCH):
+            if code in reason:
+                out.append(dict(code=code, stage='release', cause=code, candidate=f.get('candidate'), reason=reason[:300])); break
+        else:
+            pair = _PAIR.search(reason); stage = _STAGE.search(reason)
+            cause = ts.failure_cause(list(pair.groups()) if pair else [], raised_ids)
+            if cause == 'OTHER' and 'ENDPOINT_TOOL_OR_PAYLOAD_BLOCKED' in reason and any(i in reason for i in raised_ids):
+                cause = ts.RAISED_TRANSVERSE_BELT
+            out.append(dict(code=ts.PLAN_A_NO_SEGMENT, stage=stage.group(1) if stage else 'search', cause=cause,
+                            pair=list(pair.groups()) if pair else None, candidate=f.get('candidate'), reason=reason[:300]))
+    return out
+
+
+def search(planner, q, world, box, folder, progress, cancelled, failures, candidate_filter):
+    """Plan A first, then plan B (unchanged search) for one target; returns the found result or None."""
+    policy = planner.release_strategy
+    failures = [] if failures is None else failures
+    record = dict(order=[o['mode'] for o in policy['order']], target=box['id'], lift_interface=policy['lift_interface'],
+                  plan_a=None, plan_b=None, basis=[o['basis'] for o in policy['order']])
+    started = time.monotonic()
+    if policy['lift_interface']['status'] == 'NOT_AVAILABLE':
+        record['plan_a'] = dict(status='NOT_SEARCHED', reason=ts.LIFT_INTERFACE_NOT_AVAILABLE, basis=policy['lift_interface']['basis'])
+    else:
+        try:
+            found = _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filter, record)
+        except ValueError as e:
+            # A plan A setup failure (layout / lift model) is plan A's failure, recorded; plan B still runs.
+            found = None
+            record['plan_a'] = dict(record.get('plan_a') or {}, status='ERROR', error=str(e)[:600])
+        record['plan_a']['search_s'] = time.monotonic() - started
+        if found is not None:
+            planner.write_evidence(folder / (box['id'] + '-release-strategy.json'), record, 'release-strategy.json')
+            return found
+        if planner.enabled('scene_handles') and planner.scene_world is not world:
+            planner.register_scene(world, folder, 'native-scene-' + box['id'] + '-plan-b.json')
+        progress('方案 A（横带、升降同步）没有完整计划，同一目标按方案 B（升降回现有高度、放纵带）重新规划')
+    b_started = time.monotonic()
+    planner._strategy_inner = True
+    try:
+        found = planner.search_box(q, world, box, folder, progress, cancelled, failures, candidate_filter)
+    finally:
+        planner._strategy_inner = False
+    record['plan_b'] = dict(status='PLANNED' if found is not None else 'NO_PLAN', search_s=time.monotonic() - b_started,
+                            rule='CURRENT_RELEASE_RULE_UNCHANGED_AT_HOME_LIFT', home_lift=policy['home_lift'])
+    planner.write_evidence(folder / (box['id'] + '-release-strategy.json'), record, 'release-strategy.json')
+    if found is not None:
+        found = dict(found, release_strategy=dict(record, plan=ts.PLAN_B))
+    return found
+
+
+def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filter, record):
+    policy = planner.release_strategy
+    mech, T, top0, layout = mechanism(planner)
+    ts.check_layout_consistency(policy, layout, layout['home_h_m'])
+    lo_hi = ts.h_range(policy, top0)
+    frame0 = receiver_frame_at(planner, 0.)
+    belt_top0 = frame0['top_z']
+    a = record['plan_a'] = dict(status='SEARCHING', h_range_m=lo_hi, belt_top_z_at_h0_m=belt_top0, receiver_id=frame0['id'],
+                                groups=[], reasons=[])
+    try:
+        candidates = planner.contact_candidates(box)
+    except ValueError as e:
+        a.update(status='NO_PLAN', reasons=[dict(code=ts.PLAN_A_NO_SEGMENT, stage='candidates', cause=str(e)[:200])]); return None
+    groups = {}
+    for i, c in enumerate(candidates):
+        if candidate_filter is not None and i not in candidate_filter:
+            continue
+        try:
+            fit, goal, release, n, frame = fit_for(planner, policy, 0., box, c, c['tcp_pose'])
+            G = release @ np.linalg.inv(np.asarray(c['tcp_pose'], float))
+            z_b = float(ts.corners(G @ np.asarray(box['pose'], float), box['size_m'])[:, 2].min())
+            h, H = ts.sync_height(z_b, policy, belt_top0, lo_hi)
+        except ValueError as e:
+            code = next((x for x in (ts.LIFT_OUT_OF_RANGE, ts.RECEIVER_FIT_FAILED) if x in str(e)), ts.PLAN_A_NO_SEGMENT)
+            a['reasons'].append(dict(code=code, stage='release', cause=code, candidate=i, reason=str(e)[:300])); continue
+        groups.setdefault(round(h, 9), dict(h=h, H=H, z_b=z_b, candidates=[]))['candidates'].append(i)
+    if not groups:
+        a['status'] = 'NO_PLAN'
+        progress('方案 A：' + '；'.join(sorted({r['code'] for r in a['reasons']})) + '，转方案 B'); return None
+    for k, (key, g) in enumerate(sorted(groups.items())):
+        world_a = ts.world_at_lift(world, mech, T, g['h'], layout['excluded_part_ids'], layout['source_sha256'],
+                                   (planner.site.get('site') or {}).get('workspace_bounds_m'))
+        sub = folder / (box['id'] + f'-plan-a-{k}'); sub.mkdir(exist_ok=True)
+        state = dict(strategy=policy, policy=ts.plan_a_policy(planner.cycle_policy), world=world_a, h_m=g['h'], H_m=g['H'],
+                     receiver_id=frame0['id'], fits={}, release_records={}, accepted=False)
+        if planner.enabled('scene_handles'):
+            planner.register_scene(world_a, sub, 'native-scene-' + box['id'] + '-plan-a.json')
+        raised = ts.lift_part_ids(world_a)
+        group = dict(h_m=g['h'], belt_top_z_m=g['H'], z_b_release_m=g['z_b'], candidates=g['candidates'],
+                     top_plate_above_ground_mm=(top0 - policy['transverse']['lift_range']['ground_cad_y_m'] + g['h']) * 1000,
+                     folder=sub.name, scene_objects=len(world_a))
+        a['groups'].append(group)
+        progress(f"方案 A：升降到 h {g['h']:.3f} m（带面 z {g['H']:.3f} m），在该场景里规划")
+        failures = []
+        with PlanAMode(planner, state):
+            found = planner.search_box(q, world_a, box, sub, progress, cancelled, failures, g['candidates'])
+            if found is not None:
+                state['accepted'] = True
+        group['failures'] = classify(failures, raised)
+        a['reasons'] += group['failures']
+        if found is not None:
+            rec = state['release_records'].get(candidate_key(found['candidate']))
+            a.update(status='PLANNED', accepted_group=k, release=rec)
+            plan_a = dict(plan=ts.PLAN_A, cycle_structure=state['policy'], world=world_a, h_m=g['h'], belt_top_z_m=g['H'],
+                          release=rec, lift_interface=policy['lift_interface'],
+                          execution='REFUSED_UNTIL_THE_LIFT_INTERFACE_EXISTS_' + ts.LIFT_INTERFACE_NOT_AVAILABLE)
+            return dict(found, release_strategy=dict(record, plan=ts.PLAN_A), plan_a=plan_a)
+    a['status'] = 'NO_PLAN'
+    causes = sorted({f"{r['code']}({r.get('stage')},{r.get('cause')})" for r in a['reasons']})
+    progress('方案 A 没有计划：' + '；'.join(causes)[:300])
+    return None

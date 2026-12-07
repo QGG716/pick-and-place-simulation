@@ -21,7 +21,9 @@ configuration with its basis; a missing value or basis is a configuration error 
                   lift_range: {measure: TOP_PLATE_UPPER_SURFACE_ABOVE_GROUND_MM, top_plate_above_ground_mm: [lo, hi],
                                ground_cad_y_m, basis, ground_basis}},
      home_lift: {h_m, basis},
-     lift_interface: {status: NOT_AVAILABLE | AVAILABLE, basis}}
+     lift_interface: {status: NOT_AVAILABLE | OFFLINE_PLAN_A_NOT_EXECUTABLE | AVAILABLE, basis},
+     attitude_tolerance_rad, attitude_tolerance_basis,
+     receiver_vision: {mode: RECEIVER_VOLUME_NOT_TARGET_KEEP_OBSTACLE, height_m, basis}  (optional, task 4.6)}
 
 Plan B is the current release rule unchanged (tool down on the longitudinal belt region, the configured lift h).
 """
@@ -36,7 +38,17 @@ PLAN_A = 'TRANSVERSE_SYNC_KEEP_GRASP'
 PLAN_B = 'LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT'
 MODES = (PLAN_A, PLAN_B)
 LIFT_MEASURE = 'TOP_PLATE_UPPER_SURFACE_ABOVE_GROUND_MM'
-LIFT_INTERFACE = ('NOT_AVAILABLE', 'AVAILABLE')
+# NOT_AVAILABLE: plan A is not searched (the field variant until the lift protocol and calibration are done, task
+# section 1; reason LIFT_INTERFACE_NOT_AVAILABLE). OFFLINE_PLAN_A_NOT_EXECUTABLE: plan A is searched for offline replays
+# and statistics; a plan A result is refused by the execution cycle (no lift command exists). AVAILABLE is reserved for
+# the field lift adapter (task section 6) and refused by the configuration check until it exists.
+LIFT_INTERFACE = ('NOT_AVAILABLE', 'OFFLINE_PLAN_A_NOT_EXECUTABLE', 'AVAILABLE')
+RECEIVER_VISION_MODE = 'RECEIVER_VOLUME_NOT_TARGET_KEEP_OBSTACLE'
+RECEIVER_OCCUPANT = 'RECEIVER_OCCUPANT'
+# Plan A's transfer segment when the release lies on the straight pull line (no shift along the belt): the detach LIN
+# stops this far before the release and the transfer LIN completes the same straight line (the geometric path is
+# unchanged; implementer's value so the separated cycle keeps its transfer segment).
+TRANSFER_TAIL_M = 0.02
 
 # Reason codes (task section 4.3). PLAN_A_NO_SEGMENT carries (stage, cause); RAISED_TRANSVERSE_BELT is the cause
 # when the failing pair names a part of the raised lift (counted separately, task 4.3).
@@ -74,7 +86,8 @@ def settings(c):
         return None
     if not isinstance(value, dict):
         raise ValueError('RELEASE_STRATEGY_OBJECT_REQUIRED')
-    extra = sorted(set(value) - {'order', 'transverse', 'home_lift', 'lift_interface', 'basis'})
+    extra = sorted(set(value) - {'order', 'transverse', 'home_lift', 'lift_interface', 'basis', 'attitude_tolerance_rad',
+                                 'attitude_tolerance_basis', 'receiver_vision'})
     if extra:
         raise ValueError('RELEASE_STRATEGY_UNKNOWN_FIELDS:' + ','.join(extra))
     order = value.get('order')
@@ -133,8 +146,16 @@ def settings(c):
     out['home_lift'] = dict(h_m=_number(home['h_m'], 'home_lift.h_m'), basis=_basis(home['basis'], 'home_lift.basis'))
     li = value.get('lift_interface')
     if not isinstance(li, dict) or li.get('status') not in LIFT_INTERFACE or set(li) != {'status', 'basis'}:
-        raise ValueError('RELEASE_STRATEGY_LIFT_INTERFACE: {status: NOT_AVAILABLE|AVAILABLE, basis}')
+        raise ValueError('RELEASE_STRATEGY_LIFT_INTERFACE: {status: ' + '|'.join(LIFT_INTERFACE) + ', basis}')
     out['lift_interface'] = dict(status=li['status'], basis=_basis(li['basis'], 'lift_interface.basis'))
+    out['attitude_tolerance_rad'] = _number(value.get('attitude_tolerance_rad'), 'attitude_tolerance_rad', 0., 0.01, positive=True)
+    out['attitude_tolerance_basis'] = _basis(value.get('attitude_tolerance_basis'), 'attitude_tolerance_basis')
+    rv = value.get('receiver_vision')
+    if rv is not None:
+        if not isinstance(rv, dict) or rv.get('mode') != RECEIVER_VISION_MODE or set(rv) != {'mode', 'height_m', 'basis'}:
+            raise ValueError('RELEASE_STRATEGY_RECEIVER_VISION: {mode: ' + RECEIVER_VISION_MODE + ', height_m, basis}')
+        out['receiver_vision'] = dict(mode=RECEIVER_VISION_MODE, height_m=_number(rv['height_m'], 'receiver_vision.height_m', 0., 1., positive=True),
+                                      basis=_basis(rv['basis'], 'receiver_vision.basis'))
     if 'basis' in value:
         out['basis'] = _basis(value['basis'], 'basis')
     return out
@@ -238,13 +259,14 @@ def fit_release(carton_pose, size, normal, frame, reserve_m):
 def release_record(release_pose, size, frame, landing_evidence, receiver_ids, attitude_before, attitude_after,
                    policy, measured_size=None):
     """Release check for the evidence (task 4.2.6). Raises RECEIVER_SUPPORT_MISMATCH when the landing support is
-    not the receiver; the attitude must be unchanged (rotation difference <= 1e-9 rad)."""
+    not the receiver; the attitude must be unchanged within the configured tolerance (the native FK verification
+    tolerance; the straight segments keep the TCP orientation up to it)."""
     if landing_evidence.get('support_id') not in set(receiver_ids):
         raise ValueError(RECEIVER_SUPPORT_MISMATCH + ':' + json.dumps(dict(support_id=landing_evidence.get('support_id'),
                                                                           receiver_ids=sorted(receiver_ids))))
     dR = np.asarray(attitude_before, float)[:3, :3].T @ np.asarray(attitude_after, float)[:3, :3]
     angle = float(np.arccos(np.clip((np.trace(dR) - 1) / 2, -1, 1)))
-    if angle > 1e-9:
+    if angle > policy['attitude_tolerance_rad']:
         raise ValueError(PLAN_A_NO_SEGMENT + ':(release,ATTITUDE_CHANGED):' + str(angle))
     inside = containment(corners(release_pose, size), frame, policy['transverse']['edge_reserve_m'])
     if not inside['inside']:
@@ -353,3 +375,75 @@ def world_at_lift(world, mechanism, T_base_layout, h, excluded_part_ids=(), sour
                           basis='CAD_DESIGN_GEOMETRY_NOT_FIELD_MEASUREMENT', source_sha256=source_sha256, part_id=box['id'],
                           name=box['name'], role=box['role'], part_ids=box['part_ids'], lift_h_m=float(h)))
     return kept + moved
+
+
+def plan_a_policy(policy):
+    """Plan A's cycle structure: the configured OBSERVATION_RELEASE_SEPARATE fields with the straight pull, the transfer
+    along / onto the belt and the withdraw along the face normal as their own segments (task 4.2.4, 4.2.7):
+    approach, contact, detach, transfer, withdraw, return_empty. Plan B keeps the configured structure."""
+    from . import cycle_structure as cs
+    if not policy or policy.get('mode') != cs.OBSERVATION_MODE:
+        raise ValueError('RELEASE_STRATEGY_NEEDS_OBSERVATION_RELEASE_SEPARATE')
+    keys = ('mode', 'transfer_j1', 'return_j1', 'basis', 'return_to', 'return_to_basis')
+    configured = {k: policy.get(k) for k in keys if policy.get(k) is not None}
+    configured.update(withdraw='LIN_OFF_RELEASED_CARTON', loaded_motion='SEPARATE_SEGMENTS')
+    return cs.settings(dict(cycle_structure=configured))
+
+
+def find_part(world, pattern):
+    """The one site layout object whose body name matches ``pattern`` (receiver / turning belt)."""
+    rows = [o for o in world if o.get('category') == 'site_layout_cad' and re.search(pattern, o.get('name') or '')]
+    if len(rows) != 1:
+        raise ValueError('RELEASE_STRATEGY_RECEIVER_PART_NOT_UNIQUE:' + json.dumps(dict(pattern=pattern, found=[o['id'] for o in rows])))
+    return rows[0]
+
+
+def mechanism_part_frame(mechanism, T_base_layout, pattern, h):
+    """receiver_frame of the one STEP part whose body name matches ``pattern``, placed by mechanism.boxes(h) in base.
+
+    Taken from the lift model, not from the task world: at the home height the belts lie below the site workspace's
+    lower bound and the site layout prunes them (beyond the boundary wall); raised they are inside again."""
+    rows = [p for p in mechanism.manifest['parts'] if re.search(pattern, p.get('body_name') or '')]
+    if len(rows) != 1:
+        raise ValueError('RELEASE_STRATEGY_RECEIVER_PART_NOT_UNIQUE:' + json.dumps(dict(pattern=pattern, found=[p['id'] for p in rows])))
+    box = next((b for b in mechanism.boxes(float(h)) if b['id'] == rows[0]['id']), None)
+    if box is None:
+        raise ValueError('RELEASE_STRATEGY_RECEIVER_PART_EXCLUDED_BY_ROLE:' + rows[0]['id'])
+    return receiver_frame(dict(id='site_layout_' + box['id'], pose=np.asarray(T_base_layout, float) @ np.asarray(box['pose'], float),
+                               size=box['size']))
+
+
+def receiver_volumes(policy, mechanism, T_base_layout, h):
+    """Task 4.6: the transverse and turning belt rectangles from their belt surface up by receiver_vision.height_m,
+    as (pose, size) boxes in base at the observation's lift height h."""
+    rv = policy.get('receiver_vision')
+    if rv is None:
+        return []
+    out = []
+    for key in ('receiver_part_pattern', 'turning_part_pattern'):
+        f = mechanism_part_frame(mechanism, T_base_layout, policy['transverse'][key], h)
+        T = dict_pose(f); T[:3, 3] = T[:3, 3] + T[:3, 2] * rv['height_m'] / 2
+        out.append(dict(id='receiver_volume_' + f['id'], pose=T, size=np.array([2 * f['half_x'], 2 * f['half_y'], rv['height_m']])))
+    return out
+
+
+def inside_volume(point, volume):
+    T = np.asarray(volume['pose'], float); p = T[:3, :3].T @ (np.asarray(point, float) - T[:3, 3])
+    return bool(np.all(np.abs(p) <= np.asarray(volume['size'], float) / 2 + 1e-12))
+
+
+def touches_volume(obj, volume):
+    """Conservative: the object's oriented box and the volume overlap (separating-axis test on the 15 axes)."""
+    A = np.asarray(obj['pose'], float); B = np.asarray(volume['pose'], float)
+    a = np.asarray(obj.get('size', obj.get('size_m')), float) / 2; b = np.asarray(volume['size'], float) / 2
+    Ra, Rb = A[:3, :3], B[:3, :3]; t = B[:3, 3] - A[:3, 3]
+    axes = [Ra[:, i] for i in range(3)] + [Rb[:, i] for i in range(3)]
+    axes += [np.cross(Ra[:, i], Rb[:, j]) for i in range(3) for j in range(3)]
+    for L in axes:
+        n = np.linalg.norm(L)
+        if n < 1e-12:
+            continue
+        L = L / n
+        if abs(t @ L) > np.abs(Ra.T @ L) @ a + np.abs(Rb.T @ L) @ b + 1e-12:
+            return False
+    return True

@@ -574,6 +574,28 @@ def issues(c):
     def offline_only(name,code):
         if c.get('field_variant_basis'):errors.append(f'{name}: {code}_NOT_FOR_A_FIELD_VARIANT')
         elif not isinstance(offline,dict):errors.append(f'{name}: {code}_NEEDS_OFFLINE_CONFIGURATION_MARK')
+    # release_strategy (task 2026-12-07 放箱改到横带; absent = the current release rule). Plan A needs the PYTHON flow,
+    # the separated observation/release cycle with its release region (plan B), the site layout lift model, and a home
+    # lift equal to the layout's h; it is searched only offline until the lift adapter exists (task section 6).
+    try:
+        from .transverse_sync import settings as release_strategy_settings
+        strategy=release_strategy_settings(c)
+        if strategy is not None:
+            if c.get('planning_module','PYTHON')!='PYTHON':errors.append('release_strategy: REQUIRES_PLANNING_MODULE_PYTHON')
+            if (c.get('cycle_structure') or {}).get('mode')!='OBSERVATION_RELEASE_SEPARATE':
+                errors.append('release_strategy: REQUIRES_CYCLE_STRUCTURE_OBSERVATION_RELEASE_SEPARATE')
+            if not ((c.get('release_pose') or {}).get('position_region')):errors.append('release_strategy: PLAN_B_NEEDS_RELEASE_POSE_POSITION_REGION')
+            layout=c.get('site_layout') if isinstance(c.get('site_layout'),dict) else {}
+            if 'roles' not in layout or not isinstance(layout.get('lift'),dict):
+                errors.append('release_strategy: NEEDS_SITE_LAYOUT_ROLES_AND_LIFT')
+            elif layout['lift'].get('source')=='DRAW_WIRE_SENSOR':errors.append('release_strategy: HOME_LIFT_FROM_A_SENSOR_NOT_SUPPORTED_YET')
+            elif strategy['home_lift']['h_m']!=layout['lift'].get('h_m'):errors.append('release_strategy: HOME_LIFT_DIFFERS_FROM_SITE_LAYOUT_LIFT_H')
+            status=strategy['lift_interface']['status']
+            if status=='AVAILABLE':errors.append('release_strategy: LIFT_INTERFACE_AVAILABLE_NOT_IMPLEMENTED (task section 6)')
+            elif status=='OFFLINE_PLAN_A_NOT_EXECUTABLE':offline_only('release_strategy','PLAN_A_OFFLINE')
+            if strategy.get('receiver_vision') is not None and status=='NOT_AVAILABLE':
+                pass   # task 4.6 applies whatever plan the target gets (the camera sees the belt in plan B too)
+    except ValueError as e:errors.append('release_strategy: '+str(e))
     # deterministic_search (round 2 3.4; test and equivalence runs only, never in a field variant).
     try:
         from .planner import deterministic_search

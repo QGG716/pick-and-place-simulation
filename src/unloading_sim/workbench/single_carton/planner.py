@@ -920,6 +920,9 @@ class SinglePlanner(EmptyPlanner):
         # cycle_structure START_RELEASE_SEPARATE (user decision 2026-11-22):
         # the loaded segment ends at q_release, then withdraw + empty return.
         self.cycle_policy=cycle_structure.settings(config);self.q_release=None
+        # release_strategy (task 2026-12-07, transverse_sync.py; absent = the current release rule, unchanged).
+        from . import transverse_sync as _transverse_sync
+        self.release_strategy=_transverse_sync.settings(config);self._plan_a=None;self._strategy_inner=False
         # release_pose TOOL_DOWN_SAME_POSITION (user decision 2026-11-26): the
         # four-segment loaded return ends at q_release (tool facing -Z, TCP at
         # the q_start TCP position); see release_pose.py.
@@ -1672,13 +1675,49 @@ class SinglePlanner(EmptyPlanner):
     def debug_world(self,world,targets,folder,progress=lambda _:None):
         """debug_near_target_obstacles (user decision 2026-11-24); unchanged when absent."""
         from .debug_obstacles import apply as debug_apply
-        world,evidence=debug_apply(self.site,world,targets,self.detach_supports)
+        exempt=self.receiver_volume_exempt(world)
+        world,evidence=(debug_apply(self.site,world,targets,self.detach_supports) if exempt is None else
+                        debug_apply(self.site,world,targets,self.detach_supports,exempt))
+        if evidence is not None and exempt is not None:
+            evidence['receiver_volume_exempt_from_front_corridor']=dict(volumes=[dict(id=v['id'],pose=np.asarray(v['pose']).tolist(),
+                size=np.asarray(v['size']).tolist()) for v in exempt.volumes],basis=self.release_strategy['receiver_vision']['basis'])
         self.debug_obstacles=evidence
         if evidence is not None:
             timing.write_json(folder/'debug-near-target-obstacles.json',evidence,'debug-near-target-obstacles.json')
             progress(f"调试模式：移除目标包络 {evidence['policy']['near_m']*1000:.0f} mm 内的点云障碍 {evidence['removed_count']} 个"
                      "（仅调试前提，不是传感器证明的空闲空间）")
         return world
+    def receiver_volume_exempt(self,world):
+        """release_strategy receiver_vision (task 4.6, user confirmation 2026-12-07 "确认 4.6"): a callable telling
+        whether a world object touches the transverse / turning belt volume, or None when not configured."""
+        strategy=getattr(self,'release_strategy',None)
+        if strategy is None or strategy.get('receiver_vision') is None:return None
+        from . import transverse_sync as ts
+        from .transverse_plan import mechanism as lift_mechanism
+        mech,T,_,layout=lift_mechanism(self)
+        volumes=ts.receiver_volumes(strategy,mech,T,layout['home_h_m'])
+        def exempt(o):
+            if 'size' in o and 'pose' in o:return any(ts.touches_volume(o,v) for v in volumes)
+            if 'convex_mesh' in o:
+                V=transform(np.asarray(o['pose'],float),o['convex_mesh']['vertices']);lo,hi=V.min(0),V.max(0)
+                box=dict(pose=np.eye(4),size=hi-lo);box['pose'][:3,3]=(lo+hi)/2
+                return any(ts.touches_volume(box,v) for v in volumes)
+            return False
+        exempt.volumes=volumes
+        return exempt
+    def receiver_occupants(self,world,boxes):
+        """release_strategy receiver_vision (task 4.6): {box id: volume id} of the detections whose centre lies in the
+        transverse / turning belt volume; they are not targets (RECEIVER_OCCUPANT) and stay world obstacles."""
+        strategy=getattr(self,'release_strategy',None)
+        if strategy is None or strategy.get('receiver_vision') is None:return {}
+        from . import transverse_sync as ts
+        from .transverse_plan import mechanism as lift_mechanism
+        mech,T,_,layout=lift_mechanism(self)
+        volumes=ts.receiver_volumes(strategy,mech,T,layout['home_h_m']);out={}
+        for b in boxes:
+            hit=next((v['id'] for v in volumes if ts.inside_volume(np.asarray(b['pose'],float)[:3,3],v)),None)
+            if hit is not None:out[b['id']]=hit
+        return out
     def plan_reset(self,q_now,plan,folder,progress=lambda _:None,cancelled=None):
         """Operator reset after a stop (user decision 2026-11-24 "增加一个复位按钮"):
         a new, fully audited empty path from the measured joints back to this
@@ -3747,8 +3786,11 @@ class SinglePlanner(EmptyPlanner):
             vertical=rigid(actual).copy();vertical[:3,3]+=lift_axis*lift
             if min(np.linalg.norm(vertical[:3,3]-g[:3,3]) for _,g in goals)>.005:goals.append((name,vertical))
         return goals
-    def allowed_detach_goals(self,actual,box,candidate):
-        """detach_goals, filtered by detach_profile_policy (2026-11-28)."""
+    def allowed_detach_goals(self,actual,box,candidate,_strategy_rule=False):
+        """detach_goals, filtered by detach_profile_policy (2026-11-28).
+
+        In plan A mode (release_strategy, task 2026-12-07) the one goal is the OUTWARD pull continued along the
+        normal onto the transverse belt (transverse_plan.detach_goals); ``_strategy_rule`` gives the configured rule."""
         clearances=detach_outward_clearances(self.site)
         rise=detach_outward_rise(self.site)
         mode=detach_pull_extent(self.site)
@@ -3758,6 +3800,9 @@ class SinglePlanner(EmptyPlanner):
         else:
             goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
                    self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
+        if getattr(self,'_plan_a',None) is not None and not _strategy_rule:
+            from . import transverse_plan
+            return transverse_plan.detach_goals(self,goals,actual,box,candidate)
         policy=detach_profile_policy(self.site)
         if policy is None:return goals
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
@@ -3948,8 +3993,14 @@ class SinglePlanner(EmptyPlanner):
                     if np.max(abs(np.asarray(r['approach']['prepared']['points'][-1]['q'])-r['qpre']))>1e-7:
                         raise ValueError('APPROACH_END_NOT_SCREENED_CONFIGURATION')
                 try:
-                    returning=self.region_transfer(q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,
-                                                   clients=clients,extraction=extraction)
+                    if getattr(self,'_plan_a',None) is not None:
+                        # Plan A (task 2026-12-07): the release onto the transverse belt at the kept attitude.
+                        from . import transverse_plan
+                        returning=transverse_plan.transfer(self,q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,
+                                                           primary,release_supports,clients=clients,extraction=extraction)
+                    else:
+                        returning=self.region_transfer(q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,
+                                                       clients=clients,extraction=extraction)
                 except DetachAuditRejected as e:
                     # Same outcome as the final audit's rejection (replan_after): this profile is rejected.
                     progress(f'脱垛 {name} 的发送审计未通过，放弃这一档（未再为它选释放点）')
@@ -5305,6 +5356,10 @@ class SinglePlanner(EmptyPlanner):
         A target-level payload failure stops this target's search at once.
         Every failure is appended to ``failures``. No permit is issued here.
         """
+        if getattr(self,'release_strategy',None) is not None and not getattr(self,'_strategy_inner',False):
+            # release_strategy (task 2026-12-07): plan A on the lift-synchronised world, then this search unchanged (plan B).
+            from . import transverse_plan
+            return transverse_plan.search(self,q,world,box,folder,progress,cancelled,failures,candidate_filter)
         failures=[] if failures is None else failures
         self.wrist_reference=list(q)
         if self.cycle_policy is not None:
@@ -5565,7 +5620,13 @@ class SinglePlanner(EmptyPlanner):
         world += [dict(id=b['id'],size=b['size_m'],pose=b['pose'],category='carton') for b in boxes]
         # User decision 2026-11-24 debug mode (default absent: unchanged).
         from .budget import selected_targets
-        world=self.debug_world(world,selected_targets(boxes,selected),folder,progress)
+        # release_strategy receiver_vision (task 4.6): detections on the receiver are obstacles, never targets.
+        occupants=self.receiver_occupants(world,boxes)
+        if occupants:
+            timing.write_json(folder/'receiver-occupants.json',dict(rule='RECEIVER_OCCUPANT',occupants=occupants,
+                basis=self.release_strategy['receiver_vision']['basis']),'receiver-occupants.json')
+            progress(f'横带区域体积内的检测 {len(occupants)} 个：不当目标，保留为障碍（RECEIVER_OCCUPANT）')
+        world=self.debug_world(world,[b for b in selected_targets(boxes,selected) if b['id'] not in occupants],folder,progress)
         lap('debug_world')
         self.task_world=world  # plan_reset (operator reset after a stop) plans in this task's scene
         self.task_world_folder=folder.name  # plan_move_to (move to the observation start) checks it
@@ -5591,6 +5652,10 @@ class SinglePlanner(EmptyPlanner):
             shared_world=world
             fast=fast_planning(self.site);self.fast_record=None
             targets=selected_targets(boxes,selected)
+            if occupants:
+                for b in targets:
+                    if b['id'] in occupants:failures.append(dict(target=b['id'],reason='RECEIVER_OCCUPANT: 检测在横带区域体积内（'+occupants[b['id']]+'），不当目标，保留为障碍'))
+                targets=[b for b in targets if b['id'] not in occupants]
             if fast is None:tiers=[(None,b) for b in targets]
             else:
                 tiers=[('FAST',b) for b in targets]+([] if getattr(self,'fast_only',False) else [('FULL',b) for b in targets])
@@ -5630,6 +5695,9 @@ class SinglePlanner(EmptyPlanner):
                 if multi is not None:results.close()   # the accepted target: speculative searches stop now
                 i,candidate,screen,result=found['index'],found['candidate'],found['screen'],found
                 attachment,release=result['attachment'],result['release']
+                # release_strategy plan A (task 2026-12-07): its own cycle structure and lift-synchronised world.
+                plan_a=found.get('plan_a');cycle_policy=self.cycle_policy if plan_a is None else plan_a['cycle_structure']
+                if plan_a is not None:world=plan_a['world']
                 self.cycle_binding=dict(task_id=folder.name,observation=observation.metadata(),target=box,world=digest(world),candidate=candidate,
                     attachment=attachment.tolist(),release=release,expected_attachment='PLANNED_NOT_PHYSICALLY_CONFIRMED',
                     debug_near_target_obstacles=None if self.debug_obstacles is None else dict(policy=self.debug_obstacles['policy'],removed=[o['id'] for o in self.debug_obstacles['removed']]))
@@ -5641,7 +5709,7 @@ class SinglePlanner(EmptyPlanner):
                 self.cycle_binding['payload_mass_properties']=payload_mass_properties(box,self.site['carton_mass_kg'])
                 with timing.span('plan_cycle.binding'):binding=self.binding()
                 segments=result['segments']
-                if [s['stage'] for s in segments]!=list(cycle_structure.stages(self.cycle_policy)):raise ValueError('INVALID_STAGE_CHAIN')
+                if [s['stage'] for s in segments]!=list(cycle_structure.stages(cycle_policy)):raise ValueError('INVALID_STAGE_CHAIN')
                 # A segment is registered only with its exact sent path checked;
                 # a deferred worker waypoint check is never accepted on its own.
                 # PASS, or (loaded_return_collision=RECORD_ONLY, field
@@ -5703,16 +5771,22 @@ class SinglePlanner(EmptyPlanner):
                     contact_search=self.site.get('contact_search'),tool_robot_clearance=self.clearance.get('tool_robot_clearance'),
                     q_start=q.tolist(),T_world_tcp_start=observation.world_tcp_start,full_path_validated=True,
                     candidate_index=i,endpoint_screen=screen['conclusion'],candidate_lanes=found.get('lanes',1),
-                    native_output_check=native_checks,cycle_structure=self.cycle_policy,
+                    native_output_check=native_checks,cycle_structure=cycle_policy,
                     q_release=None if self.cycle_policy is None and self.release_policy is None else list(self.q_release),
                     **(dict(q_return=self.return_goal(q).tolist(),observation_return=dict(
                         rule='OBSERVATION_START_ARM_WITH_Q_START_J1',basis=self.cycle_policy.get('return_to_basis'),
                         observation_start_q_deg=observation_start(self.site)['q_deg']))
                        if cycle_structure.returns_to_observation(self.cycle_policy) else {}),
-                    release_pose=None if self.release_policy is None else dict(self.release_policy,q_release=list(self.q_release),
-                                                                               evidence=self.release_evidence),
+                    release_pose=None if self.release_policy is None else (dict(self.release_policy,q_release=list(self.q_release),
+                                                                               evidence=self.release_evidence) if plan_a is None else
+                        dict(mode='TRANSVERSE_SYNC_KEEP_GRASP',basis=self.release_strategy['order'][0]['basis'],
+                             q_release=list(self.q_release),evidence=self.release_evidence)),
                     duration_s=sum(s['package']['prepared']['send_duration_s'] for s in segments),hardware_execution='NOT_RUN')
                 if self.binding_evidence is not None:plan['binding_hash_evidence']=self.binding_evidence
+                if found.get('release_strategy') is not None:
+                    plan['release_strategy']=dict(found['release_strategy'])
+                    if plan_a is not None:
+                        plan['release_strategy']['plan_a_plan']={k:v for k,v in plan_a.items() if k!='world'}
                 if record_jobs:
                     name='record-only-audits.json'
                     plan['record_only_audits']=dict(mode='AFTER_PLAN_READY_ASYNC',basis=self.site['record_only_audits']['basis'],

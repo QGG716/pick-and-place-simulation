@@ -111,6 +111,11 @@ class Cycle:
     def ready(self,task_id,plan,digest_memo=None):
         with self.lock:
             if self.active or self.vacuum.holding or self.state=='STOP_UNCONFIRMED':raise ValueError('TASK_ACTIVE_OR_LOAD_HELD')
+            # release_strategy plan A (task 2026-12-07) needs the lift at H_sync before its approach; no lift command
+            # exists yet (task section 6), so a plan A result is never executed.
+            strategy=plan.get('release_strategy')
+            if isinstance(strategy,dict) and strategy.get('plan')=='TRANSVERSE_SYNC_KEEP_GRASP':
+                raise ValueError('LIFT_INTERFACE_NOT_AVAILABLE: plan A (transverse belt, lift synchronised) is offline only')
             policy=cycle_structure.from_plan(plan.get('cycle_structure'))
             stages=cycle_structure.stages(policy)
             if plan.get('full_path_validated') is not True or len(plan.get('segments',[]))!=len(stages):raise ValueError('FULL_PATH_REQUIRED')

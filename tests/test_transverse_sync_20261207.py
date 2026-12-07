@@ -24,7 +24,8 @@ def policy_config():
             lift_range=dict(measure=ts.LIFT_MEASURE, top_plate_above_ground_mm=[400, 1000], ground_cad_y_m=0.0,
                             basis='user decisions 1/6/10', ground_basis='task U1')),
         home_lift=dict(h_m=-0.046, basis='current field h'),
-        lift_interface=dict(status='NOT_AVAILABLE', basis='protocol pending')))
+        lift_interface=dict(status='NOT_AVAILABLE', basis='protocol pending'),
+        attitude_tolerance_rad=2e-4, attitude_tolerance_basis='native FK tolerance'))
 
 
 def frame(cx=-0.3416, cy=0.0105, wx=0.200, ly=0.342, top=0.2):
@@ -199,3 +200,102 @@ def test_world_at_lift_moves_only_the_lift_and_keeps_the_rest():
     dz = np.asarray(by[belt]['pose'])[2, 3] - np.asarray(old[belt]['pose'])[2, 3]
     assert dz == pytest.approx(0.44 + 0.046, abs=1e-6) and by[belt]['lift_h_m'] == 0.44
     assert set(by) == set(old)
+
+
+def mechanism_or_skip():
+    manifest = ROOT / 'assets/layout/derived/0b5be70827083977/site-layout.json'
+    if not manifest.exists():
+        pytest.skip('private site layout assets not present')
+    from unloading_sim.eco65.site_mechanism import load_roles, LiftMechanism, cad_robot_base
+    m = json.loads(manifest.read_text()); roles = load_roles(ROOT / 'configs/workcells/eco65_site_layout_roles_20261127.yaml')
+    return LiftMechanism(m, roles), cad_robot_base(roles)
+
+
+def test_plan_a_cycle_structure_has_its_own_transfer_and_withdraw():
+    from unloading_sim.workbench.single_carton import cycle_structure as cs
+    configured = cs.settings(dict(cycle_structure=dict(mode=cs.OBSERVATION_MODE, basis='b', withdraw='NONE', withdraw_basis='w',
+                                                       return_to='OBSERVATION_START_KEEP_J1', return_to_basis='r',
+                                                       loaded_motion='DETACH_TRANSFER_ONE_SEGMENT', loaded_motion_basis='l')))
+    a = ts.plan_a_policy(configured)
+    assert a['stages'] == ['approach', 'contact', 'detach', 'transfer', 'withdraw', 'return_empty']
+    assert configured['stages'] == ['approach', 'contact', 'detach_transfer', 'return_empty']
+    assert cs.from_plan(a) == a and cs.returns_to_observation(a)
+    with pytest.raises(ValueError):
+        ts.plan_a_policy(None)
+
+
+def test_receiver_from_the_lift_model_matches_the_phase0_report():
+    mech, T = mechanism_or_skip()
+    p = ts.settings(policy_config())
+    f0 = ts.mechanism_part_frame(mech, T, p['transverse']['receiver_part_pattern'], 0.)
+    assert f0['id'] == 'site_layout_layout_part_356' and f0['top_z'] == pytest.approx(-0.2201, abs=1e-4)
+    assert 2 * f0['half_x'] == pytest.approx(0.200, abs=1e-3) and 2 * f0['half_y'] == pytest.approx(0.342, abs=1e-3)
+    f1 = ts.mechanism_part_frame(mech, T, p['transverse']['receiver_part_pattern'], 0.44)
+    assert f1['top_z'] - f0['top_z'] == pytest.approx(0.44, abs=1e-6)
+    # The CAD lift axis (CAD +Y) is tilted 1.8e-4 rad in base (T_base_cad ICP fit): 0.44 m moves the centre 0.08 mm.
+    assert np.allclose(f1['center'][:2], f0['center'][:2], atol=1e-4)
+    turning = ts.mechanism_part_frame(mech, T, p['transverse']['turning_part_pattern'], 0.)
+    assert turning['id'] == 'site_layout_layout_part_387'
+
+
+def test_world_at_lift_restores_parts_pruned_below_the_workspace():
+    mech, T = mechanism_or_skip()
+    bounds = [[-1.0, -0.8, -0.15], [0.8, 0.8, 1.3]]          # the field workspace: belts at home are below z -0.15
+    home = ts.world_at_lift([], mech, T, -0.046, workspace_bounds=bounds)
+    ids = {o['id'] for o in home}
+    assert 'site_layout_layout_part_356' not in ids and 'site_layout_layout_part_155' not in ids
+    raised = ts.world_at_lift(home, mech, T, 0.437, workspace_bounds=bounds)
+    by = {o['id']: o for o in raised}
+    assert 'site_layout_layout_part_356' in by and 'site_layout_layout_part_155' in by
+    assert all(o['lift_h_m'] == 0.437 for o in raised if o.get('role') in ('LIFT_TOP', 'BELT_INCLINED', 'BELT_SLIDER', 'LIFT_INTERIOR'))
+
+
+def test_receiver_volumes_and_occupants():
+    mech, T = mechanism_or_skip()
+    c = policy_config(); c['release_strategy']['receiver_vision'] = dict(mode=ts.RECEIVER_VISION_MODE, height_m=0.2, basis='4.6')
+    p = ts.settings(c)
+    vols = ts.receiver_volumes(p, mech, T, -0.046)
+    assert [v['id'] for v in vols] == ['receiver_volume_site_layout_layout_part_356', 'receiver_volume_site_layout_layout_part_387']
+    on_belt = np.array([-0.34, 0.0, -0.266 + 0.06])
+    assert ts.inside_volume(on_belt, vols[0]) and not ts.inside_volume(on_belt + [0, 0, 0.3], vols[0])
+    obj = dict(pose=box_pose(-0.34, 0.0, -0.266 + 0.25).tolist(), size=[0.1, 0.1, 0.12])     # reaches 0.19 above the belt
+    assert ts.touches_volume(obj, vols[0])
+    obj = dict(pose=box_pose(-0.34, 0.0, -0.266 + 0.30).tolist(), size=[0.1, 0.1, 0.12])
+    assert not ts.touches_volume(obj, vols[0])
+    assert ts.receiver_volumes(ts.settings(policy_config()), mech, T, -0.046) == []
+
+
+def test_debug_front_corridor_keeps_receiver_volume_objects():
+    from unloading_sim.workbench.single_carton import debug_obstacles
+    site = dict(debug_near_target_obstacles=dict(mode='REMOVE_RGBD_OBSTACLES_NEAR_TARGET_DEBUG', near_m=0.01, front_corridor_m=0.25, basis='b'))
+    T = box_pose(-0.7, 0., 0.3); T[:3, :3] = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]     # local +Z (gripped face) = base +X
+    box = dict(id='t', pose=T.tolist(), size_m=[0.189, 0.142, 0.119])
+    obs = dict(id='observed_1', category='observed', pose=box_pose(-0.54, 0., 0.3).tolist(), size=[0.05, 0.05, 0.05])
+    kept, ev = debug_obstacles.apply(site, [obs], [box], lambda w, b: [])
+    assert ev['removed_count'] == 1 and ev['removed'][0]['near_targets'][0]['rule'] == 'FRONT_CORRIDOR'
+    kept2, ev2 = debug_obstacles.apply(site, [obs], [box], lambda w, b: [], lambda o: o['id'] == 'observed_1')
+    assert ev2['removed_count'] == 0 and kept2 == [obs]
+
+
+def test_execution_cycle_refuses_a_plan_a_result():
+    from unloading_sim.workbench.single_carton.cycle import Cycle
+
+    class Vacuum:
+        holding = False
+    cycle = Cycle(None, Vacuum(), {}, lambda **e: None, None, None)
+    with pytest.raises(ValueError, match='LIFT_INTERFACE_NOT_AVAILABLE'):
+        cycle.ready('t', dict(release_strategy=dict(plan=ts.PLAN_A), segments=[]))
+
+
+def test_config_check_of_the_release_strategy():
+    from unloading_sim.workbench.single_carton.config import issues
+    base = json.loads((ROOT / 'docs/evidence/20261207_transverse_sync/single_carton.field_obsR_transverse_sync_20261208.json').read_text())
+    assert not [e for e in issues(copy.deepcopy(base)) if e.startswith('release_strategy')]
+    c = copy.deepcopy(base); c['release_strategy']['home_lift']['h_m'] = 0.0
+    assert 'release_strategy: HOME_LIFT_DIFFERS_FROM_SITE_LAYOUT_LIFT_H' in issues(c)
+    c = copy.deepcopy(base); c['release_strategy']['lift_interface']['status'] = 'AVAILABLE'
+    assert any('LIFT_INTERFACE_AVAILABLE_NOT_IMPLEMENTED' in e for e in issues(c))
+    c = copy.deepcopy(base); c['release_strategy']['lift_interface']['status'] = 'OFFLINE_PLAN_A_NOT_EXECUTABLE'
+    assert any('PLAN_A_OFFLINE_NOT_FOR_A_FIELD_VARIANT' in e for e in issues(c))
+    c = copy.deepcopy(base); c['planning_module'] = 'NATIVE'
+    assert 'release_strategy: REQUIRES_PLANNING_MODULE_PYTHON' in issues(c)
