@@ -3479,6 +3479,10 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   - 6.1 选 k=5 还是不改；
   - "4 s"按平均每箱（本机可达）还是批首 ≤ 3.8 s（判定、点序都不变时本机到不了）。
 - 未运行 / 未验证：确定性模式 0a（第四轮已排）；4.4 ThreadSanitizer；真机。物理验收 NOT_RUN。
+- **2026-12-07 用户决定"换 _ui_sweep"**：现场批量改用 `single_carton.field_obsR_software_gap_20261207_ui_sweep.json`。
+  - 现场树 `/home/jd/eco65-field/20261207-c3051ff`，启动脚本 `start-field.sh`，前缀 `install/moveit-dev19`（与第四轮队列 F 假 IO 跑这份配置时的源代码和前缀相同：6 箱全完成，实时状态过期 0 次）。
+  - 只读配置检查 0 个问题；界面未启动，物理验收 NOT_RUN。
+  - 本树不含 `taken_gone` 复核（主目录未提交）。
 
 ## 2026-12-06 软件间隙第四轮（用户决定 D12）
 

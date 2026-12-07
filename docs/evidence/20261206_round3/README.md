@@ -52,6 +52,15 @@
 
 ### 1. 下一次现场批量用哪份变体
 
+**已定（2026-12-07，用户"换 _ui_sweep"）：** 选 a。
+- 现场树 `/home/jd/eco65-field/20261207-c3051ff`（提交 `c3051ff`，未推送），启动 `bash /home/jd/eco65-field/20261207-c3051ff/start-field.sh`。
+- 配置是 `_ui_sweep` 的副本，只把外参路径改到本树自己的标定副本（文件 SHA-256 相同）。
+- 前缀用 `install/moveit-dev19`，不是下面写的 dev18：c3051ff 含第 4 轮代码（新开关都没打开），第 4 轮队列 F 在同一份
+  `src`/`configs`（75261db）和 dev19 上用真规划器 + 假设备跑过这份配置：6 箱全完成，实时状态过期 0 次，周期检查最大间隔 26.9 ms，
+  > 20 ms 回收 0 次（`outputs/software-gap-20261203/q20261206r4f-75261db/e2e-compare.log`）。
+- 在本树里做了只读配置检查（与 `--check-config` 同样的检查，导入本树代码）：0 个问题。界面没有启动，真机未跑。
+- 本树不含"已取箱仍在"复核（`taken_gone`，另一份任务书 `claude_code_task_20261207_taken_gone_push_field_tree.md`，代码在主目录未提交）。
+
 - **现状：** 现场树 `20261205-1cf8fed` 用独立进程变体。我在那棵树里另放了临时 INLINE 变体
   `single_carton.field_obsR_batch_plan_process_inline_20261206.json` 和 `start-field-inline.sh`（3.2 发现改前有 124 ms 回收停车的风险），
   现场在用的配置和启动脚本都没改。

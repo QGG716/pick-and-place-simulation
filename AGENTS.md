@@ -87,6 +87,13 @@ everything of the December 5 sections below stays in force unless named here.
 - Until the merged variant passes the round-3 tasks 3.1 and 3.2, field batch runs use
   the separate-process variant, not the mainline variant (its preplans still run in
   the UI process and may stop the arm again as in eb2f57f6).
+- User decision 2026-12-07 "换 _ui_sweep" (on the round 3 results,
+  `docs/evidence/20261206_round3/README.md`): field batch runs now use the merged variant with
+  the 3.2 switches and the recheck sweep, `single_carton.field_obsR_software_gap_20261207_ui_sweep.json`
+  (passed 3.1 and 3.2; in-batch gap 2.98 -> 0.65 s), in field tree
+  `/home/jd/eco65-field/20261207-c3051ff` with `install/moveit-dev19` (same source and prefix as
+  round 4 queue F's fake-IO run of this variant: 6 cartons, 0 stale, cycle tick max 26.9 ms).
+  This replaces the separate-process variant of the item above. Thresholds and criteria unchanged.
 
 Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold,
 geometry rule and audit semantics; every new mechanism is an explicit switch,
