@@ -131,12 +131,24 @@ class Camera:
         self.observer.start(profile)
         self.state = f'{self.observer.usb_type} · 固件 {self.observer.firmware}'
 
+    RETRIES = 5   # consecutive reopen attempts after a capture failure (e.g. first frame later than 1 s)
+
     def run(self):
+        failures = 0
         while not self.stopped.is_set():
             try:
-                frame = self.observer.read()
-            except Exception as error:   # the adapter disconnects on a capture failure
-                self.error = str(error); self.state = '采集失败'; return
+                frame = self.observer.read(); failures = 0; self.error = ''
+            except Exception as error:   # the adapter disconnects on a capture failure: reopen it
+                failures += 1; self.error = str(error)
+                if failures > self.RETRIES:
+                    self.state = '采集失败（已重试 %d 次）' % self.RETRIES; return
+                self.state = f'采集失败，第 {failures} 次重开'
+                self.stopped.wait(1.)
+                try:
+                    self.open()
+                except Exception as reopen:
+                    self.error = f'{error}；重开失败：{reopen}'
+                continue
             with self.lock:
                 self.frame = frame
 
@@ -642,15 +654,15 @@ def headless(args):
             cameras[s] = Camera(s, dict(devices[0]), log_dir); cameras[s].open()
             threading.Thread(target=cameras[s].run, daemon=True).start()
         def newest(after=None):
-            deadline = time.monotonic() + 10
+            deadline = time.monotonic() + 20
             while time.monotonic() < deadline:
                 out = {s: c.latest() for s, c in cameras.items()}
                 if all(f is not None and (after is None or f.stamp.received_monotonic_ns > after) for f in out.values()):
                     return out
-                bad = [f'{s}: {c.error}' for s, c in cameras.items() if c.error]
+                bad = [f'{s}: {c.error}' for s, c in cameras.items() if c.state.startswith('采集失败（已重试')]
                 if bad: raise RuntimeError('相机采集失败：' + '；'.join(bad))
                 time.sleep(.05)
-            raise RuntimeError('10 s 内没有拿到两台相机的新帧')
+            raise RuntimeError('20 s 内没有拿到两台相机的新帧：' + '；'.join(f'{s} {c.state} {c.error[:120]}' for s, c in cameras.items()))
         frames = newest()
         if args.poses == 'board':
             poses, record = calibrate(frames, boards()[args.board]); name = 'calibration-01.json'; source = 'BOARD'
