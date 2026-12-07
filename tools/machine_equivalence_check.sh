@@ -38,13 +38,14 @@ echo "machine check -> $OUT (prefix $PREFIX)"
   || fail "1 identity: $(last "$OUT/identity.log")"
 "$PY" tools/machine_equivalence_check.py selftests --config "$CFG" --output "$OUT/selftests.json" > "$OUT/selftests.log" 2>&1 \
   || fail "2 start-up self-tests: $(last "$OUT/selftests.log")"
-( source /opt/ros/humble/setup.bash
+( set +u; source /opt/ros/humble/setup.bash || exit 12; set -u  # the ROS setup reads unset variables (AMENT_TRACE_SETUP_FILES)
   for mode in optimized reference; do
     timeout 3600 "$BUILD/m710_clearance_test" $mode > "$OUT/m710_clearance_test-$mode.log" 2>&1 || exit 10
   done
   PYTHONPATH="$ROOT/src" timeout 3600 "$ROS_PY" tools/check_eco65_single_carton_native.py \
     --output "$OUT/check_eco65_single_carton_native" > "$OUT/check_eco65_single_carton_native.log" 2>&1 || exit 11 )
-case $? in 0) ;; 10) fail "3 native checks: m710_clearance_test ($BUILD)";; *) fail "3 native checks: check_eco65_single_carton_native.py";; esac
+case $? in 0) ;; 10) fail "3 native checks: m710_clearance_test ($BUILD)";; 11) fail "3 native checks: check_eco65_single_carton_native.py";;
+  *) fail "3 native checks: ROS environment (/opt/ros/humble/setup.bash)";; esac
 [ -f "$MANIFEST" ] || fail "4 reference: manifest $MANIFEST missing"
 "$PY" - "$MANIFEST" > "$OUT/records.txt" <<'EOF'
 import json, sys
