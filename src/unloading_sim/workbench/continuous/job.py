@@ -730,9 +730,12 @@ class ContinuousJob:
             if offset > AT_START_RAD:
                 raise JobEnded('START_MOVED', f'{np.rad2deg(offset):.3f}° > {np.rad2deg(AT_START_RAD):.3f}°')
         detections = len(getattr(m.result, 'detections', None) or ())
+        # Dual-camera fused boxes keep their own camera's detection index: name the camera
+        # (single-camera records unchanged).
+        tag = lambda x, i: i if 'camera_id' not in x else f"{x['camera_id']}:{i}"
         round_record.update(observation_id=observation.frame.observation_id, detections=detections,
-                            measured_boxes=[b['detection_index'] for b in m.boxes],
-                            unresolved=[dict(detection_index=r.get('detection_index'), reason=r.get('reason')) for r in m.rejected])
+                            measured_boxes=[tag(b, b['detection_index']) for b in m.boxes],
+                            unresolved=[dict(detection_index=tag(r, r.get('detection_index')), reason=r.get('reason')) for r in m.rejected])
         if detections == 0:
             raise JobEnded('NO_TARGET_DETECTED', '本帧无检测')
         if m.phase != 'TARGET_READY' or not m.boxes:

@@ -116,11 +116,31 @@ class LiveVision:
         # live_inference_during_cycle PAUSED (task 2026-12-03 step 4a): display frames
         # are not inferred while a cycle moves; task and standing frames still are.
         self.paused=None
+        # Dual Gemini 335L PER_CAMERA_OVERLAP_FUSION (2026-12-07): further cameras whose live
+        # frames are inferred too (set by the entry; empty = the unchanged single-camera loop).
+        # One latest-frame slot per further camera, served in turn with the primary; their
+        # results go to camera_outputs[id], never to the primary's outputs.
+        self.side_cameras=set();self.side_pending={};self.camera_outputs={};self.frame_camera={}
+        self.last_side_offer={};self.last_side_results={};self.turn_side=False
+    FRAME_CAMERA_LIMIT=64
+    def _camera_of(self,frame):
+        return self.frame_camera.get(frame.observation_id)
+    def _remember(self,observation_id,camera):
+        """Which further camera a frame came from (lock held); the oldest entries beyond
+        FRAME_CAMERA_LIMIT are dropped, never one that is queued or running."""
+        self.frame_camera.pop(observation_id,None);self.frame_camera[observation_id]=camera
+        busy={job[0].observation_id for job in (self.pending,self.current,*self.side_pending.values()) if job is not None}
+        for old in list(self.frame_camera):
+            if len(self.frame_camera)<=self.FRAME_CAMERA_LIMIT:break
+            if old not in busy and old!=observation_id:del self.frame_camera[old]
     def pause(self,reason):
         with self.condition:
             self.paused=reason
             if self.pending is not None and self.pending[3] is None and self.pending[0].observation_id not in self.attached:
                 self.pending=None;self.dropped+=1
+            for camera,job in list(self.side_pending.items()):
+                if job[0].observation_id not in self.attached:
+                    del self.side_pending[camera];self.frame_camera.pop(job[0].observation_id,None);self.dropped+=1
             self.stage_status={stage:reason for stage in self.stage_status}
     def resume(self):
         with self.condition:
@@ -136,13 +156,16 @@ class LiveVision:
     def invalidate(self, generation):
         with self.condition:
             self.generation=generation;self.pending=None;self.outputs.clear();self.last_offer=None
+            self.side_pending.clear();self.camera_outputs.clear();self.frame_camera.clear()
+            self.last_side_offer.clear();self.last_side_results.clear()
             self.stage_status={stage:'新会话 · 等待结果' for stage in self.stage_status}
             if self.task_waiter:
                 self.task_waiter['error']='OBSERVATION_INVALIDATED';self.task_waiter['done']=True
             for waiter in self.attached.values():waiter.update(error='OBSERVATION_INVALIDATED',done=True)
             self.last_result=None
             self.condition.notify_all()
-    def offer(self,frame,joint,generation):
+    def offer(self,frame,joint,generation,camera=None):
+        if camera is not None:return self._offer_side(frame,joint,generation,camera)
         with self.condition:
             if generation!=self.generation or self.closed or self.error:return
             if self.paused is not None:return
@@ -152,12 +175,27 @@ class LiveVision:
                 self.dropped+=1;return
             if self.pending:self.dropped+=1
             self.pending=(frame,joint,generation,None);self.condition.notify_all()
-    def infer_frozen(self,frame,generation,cancelled=lambda:False,*,progress=lambda _:None):
+    def _offer_side(self,frame,joint,generation,camera):
+        """A further camera's live frame (latest wins), only for cameras in side_cameras."""
+        with self.condition:
+            if camera not in self.side_cameras:return
+            if generation!=self.generation or self.closed or self.error or self.paused is not None:return
+            if self.last_side_offer.get(camera)==frame.observation_id:return
+            self.last_side_offer[camera]=frame.observation_id
+            previous=self.side_pending.get(camera)
+            if previous is not None:
+                if previous[0].observation_id in self.attached:
+                    self.dropped+=1;return
+                self.frame_camera.pop(previous[0].observation_id,None);self.dropped+=1
+            self._remember(frame.observation_id,camera)
+            self.side_pending[camera]=(frame,joint,generation,None);self.condition.notify_all()
+    def infer_frozen(self,frame,generation,cancelled=lambda:False,*,progress=lambda _:None,camera=None):
         waiter={'done':False};started=time.monotonic();reported=-1.
         with self.condition:
             if generation!=self.generation:raise ValueError('OBSERVATION_INVALIDATED')
             if self.task_waiter:raise ValueError('VISION_TASK_ALREADY_PENDING')
             if self.error:raise RuntimeError(self.error)
+            if camera is not None:self._remember(frame.observation_id,camera)
             if timing.ENABLED:waiter['timing_queued_s']=timing.now()
             self.task_waiter=waiter;self.pending=(frame,None,generation,waiter);self.condition.notify_all()
             try:
@@ -177,7 +215,7 @@ class LiveVision:
             finally:
                 if self.pending and self.pending[3] is waiter:self.pending=None
                 self.task_waiter=None
-    def infer_standing(self,frame,generation,cancelled=lambda:False):
+    def infer_standing(self,frame,generation,cancelled=lambda:False,camera=None):
         """Same-frame detection + SAM for a standing observation (2026-11-25).
 
         The frame passed the stationary gate when it arrived, so it is usually
@@ -190,8 +228,12 @@ class LiveVision:
             if generation!=self.generation:raise ValueError('OBSERVATION_INVALIDATED')
             if self.error:raise RuntimeError(self.error)
             if self.last_result is not None and self.last_result[:2]==(oid,generation):return self.last_result[2]
+            side=self.last_side_results.get(camera) if camera is not None else None
+            if side is not None and side[:2]==(oid,generation):return side[2]
+            if camera is not None:self._remember(oid,camera)
             running=self.current is not None and self.current[0].observation_id==oid and self.current[2]==generation
-            queued=self.pending is not None and self.pending[0].observation_id==oid
+            queued=(self.pending is not None and self.pending[0].observation_id==oid) or any(
+                job[0].observation_id==oid for job in self.side_pending.values())
             if not (running or queued):
                 if self.pending is not None and self.pending[3] is not None:raise ValueError('VISION_TASK_ALREADY_PENDING')
                 if self.pending is not None:self.dropped+=1
@@ -208,19 +250,36 @@ class LiveVision:
                 if self.attached.get(oid) is waiter:del self.attached[oid]
     def snapshot(self):
         with self.condition:return dict(self.outputs),self.status,self.error
+    def camera_snapshot(self):
+        """{camera id: {stage: VisionPacket}} of the further cameras (display only)."""
+        with self.condition:return {camera:dict(stages) for camera,stages in self.camera_outputs.items()}
     def retry(self):
         with self.condition:
             self.error='';self.condition.notify_all()
     def _publish(self,stage,frame,joint,generation,result):
         packet=VisionPacket(generation,frame,joint,result,overlay(frame,result,stage=='segmentation'))
         with self.condition:
-            if generation==self.generation and not self.closed:self.outputs[stage]=packet
+            if generation!=self.generation or self.closed:return
+            camera=self._camera_of(frame)
+            if camera is None:self.outputs[stage]=packet
+            else:self.camera_outputs.setdefault(camera,{})[stage]=packet
+    def _take(self):
+        """The next job (lock held): task and attached frames first, then the primary's and the
+        further cameras' latest live frames in turn. Without further cameras: the pending slot."""
+        if self.pending is not None and (self.pending[3] is not None or self.pending[0].observation_id in self.attached):
+            job=self.pending;self.pending=None;return job
+        for camera in sorted(self.side_pending):
+            if self.side_pending[camera][0].observation_id in self.attached:return self.side_pending.pop(camera)
+        if self.pending is not None and (not self.side_pending or not self.turn_side):
+            job=self.pending;self.pending=None;self.turn_side=bool(self.side_pending);return job
+        camera=sorted(self.side_pending)[0];self.turn_side=False
+        return self.side_pending.pop(camera)
     def _run(self):
         while True:
             with self.condition:
-                while not self.closed and (self.error or self.pending is None):self.condition.wait(.1)
+                while not self.closed and (self.error or (self.pending is None and not self.side_pending)):self.condition.wait(.1)
                 if self.closed:return
-                job=self.pending;self.pending=None;self.current=job
+                job=self._take();self.current=job
             frame,joint,generation,waiter=job
             # Measurement only: time the frozen task frame; never record live frames.
             measured=timing.ENABLED and waiter is not None
@@ -247,7 +306,9 @@ class LiveVision:
                     if waiter and generation==self.generation:
                         waiter.update(done=True,result=segmented)
                     if generation==self.generation:
-                        self.last_result=(frame.observation_id,generation,segmented)
+                        camera=self._camera_of(frame)
+                        if camera is None:self.last_result=(frame.observation_id,generation,segmented)
+                        else:self.last_side_results[camera]=(frame.observation_id,generation,segmented)
                         attached=self.attached.get(frame.observation_id)
                         if attached is not None:attached.update(done=True,result=segmented)
                     self.completed+=1;self.status='持续运行 · 等待最新帧'+(' · '+self.backend_text if self.backend_text else '')
@@ -260,10 +321,14 @@ class LiveVision:
                     attached=self.attached.get(frame.observation_id)
                     if attached is not None:attached.update(done=True,error=str(exc))
             finally:
-                with self.condition:self.current=None;self.condition.notify_all()
+                with self.condition:
+                    self.current=None
+                    if frame.observation_id not in self.attached and not (waiter and not waiter.get('done')):
+                        self.frame_camera.pop(frame.observation_id,None)
+                    self.condition.notify_all()
     def close(self):
         with self.condition:
-            self.closed=True;self.pending=None;self.outputs.clear();self.condition.notify_all()
+            self.closed=True;self.pending=None;self.outputs.clear();self.side_pending.clear();self.condition.notify_all()
         # GPU work owns no hardware/Tk handles and may finish in the background.
         # A remote session is closed off the caller's thread, never awaited.
         if hasattr(self.model,'close'):threading.Thread(target=self.model.close,daemon=True,name='detector-close').start()
@@ -370,6 +435,13 @@ class SingleBackend(ControlledBackend):
         if self.vision and frame is not None and frame is not state['last_frame']:
             state['last_frame']=frame
             self.vision.offer(frame,self.joint_for_frame(frame),self.observation_generation)
+        # PER_CAMERA_OVERLAP_FUSION: the further cameras' live frames too (display only).
+        if self.vision and getattr(self.vision,'side_cameras',None):
+            seen=state.setdefault('last_side_frames',{})
+            for camera,side in list(self.frames.items()):
+                if camera in self.vision.side_cameras and side is not None and side is not seen.get(camera):
+                    seen[camera]=side
+                    self.vision.offer(side,self.joint_for_frame(side),self.observation_generation,camera=camera)
     def poll(self):
         if self.pump is None:return super().poll()
         events=[]

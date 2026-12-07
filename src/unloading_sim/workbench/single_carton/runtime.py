@@ -183,6 +183,9 @@ class TaskManager:
         self.model,self.calibration,self.config,self.notify=model,calibration,config,notify
         self.detector=None;self.cycle=None;self.observation=None;self.plan=None;self.boxes=[];self.result=None
         self.rejected=[]  # unresolved detections of the current observation (continuous job target order)
+        # cameras.perception PER_CAMERA_OVERLAP_FUSION (dual Gemini 335L): the further cameras'
+        # same-window inference and the overlap fusion record of the current observation.
+        self.secondary_results={};self.camera_fusion=None
         self.scene=None;self.self_filter=None
         self.task_id=None;self.folder=None;self.journal=None;self.phase='IDLE';self.reason='';self.reset=None
         self.stop_event=threading.Event();self.closing=threading.Event();self.busy=False;self.lock=threading.Lock()
@@ -282,6 +285,7 @@ class TaskManager:
             self.planner.authority.invalidate();self.plan=None;self.cycle=None;self.result=None
             self.journal=None;self.folder=None;self.task_id=None
             self.observation=standing.observation;self.result=standing.result;self.boxes=standing.boxes;self.rejected=list(standing.rejected)
+            self.secondary_results=dict(standing.extra.get('secondary_results') or {});self.camera_fusion=standing.extra.get('camera_fusion')
             self.scene=standing.scene;self.phase=standing.phase;self.reason=standing.reason
             standing.installed_monotonic_s=time.monotonic()
             self.standing_count+=1;standing.standing_id=self.standing_count
@@ -296,6 +300,7 @@ class TaskManager:
         with self.lock:
             if self.busy or self.standing is None or self.observation is not self.standing.observation:return
             self.standing=None;self.observation=None;self.result=None;self.boxes=[];self.scene=None
+            self.secondary_results={};self.camera_fusion=None
             self.phase='IDLE';self.reason=reason
         self.notify_changed()
     def notify_changed(self):
@@ -498,16 +503,79 @@ class TaskManager:
                                                       self.config.get('contact_search'),processes)
             return self.contact_pool
     def submit_scene_precompute(self,observation):
+        from .cameras import fusion as camera_fusion
+        if camera_fusion(self.config):return None   # dual-camera vision: no scene is built yet
         pool=self._scene_precompute()
         if pool is None:return None
         return pool.submit(observation.frame,observation.world_camera,observation.q_capture,self.config['site'])
-    def perceive(self,observation,result,target,record,record_npz,track,cancelled,progress,precomputed=None):
+    def infer_secondary(self,observation,cancelled,progress=lambda _:None,standing=False):
+        """cameras.perception PER_CAMERA_OVERLAP_FUSION: each further camera's frame of the same
+        stationary window, detected and segmented by the same model after the primary
+        ({camera id: result}; {} in every other mode, which is unchanged)."""
+        from .cameras import fusion as camera_fusion
+        if not camera_fusion(self.config):return {}
+        vision=self.vision();out={}
+        for view in getattr(observation,'secondary',()):
+            if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
+            with timing.span('observe.vision_infer_camera',camera_id=view.camera_id):
+                if vision is not None and standing:
+                    out[view.camera_id]=vision.infer_standing(view.frame,observation.generation,cancelled,camera=view.camera_id)
+                elif vision is not None:
+                    out[view.camera_id]=vision.infer_frozen(view.frame,observation.generation,cancelled,progress=progress,camera=view.camera_id)
+                else:
+                    if self.detector is None:self.detector=make_detector(**self.config['detector'])
+                    out[view.camera_id]=self.detector.detect(view.frame)
+        return out
+    def _perceive_rig(self,observation,result,target,record,record_npz,cancelled,progress,secondary_results):
+        """PER_CAMERA_OVERLAP_FUSION (dual_vision): every camera's carton recovery from its own frame,
+        fused in the overlap; no site scene yet (target.scene None, planning refuses)."""
+        from . import dual_vision as DV
+        from .cameras import camera_order
+        order=camera_order(self.config);primary=order[0]
+        progress('两台相机的同窗检测 / 分割已完成；逐台恢复箱体，并在视场重叠处融合')
+        pool=None
+        try:pool=self._box_recovery_pool()
+        except Exception as error:progress(f'箱体恢复子进程不可用，改在本线程串行计算：{error}')
+        from .box_recovery_options import options as box_options
+        recovery_options=box_options(self.config)
+        results={primary:result,**secondary_results}
+        args=(observation,results,primary,self.config.get('geometry'),(self.config.get('site') or {}).get('workspace_bounds_m'))
+        with timing.span('observe.reconstruct',parallel=pool is not None,cameras=len(order)):
+            try:per_camera=DV.recover_all(*args,pool=pool,options=recovery_options)
+            except Exception as error:
+                from concurrent.futures.process import BrokenProcessPool
+                if pool is None or not isinstance(error,BrokenProcessPool):raise
+                with self.precompute_lock:self.box_pool=None
+                per_camera=DV.recover_all(*args,options=recovery_options)
+        with timing.span('observe.camera_fusion'):
+            target.boxes,rejected,fusion_record=DV.fuse(per_camera,order)
+        with timing.span('observe.records_inference'):
+            record('detections.json',dict(observation_id=observation.frame.observation_id,
+                detections=result.detections,provenance=getattr(result,'provenance','EXISTING_DETECTOR_OUTPUT')))
+            record_npz('segmentation.npz',{f'mask_{i}':m for i,m in enumerate(result.masks)})
+            DV.write_inference_records(record,record_npz,observation,results,primary)
+        target.scene=None;target.camera_fusion=fusion_record;target.secondary_results=dict(secondary_results)
+        if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
+        geometry_record=dict(boxes=target.boxes,rejected=rejected,detections=result.detections,camera_fusion=fusion_record,
+            per_camera_geometry={cid:dict(boxes=b,rejected=r) for cid,(b,r) in per_camera.items()})
+        from .box_recovery_options import native as box_native
+        if box_native(self.config):
+            from .perception_native import identity
+            geometry_record['box_recovery_native']=identity()
+        with timing.span('observe.record_geometry'):record('geometry.json',geometry_record,indent=2)
+        return rejected
+    def perceive(self,observation,result,target,record,record_npz,track,cancelled,progress,precomputed=None,secondary_results=None):
         """Box recovery and the same-frame site scene (identical in both observation modes).
 
         ``target`` receives .boxes and .scene as soon as each exists; records go
         through ``record``/``record_npz``; planner file tracking through ``track``.
+        With cameras.perception PER_CAMERA_OVERLAP_FUSION every camera is recovered and fused
+        (``secondary_results``: the further cameras' same-window inference) and no scene is built.
         """
         if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
+        from .cameras import fusion as camera_fusion
+        if camera_fusion(self.config):
+            return self._perceive_rig(observation,result,target,record,record_npz,cancelled,progress,secondary_results or {})
         progress('本次同帧检测 / 分割已完成；恢复箱体与实测接触面')
         pool=None
         try:pool=self._box_recovery_pool()
@@ -624,6 +692,13 @@ class TaskManager:
         return rejected
     def classify(self,boxes,rejected,scene):
         """(phase, reason) after perception, or the same refusal as before."""
+        from .cameras import fusion as camera_fusion
+        if camera_fusion(self.config):
+            # Fixed text (the standing diagnostic record is rate-limited by its reason); the
+            # per-observation counts are in the fusion record (geometry.json, UI details).
+            from .dual_vision import PHASE
+            return PHASE,('双相机视觉已完成：每台相机检测、分割并恢复箱体，视场重叠处择优一台、另一台核对。'
+                          '现场碰撞场景与碰撞模型尚未包含两台相机，本观测不能规划。')
         if not boxes:
             reason=(f'可规划目标 {len(boxes)} 箱，{len(rejected)} 箱保留可见面及隐藏体积约束；未使用尺寸先验。'
                 '当前 RGB-D 尚不能为待抓目标给出完整带载包络，接触候选仍已保存；不要求所有邻箱先测出完整尺寸。\n'+
@@ -650,7 +725,7 @@ class TaskManager:
             return self.request_standing_refresh()
         self._enter();self.stop_event.clear();self.planner.authority.invalidate();self.plan=None;self.cycle=None
         self.observation=None;self.result=None;self.boxes=[];self.rejected=[];self.scene=None;self.reason=''
-        self.rejected_contact_faces=None
+        self.rejected_contact_faces=None;self.secondary_results={};self.camera_fusion=None
         entered=timing.now()
         try:
             self._new_task_records()
@@ -674,8 +749,11 @@ class TaskManager:
                 with timing.span('observe.detector_detect'):
                     if self.detector is None:self.detector=make_detector(**self.config['detector'])
                     self.result=self.detector.detect(self.observation.frame)
+            # PER_CAMERA_OVERLAP_FUSION only (every other mode calls perceive exactly as before).
+            self.secondary_results=self.infer_secondary(self.observation,self.stop_event.is_set,self.progress)
+            rig=dict(secondary_results=self.secondary_results) if self.secondary_results else {}
             rejected=self.perceive(self.observation,self.result,self,self.write_record,self.write_npz,lambda path:self.planner.track(path),
-                                   self.stop_event.is_set,self.progress,precomputed)
+                                   self.stop_event.is_set,self.progress,precomputed,**rig)
             self.rejected=list(rejected)
             self.journal(kind='perception',duration_s=time.monotonic()-started,observation_id=self.observation.frame.observation_id,boxes=len(self.boxes),rejected=rejected)
             self.journal_camera_correction()
@@ -683,6 +761,11 @@ class TaskManager:
             self.phase,self.reason=self.classify(self.boxes,rejected,self.scene)
             if self.phase=='GEOMETRY_UNRESOLVED':
                 self.journal(kind='geometry_unresolved',reason=self.reason,physical_result='NOT_RUN')
+                self.progress(self.reason)
+                return
+            from .dual_vision import PHASE as VISION_ONLY
+            if self.phase==VISION_ONLY:
+                self.journal(kind='dual_camera_vision_only',reason=self.reason,boxes=len(self.boxes),physical_result='NOT_RUN')
                 self.progress(self.reason)
                 return
             timing.add('observe.entry_to_target_ready',entered,timing.now()-entered)

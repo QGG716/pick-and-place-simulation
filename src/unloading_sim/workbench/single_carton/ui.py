@@ -42,7 +42,7 @@ def project_camera(points,intrinsics):
     uv,_=cv2.projectPoints(np.asarray(points,float),np.zeros(3),np.zeros(3),K,np.asarray(coefficients))
     return uv.reshape(-1,2)
 
-LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED='接触面已保留，带载范围未定',TARGET_READY='观测已冻结，选择目标后规划',PLANNING='规划与完整路径检查',
+LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED='接触面已保留，带载范围未定',VISION_READY_SCENE_PENDING='双相机视觉已完成（场景未融合，不能规划）',TARGET_READY='观测已冻结，选择目标后规划',PLANNING='规划与完整路径检查',
     PLAN_READY='计划就绪',APPROACH='接近',CONTACT='接触',ESTABLISH_VACUUM='建立真空',GRIP_FAILED_RELEASE='吸附未成功：已记录，释放后空载走完流程',ATTACHMENT_CONFIRMED='吸附已确认',
     DETACH='脱离原位置',RETURN_LOADED='带载返回本次 q_start',RELEASE='释放并等待压力确认',COMPLETE='完成',
     TRANSFER_LOADED='带载转运到释放点',DETACH_TRANSFER_LOADED='直线脱垛并带载转运到释放点（一段，不停车）',WITHDRAW_EMPTY='空载退离已释放箱',RETURN_EMPTY='空载返回观测起点',
@@ -136,6 +136,8 @@ class SingleWorkbench(Workbench):
         self.canvas.bind('<B1-Motion>',self._drag_move)
         self.target.trace_add('write',lambda *_:self.draw_observation())
         self.live_vision=LiveVision(config['detector'])
+        # PER_CAMERA_OVERLAP_FUSION (2026-12-07): the further cameras' live frames are inferred too.
+        if camera_rig.fusion(self.config_single):self.live_vision.side_cameras=set(camera_rig.camera_order(self.config_single)[1:])
         self.result_windows={stage:ResultWindow(root,stage) for stage in ('detection','segmentation')}
         def adjust_controls(parent):
             for child in parent.winfo_children():
@@ -222,14 +224,19 @@ class SingleWorkbench(Workbench):
     def device_labels(self):
         labels=getattr(self.backend,'camera_labels',{}) or {}
         return {**{k:labels.get(k,'相机') for k in self.camera_workers()},'robot':'机械臂','vacuum':'真空'}
+    def rig_camera_label(self,camera_id):
+        """'上相机 ' style prefix of a fused box (empty without a camera id)."""
+        return '' if camera_id is None else camera_rig.camera_labels(self.config_single).get(camera_id,camera_id)+' '
     def _build_rig_tab(self):
         """Both cameras of the rig side by side (dual Gemini 335L, 2026-12-06): RGB and
         aligned depth of each, refreshed only while the tab is shown. Display only."""
         self.rig_tab=None;self.rig_images={};self._rig_pixels={};self._rig_photos={};self._rig_shown={}
         if len(self.camera_workers())<2:return
         tab=self.rig_tab=ttk.Frame(self.tabs,padding=8);self.tabs.add(tab,text='双相机')
-        self.rig_status=StableStringVar(value='')
+        self.rig_status=StableStringVar(value='');self.rig_fusion=StableStringVar(value='')
         ttk.Label(tab,textvariable=self.rig_status,width=1).pack(fill='x')
+        # PER_CAMERA_OVERLAP_FUSION: the observation's fusion summary on a line of its own.
+        if camera_rig.fusion(self.config_single):ttk.Label(tab,textvariable=self.rig_fusion,width=1).pack(fill='x')
         grid=ttk.Frame(tab);grid.pack(fill='both',expand=True)
         labels=self.device_labels()
         for row,worker in enumerate(self.camera_workers()):
@@ -253,17 +260,36 @@ class SingleWorkbench(Workbench):
     def _update_rig_tab(self):
         if self.rig_tab is None or str(self.tabs.select())!=str(self.rig_tab):return
         lines=[];labels=self.device_labels()
+        fusion=camera_rig.fusion(self.config_single)
+        packets={}
+        if fusion and getattr(self,'live_vision',None) is not None:
+            # Live detection + segmentation of each camera (the newest result of this session).
+            generation=self.backend.observation_generation
+            outputs,_,_=self.live_vision.snapshot()
+            packets['camera']=latest_live_packet(outputs,generation)[1]
+            for camera,stages in self.live_vision.camera_snapshot().items():
+                packets['camera:'+camera]=latest_live_packet(stages,generation)[1]
         for worker in self.camera_workers():
             frame=self.backend.frame if worker=='camera' else self.backend.frames.get(worker.split(':',1)[1])
+            packet=packets.get(worker)
             lines.append(f"{labels[worker]} · {self.backend.endpoints.get(worker,'')} · {self.backend.worker_state(worker)}"
-                         +(f" · #{frame.rgb_number}" if frame is not None else ''))
-            if frame is None or frame is self._rig_shown.get(worker):continue
-            self._rig_shown[worker]=frame
+                         +(f" · #{frame.rgb_number}" if frame is not None else '')
+                         +(f" · 推理 #{packet.frame.rgb_number} {len(packet.result.detections)} 个检测" if packet is not None else ''))
+            shown=(frame,packet)
+            if frame is None or shown==self._rig_shown.get(worker):continue
+            self._rig_shown[worker]=shown
             scaled=np.uint8(np.clip(frame.depth*frame.depth_scale_m/2.0,0,1)*255)
-            self._rig_pixels[(worker,'rgb')]=np.asarray(frame.rgb)
+            self._rig_pixels[(worker,'rgb')]=np.asarray(packet.pixels if packet is not None else frame.rgb)
             self._rig_pixels[(worker,'depth')]=cv2.applyColorMap(scaled,cv2.COLORMAP_TURBO)[:,:,::-1]
             for kind in ('rgb','depth'):self._fit_rig_image((worker,kind))
-        self.rig_status.set(' | '.join(lines)+'  ·  第一步：感知只用主相机，副相机与主相机同窗冻结并记录')
+        tail=('  ·  每台相机检测、分割、恢复箱体，重叠处融合；场景未融合，不能规划' if fusion else
+              '  ·  第一步：感知只用主相机，副相机与主相机同窗冻结并记录')
+        record=getattr(self.manager,'camera_fusion',None) if fusion else None
+        if fusion:
+            from .dual_vision import summary as fusion_summary
+            self.rig_fusion.set('本次观测：'+fusion_summary(record,camera_rig.camera_labels(self.config_single)) if record
+                                else '本次观测：尚无双相机观测结果')
+        self.rig_status.set(' | '.join(lines)+tail)
     def retry_device(self,device):
         worker=self.backend.workers[device]
         if worker.busy:raise ValueError('连接操作仍在进行，请等待当前结果')
@@ -565,7 +591,11 @@ class SingleWorkbench(Workbench):
             p=transform(camera_world,(box.get('measured_box') or box)['corners_m'])
             if np.any(p[:,2]<=0):continue
             uv=project_camera(p,f.intrinsics).astype(int)
-            selected=(box['id']==plan['target']['id']) if plan is not None else box.get('detection_index')==picked
+            # A fused box of a further camera keeps that camera's detection index: the operator's
+            # pick (a primary index) never selects it.
+            primary=(camera_rig.camera_order(self.config_single) or [None])[0]
+            selected=(box['id']==plan['target']['id']) if plan is not None else (box.get('detection_index')==picked
+                and box.get('camera_id',primary)==primary)
             color=(255,200,20) if selected else (60,255,120)
             for a in range(8):
                 for b in range(a+1,8):
@@ -650,11 +680,18 @@ class SingleWorkbench(Workbench):
                         partial=b.get('uncertainty',{}).get('bound_method')=='RGBD_VISIBILITY_INTERVALS'
                         label=('RGB-D 保守包络，非实测箱尺寸' if partial else
                                '逐箱 RGB-D 实测尺寸，不使用先验' if measured else '碰撞包络，含先验不确定性')
-                        lines.append(str(b['detection_index'])+' → '+str((np.asarray(b.get('measured_size_m',b['size_m']))*1000).round(1).tolist())+' mm · '+label)
+                        tag=self.rig_camera_label(b.get('camera_id'))
+                        lines.append(tag+str(b['detection_index'])+' → '+str((np.asarray(b.get('measured_size_m',b['size_m']))*1000).round(1).tolist())+' mm · '+label
+                                     +('（另一台核对通过）' if (b.get('cross_camera') or {}).get('status')=='PASS' else ''))
                         from .measured_envelope import edge_summary
                         summary=edge_summary(b)
                         if summary:lines.append('    '+summary)
                     self.details.set(self.details.get()+'\n'+'\n'.join(lines))
+                fusion=getattr(self.manager,'camera_fusion',None)
+                if fusion:
+                    from .dual_vision import summary as fusion_summary
+                    self.details.set(self.details.get()+'\n双相机：'+fusion_summary(fusion,camera_rig.camera_labels(self.config_single))
+                                     +'\n'+self.manager.reason)
                 scene=getattr(self.manager,'scene',None) or {}
                 artifacts=scene.get('upper_carton_pointcloud_artifacts',{})
                 if artifacts.get('status')=='APPLIED':

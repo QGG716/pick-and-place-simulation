@@ -34,6 +34,30 @@ sections stays in force unless named here.
   the default size only; offline replay of be8ad081: both cartons PLAN_READY alone). The active
   field configuration is unchanged. Physical acceptance NOT_RUN.
 
+# December 7 dual-camera vision on the Gemini 335L rig (feature branch, step 2 vision part)
+
+User request 2026-12-07 "把现有的工程，改一个接入两台奥比相机的版本，先只改视觉部分（检测、分割
+和箱体恢复）" and, for a carton both cameras measure, "择优一台，另一台核对" (with the December 6
+"箱子单相机测，只在两个相机视场重叠处做融合（目标和障碍都要融合）").
+
+- `cameras.perception: PER_CAMERA_OVERLAP_FUSION` (explicit; PRIMARY_ONLY and the single D435i
+  unchanged): every camera's frame of the stationary window is detected and segmented by the
+  same model and recovered by the unchanged `recover_boxes` from its own frame, intrinsics and
+  T_world_camera; `single_carton/dual_vision.py` fuses: the same carton (each measured-box centre
+  inside the other camera's envelope) takes the camera with fewer missing edges (then the larger
+  measured box, then the primary) and the other camera's measured box must lie inside the chosen
+  envelope, else both are CROSS_CAMERA_MEASUREMENT_CONFLICT obstacles; a rejection whose observed
+  face centre lies inside a carton the other camera recovered is MEASURED_BY_OTHER_CAMERA;
+  detections rejected by every camera are all kept. Tolerance 15 mm is the implementer's value
+  pending the field check.
+- No site scene is built in this mode: the observation ends at VISION_READY_SCENE_PENDING and
+  planning refuses until the scene and the collision model contain both cameras.
+- GPU server 2026-12-07: the user gave a new server with a password; never used or stored (key
+  login works); host/port only in the ignored local files.
+
+All thresholds, checks, clearances and motion limits are unchanged. Physical acceptance stays
+NOT_RUN.
+
 # December 6 two Orbbec Gemini 335L replace the D435i (feature branch, step 1)
 
 User request 2026-12-06 "将本工程的相机由一个d435i改为两个奥比中光gemini 335L，改完先作为feat，

@@ -3539,3 +3539,13 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   [README](evidence/20261206_dual_gemini335l/README.md)。
 - 未运行 / 未验证：未装 `pyorbbecsdk2`、未接相机；碰撞模型仍是桅杆顶旧相机体（新相机和支架建模前不得运动）；
   感知阈值仍为 D435i 标定值；第二步融合未开始；原生代码未改；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-07 双相机视觉：每台相机检测、分割、恢复箱体，重叠处融合（feat 分支）
+
+用户："先只改视觉部分（检测、分割和箱体恢复）"；重叠处同一箱子"择优一台，另一台核对"。
+`cameras.perception: PER_CAMERA_OVERLAP_FUSION` 时两台相机的同窗帧都推理、各自恢复箱体，
+`single_carton/dual_vision.py` 在重叠处配对：缺边少的一台给出箱体，另一台实测盒须落在其包络内（15 mm，
+实施者值），否则两只都作冲突障碍；一台被拒、另一台测出的记为补测。此模式不建场景，观测停在
+`VISION_READY_SCENE_PENDING`，不能规划。详见 `docs/evidence/20261207_dual_camera_vision/README.md`。
+未做：场景与碰撞模型的双相机部分、真机标定与真实纸箱验证、Gemini 335L 阈值特征化。物理验收 NOT_RUN。
+

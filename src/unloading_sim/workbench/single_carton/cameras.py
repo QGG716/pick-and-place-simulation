@@ -37,7 +37,11 @@ import re
 from pathlib import Path
 
 MODES = ("DUAL_GEMINI_335L",)
-PERCEPTION_MODES = ("PRIMARY_ONLY",)
+# PRIMARY_ONLY: step 1 (perception on the primary camera, the further camera frozen and
+# recorded). PER_CAMERA_OVERLAP_FUSION (user 2026-12-07 "先只改视觉部分"): every camera is
+# detected, segmented and recovered, fused in the overlap (dual_vision.py); the scene is not
+# fused yet, so the observation ends at VISION_READY_SCENE_PENDING and planning refuses.
+PERCEPTION_MODES = ("PRIMARY_ONLY", "PER_CAMERA_OVERLAP_FUSION")
 MODELS = ("GEMINI_335L",)
 POSITIONS = ("UPPER", "LOWER")
 ALIGN_MODES = ("SOFTWARE", "HARDWARE")
@@ -68,6 +72,26 @@ def primary_device(c):
     return None if r is None else next((d for d in r["devices"] if d.get("id") == r["primary"]), None)
 
 
+def fusion(c):
+    """True when every camera of the rig is detected, segmented and recovered (dual_vision)."""
+    r = rig(c)
+    return r is not None and r["perception"] == "PER_CAMERA_OVERLAP_FUSION"
+
+
+def camera_order(c):
+    """Camera ids, primary first (the fusion's tie order); [] for the legacy camera."""
+    r = rig(c)
+    if r is None:
+        return []
+    return [r["primary"]] + [d["id"] for d in r["devices"] if d.get("id") != r["primary"]]
+
+
+def camera_labels(c):
+    """{camera id: operator label} of the rig."""
+    r = rig(c)
+    return {} if r is None else {d["id"]: label(d) for d in r["devices"]}
+
+
 def worker_name(device):
     """Backend worker of a rig device: the primary stays "camera"."""
     return "camera:" + device["id"]
@@ -90,7 +114,8 @@ def issues(c):
     if not isinstance(spec.get("basis"), str) or not spec["basis"].strip():
         errors.append("cameras.basis：填写双相机配置依据（用户决定或现场记录）")
     if spec.get("perception") not in PERCEPTION_MODES:
-        errors.append("cameras.perception：第一步仅支持 PRIMARY_ONLY（感知只用主相机，副相机冻结并记录）")
+        errors.append("cameras.perception：PRIMARY_ONLY（感知只用主相机，副相机冻结并记录）或 "
+                      "PER_CAMERA_OVERLAP_FUSION（每台相机检测、分割、恢复箱体，重叠处融合；场景未融合，不能规划）")
     devices = spec.get("devices")
     if not isinstance(devices, list) or len(devices) != 2:
         return errors + ["cameras.devices：DUAL_GEMINI_335L 需要恰好两台相机"]

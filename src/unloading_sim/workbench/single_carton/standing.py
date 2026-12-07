@@ -167,9 +167,15 @@ class StandingObserver:
             precomputed = m.submit_scene_precompute(observation)
             with timing.span('standing.vision_infer'):
                 result = m.vision().infer_standing(observation.frame, generation, cancelled)
+            # PER_CAMERA_OVERLAP_FUSION only: the further cameras' frames of the same window; every
+            # other mode calls perceive exactly as before.
+            from .cameras import fusion as camera_fusion
+            rig = {}
+            if camera_fusion(getattr(m, 'config', None) or {}):
+                rig = dict(secondary_results=m.infer_secondary(observation, cancelled, standing=True))
             self.status = '常驻观测：恢复箱体与现场碰撞场景'
             rejected = m.perceive(observation, result, target, records.json, records.npz, records.track,
-                                  cancelled, lambda _: None, precomputed)
+                                  cancelled, lambda _: None, precomputed, **rig)
             phase, reason = m.classify(target.boxes, rejected, target.scene)
         except Exception as error:
             if cancelled(): self.status = '常驻观测：本次构建已作废（%s）' % error; return
@@ -177,7 +183,9 @@ class StandingObserver:
             return
         standing = Standing(observation, result, target.boxes, rejected, target.scene, phase, reason, records,
                             started, time.monotonic()-t0, extra=dict(forced=forced,
-                            rejected_contact_faces=getattr(target, 'rejected_contact_faces', None)))
+                            rejected_contact_faces=getattr(target, 'rejected_contact_faces', None),
+                            **({} if not rig else dict(camera_fusion=getattr(target, 'camera_fusion', None),
+                                                       secondary_results=getattr(target, 'secondary_results', None)))))
         if phase != 'TARGET_READY':
             self._diagnostic(standing, reason)
         if m.install_standing(standing, forced=forced):
