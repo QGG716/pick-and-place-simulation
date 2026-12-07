@@ -291,13 +291,37 @@ def run_vision(frames, results, poses, roles, geometry, pool=None, options=None)
         per_camera[cid] = recover_boxes(f, poses[cid], r.detections, r.masks, geometry, None, pool=pool, options=options)
         timing[cid] = time.monotonic() - started
     fused, rejected, record = DV.fuse(per_camera, roles)
-    record['recovery_s'] = timing
+    record['recovery_s'] = timing; record['cross_camera_offset'] = cross_camera_offsets(per_camera, roles)
     return per_camera, fused, rejected, record
+
+
+OFFSET_PAIR_M = .12   # diagnostic only: cross-camera measured-box centres closer than this are candidate same cartons
+
+
+def cross_camera_offsets(per_camera, order=('upper', 'lower')):
+    """Diagnostic (never a decision): for every carton of the first camera, the nearest carton of the
+    second within OFFSET_PAIR_M; the median offset (second - first, world x/y/z) and its spread show how
+    far the two cameras' poses disagree (a consistent offset = a pose error, not measurement noise)."""
+    a, b = (np.array([DV.centre(DV.measured(x)) for x in per_camera[c][0]]).reshape(-1, 3) for c in order)
+    if not len(a) or not len(b):
+        return dict(candidates=0)
+    d = np.linalg.norm(a[:, None] - b[None], axis=2); j = d.argmin(1); near = d[np.arange(len(a)), j] < OFFSET_PAIR_M
+    if not near.any():
+        return dict(candidates=0)
+    v = b[j[near]] - a[near]
+    return dict(candidates=int(near.sum()), median_offset_m=np.median(v, 0).tolist(), std_m=v.std(0).tolist(),
+                heights_m=[float(a[near, 2].min()), float(a[near, 2].max())], within_m=OFFSET_PAIR_M,
+                rule='DIAGNOSTIC_NEAREST_CROSS_CAMERA_MEASURED_CENTRES_NOT_A_FUSION_DECISION')
 
 
 def summary_lines(per_camera, fused, rejected, record, inference_s):
     from unloading_sim.workbench.single_carton.measured_envelope import edge_summary
     lines = ['融合：' + DV.summary(record, LABELS)]
+    offset = record.get('cross_camera_offset') or {}
+    if offset.get('candidates', 0) >= 3:
+        m, sd = np.asarray(offset['median_offset_m']) * 100, np.asarray(offset['std_m']) * 100
+        lines.append(f"两台位置对照（诊断）：{offset['candidates']} 个可能同箱，下相机相对上相机中位偏差 前后 {m[0]:+.1f}、左右 {m[1]:+.1f}、"
+                     f"上下 {m[2]:+.1f} cm（离散 {sd.max():.1f} cm）" + ('；偏差一致且超过 1.5 cm = 位姿误差，需标定' if np.linalg.norm(m) > 1.5 else ''))
     lines.append('推理（检测+分割）：' + '，'.join(f'{LABELS[c]} {inference_s[c]:.2f} s' for c in record['cameras'])
                  + '；箱体恢复：' + '，'.join(f'{LABELS[c]} {record["recovery_s"][c]:.2f} s' for c in record['cameras']))
     for b in fused:
@@ -320,6 +344,44 @@ def summary_lines(per_camera, fused, rejected, record, inference_s):
         if r.get('reason') != 'CROSS_CAMERA_MEASUREMENT_CONFLICT':
             lines.append(f"  未恢复：{LABELS[r['camera_id']]} #{r['detection_index']}：{r.get('reason')}")
     return lines
+
+
+def save_run(folder, frames, results, poses, run, inference_s, geometry, pose_source, poses_record):
+    """Write one run's records and overlays (GUI and headless alike); returns (lines, {role: overlay})."""
+    per_camera, fused, rejected, record = run
+    folder.mkdir(parents=True)
+    for role in ('upper', 'lower'):
+        f, r = frames[role], results[role]
+        np.savez_compressed(folder / f'frame-{role}.npz', rgb=f.rgb, depth=f.depth)
+        write_json(folder / f'frame-{role}.json', dict(frame_metadata(f), role=role, T_world_camera=poses[role]))
+        write_json(folder / f'detections-{role}.json', dict(observation_id=f.observation_id, detections=r.detections))
+        np.savez_compressed(folder / f'segmentation-{role}.npz', **{f'mask_{i}': m for i, m in enumerate(r.masks)})
+    write_json(folder / 'geometry.json', dict(boxes=fused, rejected=rejected, camera_fusion=record, inference_s=inference_s,
+               per_camera_geometry={c: dict(boxes=b, rejected=x) for c, (b, x) in per_camera.items()},
+               geometry_config=geometry, pose_source=pose_source, poses_record=poses_record))
+    lines = summary_lines(per_camera, fused, rejected, record, inference_s)
+    if pose_source == 'APPROXIMATE':
+        lines.insert(0, '⚠ 近似位姿（未标定）：每台各自的箱体可信；重叠处的配对与核对仅供参考')
+    (folder / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    from unloading_sim.workbench.single_carton.live import combined_overlay
+    pixels = {}
+    for role in ('upper', 'lower'):
+        f = frames[role]; image = combined_overlay(f, results[role]).copy()
+        for b in fused:
+            draw_box(image, b, poses[role], f.intrinsics, (60, 255, 120), f"{TAGS[b['camera_id']]}{b['detection_index']}")
+        for r in rejected:
+            own = (r.get('evidence') or {}).get('own_box')
+            if own is not None:
+                draw_box(image, own, poses[role], f.intrinsics, (255, 120, 40), f"X {TAGS[r['camera_id']]}{r['detection_index']}")
+        cv2.imwrite(str(folder / f'overlay-{role}.png'), image[:, :, ::-1]); pixels[role] = image
+    return lines, pixels
+
+
+def detect_both(detector, frames):
+    results, inference_s = {}, {}
+    for role in ('upper', 'lower'):
+        started = time.monotonic(); results[role] = detector.detect(frames[role]); inference_s[role] = time.monotonic() - started
+    return results, inference_s
 
 
 # ------------------------------------------------------------------ UI
@@ -534,38 +596,13 @@ class Bench:
     def run_worker(self, number, frames_by_serial):
         try:
             frames = {role: frames_by_serial[s] for role, s in self.roles.items()}
-            results, inference_s = {}, {}
-            for role in ('upper', 'lower'):
-                started = time.monotonic(); results[role] = self.detector.detect(frames[role]); inference_s[role] = time.monotonic() - started
-            per_camera, fused, rejected, record = run_vision(frames, results, self.poses, ['upper', 'lower'], self.geometry,
-                                                             pool=self.pool, options=self.recovery_options)
-            folder = self.folder / f'run-{number:03d}'; folder.mkdir()
-            for role in ('upper', 'lower'):
-                f, r = frames[role], results[role]
-                np.savez_compressed(folder / f'frame-{role}.npz', rgb=f.rgb, depth=f.depth)
-                write_json(folder / f'frame-{role}.json', dict(frame_metadata(f), role=role, T_world_camera=self.poses[role]))
-                write_json(folder / f'detections-{role}.json', dict(observation_id=f.observation_id, detections=r.detections))
-                np.savez_compressed(folder / f'segmentation-{role}.npz', **{f'mask_{i}': m for i, m in enumerate(r.masks)})
-            write_json(folder / 'geometry.json', dict(boxes=fused, rejected=rejected, camera_fusion=record, inference_s=inference_s,
-                       per_camera_geometry={c: dict(boxes=b, rejected=x) for c, (b, x) in per_camera.items()},
-                       geometry_config=self.geometry, pose_source=self.pose_source,
-                       poses_record=(f'calibration-{self.calibrations:02d}.json' if self.pose_source == 'BOARD'
-                                     else f'approximate-poses-{self.calibrations:02d}.json')))
-            lines = summary_lines(per_camera, fused, rejected, record, inference_s)
-            if self.pose_source == 'APPROXIMATE':
-                lines.insert(0, '⚠ 近似位姿（未标定）：每台各自的箱体可信；重叠处的配对与核对仅供参考')
-            (folder / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-            pixels = {}
-            from unloading_sim.workbench.single_carton.live import combined_overlay
-            for role in ('upper', 'lower'):
-                f = frames[role]; image = combined_overlay(f, results[role]).copy()
-                for b in fused:
-                    draw_box(image, b, self.poses[role], f.intrinsics, (60, 255, 120), f"{TAGS[b['camera_id']]}{b['detection_index']}")
-                for r in rejected:
-                    own = (r.get('evidence') or {}).get('own_box')
-                    if own is not None:
-                        draw_box(image, own, self.poses[role], f.intrinsics, (255, 120, 40), f"X {TAGS[r['camera_id']]}{r['detection_index']}")
-                cv2.imwrite(str(folder / f'overlay-{role}.png'), image[:, :, ::-1]); pixels[self.roles[role]] = image
+            results, inference_s = detect_both(self.detector, frames)
+            run = run_vision(frames, results, self.poses, ['upper', 'lower'], self.geometry, pool=self.pool, options=self.recovery_options)
+            folder = self.folder / f'run-{number:03d}'
+            lines, by_role = save_run(folder, frames, results, self.poses, run, inference_s, self.geometry, self.pose_source,
+                                      f'calibration-{self.calibrations:02d}.json' if self.pose_source == 'BOARD'
+                                      else f'approximate-poses-{self.calibrations:02d}.json')
+            pixels = {self.roles[role]: image for role, image in by_role.items()}
             self.events.put(('run_done', (number, folder, lines, pixels)))
         except Exception as error:
             import traceback
@@ -588,6 +625,66 @@ class Bench:
         self.root.destroy()
 
 
+def headless(args):
+    """No window: open both cameras, take poses (board or approximate) from their newest frames, then
+    ``args.runs`` vision runs with the same records as the window (for tests driven from a terminal)."""
+    config = load_config(args.config); devices = config['cameras']['devices']; folder = Path(args.record_root) / datetime.now().strftime('%Y%m%dT%H%M%S')
+    folder.mkdir(parents=True); log_dir = Path(args.record_root) / 'orbbec_sdk_log'
+    serials = args.serials or connected_serials(log_dir)
+    if len(serials) != 2:
+        raise SystemExit(f'需要恰好两台 Gemini 335L，当前识别到 {len(serials)} 台：{serials}')
+    print('记录目录', folder, flush=True)
+    detector_box = {}
+    threading.Thread(target=lambda: detector_box.update(d=make_detector(config)), daemon=True).start()
+    cameras = {}
+    try:
+        for s in serials:
+            cameras[s] = Camera(s, dict(devices[0]), log_dir); cameras[s].open()
+            threading.Thread(target=cameras[s].run, daemon=True).start()
+        def newest(after=None):
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                out = {s: c.latest() for s, c in cameras.items()}
+                if all(f is not None and (after is None or f.stamp.received_monotonic_ns > after) for f in out.values()):
+                    return out
+                bad = [f'{s}: {c.error}' for s, c in cameras.items() if c.error]
+                if bad: raise RuntimeError('相机采集失败：' + '；'.join(bad))
+                time.sleep(.05)
+            raise RuntimeError('10 s 内没有拿到两台相机的新帧')
+        frames = newest()
+        if args.poses == 'board':
+            poses, record = calibrate(frames, boards()[args.board]); name = 'calibration-01.json'; source = 'BOARD'
+        else:
+            poses, record = approximate_poses(frames, args.upper_height_m, args.upper_pitch_deg); name = 'approximate-poses-01.json'; source = 'APPROXIMATE'
+        upper, lower = sorted(poses, key=lambda s: -poses[s][2, 3]); roles = {'upper': upper, 'lower': lower}
+        record.update(roles=roles, frames={s: frame_metadata(f) for s, f in frames.items()}); write_json(folder / name, record)
+        for role in ('upper', 'lower'):
+            c = record['cameras'][roles[role]]
+            print(f"{LABELS[role]} {roles[role]}：离地 {c['height_m']*100:.1f} cm，光轴下倾 {c['optical_axis_down_deg']:.1f}°"
+                  + (f"（{c['source']}）" if 'source' in c else f"（标定，重投影 {c['pnp_rms_px']:.2f} px）"), flush=True)
+        role_poses = {r: poses[s] for r, s in roles.items()}
+        from unloading_sim.workbench.single_carton.box_recovery_options import options as box_options
+        pool = recovery_pool(config)
+        while 'd' not in detector_box:
+            time.sleep(.1)
+        try:
+            for number in range(1, args.runs + 1):
+                stamp = max(f.stamp.received_monotonic_ns for f in frames.values()) if number > 1 else None
+                by_serial = newest(stamp) if number > 1 else frames
+                fr = {r: by_serial[s] for r, s in roles.items()}
+                results, inference_s = detect_both(detector_box['d'], fr)
+                run = run_vision(fr, results, role_poses, ['upper', 'lower'], config['geometry'], pool=pool, options=box_options(config))
+                lines, _ = save_run(folder / f'run-{number:03d}', fr, results, role_poses, run, inference_s, config['geometry'], source, name)
+                print(f'== 第 {number} 次（{folder.name}/run-{number:03d}）', flush=True)
+                for line in lines: print(line, flush=True)
+                frames = by_serial
+        finally:
+            if pool is not None: pool.close()
+            detector_box['d'].close()
+    finally:
+        for c in cameras.values(): c.close()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--config', default=str(DEFAULT_CONFIG), help='含 cameras / detector / geometry 的配置（默认双相机视觉模板）')
@@ -596,7 +693,13 @@ def main():
     p.add_argument('--record-root', default=str(ROOT / 'outputs/dual_camera_bench'))
     p.add_argument('--upper-height-m', type=float, default=1.455, help='近似位姿：看不到地面的相机离地高度（用户 2026-12-07 三脚架 145.5 cm）')
     p.add_argument('--upper-pitch-deg', type=float, default=0., help='近似位姿：看不到地面的相机光轴下倾角（用户：视线水平）')
-    Bench(p.parse_args()).root.mainloop()
+    p.add_argument('--headless', action='store_true', help='不开窗口：取帧、定位姿、运行 --runs 次，结果打印并写记录')
+    p.add_argument('--poses', default='approximate', choices=('approximate', 'board'), help='无窗口模式的位姿来源')
+    p.add_argument('--runs', type=int, default=1)
+    args = p.parse_args()
+    if args.headless:
+        headless(args); return
+    Bench(args).root.mainloop()
 
 
 if __name__ == '__main__':
