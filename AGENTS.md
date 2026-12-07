@@ -1,3 +1,37 @@
+# December 7 grip-failed carton skipped, batch goes on, right first on a middle tie (current active override)
+
+User decisions 2026-12-07 after field job 11d94875 (tree 20261207-a96a611, variant `_default_size`,
+two cartons side by side: round 1 took the right one, 0.7 mm nearer the fixed layer middle; its grip
+built no vacuum (-2 to -4 kPa), the batch ended CYCLE_GRIP_FAILED and the left carton's preplan was
+dropped; the next look took the right one again, 1.2 mm nearer). Everything of the earlier sections
+stays in force unless named here.
+
+- "吸附失败的箱子下一轮就跳过，继续下一箱": `continuous_job.grip_failed_target {mode:
+  SKIP_REST_OF_JOB, match_tolerance_m, basis}`. The carton of a grip-failed round stays on the stack and
+  in every scene unchanged (obstacle, support, neighbour, resting-on-top rule) but leaves the search
+  order for the rest of the job; a later frame's measured box is that carton when its centre is the
+  nearest within match_tolerance_m (0.05 m, implementer's value) of the failed carton's measured centre.
+  Read as "not searched again in this job" (not "retried last").
+- "应该是看一次，把视场中能看全的箱子都规划出来" (the batch, B1-B6): under this switch a grip failure no
+  longer ends the batch. The preplan made during that cycle assumed the carton gone and is dropped;
+  the next queued carton of the same batch-head frame is planned again with the failed carton kept
+  (not taken), then the unchanged 6d recheck (its cycle item passes a grip-failed round only with its
+  carton kept; COMPLETE and release confirmation still required) and promotion
+  (`plan_source` BATCH_PREPLAN_AFTER_GRIP_FAILURE). The arm waits at rest at the observation start
+  while that plan is made. Three consecutive grip failures still end the job (GRIP_FAILED_REPEATEDLY,
+  inside a batch too); only failed cartons left ends it ONLY_GRIP_FAILED_TARGETS_LEFT.
+- "先右后左": `target_order.middle_tie {prefer: RIGHT|LEFT, tolerance_m, basis}`
+  (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT only): every carton within tolerance_m (0.02 m, implementer's
+  value) of the nearest distance to the layer middle is a tie and the preferred side's nearest one is
+  the middle; the order after it (left near to far, then right) is unchanged. Under this switch it
+  supersedes D4 "equal distance takes the left one first".
+- Both are explicit switches, default off. New dated variant
+  `single_carton.field_obsR_20261207_default_size_skip_right.json` (`_default_size` + both); the active
+  field configuration and the running field tree are unchanged. Fake-IO job on the real
+  TaskManager/Job/Cycle: one look, the failed carton kept and never searched again; order replay of
+  11d94875: the failed carton matched 3.7 / 5.4 mm away in the later frames
+  (docs/evidence/20261207_grip_skip_right_tie). Physical acceptance NOT_RUN.
+
 # December 7 field decisions: missing boundary at the default size, carried carton vs supports record-only (current active override)
 
 User decisions 2026-12-07 after field job d1845009 (tree 20261207-c3051ff, variant `_ui_sweep`, frame

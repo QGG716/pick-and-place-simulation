@@ -3522,3 +3522,32 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   - C1 / C2；
   - 本轮没做、可以再做的不改结果的线索：箱体恢复子进程绑性能核、释放网格各点共用已搭好的场景（要 dev20 和原生检查）。
 - 未运行 / 未验证：换机核对的完整一遍（队列 G）、`NATIVE_LIBRARY` 的端到端作业、ThreadSanitizer；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-07 吸附失败的箱子跳过、同一帧接着抓下一箱、两箱并排先右后左
+
+起因：现场作业 11d94875 连续两次抓了右箱。
+
+- 第 1 轮按层中线选了右箱，只近 0.7 mm。吸附没建立起真空（−2 到 −4 kPa），本批随之结束，左箱的预规划被丢掉。
+- 重新观测后，右箱还在原处，又近了 1.2 mm，于是再次被选中。
+
+用户决定："吸附失败的箱子下一轮就跳过，继续下一箱"；"先右后左"；"应该是看一次，把视场中能看全的箱子都规划出来"（已是 B1–B6 的批量）。两个开关都是显式的，缺省不变：
+
+- `continuous_job.grip_failed_target {mode: SKIP_REST_OF_JOB, match_tolerance_m: 0.05, basis}`：
+  - 失败的箱子留在场景里，但本次作业不再搜索它。之后的帧按实测中心在 0.05 m 内认出它。
+  - 批内不再结束本批：丢掉"按已取走"做的预规划，用同一个批首帧、把失败箱留在原处，重新规划队列里的下一箱。机械臂停在观测位等这次规划。
+  - 箱间复核照旧做，只有"该箱被留在场景里"时才放行这一轮。
+  - 连续 3 次失败仍结束作业；只剩失败过的箱子时，以 ONLY_GRIP_FAILED_TARGETS_LEFT 结束。
+- `target_order.middle_tie {prefer: RIGHT, tolerance_m: 0.02, basis}`：
+  - 离中线的距离相差 2 cm 以内算等距，取右侧那箱作"中间"；之后仍是先左后右。
+  - 两箱并排时就是先右后左。
+  - 0.02 m 是实施者取的值。
+- 变体 `single_carton.field_obsR_20261207_default_size_skip_right.json` = `_default_size` + 这两个开关。现用现场配置和正在运行的现场树没动。
+- 验证：
+  - `tests/test_grip_failed_skip_right_tie_20261207.py` 28 项全过；
+  - 假 IO 端到端（`tools/software_gap_fake_job.py --grip-fail-at 1 --grip-failed-target SKIP_REST_OF_JOB`，真实 Cycle 的吸附失败路径）：一批 4 轮，同一帧完成；
+  - 11d94875 的排序重放：失败的右箱在后两帧里分别离原中心 3.7 mm、5.4 mm，都被认出并跳过。
+- 证据：`docs/evidence/20261207_grip_skip_right_tie/README.md`。
+- 未运行 / 未验证：
+  - 真机，物理验收 NOT_RUN；
+  - 真空本身（两次都只有 −2 到 −4 kPa）要现场查气路；
+  - 主目录里未提交的 taken_gone 复核改的是同一个文件，合并时一起处理。
