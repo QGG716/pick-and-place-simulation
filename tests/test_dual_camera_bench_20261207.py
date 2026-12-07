@@ -75,3 +75,24 @@ def test_vision_run_recovers_fuses_and_summarises_like_the_rig():
     bench.draw_box(image, fused[0], poses['upper'], frames['upper'].intrinsics, (60, 255, 120), 'U0')
     assert (image != frames['upper'].rgb).any()
     bench.write_json(Path(__import__('tempfile').mkdtemp()) / 'g.json', dict(boxes=fused, record=record))
+
+
+def test_approximate_poses_take_the_floor_for_one_camera_and_the_operator_values_for_the_other():
+    import field_like_scene as fl
+    from test_dual_camera_vision_20261207 import synthetic_view, OBJECTS
+    lower = look_at(np.array([.3, 0, 1.0]), [-.6, 0, .2])   # looks down at the floor (base z = 0.20) and the stack
+    f_low, _ = synthetic_view(lower, 'L')
+    # A level camera facing a wall 1.5 m away: no plane facing up.
+    f_level = SimpleNamespace(**{**vars(f_low), 'observation_id': 'U', 'depth': np.full((fl.H, fl.W), 1500, np.uint16)})
+    fit = bench.floor_fit(f_low)
+    assert fit is not None and abs(fit['height_m'] - (lower[2, 3] - .20)) < .01
+    truth_down = np.degrees(np.arcsin(-lower[2, 2]))
+    assert abs(fit['pitch_down_deg'] - truth_down) < 1.
+    assert bench.floor_fit(f_level) is None
+    poses, record = bench.approximate_poses({'L': f_low, 'U': f_level}, 1.455, 0.)
+    assert record['cameras']['U']['source'] == 'OPERATOR_HEIGHT_AND_PITCH' and record['cameras']['L']['source'] == 'FLOOR_FIT'
+    assert abs(poses['U'][2, 3] - 1.455) < 1e-12 and abs(poses['U'][2, 2]) < 1e-12          # level optical axis
+    assert abs(poses['L'][2, 3] - (lower[2, 3] - .20)) < .01
+    assert record['premise'] == bench.APPROX_NOTE
+    down = bench.level_pose(1., 30.)
+    assert abs(np.degrees(np.arcsin(-down[2, 2])) - 30.) < 1e-9

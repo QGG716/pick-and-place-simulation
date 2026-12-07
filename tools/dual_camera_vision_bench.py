@@ -41,6 +41,11 @@ BOARD_FLAT_NOTE = 'BOARD_LAID_FLAT_FACE_UP_ASSUMED_HORIZONTAL_NOT_MEASURED'
 LABELS = {'upper': '上相机', 'lower': '下相机'}
 TAGS = {'upper': 'U', 'lower': 'L'}   # image labels (OpenCV fonts are ASCII only)
 PNP_WARN_PX = 1.0
+APPROX_NOTE = ('TRIPOD_APPROXIMATE_POSES_NOT_CALIBRATED: a camera that sees the floor takes height, pitch and roll from '
+               'its floor plane; one that does not takes the operator height and pitch with roll 0; both on one vertical '
+               'axis with one heading (assumed, not measured)')
+FLOOR_MIN_FRACTION = .10   # a floor plane must hold at least this share of the valid depth points
+FLOOR_MAX_TILT_DEG = 60.   # its normal within this angle of camera up (-y)
 
 
 # ------------------------------------------------------------------ helpers
@@ -59,6 +64,13 @@ def connected_serials(log_dir):
     devices = orbbec._shared_context(ob, log_dir).query_devices()
     return sorted(devices.get_device_serial_number_by_index(i) for i in range(devices.get_count())
                   if orbbec.NAME_PATTERN.search(devices.get_device_name_by_index(i)))
+
+
+def load_config(path):
+    """The configuration exactly as the field entries load it (config.load: the code-default vision
+    switches of 2026-11-25 such as single_face_depth_policy, resolved paths, the remote file)."""
+    from unloading_sim.workbench.single_carton.config import load
+    return load(path)
 
 
 def make_detector(config):
@@ -184,6 +196,67 @@ def calibrate(frames, board):
     return poses, record
 
 
+# ------------------------------------------------------------------ approximate poses (no board)
+def pose_from_up(up_cam, height_m):
+    """T_world_camera: world +Z = ``up_cam`` (camera frame), world +X = the optical axis projected on
+    the horizontal plane, camera ``height_m`` above the floor on the world Z axis."""
+    Z = np.asarray(up_cam, float); Z = Z / np.linalg.norm(Z)
+    X = np.array([0, 0, 1.]) - Z[2] * Z; X /= np.linalg.norm(X); Y = np.cross(Z, X)
+    T = np.eye(4); T[:3, :3] = np.vstack([X, Y, Z]); T[2, 3] = height_m
+    return T
+
+
+def level_pose(height_m, pitch_down_deg=0.):
+    p = np.radians(pitch_down_deg)
+    return pose_from_up([0., -np.cos(p), -np.sin(p)], height_m)
+
+
+def floor_fit(frame, seed=0):
+    """The floor plane in this camera's depth: dict(up_cam, height_m, pitch_down_deg, roll_deg, ...) or
+    None when no plane facing camera-up holds FLOOR_MIN_FRACTION of the points (e.g. a level camera)."""
+    from unloading_sim.workbench.detection import metric_points
+    rng = np.random.default_rng(seed)
+    p = metric_points(frame).reshape(-1, 3); p = p[np.isfinite(p).all(1) & (p[:, 2] > .15) & (p[:, 2] < 8.)]
+    if len(p) < 1000:
+        return None
+    q = p[rng.choice(len(p), min(len(p), 120000), replace=False)]; best = None
+    for _ in range(1500):
+        a, b, c = q[rng.choice(len(q), 3, replace=False)]
+        n = np.cross(b - a, c - a); m = np.linalg.norm(n)
+        if m < 1e-9: continue
+        n = n / m; n = -n if n[1] > 0 else n
+        if np.degrees(np.arccos(np.clip(-n[1], -1, 1))) > FLOOR_MAX_TILT_DEG: continue
+        count = int(np.count_nonzero(np.abs(q @ n - n @ a) < .01))
+        if best is None or count > best[0]: best = (count, n, a)
+    if best is None:
+        return None
+    inl = q[np.abs(q @ best[1] - best[1] @ best[2]) < .01]; c = inl.mean(0); n = np.linalg.svd(inl - c, full_matrices=False)[2][2]
+    n = -n if n[1] > 0 else n; height = float(-n @ c)
+    fit = dict(up_cam=n.tolist(), height_m=height, inlier_fraction=len(inl) / len(q),
+               pitch_down_deg=float(np.degrees(np.arcsin(np.clip(-n[2], -1, 1)))), roll_deg=float(np.degrees(np.arcsin(np.clip(n[0], -1, 1)))),
+               residual_mm_p50=float(np.median(np.abs(inl @ n - n @ c)) * 1000))
+    return fit if fit['inlier_fraction'] >= FLOOR_MIN_FRACTION and .3 <= height <= 3. else None
+
+
+def approximate_poses(frames, upper_height_m, upper_pitch_deg):
+    """{serial: T_world_camera} on a tripod without a board (APPROX_NOTE), plus the record."""
+    fits = {s: floor_fit(f) for s, f in frames.items()}
+    seen = [s for s, fit in fits.items() if fit is not None]
+    if not seen:
+        raise ValueError('两台相机都没拟合到地面：至少下相机要能看到一片地面')
+    poses = {s: pose_from_up(fits[s]['up_cam'], fits[s]['height_m']) for s in seen}
+    for s in frames:
+        if s not in poses:
+            poses[s] = level_pose(upper_height_m, upper_pitch_deg)
+    record = dict(premise=APPROX_NOTE, floor_fit={s: fits[s] for s in frames},
+                  operator=dict(height_m=upper_height_m, pitch_down_deg=upper_pitch_deg,
+                                used_for=[s for s in frames if s not in seen]),
+                  cameras={s: dict(T_world_camera=T, height_m=float(T[2, 3]),
+                                   optical_axis_down_deg=float(np.degrees(np.arcsin(np.clip(-T[2, 2], -1, 1)))),
+                                   source='FLOOR_FIT' if s in seen else 'OPERATOR_HEIGHT_AND_PITCH') for s, T in poses.items()})
+    return poses, record
+
+
 # ------------------------------------------------------------------ vision run
 def draw_box(pixels, box, T_world_camera, intrinsics, colour, text):
     T = np.linalg.inv(np.asarray(T_world_camera, float)); m = DV.measured(box)
@@ -248,7 +321,7 @@ class Bench:
         import tkinter as tk
         from tkinter import ttk, scrolledtext
         self.tk = tk
-        self.config = json.loads(Path(args.config).read_text(encoding='utf-8'))
+        self.config = load_config(args.config)
         devices = (self.config.get('cameras') or {}).get('devices') or []
         if len(devices) != 2:
             raise SystemExit('配置里没有两台相机的 cameras.devices（848×480@30、align、undistort）')
@@ -261,6 +334,7 @@ class Bench:
         self.cameras = {}; self.poses = None; self.roles = None; self.calibrations = 0; self.runs = 0
         self.detector = None; self.detector_state = '正在连接 GPU 服务器'; self.busy = False
         self.serials = args.serials; self.camera_state = '相机连接中'
+        self.upper_height_m = args.upper_height_m; self.upper_pitch_deg = args.upper_pitch_deg; self.pose_source = None
         self.events = queue.Queue(); self.result_pixels = {}; self.photos = {}
 
         root = self.root = tk.Tk(); root.title('双 Gemini 335L 视觉试验台（不接机械臂）'); root.geometry('1500x950')
@@ -269,6 +343,7 @@ class Bench:
         ttk.Label(top, textvariable=self.status, width=1).pack(side='left', fill='x', expand=True)
         self.run_button = ttk.Button(top, text='运行双相机视觉', command=self.start_run); self.run_button.pack(side='right', padx=4)
         ttk.Button(top, text='标定（板平放、两台都看得到）', command=self.do_calibrate).pack(side='right', padx=4)
+        ttk.Button(top, text='近似位姿（不标定）', command=self.do_approximate).pack(side='right', padx=4)
         ttk.Button(top, text='重新连接相机', command=self.reconnect).pack(side='right', padx=4)
         grid = ttk.Frame(root, padding=4); grid.pack(fill='both', expand=True)
         self.panes = {}
@@ -372,7 +447,7 @@ class Bench:
             if serial in self.result_pixels:
                 self.show((row, 2), self.result_pixels[serial])
         cams = '；'.join(f'{self.name(s)}：{c.state}{"（" + c.error[:80] + "）" if c.error else ""}' for s, c in self.cameras.items()) or self.camera_state
-        calib = '已标定' if self.poses else '未标定'
+        calib = {'BOARD': '已标定', 'APPROXIMATE': '近似位姿（未标定）'}.get(self.pose_source, '未标定') if self.poses else '未标定'
         self.status.set(f'{cams} | 检测：{self.detector_state} | {calib}' + (' | 运行中…' if self.busy else ''))
         self.run_button.configure(state='disabled' if self.busy else 'normal')
         self.root.after(150, self.tick)
@@ -394,7 +469,7 @@ class Bench:
             self.say(f'标定失败：{error}'); return
         upper, lower = sorted(poses, key=lambda s: -poses[s][2, 3])
         self.poses = {'upper': poses[upper], 'lower': poses[lower]}; self.roles = {'upper': upper, 'lower': lower}
-        self.calibrations += 1
+        self.calibrations += 1; self.pose_source = 'BOARD'
         record.update(roles=self.roles, frames={s: frame_metadata(f) for s, f in frames.items()})
         write_json(self.folder / f'calibration-{self.calibrations:02d}.json', record)
         for s, f in frames.items():
@@ -408,10 +483,31 @@ class Bench:
                      + (f'{depth["median_error_m"]*1000:+.1f} mm' if depth.get('median_error_m') is not None else '—') + warn)
         self.say('标定后相机和架子不能再动；动过就重新标定。现在可以拿走标定板、摆纸箱。')
 
+    def do_approximate(self):
+        """Poses without a board (APPROX_NOTE): the floor-fitted camera(s), the other at the operator
+        height and pitch. Each camera's own recovery is upright; the fusion is indicative only."""
+        try:
+            frames = self.frames()
+            poses, record = approximate_poses(frames, self.upper_height_m, self.upper_pitch_deg)
+        except Exception as error:
+            self.say(f'近似位姿失败：{error}'); return
+        upper, lower = sorted(poses, key=lambda s: -poses[s][2, 3])
+        self.poses = {'upper': poses[upper], 'lower': poses[lower]}; self.roles = {'upper': upper, 'lower': lower}
+        self.calibrations += 1; self.pose_source = 'APPROXIMATE'
+        record.update(roles=self.roles, frames={s: frame_metadata(f) for s, f in frames.items()})
+        write_json(self.folder / f'approximate-poses-{self.calibrations:02d}.json', record)
+        self.say(f'近似位姿（未标定，第 {self.calibrations} 次）：')
+        for role in ('upper', 'lower'):
+            s = self.roles[role]; c = record['cameras'][s]; fit = record['floor_fit'][s]
+            how = (f'地面拟合（占 {fit["inlier_fraction"]*100:.0f}% 点，残差 {fit["residual_mm_p50"]:.1f} mm，横滚 {fit["roll_deg"]:+.1f}°）'
+                   if c['source'] == 'FLOOR_FIT' else '看不到地面，用给定高度与俯仰')
+            self.say(f'  {LABELS[role]} {s}：离地 {c["height_m"]*100:.1f} cm，光轴下倾 {c["optical_axis_down_deg"]:.1f}° — {how}')
+        self.say('  两台假设在同一竖杆上、朝向相同（未测）：每台各自的箱体恢复可信，重叠处的配对与核对仅供参考。')
+
     def start_run(self):
         if self.busy: return
         try:
-            if not self.poses: raise ValueError('请先标定')
+            if not self.poses: raise ValueError('请先标定，或点"近似位姿（不标定）"')
             if self.detector is None: raise ValueError('检测器尚未就绪：' + self.detector_state)
             frames = self.frames()
         except Exception as error:
@@ -435,8 +531,12 @@ class Bench:
                 np.savez_compressed(folder / f'segmentation-{role}.npz', **{f'mask_{i}': m for i, m in enumerate(r.masks)})
             write_json(folder / 'geometry.json', dict(boxes=fused, rejected=rejected, camera_fusion=record, inference_s=inference_s,
                        per_camera_geometry={c: dict(boxes=b, rejected=x) for c, (b, x) in per_camera.items()},
-                       geometry_config=self.geometry, calibration=f'calibration-{self.calibrations:02d}.json'))
+                       geometry_config=self.geometry, pose_source=self.pose_source,
+                       poses_record=(f'calibration-{self.calibrations:02d}.json' if self.pose_source == 'BOARD'
+                                     else f'approximate-poses-{self.calibrations:02d}.json')))
             lines = summary_lines(per_camera, fused, rejected, record, inference_s)
+            if self.pose_source == 'APPROXIMATE':
+                lines.insert(0, '⚠ 近似位姿（未标定）：每台各自的箱体可信；重叠处的配对与核对仅供参考')
             (folder / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
             pixels = {}
             from unloading_sim.workbench.single_carton.live import combined_overlay
@@ -474,6 +574,8 @@ def main():
     p.add_argument('--board', default='field', choices=sorted(boards()), help='field=现场 AprilGrid 5×5·80 mm；a3/a4=打印板')
     p.add_argument('--serials', nargs=2, metavar='SERIAL', help='两台相机的序列号（默认用当前接着的两台）')
     p.add_argument('--record-root', default=str(ROOT / 'outputs/dual_camera_bench'))
+    p.add_argument('--upper-height-m', type=float, default=1.455, help='近似位姿：看不到地面的相机离地高度（用户 2026-12-07 三脚架 145.5 cm）')
+    p.add_argument('--upper-pitch-deg', type=float, default=0., help='近似位姿：看不到地面的相机光轴下倾角（用户：视线水平）')
     Bench(p.parse_args()).root.mainloop()
 
 
