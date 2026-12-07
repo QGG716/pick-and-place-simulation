@@ -31,6 +31,150 @@ def policy(geometry):
     return dict(value)
 
 
+# ---------------------------------------------------------------------------
+# support_front_policy (user decisions 2026-12-07 "在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是
+# 对齐的", "支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐"; task file
+# claude_code_task_20261207_support_front_pull.md section 1). The possible lower body (workspace AND
+# inward of the lower's front bound AND below the support plane) was replaced by one cuboid aligned
+# with the fitted support plane (2-4 deg tilted): its front leaned out of the polyhedron's front by
+# height x tan(angle) and the top-front edge stood 15-47 mm in front of the upper's measured face at
+# the target (0a, 25 records). With the switch the cuboid becomes two cuboids:
+#   TOP_SLAB: the original attitude (z = support plane normal, x = the upper face direction in the
+#     plane), top face exactly the support plane, thickness t = max(0.03 m, the plane's height range
+#     over the parts' footprint); its most forward point on the front plane;
+#   BODY: x = f, z = world vertical, front on the front plane, top at the lowest support plane point
+#     over its footprint (never above the plane, no gap to the slab), back / sides / bottom the
+#     original polyhedron's bounding box in that frame.
+# Front plane: vertical, normal f = the horizontal part of the upper's measured front-face normal,
+# through P_upper (the upper measured box's front face meets the support plane, laterally at the
+# measured centre) when the lower's own front bound at that line lies within alignment_tolerance_m
+# of P_upper, else through that bound (LOWER_FRONT_NOT_ALIGNED, recorded with the difference).
+# Explicit switch, default off (absent or OFF: the single cuboid, byte-identical); PYTHON flow only.
+# ---------------------------------------------------------------------------
+SUPPORT_FRONT_MODE='VERTICAL_ALIGNED_TO_UPPER_FACE'
+SUPPORT_FRONT_DEFAULT_TOLERANCE_M=.05      # task file: the largest overhang of the 25 0a records was 47 mm
+SUPPORT_FRONT_SLAB_MIN_M=.03               # task file section 1: t = max(0.03 m, ...)
+SUPPORT_FRONT_PART_SUFFIXES=('_top','_body')
+
+
+def support_front_policy(geometry):
+    """geometry.support_front_policy {mode: VERTICAL_ALIGNED_TO_UPPER_FACE, alignment_tolerance_m, basis};
+    absent or mode OFF -> None."""
+    value=(geometry or {}).get('support_front_policy')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='OFF' and set(value)<={'mode','basis'}):return None
+    if (not isinstance(value,dict) or value.get('mode')!=SUPPORT_FRONT_MODE or set(value)-{'mode','alignment_tolerance_m','basis'}
+            or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
+        raise ValueError('SUPPORT_FRONT_POLICY_INVALID: {mode: '+SUPPORT_FRONT_MODE+', alignment_tolerance_m, basis}')
+    tol=value.get('alignment_tolerance_m',SUPPORT_FRONT_DEFAULT_TOLERANCE_M)
+    if type(tol) not in (int,float) or not np.isfinite(tol) or not 0.<=float(tol)<=.10:
+        raise ValueError('SUPPORT_FRONT_ALIGNMENT_TOLERANCE_INVALID: 0 .. 0.10 m')
+    return dict(mode=SUPPORT_FRONT_MODE,alignment_tolerance_m=float(tol),basis=value['basis'])
+
+
+def support_solids(body):
+    """The world objects that represent one support body: its two parts under support_front_policy,
+    else the body itself."""
+    return list(body['support_parts']) if body.get('support_parts') else [body]
+
+
+def _plane_height(normal,offset,point_xy_world):
+    """World z of the support plane above a horizontal world point."""
+    p=np.asarray(point_xy_world,float)
+    return float((offset-normal[0]*p[0]-normal[1]*p[1])/normal[2])
+
+
+def vertical_front_parts(body,upper,A,b,vertices,normal,offset,setting,front_bound_kind):
+    """(parts or None, support_front record) for one support body (see support_front_policy)."""
+    normal=np.asarray(normal,float);offset=float(offset);up=np.array([0.,0.,1.])
+    record=dict(mode=setting['mode'],tolerance_m=setting['alignment_tolerance_m'],basis=setting['basis'],
+                front_bound_kind=front_bound_kind,object_id=body['id'])
+    m=upper.get('measured_box') or upper
+    Tm=rigid(m['pose']);Rm=Tm[:3,:3];half=np.asarray(m['size_m'],float)/2;centre=Tm[:3,3]
+    B=np.asarray(body['pose'],float);hb=np.asarray(body['size'],float)/2;x0=B[:3,0]
+    # The measured front face is the measured box's +Z face (measured_envelope convention, facing the
+    # camera); its side toward the robot is the side of the original body's x (outward).
+    s=1. if Rm[:,2]@x0>=0 else -1.
+    face_normal=Rm[:,2]*s
+    f=face_normal-up*(face_normal@up);norm=float(np.linalg.norm(f))
+    if norm<.5:return None,dict(record,applied=False,reason='UPPER_MEASURED_FACE_NOT_UPRIGHT')
+    f/=norm;lat=np.cross(up,f)
+    face_point=centre+face_normal*half[2]
+    try:P=np.linalg.solve(np.array([face_normal,normal,lat]),np.array([face_normal@face_point,offset,lat@centre]))
+    except np.linalg.LinAlgError:return None,dict(record,applied=False,reason='UPPER_FACE_SUPPORT_PLANE_LINE_UNDEFINED')
+    # The lower's original front bound at the support plane, laterally at P: where the line on the
+    # plane through P along f leaves the possible-body polyhedron (its front bound or the workspace).
+    d=np.cross(normal,lat);d/=np.linalg.norm(d)
+    if d@f<0:d=-d
+    exits=[(float(bi)-ai@P)/(ai@d) for ai,bi in zip(np.asarray(A,float),b) if ai@d>1e-9]
+    if not exits:return None,dict(record,applied=False,reason='POSSIBLE_BODY_UNBOUNDED_ALONG_THE_UPPER_FACE_NORMAL')
+    Q=P+min(exits)*d;difference=float((Q-P)@f)
+    aligned=abs(difference)<=setting['alignment_tolerance_m']+1e-12
+    h=float(f@P) if aligned else float(f@Q)
+    # Original cuboid's top-front edge at the same lateral position.
+    a=B[:3,3]+B[:3,:3]@np.array([hb[0],-hb[1],hb[2]]);e=B[:3,3]+B[:3,:3]@np.array([hb[0],hb[1],hb[2]])
+    u=(lat@P-lat@a)/(lat@(e-a)) if abs(lat@(e-a))>1e-12 else .5
+    overhang=float(((a+u*(e-a))-P)@f)
+    V=np.asarray(vertices,float)
+    # BODY: x = f, y = lateral, z = world vertical; back / sides / bottom from the polyhedron.
+    Fb=np.column_stack((f,lat,up));vb=V@Fb;blo,bhi=vb.min(0),vb.max(0);bhi[0]=h
+    footprint=[f*X+lat*Y for X in (blo[0],h) for Y in (blo[1],bhi[1])]
+    heights=[_plane_height(normal,offset,p) for p in footprint]
+    bhi[2]=min(heights)
+    if not (blo[0]<bhi[0]-1e-6 and blo[2]<bhi[2]-1e-6):
+        return None,dict(record,applied=False,reason='VERTICAL_FRONT_BODY_EMPTY',front_plane_offset_m=h)
+    # TOP_SLAB: z = support normal, x = f in the plane (its lateral edges stay perpendicular to f).
+    xs=f-normal*(normal@f);xs/=np.linalg.norm(xs);ys=np.cross(normal,xs)
+    Fs=np.column_stack((xs,ys,normal));vs=V@Fs;slo,shi=vs.min(0),vs.max(0);shi[2]=offset
+    fn=float(f@normal);fx=float(f@xs);t=SUPPORT_FRONT_SLAB_MIN_M
+    for _ in range(4):
+        zfront=offset if fn>=0 else offset-t
+        X=(h-zfront*fn)/fx
+        top_corners=[Fs@np.array([xx,yy,offset]) for xx in (slo[0],X) for yy in (slo[1],shi[1])]
+        span=max(heights+[float(c[2]) for c in top_corners])-bhi[2]
+        need=max(SUPPORT_FRONT_SLAB_MIN_M,float(normal[2])*span+1e-6)
+        if need<=t+1e-12:break
+        t=need
+    shi[0]=X;slo[2]=offset-t
+    if not slo[0]<shi[0]-1e-6:return None,dict(record,applied=False,reason='VERTICAL_FRONT_SLAB_EMPTY',front_plane_offset_m=h)
+    common={k:body[k] for k in ('category','supports_target_id','detection_index','geometry_uncertain','support_plane',
+                                'support_basis','observation_id') if k in body}
+    def part(name,F,lo,hi,kind):
+        pose=np.eye(4);pose[:3,:3]=F;pose[:3,3]=F@((lo+hi)/2)
+        return dict(id=body['id']+name,pose=pose.tolist(),size=(hi-lo).tolist(),**common,
+                    support_front_part=kind,support_front_of=body['id'])
+    parts=[part(SUPPORT_FRONT_PART_SUFFIXES[0],Fs,slo,shi,'TOP_SLAB'),part(SUPPORT_FRONT_PART_SUFFIXES[1],Fb,blo,bhi,'BODY')]
+    residual=float(t*abs(fn)) if fn<0 else 0.
+    top_front=(h-float(f@P))-residual            # the slab's top-front edge relative to P_upper along f
+    beyond=[]
+    for p in parts:
+        # How far a part's corner lies outside the original cuboid (a cuboid in another frame can reach
+        # past the other's corners), and where: along f from the front plane, laterally from P_upper,
+        # vertically from the support plane.
+        T=np.asarray(p['pose'],float);hp=np.asarray(p['size'],float)/2
+        corners=np.array([T[:3,3]+T[:3,:3]@(np.array([i,j,k])*hp) for i in (-1,1) for j in (-1,1) for k in (-1,1)])
+        out=np.max(np.abs((corners-B[:3,3])@B[:3,:3])-hb,axis=1);k=int(np.argmax(out));c=corners[k]
+        beyond.append(dict(max_m=float(out[k]),corner_along_front_m=float(c@f-h),corner_lateral_from_upper_m=float((c-P)@lat),
+                           corner_below_plane_m=float((offset-normal@c)/max(1e-9,float(normal@up)))))
+    record.update(applied=True,aligned=bool(aligned),front_normal_world=f.tolist(),upper_front_point_m=P.tolist(),
+        lower_front_bound_point_m=Q.tolist(),lower_front_bound_minus_upper_m=difference,front_plane_offset_m=h,
+        original_top_front_overhang_m=overhang,top_front_edge_minus_upper_m=float(top_front),
+        applied_shift_m=float(overhang-top_front),top_slab_thickness_m=float(t),top_front_edge_residual_m=residual,
+        support_plane_along_front_sin=fn,body_top_world_z_m=float(bhi[2]),parts=[p['id'] for p in parts],
+        parts_beyond_original_cuboid_m=dict(zip(('TOP_SLAB','BODY'),beyond)),
+        rule='VERTICAL_FRONT_THROUGH_UPPER_MEASURED_BOTTOM_FRONT_EDGE_TOP_SLAB_ON_PLANE_BODY_BELOW_ITS_LOWEST_POINT')
+    if not aligned:record['status']='LOWER_FRONT_NOT_ALIGNED'
+    return parts,record
+
+
+def apply_support_front(body,record,upper,A,b,vertices,normal,offset,setting,front_bound_kind):
+    """In place: under support_front_policy the body gets its two parts and the record its
+    support_front entry (a body the rule cannot rebuild keeps its cuboid, recorded)."""
+    if setting is None:return
+    parts,front=vertical_front_parts(body,upper,A,b,vertices,normal,offset,setting,front_bound_kind)
+    record['support_front']=front
+    if parts is not None:body['support_parts']=parts
+
+
 def intersect_vertices(normals,offsets):
     """Vertices of a bounded half-space intersection n.x <= d."""
     A=np.asarray(normals,float);b=np.asarray(offsets,float);vertices=[]
@@ -180,8 +324,10 @@ def infer_supports(observation,result,boxes,unresolved,site,geometry,world_point
     """
     from .site_scene import TARGET_PIXEL_BAND_PX,TARGET_PLANE_BAND_M,SUPPORT_MIN_POINTS,SUPPORT_BELOW_M,SUPPORT_ABOVE_M,NEAR_TARGET_M
     resting=resting_policy(geometry)
+    front_setting=support_front_policy(geometry)
     if resting is not None:
-        return general_supports(observation,result,boxes,unresolved,site,world_points,valid,outside_ignored,resting)
+        return general_supports(observation,result,boxes,unresolved,site,world_points,valid,outside_ignored,resting,
+                                front_setting=front_setting)
     setting=policy(geometry)
     if setting is None:return {},[]
     effective,counting=effective_instances(result.masks,outside_ignored)
@@ -300,6 +446,7 @@ def infer_supports(observation,result,boxes,unresolved,site,geometry,world_point
         hidden_depth_measured=False,full_dimensions_m=None,carton_end_at_workspace_boundary_assumed=False,
         complete_static_domain_vertices=vertices.tolist(),support_penetration_limit_m=.0004,
         contact_permission_scope='THIS_TARGET_PAYLOAD_DURING_DETACH_ONLY_NO_ROBOT_OR_TOOL_EXCEPTION')
+    apply_support_front(body,record,upper,A,b,vertices,normal,offset,front_setting,'LOWER_OBSERVED_FRONT_FACE_PLANE')
     if kind=='MEASURED_BOUNDARY_INTERVALS':
         try:clip_upper_bottom(upper,offset,dict(object_id=body['id'],**record_estimates))
         except ValueError as error:return reject(str(error),**record_estimates)
@@ -383,7 +530,7 @@ def demote_resting_lowers(boxes,rejected,geometry):
             sorted(list(rejected)+list(demoted.values()),key=lambda r:r['detection_index']))
 
 
-def general_supports(observation,result,boxes,unresolved,site,world_points,valid,outside_ignored,setting):
+def general_supports(observation,result,boxes,unresolved,site,world_points,valid,outside_ignored,setting,front_setting=None):
     from .site_scene import TARGET_PIXEL_BAND_PX,TARGET_PLANE_BAND_M,SUPPORT_MIN_POINTS,SUPPORT_BELOW_M,SUPPORT_ABOVE_M,MEASURED_EXTENT_PAD_M
     from .measured_envelope import BOUNDARY_PIXEL_FOOTPRINTS,DEPTH_NOISE_ALLOWANCE_M
     effective,counting=effective_instances(result.masks,outside_ignored)
@@ -508,6 +655,7 @@ def general_supports(observation,result,boxes,unresolved,site,world_points,valid
                 hidden_depth_measured=False,full_dimensions_m=None,carton_end_at_workspace_boundary_assumed=False,
                 complete_static_domain_vertices=vertices.tolist(),support_penetration_limit_m=.0004,front_bound=front_bound,
                 contact_permission_scope='THIS_TARGET_PAYLOAD_DURING_DETACH_ONLY_NO_ROBOT_OR_TOOL_EXCEPTION')
+            apply_support_front(body,record,upper,A,b,vertices,normal,offset,front_setting,front_bound['kind'])
             chosen.append((lower,body,record,lower_mask))
         if not chosen:
             note('NO_UNRESOLVED_INSTANCE_UNDER_UPPER_OBSERVED_SUPPORT_RULE_APPLIES');continue

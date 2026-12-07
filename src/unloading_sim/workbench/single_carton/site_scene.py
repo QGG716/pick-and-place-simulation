@@ -590,7 +590,7 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
     lap('points_and_depth_jumps')
     # A confirmed stack sets the upper envelope bottom (in place) before any
     # point is claimed, so claims, supports and the planner use one bottom.
-    from .stack_support import infer_supports
+    from .stack_support import infer_supports,support_solids
     stack_bodies,stack_evidence=infer_supports(observation,result,boxes,unresolved_cartons,config,geometry,
         world_points,valid,outside_ignored)
     claimed=np.zeros(valid.shape,bool);flying=np.zeros(valid.shape,bool);evidence=[]
@@ -783,7 +783,8 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
             lower_bodies=[body for body,_ in stack_bodies.values() if body['detection_index']==index]
             if lower_bodies:
                 possible=np.zeros(len(vertices),bool)
-                for body in lower_bodies:
+                # support_front_policy (2026-12-07): a body's two parts (support_solids), else the body.
+                for body in (solid for b in lower_bodies for solid in support_solids(b)):
                     local=(vertices-np.asarray(body['pose'])[:3,3])@np.asarray(body['pose'])[:3,:3]
                     half=np.asarray(body['size'])/2
                     possible|=np.all(local.max(1)>=-half,axis=1)&np.all(local.min(1)<=half,axis=1)
@@ -791,7 +792,7 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
                 # one oriented full-volume box preserves the exact top plane.
                 unresolved_grids.append((f'accounted_stack_{index}',possible.reshape(tuple(shape))))
                 unresolved_records.append(dict(detection_index=index,possible_voxels=int(possible.sum()),
-                    object_id=lower_bodies[0]['id'],object_ids=[b['id'] for b in lower_bodies],representation_complete=True,
+                    object_id=lower_bodies[0]['id'],object_ids=[o['id'] for b in lower_bodies for o in support_solids(b)],representation_complete=True,
                     scope='STATIC_OBSTACLE_INTERSECTION_WITH_ENFORCED_WORKSPACE_NOT_PAYLOAD',
                     sensor_free_cells_excluded=False,user_clearance_applied=False,
                     carton_end_at_workspace_boundary_assumed=False,reliable_face=True))
@@ -807,7 +808,7 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
                 carton_end_at_workspace_boundary_assumed=False,
                 reliable_face=bool((item.get('evidence') or {}).get('observed_face'))))
     world=[dict(id=b['id'],pose=b['pose'],size=b['size_m'],category='measured_fixed') for b in config.get('fixed_obstacles',[])]
-    world.extend(body for body,_ in stack_bodies.values())
+    world.extend(solid for body,_ in stack_bodies.values() for solid in support_solids(body))
     from .stack_support import resting_policy
     resting=resting_policy(geometry)
     beside_support=(resting or {}).get('lower_top_beside_basis') if (resting or {}).get('lower_top_beside')=='SUPPORT_SURFACE' else None
@@ -827,7 +828,40 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
         rule=record.get('seam_band_ownership') or {}
         local=transform(np.linalg.inv(body['pose']),observed)
         inside=np.all(abs(local)<=np.asarray(body['size'])/2+1e-9,axis=1)
-        selected=np.asarray(result.masks[index],bool).ravel()[observed_pixels]&inside
+        lower_inside=None
+        if body.get('support_parts'):
+            # support_front_policy (2026-12-07): the interface band counts only returns inside the two
+            # parts. The lower instance's own returns in the removed front lean: with an ALIGNED front
+            # (lower front bound within the tolerance of the upper face) they stay represented by the
+            # support - the user's premise "上层箱子和下层支撑体沿在x轴最大值处是对齐的" (the lower does not
+            # reach past the upper's face; its returns there are its face seen at that depth); with
+            # LOWER_FRONT_NOT_ALIGNED they stay ordinary observed obstacles. Both recorded.
+            original=inside;inside=np.zeros(len(observed),bool)
+            for solid in support_solids(body):
+                inside|=np.all(abs(transform(np.linalg.inv(solid['pose']),observed))<=np.asarray(solid['size'])/2+1e-9,axis=1)
+            lower_mask=np.asarray(result.masks[index],bool).ravel()[observed_pixels]
+            left=original&~inside&lower_mask
+            aligned=bool((record.get('support_front') or {}).get('aligned'))
+            lower_inside=original if aligned else inside
+            front=record.get('support_front') or {}
+            fw=np.asarray(front['front_normal_world'],float)
+            ahead=(observed[left]@fw-front['front_plane_offset_m']) if left.any() else np.zeros(0)
+            n=np.asarray(record['plane']['normal_world'],float)
+            below=(record['plane']['offset_m']-observed[left]@n) if left.any() else np.zeros(0)
+            lateral=((observed[left]-np.asarray(front['upper_front_point_m'],float))@np.cross([0.,0.,1.],fw)) if left.any() else np.zeros(0)
+            bands=[]
+            for lo_,hi_ in ((0.,.015),(.015,.10),(.10,np.inf)):
+                k=(below>=lo_)&(below<hi_)
+                bands.append(dict(below_plane_m=[lo_,None if not np.isfinite(hi_) else hi_],points=int(k.sum()),
+                    max_in_front_m=float(ahead[k].max()) if k.any() else None,
+                    lateral_from_upper_m=[float(lateral[k].min()),float(lateral[k].max())] if k.any() else None))
+            front['lower_returns_in_removed_front_lean']=dict(points=int(left.sum()),
+                max_in_front_of_front_plane_m=float(ahead.max()) if len(ahead) else None,by_depth_below_plane=bands,
+                treatment=('REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE' if aligned
+                           else 'KEPT_AS_OBSERVED_OBSTACLES_LOWER_FRONT_NOT_ALIGNED'),
+                basis=('User statement 2026-12-07 "在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的" (field premise, '
+                       'not sensor evidence)') if aligned else None)
+        selected=np.asarray(result.masks[index],bool).ravel()[observed_pixels]&(inside if lower_inside is None else lower_inside)
         if 'upper_index' in rule:
             # Only the interface band: <= SUPPORT_BELOW_M under the plane and
             # within the upper mask's pixel band. Deeper unlabelled objects
@@ -842,7 +876,7 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
                 basis=rule.get('basis'))
             represented|=band
         represented|=selected;record['observed_instance_points_represented']=int(selected.sum())
-        supports.append(body['id'])
+        supports.extend(solid['id'] for solid in support_solids(body))
         if 'upper_index' in rule:
             pieces=_interface_support_pieces(body,record,boxes,observed,~represented,
                 (np.asarray(result.masks[index],bool)|stack_pixels(result.masks,rule,labelled)).ravel()[observed_pixels])

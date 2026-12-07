@@ -56,7 +56,7 @@ def missing_boundary_policy(geometry=None):
     mode MAXIMUM_EXTENT keeps the maximum extent."""
     value=(geometry or {}).get('missing_boundary_policy')
     if value is None or (isinstance(value,dict) and value.get('mode')=='MAXIMUM_EXTENT'):return None
-    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or set(value)-{'mode','size_m','basis','facing'} or
+    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or set(value)-{'mode','size_m','basis','facing','thickness_check'} or
             not isinstance(value.get('basis'),str) or not value['basis'].strip() or
             value.get('facing',LENGTH_WIDTH_FACING) not in (LENGTH_WIDTH_FACING,'CLOSEST_SPANS')):
         raise ValueError('MISSING_BOUNDARY_POLICY_INVALID')
@@ -66,7 +66,89 @@ def missing_boundary_policy(geometry=None):
         raise ValueError('MISSING_BOUNDARY_DEFAULT_SIZE_INVALID')
     out=dict(mode='DEFAULT_SIZE',size_m=[float(v) for v in size],basis=value['basis'])
     if 'facing' in value:out['facing']=value['facing']
+    check=thickness_check_policy(value.get('thickness_check'))
+    if check is not None:out['thickness_check']=check
     return out
+
+
+# thickness_check (task file claude_code_task_20261207_support_front_pull.md section 3, the answer to the
+# user's question 2026-12-07 "'沿拉出方向的厚度 + 6 cm'，如果厚度测得不准，要怎么办？"): the thickness is
+# not measured but follows from the carton type matched by the visible face. Optional inside
+# missing_boundary_policy, absent = unchanged.
+THICKNESS_CHECK_MODE='GROW_TO_TYPE_EDGE'
+THICKNESS_MIDWAY_M=.005           # task file 3.5: |span - midpoint of two type edges| < 5 mm takes the larger
+
+
+def thickness_check_policy(value):
+    """missing_boundary_policy.thickness_check {mode: GROW_TO_TYPE_EDGE, tolerance_m, basis}; absent -> None."""
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=THICKNESS_CHECK_MODE or set(value)-{'mode','tolerance_m','basis'}
+            or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
+        raise ValueError('MISSING_BOUNDARY_THICKNESS_CHECK_INVALID: {mode: '+THICKNESS_CHECK_MODE+', tolerance_m, basis}')
+    tol=value.get('tolerance_m')
+    if type(tol) not in (int,float) or not np.isfinite(tol) or not 0.<float(tol)<=.03:
+        raise ValueError('MISSING_BOUNDARY_THICKNESS_CHECK_TOLERANCE_INVALID: 0 < tolerance_m <= 0.03 m')
+    return dict(mode=THICKNESS_CHECK_MODE,tolerance_m=float(tol),basis=value['basis'])
+
+
+def checked_axis_extents(size_m,span,evidenced,measured_thickness,facing,tolerance):
+    """The per-axis carton-type dimensions under thickness_check (task file section 3).
+
+    ``span``: the measured box's extents (axes 0, 1 the visible face, axis 2 its normal);
+    ``evidenced[a]`` (a = 0, 1): both edges of that face axis have a direct depth boundary, so the span
+    measures the edge; otherwise the span is only a lower bound. ``measured_thickness``: the carton's
+    own measured extent along the face normal (None for a lone face), a lower bound.
+    An assignment (permutation of size_m onto the axes) is consistent when every evidenced face span
+    lies within ``tolerance`` of its dimension, every other face span is at most its dimension plus
+    the tolerance and the measured thickness at most the thickness plus the tolerance.
+      1. LENGTH_WIDTH_FACE_TOWARD_ROBOT: the default (thickness = size_m[2]) when consistent.
+      2. Otherwise (the own thickness or the face spans contradict it) the consistent assignment with
+         the largest thickness: THICKNESS_GREW_TO_TYPE_EDGE. CLOSEST_SPANS facing: any consistent one.
+      3. An evidenced face span within the tolerance of no dimension, or no consistent assignment:
+         CARTON_SIZE_MISMATCH (the caller falls back to the maximum extent).
+    Order inside the pool: (when grown: larger thickness), evidenced spans closest (a span within
+    5 mm of the midpoint of two dimensions within the tolerance counts as equally close to both),
+    larger dimensions on the unevidenced axes (task 3.4: the span is a lower bound, take the largest
+    consistent edge), larger thickness (task 3.5), the unchanged CLOSEST_SPANS score, the configured order.
+    Returns (extents or None, order or None, record)."""
+    import itertools
+    size=[float(v) for v in size_m];s=[float(v) for v in span];tol=float(tolerance)
+    record=dict(mode=THICKNESS_CHECK_MODE,tolerance_m=tol,face_spans_m=s[:2],face_edges_evidenced=[bool(e) for e in evidenced],
+                measured_thickness_m=None if measured_thickness is None else float(measured_thickness),facing=facing or 'CLOSEST_SPANS')
+    for a in (0,1):
+        if evidenced[a] and min(abs(s[a]-d) for d in size)>tol+1e-12:
+            return None,None,dict(record,result='CARTON_SIZE_MISMATCH',axis=a,
+                                  reason='EVIDENCED_FACE_EDGE_MATCHES_NO_CARTON_TYPE_EDGE')
+    def consistent(o):
+        for a in (0,1):
+            d=size[o[a]]
+            if evidenced[a] and abs(s[a]-d)>tol+1e-12:return False
+            if not evidenced[a] and d<s[a]-tol-1e-12:return False
+        return measured_thickness is None or size[o[2]]>=float(measured_thickness)-tol-1e-12
+    orders=list(itertools.permutations(range(3)))
+    pool=[o for o in orders if consistent(o)]
+    if not pool:return None,None,dict(record,result='CARTON_SIZE_MISMATCH',reason='NO_CONSISTENT_CARTON_TYPE_ASSIGNMENT')
+    default=[o for o in pool if o[2]==2] if facing==LENGTH_WIDTH_FACING else []
+    grew=facing==LENGTH_WIDTH_FACING and not default
+    if default:pool=default
+    def cost(a,d):
+        c=abs(s[a]-d)
+        for other in size:
+            if other!=d and abs(s[a]-other)<=tol+1e-12 and abs(s[a]-(d+other)/2)<THICKNESS_MIDWAY_M:c=min(c,abs(s[a]-other))
+        return c
+    def key(o):
+        evid=sum(cost(a,size[o[a]]) for a in (0,1) if evidenced[a])
+        free=sum(size[o[a]] for a in (0,1) if not evidenced[a])
+        closest=abs(s[0]-size[o[0]])+abs(s[1]-size[o[1]])
+        return (-size[o[2]] if grew else 0.,round(evid,12),-round(free,12),-size[o[2]],round(closest,12),orders.index(o))
+    best=min(pool,key=key)
+    extents=[size[k] for k in best]
+    result=('THICKNESS_GREW_TO_TYPE_EDGE' if grew else 'DEFAULT_ASSIGNMENT' if facing==LENGTH_WIDTH_FACING else 'CLOSEST_CONSISTENT_ASSIGNMENT')
+    record.update(result=result,size_index_per_axis=list(best),axis_extents_m=extents,thickness_m=extents[2],
+                  consistent_assignments=[list(o) for o in pool])
+    if grew:record['reason']=('OWN_MEASURED_THICKNESS_ABOVE_DEFAULT_PLUS_TOLERANCE' if measured_thickness is not None and
+                              float(measured_thickness)>size[2]+tol else 'FACE_SPANS_MATCH_ANOTHER_ORIENTATION')
+    return extents,list(best),record
 
 
 def default_axis_extents(size_m,span,facing=None):
@@ -400,17 +482,30 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
     footprint=np.maximum(np.quantile(np.concatenate(differences),.95,axis=0),.0001)
     pad=BOUNDARY_PIXEL_FOOTPRINTS*footprint+DEPTH_NOISE_ALLOWANCE_M
     free_witnesses=visible_face_witnesses(p,camera_pose,models,W,measured_lo,measured_hi,pad)
-    defaults=None
-    if missing_policy is not None:
-        # missing_boundary_policy DEFAULT_SIZE (user decision 2026-12-07): per-axis default
-        # dimensions matched to the measured face spans; the thickness takes the third.
-        defaults,default_order=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),missing_policy.get('facing'))
+    defaults=None;thickness_record=None
     # A direct boundary needs a valid target return immediately adjacent to
     # valid, farther background. A hole between it and the mask edge is unknown.
     boundary=mask&~cv2.erode(mask.astype('uint8'),np.ones((3,3),'uint8')).astype(bool)
     background=np.where(valid&~mask,p[...,2],-np.inf).astype('float32')
     farther=cv2.dilate(background,np.ones((3,3),'uint8'))>p[...,2]+.012
     witnesses=use&boundary&farther
+    if missing_policy is not None and missing_policy.get('thickness_check') is not None:
+        # thickness_check (task 2026-12-07 section 3): the face axes whose two edges both have a direct
+        # depth boundary measure the carton edge, the others only bound it from below; the own measured
+        # thickness (a lone face has none) is a lower bound. Same coverage test as the edge loop below.
+        evidenced=[all(direct_coverage(local,witnesses&(abs(local[...,a]-(low[a] if sg<0 else high[a]))<=pad[a]),
+                                       a,low,high,pad)['accepted'] for sg in (-1,1)) for a in (0,1)]
+        thickness=None if depth_unmeasured else float(np.asarray(box['size_m'],float)[2])
+        defaults,default_order,thickness_record=checked_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),
+            evidenced,thickness,missing_policy.get('facing'),missing_policy['thickness_check']['tolerance_m'])
+        thickness_record['basis']=missing_policy['thickness_check']['basis']
+        if defaults is not None:
+            plain,_=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),missing_policy.get('facing'))
+            thickness_record['unchecked_axis_extents_m']=plain
+    elif missing_policy is not None:
+        # missing_boundary_policy DEFAULT_SIZE (user decision 2026-12-07): per-axis default
+        # dimensions matched to the measured face spans; the thickness takes the third.
+        defaults,default_order=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),missing_policy.get('facing'))
     lo=low.copy();hi=high.copy();intervals=[]
     from . import coplanar_seam,stereo_shadow,rgb_color_boundary
     try:front_plane=coplanar_seam.FrontPlane(p,camera_pose,measured_hi[2])
@@ -596,6 +691,9 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         b['uncertainty']['missing_boundary_policy']=dict(missing_policy,axis_defaults_m=defaults,
             size_index_per_axis=default_order,rule=MISSING_DEFAULT_SIZE_RULE,
             note='MISSING_EDGES_AT_DEFAULT_SIZE_TRUE_CARTON_MAY_EXCEED_THE_ENVELOPE_USER_DECISION')
+    if thickness_record is not None:
+        # CARTON_SIZE_MISMATCH: the missing edges took the maximum extent above (and the pull keeps the largest extent).
+        b['uncertainty']['thickness_check']=thickness_record
     return b
 
 

@@ -531,6 +531,11 @@ def issues(c):
         from .planner import fast_planning
         if fast_planning(c) is not None and c.get('planning_module')=='NATIVE':errors.append('fast_planning 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('fast_planning: '+str(e))
+    # detach_pull_extent (task 2026-12-07 support_front_pull section 2, absent = the largest extent).
+    try:
+        from .planner import detach_pull_extent
+        if detach_pull_extent(c)!='LARGEST_EXTENT' and c.get('planning_module')=='NATIVE':errors.append('detach_pull_extent 仅 PYTHON 规划流程支持')
+    except ValueError as e:errors.append('detach_pull_extent: '+str(e))
     # detach_end_precheck (task 2026-12-03 step 5f, absent = off).
     try:
         from .planner import detach_end_precheck
@@ -677,16 +682,27 @@ def issues(c):
     except ValueError as e:errors.append('debug_near_target_obstacles: '+str(e))
     from .measured_envelope import single_face_policy,continuation_policy,missing_boundary_policy
     from .non_interpenetration import policy as ni_policy
-    from .stack_support import resting_policy
+    from .stack_support import resting_policy,support_front_policy
     from .site_scene import own_mask_claim_policy
     from .adjacent_contact import policy as adjacent_policy
     from .edge_mixed_pixels import policy as mixed_policy
     for name,check in (('single_face_depth_policy',single_face_policy),('coplanar_continuation_policy',continuation_policy),
                        ('non_interpenetration_policy',ni_policy),('resting_contact_policy',resting_policy),
                        ('own_mask_claim_policy',own_mask_claim_policy),('adjacent_contact_policy',adjacent_policy),
-                       ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy)):
+                       ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy),
+                       ('support_front_policy',support_front_policy)):
         try:check(geometry)
         except ValueError as e:errors.append(f'geometry.{name}: '+str(e))
+    # Task 2026-12-07 support_front_pull (user decisions 2026-12-07): support_front_policy,
+    # missing_boundary_policy.thickness_check and detach_pull_extent are PYTHON planning flow only.
+    if c.get('planning_module')=='NATIVE':
+        try:
+            if support_front_policy(geometry) is not None:errors.append('geometry.support_front_policy 仅 PYTHON 规划流程支持')
+        except ValueError:pass
+        try:
+            if (missing_boundary_policy(geometry) or {}).get('thickness_check') is not None:
+                errors.append('geometry.missing_boundary_policy.thickness_check 仅 PYTHON 规划流程支持')
+        except ValueError:pass
     from .size_policy import size_policy
     try:policy=size_policy(geometry)
     except ValueError as e:errors.append('geometry.size_policy：'+str(e));policy=None

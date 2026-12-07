@@ -214,6 +214,46 @@ def detach_outward_clearance(c):
     """The first straight-detach clearance (m)."""
     return detach_outward_clearances(c)[0]
 
+
+# detach_pull_extent (user decisions 2026-12-07 "外拉 = 厚度 + 6 cm，对高箱是ok的", "矮箱的余量定 6 cm"; task
+# file claude_code_task_20261207_support_front_pull.md section 2): the straight outward pull is the
+# envelope's extent along the pull direction (the candidate face normal n: sum_i |n . R[:,i]| size_i,
+# the thickness when the face is square to it) plus the clearance, instead of the envelope's largest
+# extent; the merged detach_transfer segment's straight minimum follows it. Absent or LARGEST_EXTENT:
+# unchanged. A carton whose thickness check found no matching carton type (CARTON_SIZE_MISMATCH) keeps
+# the largest extent. PYTHON flow only.
+DETACH_PULL_MODES=('LARGEST_EXTENT','ALONG_PULL_DIRECTION')
+
+
+def detach_pull_extent(site):
+    value=(site or {}).get('detach_pull_extent')
+    if value is None:return 'LARGEST_EXTENT'
+    if not isinstance(value,dict) or value.get('mode') not in DETACH_PULL_MODES or set(value)-{'mode','basis'}:
+        raise ValueError('DETACH_PULL_EXTENT_INVALID: {mode: '+'|'.join(DETACH_PULL_MODES)+', basis}')
+    if value['mode']!='LARGEST_EXTENT' and not str(value.get('basis','')).strip():raise ValueError('DETACH_PULL_EXTENT_BASIS_REQUIRED')
+    return value['mode']
+
+
+def carton_size_mismatch(box):
+    """The thickness check of missing_boundary_policy found no carton type for this box."""
+    return ((box.get('uncertainty') or {}).get('thickness_check') or {}).get('result')=='CARTON_SIZE_MISMATCH'
+
+
+def pull_extent(box,candidate,mode='LARGEST_EXTENT'):
+    """(extent m, rule) of the straight pull: the envelope's largest extent, or its extent along the pull direction."""
+    if mode!='ALONG_PULL_DIRECTION':return float(max(box['size_m'])),'LARGEST_EXTENT'
+    if carton_size_mismatch(box):return float(max(box['size_m'])),'LARGEST_EXTENT_CARTON_SIZE_MISMATCH'
+    n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
+    R=rigid(box['pose'])[:3,:3]
+    return float(np.sum(np.abs(n@R)*np.asarray(box['size_m'],float))),'ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL'
+
+
+def pull_extent_record(site,box,candidate):
+    mode=detach_pull_extent(site);extent,rule=pull_extent(box,candidate,mode)
+    out=dict(mode=mode,extent_m=extent,rule=rule,largest_extent_m=float(max(box['size_m'])))
+    if mode!='LARGEST_EXTENT':out['basis']=str(site['detach_pull_extent']['basis'])
+    return out
+
 RELEASE_BRANCH_MODES=('POSTURE_ORDER','NEAREST_GRASP_BRANCH')
 
 
@@ -426,8 +466,17 @@ def own_support_transfer_reject(row,box_id):
     if row.get('result')!='REJECTED' or not reason.startswith('TRANSFER_LINE:'):return False
     try:pair=json.loads(reason.split(':',1)[1]).get('pair') or []
     except ValueError:return False
-    own=lambda x:isinstance(x,str) and x.startswith('rgbd_resting_support_') and x.endswith('_for_'+str(box_id))
-    return len(pair)==2 and ((pair[0]==box_id and own(pair[1])) or (pair[1]==box_id and own(pair[0])))
+    return len(pair)==2 and ((pair[0]==box_id and own_resting_support_id(pair[1],box_id)) or
+                             (pair[1]==box_id and own_resting_support_id(pair[0],box_id)))
+
+
+def own_resting_support_id(x,box_id):
+    """``x`` names the carried carton's own resting support body: rgbd_resting_support_*_for_<box>, or
+    one of its two parts under support_front_policy (2026-12-07, suffix _top / _body)."""
+    if not isinstance(x,str) or not x.startswith('rgbd_resting_support_'):return False
+    from .stack_support import SUPPORT_FRONT_PART_SUFFIXES
+    end='_for_'+str(box_id)
+    return x.endswith(end) or any(x.endswith(end+s) for s in SUPPORT_FRONT_PART_SUFFIXES)
 
 
 def release_region_screen_order(site):
@@ -3657,7 +3706,7 @@ class SinglePlanner(EmptyPlanner):
         self.sent_check(segment,folder,progress,cancelled)
         return dict(stage=stage,prepared=segment['prepared'],evidence=segment['evidence'])
     @staticmethod
-    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=(),rise='WORLD_Z'):
+    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=(),rise='WORLD_Z',extent=None):
         """Deterministic detach TCP goals, tried in order.
 
         OUTWARD separates along the face normal by the box's largest extent with
@@ -3669,13 +3718,15 @@ class SinglePlanner(EmptyPlanner):
         outward. Every profile keeps the full payload and all obstacle checks.
         """
         outward=np.asarray(candidate['face']['normal'],float);up=np.array([0.,0.,1.])
-        far=rigid(actual).copy();far[:3,3]+=outward*(max(box['size_m'])+outward_clearance_m)
+        # detach_pull_extent (2026-12-07): ``extent`` = the envelope's extent along the pull; None = its largest extent.
+        pull=max(box['size_m']) if extent is None else extent
+        far=rigid(actual).copy();far[:3,3]+=outward*(pull+outward_clearance_m)
         # detach_outward_rise (round 2, D5 5.7): the rise along world Z or the near-vertical edge.
         add_outward_rise(far,actual,box,rise)
         goals=[('OUTWARD',far)]
         for extra in more_outward_m:
             # Further straight profiles (detach_outward_clearance_m list, 2026-12-02).
-            goal=rigid(actual).copy();goal[:3,3]+=outward*(max(box['size_m'])+extra);add_outward_rise(goal,actual,box,rise)
+            goal=rigid(actual).copy();goal[:3,3]+=outward*(pull+extra);add_outward_rise(goal,actual,box,rise)
             goals.append((f'OUTWARD_{int(round(extra*1000)):03d}MM',goal))
         for name,out,lift in DETACH_ALTERNATIVES:
             goal=rigid(actual).copy();goal[:3,3]+=outward*out+up*lift
@@ -3697,8 +3748,13 @@ class SinglePlanner(EmptyPlanner):
         """detach_goals, filtered by detach_profile_policy (2026-11-28)."""
         clearances=detach_outward_clearances(self.site)
         rise=detach_outward_rise(self.site)
-        goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
-               self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
+        mode=detach_pull_extent(self.site)
+        if mode!='LARGEST_EXTENT':
+            # detach_pull_extent ALONG_PULL_DIRECTION (2026-12-07): thickness along the face normal + clearance.
+            goals=self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise,extent=pull_extent(box,candidate,mode)[0])
+        else:
+            goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
+                   self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
         policy=detach_profile_policy(self.site)
         if policy is None:return goals
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
@@ -4045,10 +4101,14 @@ class SinglePlanner(EmptyPlanner):
         policy=self.payload_layout_policy
         if policy is None:return None
         from .payload_clearance import check
-        from .payload_clearance import carried_box
+        from .payload_clearance import carried_box,checked_size_index
         spec=context.get('single_carton_contact') or {}
-        A,size=carried_box(context['attachment']['pose'],context['attachment']['size'],(spec.get('face') or {}).get('normal',[1.,0.,0.]),
-                           spec.get('target_pose',np.eye(4)),policy.get('carton_size_m'))
+        # thickness_check (2026-12-07 section 3): the carton's per-axis type assignment, else unchanged.
+        index=checked_size_index(spec.get('geometry_uncertainty'))
+        A,size=(carried_box(context['attachment']['pose'],context['attachment']['size'],(spec.get('face') or {}).get('normal',[1.,0.,0.]),
+                            spec.get('target_pose',np.eye(4)),policy.get('carton_size_m')) if index is None else
+                carried_box(context['attachment']['pose'],context['attachment']['size'],(spec.get('face') or {}).get('normal',[1.,0.,0.]),
+                            spec.get('target_pose',np.eye(4)),policy.get('carton_size_m'),size_index=index))
         m=self.coordinate_model;W=np.asarray(getattr(m,'world_from_base',np.eye(4)),float)
         pose=lambda q:W@m.frames(np.asarray(q,float))['link_6']@A
         states=[p['q'] for p in prepared['points']]
@@ -4506,8 +4566,10 @@ class SinglePlanner(EmptyPlanner):
                     try:
                         if cycle_structure.merged_loaded(self.cycle_policy):
                             # loaded_motion DETACH_TRANSFER_ONE_SEGMENT: detach + transfer as one segment.
+                            # detach_pull_extent (2026-12-07): the profile decides the straight minimum (switch off: unchanged call).
+                            pull=dict(profile=name) if detach_pull_extent(getattr(self,'site',None))!='LARGEST_EXTENT' else {}
                             returning=self.plan_detach_transfer(extraction,option_r,found['qR'],world,box,candidate,release_supports,sub,progress,
-                                                                cancelled,primary,'detach-transfer' if k==0 else f'detach-transfer-region-{k}')
+                                                                cancelled,primary,'detach-transfer' if k==0 else f'detach-transfer-region-{k}',**pull)
                         else:
                             returning=plan(transfer_context,found['qR'].tolist(),'transfer',scale,sub,progress,False,cancelled,
                                            'transfer' if k==0 else f'transfer-region-{k}')
@@ -4594,7 +4656,7 @@ class SinglePlanner(EmptyPlanner):
         if isinstance(failure,dict):failure=dict(failure,precheck='DETACH_END_EDGE_BEFORE_RELEASE_REGION',edge_in_path=len(path)-2+int(failure.get('edge',0)))
         return SegmentRejected('detach','detach:SENT_PATH_REJECTED:'+str(failure),record)
     def plan_detach_transfer(self,extraction,r,qR,world,box,candidate,release_supports,sub,progress,cancelled=None,client=None,
-                             record='detach-transfer'):
+                             record='detach-transfer',profile=None):
         """cycle_structure.loaded_motion DETACH_TRANSFER_ONE_SEGMENT (user decision
         2026-12-02 "合成一段"): the planned detach LIN and the direct joint line to
         q_release (the region point region_transfer screened) as ONE loaded
@@ -4627,7 +4689,8 @@ class SinglePlanner(EmptyPlanner):
         try:cartesian=self.lin_cartesian_limits()
         except ValueError as error:raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_'+str(error)) from error
         transfer=lambda q:self.context(list(map(float,q)),world,box,candidate,'transfer',r['attachment'],release_supports)
-        straight_min=float(max(box['size_m']));tries=[];chosen=None;knots=None
+        straight_min=self.detach_transfer_straight_min(box,candidate,profile);tries=[];chosen=None;knots=None
+        pull_mode=detach_pull_extent(self.site)
         from .native_kernels import implementation as kernel_implementation
         topp_impl=kernel_implementation(self.site,'topp_implementation')
         tcp_many=None
@@ -4671,6 +4734,11 @@ class SinglePlanner(EmptyPlanner):
                                         detach_record=extraction['record'],q_release=qR.tolist(),
                                         rule='STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT'))
         if chosen is None:planner['loaded_motion']['at_rest_timing']={k:timed[k] for k in ('detach_timing','transfer_timing')}
+        if pull_mode!='LARGEST_EXTENT':
+            # detach_pull_extent (2026-12-07): the pull extent and the straight minimum of this segment.
+            planner['loaded_motion']['detach_pull_extent']=dict(pull_extent_record(self.site,box,candidate),profile=profile,
+                straight_min_m=straight_min,straight_min_rule=('PULL_EXTENT' if str(profile).startswith('OUTWARD')
+                                                               else 'LARGEST_EXTENT_NOT_AN_OUTWARD_PROFILE'))
         verdict=self.payload_layout_verdict(after,context)
         if verdict is not None:
             planner['loaded_payload_layout_clearance']=dict(verdict,judged_states='FROM_THE_TURN')
@@ -4690,6 +4758,14 @@ class SinglePlanner(EmptyPlanner):
         hook=getattr(self,'segment_ready_hook',None)
         if hook is not None:hook(sub,segment)
         return segment
+    def detach_transfer_straight_min(self,box,candidate,profile):
+        """The merged segment's straight minimum: the turn never starts before the carton is out by its
+        largest extent; with detach_pull_extent ALONG_PULL_DIRECTION (2026-12-07) an OUTWARD profile's
+        turn may start once the carton is out by its extent along the pull (that profile pulls exactly
+        that plus the clearance); the other profiles keep the largest extent."""
+        mode=detach_pull_extent(getattr(self,'site',None))
+        if mode!='LARGEST_EXTENT' and str(profile).startswith('OUTWARD'):return float(pull_extent(box,candidate,mode)[0])
+        return float(max(box['size_m']))
     def native_detach_transfer_scope(self,client):
         """None when plan_detach_transfer's loop runs in sc_detach_transfer, else the reason it stays in Python."""
         if 'DETACH_TRANSFER' not in candidate_loop_parts(getattr(self,'site',None)):return 'SWITCH_OFF'

@@ -51,18 +51,35 @@ def policy(config):
                 carton_size_m=None if carton is None else [float(x) for x in carton])
 
 
-def carried_box(attachment, envelope_size, face_normal_world, target_pose, carton_size):
+def checked_size_index(uncertainty):
+    """The thickness check's per-axis carton-type index (missing_boundary_policy.thickness_check, task
+    2026-12-07 section 3), or None when the check is off or found no carton type."""
+    check = (uncertainty or {}).get('thickness_check') or {}
+    if check.get('result') in (None, 'CARTON_SIZE_MISMATCH'):
+        return None
+    order = check.get('size_index_per_axis')
+    return list(order) if isinstance(order, list) and sorted(order) == [0, 1, 2] else None
+
+
+def carried_box(attachment, envelope_size, face_normal_world, target_pose, carton_size, size_index=None):
     """The box the clearance is judged on (user decision 2026-12-01 "离障检查按真实箱子尺寸
     177×134×113 来算"): with ``carton_size`` [face long, face short, depth] the
     real carton replaces the envelope - its gripped front face on the
     envelope's front face (the measured face), centred in the face plane, the
     depth going back from it; the larger in-face envelope side takes the long
-    side. Without it, the envelope itself. Returns (attachment, size)."""
+    side. Without it, the envelope itself. ``size_index`` (thickness check on,
+    task 2026-12-07 section 3): the per-axis assignment of the measured box
+    (index into [length, width, height] = [face long, face short, depth]) instead
+    of "the depth on the face normal". Returns (attachment, size)."""
     A = np.asarray(attachment, float); size = np.asarray(envelope_size, float)
     if carton_size is None:
         return A, size
     R = np.asarray(target_pose, float)[:3, :3]; local = R.T @ np.asarray(face_normal_world, float)
     axis = int(np.argmax(np.abs(local))); sign = float(np.sign(local[axis]))
+    if size_index is not None:
+        real = np.array([float(carton_size[k]) for k in size_index])
+        shift = np.eye(4); shift[axis, 3] = sign * (size[axis] - real[axis]) / 2      # front faces coincide
+        return A @ shift, real
     others = sorted((i for i in range(3) if i != axis), key=lambda i: -size[i])
     real = np.empty(3); real[axis] = carton_size[2]; real[others[0]] = carton_size[0]; real[others[1]] = carton_size[1]
     shift = np.eye(4); shift[axis, 3] = sign * (size[axis] - real[axis]) / 2      # front faces coincide
