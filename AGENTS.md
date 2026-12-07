@@ -23,7 +23,8 @@ sections below stays in force unless named here.
   Supersedes, under this switch, the 0.02 deg standing drift rule (2026-11-25) and "q_start ... immutable" (November 12)
   between the frame and planning only; q_start stays frozen from planning on.
 - Field variant `single_carton.field_obsR_20261207_support_skip_rebind.json` (`_default_size` + the four switches),
-  field tree with `install/moveit-dev20`; evidence `docs/evidence/20261207_field_support_standing`. Offline replay of
+  field tree `/home/jd/eco65-field/20261207-b3567f4` with `install/moveit-dev20` (`start-field.sh`); evidence
+  `docs/evidence/20261207_field_support_standing`. Offline replay of
   frame 6071ad08 (11d94875 round 3): `_default_size` no plan (detach SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION, as in
   the field), the new variant PLAN_READY 18.8 s. Physical acceptance NOT_RUN.
 

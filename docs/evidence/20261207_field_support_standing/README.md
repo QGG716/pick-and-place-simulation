@@ -28,6 +28,11 @@
 现场在用的 `_default_size`（= `_ui_sweep` + 缺边按默认尺寸 175×133×113）+ `payload_support_contact` RECORD_ONLY + `grip_failed_target` + `middle_tie` + `start_rebind` 0.5°。
 需要 `M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev20`（没有这个能力时规划器在启动时就拒绝）。
 
+## 现场树
+
+`/home/jd/eco65-field/20261207-b3567f4`（提交 b3567f4，`make_field_tree.sh` 照 20261207-a96a611 的结构建；配置是树里的真文件，相机外参指向树内标定），启动：`bash /home/jd/eco65-field/20261207-b3567f4/start-field.sh`。
+只读配置检查（`--check-config`，dev20）通过；作业设置读出 grip_failed_target SKIP_REST_OF_JOB、middle_tie RIGHT、start_rebind 0.5°、payload_support_contact RECORD_ONLY、缺边默认尺寸 175×133×113。没有启动界面、没有连设备。
+
 ## 检查
 
 - dev20 原生检查（`native-checks-dev20/`）：`m710_clearance_test` optimized、reference，`check_eco65_single_carton_native.py` 三项退出码 0。
@@ -36,7 +41,7 @@
   - 本文件 + standing_observation + default_size_support_record + grip_failed_skip_right_tie：52 通过；
   - default_size_support_record + 本文件 + single_carton_planner、candidate_strategy、start_release_cycle、round3_small、adaptive、deadline（复查改动之后）：162 通过；
   - detach_transfer_one_segment、observation_release_separate：37 通过，2 跳过；
-  - continuous_job、continuous_ui_status、software_gap 三轮、grip_failure_record、ui_process_work_round3、single_carton_live：189 通过，3 失败——都是改动前就有的：
+  - continuous_job、continuous_ui_status、software_gap 三轮、grip_failure_record、ui_process_work_round3、single_carton_live：189 通过，3 失败（复查改动前后各跑一次，结果相同）——都是改动前就有的：
   `test_software_gap_round2_20261205.py` 里两个测试桩缺 `sweep` 参数（主目录未提交的 taken_gone 改动里顺带修了），一个缺 `options` 参数（977909b 起就失败）。
 
 ## 离线回放（dev20，现场界面已关，`replay-summary.json`）
