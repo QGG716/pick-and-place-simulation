@@ -1,0 +1,6 @@
+25 records, 20 identical to a reference repetition
+21610fb9 ref reps identical among themselves: True ['candidate', '2:detach_transfer:points', '2:detach_transfer:source_points', '2:detach_transfer:collision_path', '2:detach_transfer:send_duration_s']
+a4fd78b6 ref reps identical among themselves: True ['candidate', '2:detach_transfer:points', '2:detach_transfer:source_points', '2:detach_transfer:collision_path', '2:detach_transfer:send_duration_s']
+bf0ab8b6 ref reps identical among themselves: True ['candidate', '2:detach_transfer:points', '2:detach_transfer:source_points', '2:detach_transfer:collision_path', '2:detach_transfer:send_duration_s']
+ca7aee32 ref reps identical among themselves: True ['candidate', '2:detach_transfer:points', '2:detach_transfer:source_points', '2:detach_transfer:collision_path', '2:detach_transfer:send_duration_s']
+f2482243 ref reps identical among themselves: True ['candidate', '2:detach_transfer:points', '2:detach_transfer:source_points', '2:detach_transfer:collision_path', '2:detach_transfer:send_duration_s']

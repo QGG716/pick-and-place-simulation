@@ -1,0 +1,2962 @@
+[
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "bodies": [
+   {
+    "object": "_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 22.9,
+    "shift_mm": 22.9,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 3.0,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.9,
+     "BODY": 0.8
+    },
+    "lean": {
+     "points": 41184,
+     "max_in_front_of_front_plane_m": 0.007863030078546496,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 1231,
+       "max_in_front_m": 0.003248436420882461,
+       "lateral_from_upper_m": [
+        -0.03830768624082649,
+        0.22966448118479812
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 20719,
+       "max_in_front_m": 0.006920094665915255,
+       "lateral_from_upper_m": [
+        -0.0819519488638881,
+        0.23166461856093437
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19234,
+       "max_in_front_m": 0.007863030078546496,
+       "lateral_from_upper_m": [
+        -0.08256597915777505,
+        0.23240393727856387
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   23
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0020726944553035587,
+    "cut_m": 0.002072697369652818
+   }
+  ],
+  "observed_support_front": []
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "bodies": [
+   {
+    "object": "_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 33.8,
+    "shift_mm": 33.8,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 4.6,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 9.3,
+     "BODY": 9.0
+    },
+    "lean": {
+     "points": 48432,
+     "max_in_front_of_front_plane_m": 0.011246277636850488,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4310,
+       "max_in_front_m": 0.005255715460264265,
+       "lateral_from_upper_m": [
+        -0.21439435841033136,
+        0.09882889714336497
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25596,
+       "max_in_front_m": 0.007885186412551426,
+       "lateral_from_upper_m": [
+        -0.21488458561414753,
+        0.10105438183207822
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 18526,
+       "max_in_front_m": 0.011246277636850488,
+       "lateral_from_upper_m": [
+        -0.21400110029844516,
+        0.1018129305549857
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   34
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.005703340604064633,
+    "cut_m": 0.0057033461285957805
+   },
+   {
+    "object": "port_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0018908748022207211,
+    "cut_m": 0.0018908748232949887
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9985221003736839,
+     -0.05434717164054298,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6450364949132559,
+     -0.008108455187907197,
+     0.2621995254857754
+    ],
+    "front_plane_offset_m": -0.6436425241126266,
+    "original_front_beyond_upper_m": 0.005703340604064633,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0057033461285957805
+   }
+  ]
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "bodies": [
+   {
+    "object": "_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 29.4,
+    "shift_mm": 29.4,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.2,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.7,
+     "BODY": 0.6
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   },
+   {
+    "object": "_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 33.7,
+    "shift_mm": 33.7,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.6,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.9,
+     "BODY": 0.7
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   29,
+   33
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [],
+  "observed_support_front": []
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "bodies": [
+   {
+    "object": "_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 31.2,
+    "shift_mm": 31.2,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 4.8,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 14.1,
+     "BODY": 13.8
+    },
+    "lean": {
+     "points": 49123,
+     "max_in_front_of_front_plane_m": 0.011108670849074964,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 3224,
+       "max_in_front_m": 0.005022558517183473,
+       "lateral_from_upper_m": [
+        -0.21516893861680855,
+        0.09946624051082974
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25924,
+       "max_in_front_m": 0.008425088494738886,
+       "lateral_from_upper_m": [
+        -0.21447927852676535,
+        0.10112249610042984
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19975,
+       "max_in_front_m": 0.011108670849074964,
+       "lateral_from_upper_m": [
+        -0.21500582094356735,
+        0.10191794096320989
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   31
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.005752275574849475,
+    "cut_m": 0.005752278338170536
+   },
+   {
+    "object": "port_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0026697536505981834,
+    "cut_m": 0.002669753687023535
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9983485091906074,
+     -0.05744783892272827,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.645883412085798,
+     -0.007760062872574128,
+     0.2672218299141989
+    ],
+    "front_plane_offset_m": -0.6443709427248653,
+    "original_front_beyond_upper_m": 0.005752275574849475,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.005752278338170536
+   }
+  ]
+ },
+ {
+  "record": "3709759c",
+  "target": "f-carton-1",
+  "bodies": [
+   {
+    "object": "_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 28.3,
+    "shift_mm": 28.9,
+    "top_front_minus_upper_mm": -0.59,
+    "residual_mm": 0.59,
+    "lower_minus_upper_mm": 13.4,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.4,
+     "BODY": 0.8
+    },
+    "lean": {
+     "points": 50326,
+     "max_in_front_of_front_plane_m": 0.020832729298013164,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4808,
+       "max_in_front_m": 0.012551758882982433,
+       "lateral_from_upper_m": [
+        -0.087176989170582,
+        0.22735127421262616
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25680,
+       "max_in_front_m": 0.018103507451764145,
+       "lateral_from_upper_m": [
+        -0.08739184414078359,
+        0.2288792108257909
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19838,
+       "max_in_front_m": 0.020832729298013164,
+       "lateral_from_upper_m": [
+        -0.09121253573050803,
+        0.23229255947127392
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   28
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.013235543863646004,
+    "cut_m": 0.013235543952765879
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9991240049118926,
+     -0.041847614135343505,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6676562642073275,
+     -0.13301861002288204,
+     0.3063897327804853
+    ],
+    "front_plane_offset_m": -0.6615048891342804,
+    "original_front_beyond_upper_m": 0.013235543863646004,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.013235543952765879
+   }
+  ]
+ },
+ {
+  "record": "3ce03836",
+  "target": "f-carton-1",
+  "bodies": [
+   {
+    "object": "_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 16.8,
+    "shift_mm": 17.0,
+    "top_front_minus_upper_mm": -0.28,
+    "residual_mm": 0.28,
+    "lower_minus_upper_mm": 3.7,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.9,
+     "BODY": 0.9
+    },
+    "lean": {
+     "points": 46691,
+     "max_in_front_of_front_plane_m": 0.01116943519209257,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 3030,
+       "max_in_front_m": 0.005633323199694784,
+       "lateral_from_upper_m": [
+        -0.07099795403267764,
+        0.23396471793815674
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 23801,
+       "max_in_front_m": 0.009259499182957431,
+       "lateral_from_upper_m": [
+        -0.07785964949133851,
+        0.23629269269132971
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19860,
+       "max_in_front_m": 0.01116943519209257,
+       "lateral_from_upper_m": [
+        -0.0782645080611581,
+        0.23890458699968362
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   17
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.00014509230151282804,
+    "cut_m": 0.00014509230329930257
+   },
+   {
+    "object": "port_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.004644170357122057,
+    "cut_m": 0.004644170786332736
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9993588698086538,
+     -0.035802923550600343,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6517442041620904,
+     -0.14303977771092005,
+     0.2636499707641103
+    ],
+    "front_plane_offset_m": -0.6462051090496883,
+    "original_front_beyond_upper_m": 0.00014509230151282804,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.00014509230329930257
+   }
+  ]
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-1",
+  "bodies": [
+   {
+    "object": "_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 31.7,
+    "shift_mm": 33.4,
+    "top_front_minus_upper_mm": -1.71,
+    "residual_mm": 1.71,
+    "lower_minus_upper_mm": 14.9,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 55.4,
+     "BODY": 53.8
+    },
+    "lean": {
+     "points": 49911,
+     "max_in_front_of_front_plane_m": 0.022095447463363893,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4385,
+       "max_in_front_m": 0.015334565997910277,
+       "lateral_from_upper_m": [
+        -0.08872509589806975,
+        0.2143179281081637
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25565,
+       "max_in_front_m": 0.02110542967011697,
+       "lateral_from_upper_m": [
+        -0.08823264286313273,
+        0.22840552663757077
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19961,
+       "max_in_front_m": 0.022095447463363893,
+       "lateral_from_upper_m": [
+        -0.09047411207177121,
+        0.23075314941088526
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   44
+  ],
+  "overhang_matches_table": false,
+  "section_1_2_world_objects": [
+   {
+    "object": "st_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_0",
+    "kind": "rest_overlap",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0033441808688938757,
+    "cut_m": null
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9966892949075917,
+     -0.08130467032469699,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6703714414952608,
+     -0.13165275814700814,
+     0.29902450012031023
+    ],
+    "front_plane_offset_m": -0.6574480552516178,
+    "original_front_beyond_upper_m": 0.01722772468761946,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": false,
+    "reason": "WHOLE_SUPPORT_IN_FRONT_OF_THE_FRONT_PLANE"
+   }
+  ]
+ },
+ {
+  "record": "420ff275",
+  "target": "0-carton-1",
+  "bodies": [
+   {
+    "object": "_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 20.2,
+    "shift_mm": 20.8,
+    "top_front_minus_upper_mm": -0.58,
+    "residual_mm": 0.58,
+    "lower_minus_upper_mm": 4.3,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.9,
+     "BODY": 0.9
+    },
+    "lean": {
+     "points": 47771,
+     "max_in_front_of_front_plane_m": 0.011625184463049942,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 2862,
+       "max_in_front_m": 0.004884452723443511,
+       "lateral_from_upper_m": [
+        -0.06752177265970681,
+        0.22955846938260244
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 24905,
+       "max_in_front_m": 0.010387710002417783,
+       "lateral_from_upper_m": [
+        -0.07909701675081483,
+        0.2349008676932671
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 20004,
+       "max_in_front_m": 0.011625184463049942,
+       "lateral_from_upper_m": [
+        -0.07934076536928245,
+        0.23757345686430445
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   20
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0005935194340592753,
+    "cut_m": 0.000593519471244674
+   },
+   {
+    "object": "port_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.005010380727295871,
+    "cut_m": 0.00501038187266979
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9994939580857478,
+     -0.03180924001112729,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6520273609208075,
+     -0.14213001056184932,
+     0.2580164542162358
+    ],
+    "front_plane_offset_m": -0.6471763601281963,
+    "original_front_beyond_upper_m": 0.0005935194340592753,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.000593519471244674
+   }
+  ]
+ },
+ {
+  "record": "4503c9b9",
+  "target": "5-carton-2",
+  "bodies": [
+   {
+    "object": "_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 34.4,
+    "shift_mm": 35.3,
+    "top_front_minus_upper_mm": -0.96,
+    "residual_mm": 0.96,
+    "lower_minus_upper_mm": 18.5,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.6,
+     "BODY": 0.6
+    },
+    "lean": {
+     "points": 51304,
+     "max_in_front_of_front_plane_m": 0.028360051079567183,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 5897,
+       "max_in_front_m": 0.018574775340575833,
+       "lateral_from_upper_m": [
+        -0.09034797276330273,
+        0.22581313522606714
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25096,
+       "max_in_front_m": 0.025550443046593374,
+       "lateral_from_upper_m": [
+        -0.08952520583612229,
+        0.228600621281284
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 20311,
+       "max_in_front_m": 0.028360051079567183,
+       "lateral_from_upper_m": [
+        -0.08987552877026615,
+        0.23149151173461086
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   34
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.014031620093206798,
+    "cut_m": 0.014031621151179162
+   },
+   {
+    "object": "port_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0073379631801975265,
+    "cut_m": 0.007337963351484915
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9993329694949009,
+     -0.03651870863685641,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6810597900186389,
+     -0.13208367991963385,
+     0.30620747423229056
+    ],
+    "front_plane_offset_m": -0.6757819769402311,
+    "original_front_beyond_upper_m": 0.014031620093206798,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.014031621151179162
+   }
+  ]
+ },
+ {
+  "record": "605c05c3",
+  "target": "1-carton-2",
+  "bodies": [
+   {
+    "object": "_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 33.8,
+    "shift_mm": 33.8,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 5.3,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 3.3,
+     "BODY": 2.9
+    },
+    "lean": {
+     "points": 48865,
+     "max_in_front_of_front_plane_m": 0.00936634920528534,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 3801,
+       "max_in_front_m": 0.005887681276261936,
+       "lateral_from_upper_m": [
+        -0.214473378892036,
+        0.09915403372014538
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25786,
+       "max_in_front_m": 0.008253682479164914,
+       "lateral_from_upper_m": [
+        -0.2146571460677903,
+        0.1012796521321807
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19278,
+       "max_in_front_m": 0.00936634920528534,
+       "lateral_from_upper_m": [
+        -0.2129839075777108,
+        0.10173562537886817
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   34
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.005667887472134869,
+    "cut_m": 0.0056678952950465706
+   },
+   {
+    "object": "port_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0029527301112358684,
+    "cut_m": 0.0029527302004990507
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9987915975793658,
+     -0.049146155545051404,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6453434444118442,
+     -0.00816782642337038,
+     0.2650938596780317
+    ],
+    "front_plane_offset_m": -0.6441621925636086,
+    "original_front_beyond_upper_m": 0.005667887472134869,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0056678952950465706
+   }
+  ]
+ },
+ {
+  "record": "8e3bee4a",
+  "target": "5-carton-1",
+  "bodies": [
+   {
+    "object": "_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 16.5,
+    "shift_mm": 16.7,
+    "top_front_minus_upper_mm": -0.2,
+    "residual_mm": 0.2,
+    "lower_minus_upper_mm": 3.9,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.9,
+     "BODY": 0.9
+    },
+    "lean": {
+     "points": 47435,
+     "max_in_front_of_front_plane_m": 0.011314248857918874,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 2892,
+       "max_in_front_m": 0.0068450045960924966,
+       "lateral_from_upper_m": [
+        -0.05048029832985588,
+        0.23484573068035958
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 24402,
+       "max_in_front_m": 0.011314248857918874,
+       "lateral_from_upper_m": [
+        -0.07787361924655871,
+        0.23673159252440537
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 20141,
+       "max_in_front_m": 0.011097991283024022,
+       "lateral_from_upper_m": [
+        -0.07753522408192513,
+        0.23848248868345837
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   16
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.005130970989130734,
+    "cut_m": 0.005130972796592319
+   }
+  ],
+  "observed_support_front": []
+ },
+ {
+  "record": "98dc1d9d",
+  "target": "0-carton-1",
+  "bodies": [
+   {
+    "object": "_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 13.9,
+    "shift_mm": 15.2,
+    "top_front_minus_upper_mm": -1.36,
+    "residual_mm": 1.36,
+    "lower_minus_upper_mm": 3.8,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 5.1,
+     "BODY": 4.3
+    },
+    "lean": {
+     "points": 46157,
+     "max_in_front_of_front_plane_m": 0.01355094478165142,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 2538,
+       "max_in_front_m": 0.0025754332269429803,
+       "lateral_from_upper_m": [
+        -0.0742259402228869,
+        0.21642965977720446
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 23675,
+       "max_in_front_m": 0.007962159941864888,
+       "lateral_from_upper_m": [
+        -0.08182673920769096,
+        0.23407493348498384
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19944,
+       "max_in_front_m": 0.01355094478165142,
+       "lateral_from_upper_m": [
+        -0.083129326620896,
+        0.23625656160562594
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   15
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0031495304707389593,
+    "cut_m": 0.0031495308517156795
+   },
+   {
+    "object": "st_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1_0",
+    "kind": "rest_overlap",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.002664975828586269,
+    "cut_m": null
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9987815837287787,
+     -0.0493492452245485,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6662418545271891,
+     -0.13828521136836652,
+     0.3053566244298864
+    ],
+    "front_plane_offset_m": -0.6586058238043184,
+    "original_front_beyond_upper_m": 0.0031495304707389593,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0031495308517156795
+   }
+  ]
+ },
+ {
+  "record": "a4fd78b6",
+  "target": "d-carton-0",
+  "bodies": [
+   {
+    "object": "_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 24.1,
+    "shift_mm": 24.1,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -4.0,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.8,
+     "BODY": 0.7
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   },
+   {
+    "object": "_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 27.6,
+    "shift_mm": 27.6,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -4.4,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.8,
+     "BODY": 0.7
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   24,
+   27
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [],
+  "observed_support_front": []
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "bodies": [
+   {
+    "object": "_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 23.8,
+    "shift_mm": 23.8,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.6,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 1.8,
+     "BODY": 1.2
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   },
+   {
+    "object": "_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 27.4,
+    "shift_mm": 27.4,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.8,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.1,
+     "BODY": 0.5
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   24,
+   27
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [],
+  "observed_support_front": []
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "bodies": [
+   {
+    "object": "_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 18.3,
+    "shift_mm": 19.4,
+    "top_front_minus_upper_mm": -1.19,
+    "residual_mm": 1.19,
+    "lower_minus_upper_mm": 1.3,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.9,
+     "BODY": 0.9
+    },
+    "lean": {
+     "points": 40222,
+     "max_in_front_of_front_plane_m": 0.00965666937609666,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 1226,
+       "max_in_front_m": 0.0025563439167276547,
+       "lateral_from_upper_m": [
+        0.05092552285872453,
+        0.21763414131769693
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 19458,
+       "max_in_front_m": 0.008064437905328403,
+       "lateral_from_upper_m": [
+        -0.08640523121357803,
+        0.2274313783568069
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19538,
+       "max_in_front_m": 0.00965666937609666,
+       "lateral_from_upper_m": [
+        -0.0864242651204469,
+        0.23036987392707328
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   18
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0004557821933015571,
+    "cut_m": 0.0004557822911552409
+   },
+   {
+    "object": "port_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.003834971978960322,
+    "cut_m": 0.003834972272124576
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9994733945232412,
+     -0.03244893896862051,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6552837817233559,
+     -0.13262332794138043,
+     0.3034983795946275
+    ],
+    "front_plane_offset_m": -0.650635219420884,
+    "original_front_beyond_upper_m": 0.0004557821933015571,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0004557822911552409
+   }
+  ]
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "bodies": [
+   {
+    "object": "_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 29.6,
+    "shift_mm": 30.3,
+    "top_front_minus_upper_mm": -0.62,
+    "residual_mm": 0.62,
+    "lower_minus_upper_mm": 14.0,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 49.7,
+     "BODY": 49.4
+    },
+    "lean": {
+     "points": 50848,
+     "max_in_front_of_front_plane_m": 0.022944917575610457,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 5267,
+       "max_in_front_m": 0.013678264097494397,
+       "lateral_from_upper_m": [
+        -0.0894329697399904,
+        0.22698663417783582
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25748,
+       "max_in_front_m": 0.02081020357525809,
+       "lateral_from_upper_m": [
+        -0.08789298095966575,
+        0.22897462167170685
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19833,
+       "max_in_front_m": 0.022944917575610457,
+       "lateral_from_upper_m": [
+        -0.08976174790593935,
+        0.23135347390462085
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   32
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.016236668145187205,
+    "cut_m": 0.01623666847100284
+   },
+   {
+    "object": "st_ddc89e14-0833-472b-91d2-89522d106696-carton-2_0",
+    "kind": "rest_overlap",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.003039320194220374,
+    "cut_m": null
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9966037018348074,
+     -0.08234720085806359,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.669327331392752,
+     -0.13251284268978247,
+     0.3062560532157658
+    ],
+    "front_plane_offset_m": -0.656142034531981,
+    "original_front_beyond_upper_m": 0.016236668145187205,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.01623666847100284
+   }
+  ]
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "bodies": [
+   {
+    "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 27.3,
+    "shift_mm": 28.0,
+    "top_front_minus_upper_mm": -0.73,
+    "residual_mm": 0.73,
+    "lower_minus_upper_mm": 2.3,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 72.5,
+     "BODY": 71.8
+    },
+    "lean": {
+     "points": 41790,
+     "max_in_front_of_front_plane_m": 0.019462121437314295,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 3118,
+       "max_in_front_m": 0.008776465893181706,
+       "lateral_from_upper_m": [
+        -0.22192075997158583,
+        0.016232124811576213
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 20684,
+       "max_in_front_m": 0.015851461990377014,
+       "lateral_from_upper_m": [
+        -0.2218348881428751,
+        0.08483156385053751
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 17988,
+       "max_in_front_m": 0.019462121437314295,
+       "lateral_from_upper_m": [
+        -0.2247506030064044,
+        0.09506312034631308
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   27
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [],
+  "observed_support_front": []
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "bodies": [
+   {
+    "object": "_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 34.1,
+    "shift_mm": 34.1,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.0,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 1.2,
+     "BODY": 0.9
+    },
+    "lean": {
+     "points": 62,
+     "max_in_front_of_front_plane_m": 0.0025769211875591447,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 62,
+       "max_in_front_m": 0.0025769211875591447,
+       "lateral_from_upper_m": [
+        0.08747559318563677,
+        0.09513287781914323
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   },
+   {
+    "object": "_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 34.6,
+    "shift_mm": 34.6,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.2,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 1.3,
+     "BODY": 1.0
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   34,
+   34
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [],
+  "observed_support_front": []
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "bodies": [
+   {
+    "object": "_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 19.1,
+    "shift_mm": 19.8,
+    "top_front_minus_upper_mm": -0.69,
+    "residual_mm": 0.69,
+    "lower_minus_upper_mm": 4.2,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 41.0,
+     "BODY": 40.5
+    },
+    "lean": {
+     "points": 39754,
+     "max_in_front_of_front_plane_m": 0.013393220430122144,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 1386,
+       "max_in_front_m": 0.00375720147643277,
+       "lateral_from_upper_m": [
+        -0.08767457267372111,
+        0.0832636592547791
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 18825,
+       "max_in_front_m": 0.008599482393335967,
+       "lateral_from_upper_m": [
+        -0.08837004094505714,
+        0.2268898579814882
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19543,
+       "max_in_front_m": 0.013393220430122144,
+       "lateral_from_upper_m": [
+        -0.08965543642919076,
+        0.21866805363808844
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   19
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0015921614554593733,
+    "cut_m": 0.0015921615404538736
+   },
+   {
+    "object": "port_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0014149946123069856,
+    "cut_m": 0.0014149946162762311
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9970799890429786,
+     -0.07636422886439412,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6578097775170614,
+     -0.13195846152405244,
+     0.30964094203099
+    ],
+    "front_plane_offset_m": -0.6458120596026596,
+    "original_front_beyond_upper_m": 0.0015921614554593733,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0015921615404538736
+   }
+  ]
+ },
+ {
+  "record": "cd9da9ce",
+  "target": "e-carton-2",
+  "bodies": [
+   {
+    "object": "_for_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 32.4,
+    "shift_mm": 32.4,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 5.1,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 8.9,
+     "BODY": 8.6
+    },
+    "lean": {
+     "points": 49828,
+     "max_in_front_of_front_plane_m": 0.011443444334662711,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 3922,
+       "max_in_front_m": 0.005454688854917844,
+       "lateral_from_upper_m": [
+        -0.21508846163359063,
+        0.09970903170074558
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25996,
+       "max_in_front_m": 0.008839173081405582,
+       "lateral_from_upper_m": [
+        -0.2139622381376071,
+        0.10125094386565854
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19910,
+       "max_in_front_m": 0.011443444334662711,
+       "lateral_from_upper_m": [
+        -0.21425462546408292,
+        0.10157017428269405
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   32
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.00566529143448824,
+    "cut_m": 0.005665293469045992
+   },
+   {
+    "object": "port_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-3",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0033235577511033787,
+    "cut_m": 0.0033235577738267804
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9985643852362908,
+     -0.05356462020465221,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6462933160170777,
+     -0.007832251266590578,
+     0.2670231432878725
+    ],
+    "front_plane_offset_m": -0.6449459562264748,
+    "original_front_beyond_upper_m": 0.00566529143448824,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.005665293469045992
+   }
+  ]
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-1",
+  "bodies": [
+   {
+    "object": "_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 29.3,
+    "shift_mm": 31.1,
+    "top_front_minus_upper_mm": -1.8,
+    "residual_mm": 1.8,
+    "lower_minus_upper_mm": 14.3,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 58.6,
+     "BODY": 57.0
+    },
+    "lean": {
+     "points": 50239,
+     "max_in_front_of_front_plane_m": 0.02183441330192204,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4530,
+       "max_in_front_m": 0.014219332745719404,
+       "lateral_from_upper_m": [
+        -0.08918086592540313,
+        0.21704798788949048
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25553,
+       "max_in_front_m": 0.01994086709557885,
+       "lateral_from_upper_m": [
+        -0.08862225447502524,
+        0.22820709288648308
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 20156,
+       "max_in_front_m": 0.02183441330192204,
+       "lateral_from_upper_m": [
+        -0.09122875426006999,
+        0.23072783595691734
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   44
+  ],
+  "overhang_matches_table": false,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.01529314192737341,
+    "cut_m": 0.015293149930321513
+   },
+   {
+    "object": "st_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_0",
+    "kind": "rest_overlap",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0032114035982843125,
+    "cut_m": null
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9965063093095691,
+     -0.08351751616410547,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6699377811093437,
+     -0.13168571720790567,
+     0.30032779474384086
+    ],
+    "front_plane_offset_m": -0.6565991617048209,
+    "original_front_beyond_upper_m": 0.01529314192737341,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.015293149930321513
+   }
+  ]
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "bodies": [
+   {
+    "object": "_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 33.5,
+    "shift_mm": 33.5,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 3.3,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 12.0,
+     "BODY": 11.2
+    },
+    "lean": {
+     "points": 43138,
+     "max_in_front_of_front_plane_m": 0.007595874211700826,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 2091,
+       "max_in_front_m": 0.0029585823796585142,
+       "lateral_from_upper_m": [
+        -0.21786699875275825,
+        0.054301436484897825
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 22711,
+       "max_in_front_m": 0.007595874211700826,
+       "lateral_from_upper_m": [
+        -0.21904780353854203,
+        0.0948023519361541
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 18336,
+       "max_in_front_m": 0.007273319247629084,
+       "lateral_from_upper_m": [
+        -0.2179428451937693,
+        0.09669488610551244
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   33
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.002025895922412868,
+    "cut_m": 0.0020259009051568845
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9982905145828124,
+     -0.058446971640828085,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6363498544409202,
+     -0.005447203700552649,
+     0.26731857369870027
+    ],
+    "front_plane_offset_m": -0.6349436510843159,
+    "original_front_beyond_upper_m": 0.002025895922412868,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0020259009051568845
+   }
+  ]
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "bodies": [
+   {
+    "object": "_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 25.1,
+    "shift_mm": 25.1,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -3.5,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 1.4,
+     "BODY": 0.9
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   },
+   {
+    "object": "_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 29.7,
+    "shift_mm": 29.7,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": -4.0,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 1.6,
+     "BODY": 1.1
+    },
+    "lean": {
+     "points": 0,
+     "max_in_front_of_front_plane_m": null,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 0,
+       "max_in_front_m": null,
+       "lateral_from_upper_m": null
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   25,
+   30
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [],
+  "observed_support_front": []
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "bodies": [
+   {
+    "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 46.4,
+    "shift_mm": 46.4,
+    "top_front_minus_upper_mm": 0.0,
+    "residual_mm": 0.0,
+    "lower_minus_upper_mm": 10.5,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 101.5,
+     "BODY": 100.0
+    },
+    "lean": {
+     "points": 50237,
+     "max_in_front_of_front_plane_m": 0.028076587259605712,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4944,
+       "max_in_front_m": 0.018943421267939464,
+       "lateral_from_upper_m": [
+        -0.22105208261918163,
+        0.09214306720021928
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25742,
+       "max_in_front_m": 0.026423656997087597,
+       "lateral_from_upper_m": [
+        -0.22057983931618497,
+        0.0959401569205062
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19551,
+       "max_in_front_m": 0.028076587259605712,
+       "lateral_from_upper_m": [
+        -0.2232290946747554,
+        0.09793099492042824
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   47
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0022151738572917523,
+    "cut_m": 0.002215174419676647
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9930598853595727,
+     -0.11760979589146599,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6585861672601789,
+     -0.0001751819086393344,
+     0.3032798989660272
+    ],
+    "front_plane_offset_m": -0.6539949006502748,
+    "original_front_beyond_upper_m": 0.0022151738572917523,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.002215174419676647
+   }
+  ]
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-1",
+  "bodies": [
+   {
+    "object": "_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 33.8,
+    "shift_mm": 35.4,
+    "top_front_minus_upper_mm": -1.55,
+    "residual_mm": 1.55,
+    "lower_minus_upper_mm": 16.6,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.3,
+     "BODY": 0.3
+    },
+    "lean": {
+     "points": 50748,
+     "max_in_front_of_front_plane_m": 0.023409342015453305,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4982,
+       "max_in_front_m": 0.01440190847778644,
+       "lateral_from_upper_m": [
+        -0.08828279534751231,
+        0.22688868051238686
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25666,
+       "max_in_front_m": 0.02133797400877291,
+       "lateral_from_upper_m": [
+        -0.08799691241012349,
+        0.22809697032752563
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 20100,
+       "max_in_front_m": 0.023409342015453305,
+       "lateral_from_upper_m": [
+        -0.0918564653742813,
+        0.23206538047072592
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [
+   34
+  ],
+  "overhang_matches_table": true,
+  "section_1_2_world_objects": [
+   {
+    "object": "st_e860144f-d9e0-4666-84c6-72427906743d-carton-1_0",
+    "kind": "rest_overlap",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.01160659294345312,
+    "cut_m": null
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.999067856039878,
+     -0.04316733751207706,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6722188772579698,
+     -0.13210642064937114,
+     0.30021460144809003
+    ],
+    "front_plane_offset_m": -0.66588959004397,
+    "original_front_beyond_upper_m": 0.015652372081265353,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": false,
+    "reason": "WHOLE_SUPPORT_IN_FRONT_OF_THE_FRONT_PLANE"
+   }
+  ]
+ },
+ {
+  "record": "be8-left",
+  "target": "b-carton-2",
+  "bodies": [
+   {
+    "object": "_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 23.4,
+    "shift_mm": 24.1,
+    "top_front_minus_upper_mm": -0.71,
+    "residual_mm": 0.71,
+    "lower_minus_upper_mm": 10.5,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 0.2,
+     "BODY": 0.0
+    },
+    "lean": {
+     "points": 50062,
+     "max_in_front_of_front_plane_m": 0.020052533474913203,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 4959,
+       "max_in_front_m": 0.00947178376921709,
+       "lateral_from_upper_m": [
+        -0.09570279676809006,
+        0.22078579430487216
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 25106,
+       "max_in_front_m": 0.01622769057108131,
+       "lateral_from_upper_m": [
+        -0.09500538698623043,
+        0.22564435356673704
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19997,
+       "max_in_front_m": 0.020052533474913203,
+       "lateral_from_upper_m": [
+        -0.09542245185576469,
+        0.2265906668139965
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [],
+  "overhang_matches_table": null,
+  "section_1_2_world_objects": [
+   {
+    "object": "port_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.008593625260769344,
+    "cut_m": 0.008593625441327827
+   },
+   {
+    "object": "port_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0006840060224911904,
+    "cut_m": 0.0006840060246119263
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9999039080241209,
+     0.01386270962295128,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6849718693715058,
+     -0.16570336510898348,
+     0.3056369774442061
+    ],
+    "front_plane_offset_m": -0.687203146705208,
+    "original_front_beyond_upper_m": 0.008593625260769344,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.008593625441327827
+   }
+  ]
+ },
+ {
+  "record": "be8-right",
+  "target": "b-carton-3",
+  "bodies": [
+   {
+    "object": "_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+    "applied": true,
+    "aligned": true,
+    "status": null,
+    "original_overhang_mm": 15.4,
+    "shift_mm": 16.4,
+    "top_front_minus_upper_mm": -1.05,
+    "residual_mm": 1.05,
+    "lower_minus_upper_mm": 8.0,
+    "parts_in_world": 2,
+    "max_above_plane_mm": 0.0,
+    "max_beyond_front_plane_mm": 0.0,
+    "beyond_original_mm": {
+     "TOP_SLAB": 36.9,
+     "BODY": 36.8
+    },
+    "lean": {
+     "points": 49343,
+     "max_in_front_of_front_plane_m": 0.022478858724312323,
+     "by_depth_below_plane": [
+      {
+       "below_plane_m": [
+        0.0,
+        0.015
+       ],
+       "points": 5099,
+       "max_in_front_m": 0.012418417476192434,
+       "lateral_from_upper_m": [
+        -0.2301245588536606,
+        0.08388846163495847
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.015,
+        0.1
+       ],
+       "points": 24562,
+       "max_in_front_m": 0.01792866789329417,
+       "lateral_from_upper_m": [
+        -0.2282317031867496,
+        0.09275973876896948
+       ]
+      },
+      {
+       "below_plane_m": [
+        0.1,
+        null
+       ],
+       "points": 19682,
+       "max_in_front_m": 0.022478858724312323,
+       "lateral_from_upper_m": [
+        -0.22911514999596935,
+        0.09173573858308859
+       ]
+      }
+     ],
+     "treatment": "REPRESENTED_BY_THE_ALIGNED_SUPPORT_USER_PREMISE_LOWER_FRONT_ALIGNED_WITH_UPPER_FACE",
+     "basis": "User statement 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\" (field premise, not sensor evidence)"
+    }
+   }
+  ],
+  "table_mm": [],
+  "overhang_matches_table": null,
+  "section_1_2_world_objects": [
+   {
+    "object": "st_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3_0",
+    "kind": "rest_overlap",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.00699996144651982,
+    "cut_m": null
+   },
+   {
+    "object": "port_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+    "kind": "observed_support",
+    "aligned": true,
+    "applied": true,
+    "original_front_beyond_upper_m": 0.0006840060224911904,
+    "cut_m": 0.0006840060246119263
+   }
+  ],
+  "observed_support_front": [
+   {
+    "mode": "VERTICAL_ALIGNED_TO_UPPER_FACE",
+    "tolerance_m": 0.05,
+    "basis": "User decisions 2026-12-07 \"在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的\", \"支撑体去掉倾斜外凸（正面竖直），让顶面前棱和上箱正面对齐\" (task file claude_code_task_20261207_support_front_pull.md section 1; tolerance 0.05 m: the largest 0a overhang was 47 mm)",
+    "object_kind": "OBSERVED_SUPPORT",
+    "front_normal_world": [
+     0.9997346514437744,
+     -0.02303533595576215,
+     0.0
+    ],
+    "upper_front_point_m": [
+     -0.6849957570640008,
+     -0.033207223610884976,
+     0.30447348347175995
+    ],
+    "front_plane_offset_m": -0.6840490548768084,
+    "original_front_beyond_upper_m": 0.0006840060224911904,
+    "aligned": true,
+    "rule": "FRONT_CUT_TO_THE_VERTICAL_PLANE_THROUGH_THE_UPPER_MEASURED_BOTTOM_FRONT_EDGE",
+    "applied": true,
+    "cut_m": 0.0006840060246119263
+   }
+  ]
+ }
+]

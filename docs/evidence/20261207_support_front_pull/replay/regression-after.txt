@@ -1,0 +1,45 @@
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+......................................................F................. [ 87%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+_________ test_parallel_box_recovery_returns_the_serial_boxes_in_order _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b99d9fb82e0>
+
+    def test_parallel_box_recovery_returns_the_serial_boxes_in_order(monkeypatch):
+        from test_single_carton_measured_policy import MEASURED
+        from test_single_carton_variable_geometry import measured_box
+        from unloading_sim.workbench.single_carton import perception as P
+        a, ma, _, _ = measured_box((.24, .18, .12)); b, mb, _, _ = measured_box((.32, .21, .16))
+        points = np.concatenate([a, b], axis=1)
+        masks = [np.concatenate([ma, np.zeros_like(mb)], axis=1), np.concatenate([np.zeros_like(ma), mb], axis=1),
+                 np.concatenate([ma, np.zeros_like(mb)], axis=1)]                     # the third duplicates the first
+        monkeypatch.setattr(P, 'metric_points', lambda _: points)
+        monkeypatch.setattr('unloading_sim.workbench.single_carton.visibility_geometry.bound_visible_carton',
+                            lambda *a: (None, dict(reason='POINT_FIXTURE')))
+        frame = NS(rgb=np.zeros(points.shape, dtype=np.uint8), observation_id='fixture')
+        geometry = dict(MEASURED)
+        serial = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry)
+        pool = _SyncPool(points)
+>       parallel = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry, pool=pool)
+
+tests/test_software_gap_round2_20261205.py:783: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/unloading_sim/workbench/single_carton/perception.py:356: in recover_boxes
+    result=_recover_boxes(f,world_camera,detections,masks,geometry,workspace_bounds_m,pool,options)
+src/unloading_sim/workbench/single_carton/perception.py:398: in _recover_boxes
+    else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0x7b99d89ce950>
+
+>   else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+E   TypeError: _SyncPool.submit() takes 8 positional arguments but 9 were given
+
+src/unloading_sim/workbench/single_carton/perception.py:398: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_software_gap_round2_20261205.py::test_parallel_box_recovery_returns_the_serial_boxes_in_order
+1 failed, 330 passed in 118.10s (0:01:58)
+exit 1

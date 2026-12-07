@@ -1,0 +1,34 @@
+2026-12-07 15:57:48 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (1a9d172) variants V0
+15:57:48 V0 start (outputs/workbench/single_carton.field_obsR_20261207_default_size.json)
+16:11:34 queue stopped to relax the wait rule (pytest/colcon and load no longer waited for; other replays still waited for)
+2026-12-07 16:11:43 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (1a9d172) variants V0
+16:11:43 V0 start (outputs/workbench/single_carton.field_obsR_20261207_default_size.json)
+16:13:00 queue v2 stopped after 16729295 (UI guard: 2 s confirmation, --ui-smoke ignored; the 16:12:04 kill was a short-lived process)
+2026-12-07 16:13:00 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (1a9d172) variants V0
+16:13:00 V0 start (outputs/workbench/single_carton.field_obsR_20261207_default_size.json)
+16:28:46 V0 done
+ALL_DONE_SFP
+16:29:38 measurement tree moved to 5a20697 (section 1.2 added; V0 ran on 1a9d172, switches off: gated, identical calls)
+2026-12-07 16:29:38 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (5a20697) variants V3 H V1 V2 V2b HD
+16:29:38 V3 start (outputs/workbench/single_carton.field_obsR_20261208_support_front_pull.json)
+16:46:08 V3 done
+16:46:08 H start (scene-only, base /home/jd/eco65-measure/20261207-df5478b-base vs tree, V0 configuration)
+17:00:20 H done
+17:00:20 V1 start (outputs/workbench/single_carton.field_obsR_20261208_sfp_V1_support_front.json)
+17:02:45 queue v4 stopped between records; v5 adds a yield window for the k1 queue every 3 records
+2026-12-07 17:02:45 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (5a20697) variants V1 V2 V2b HD
+17:02:45 V1 start (outputs/workbench/single_carton.field_obsR_20261208_sfp_V1_support_front.json)
+17:18:04 queue v5 stopped between records; v6 yields to k1 only when the load is below 4 (window 90 s)
+2026-12-07 17:18:04 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (5a20697) variants V1 V2 V2b HD
+17:18:04 V1 start (outputs/workbench/single_carton.field_obsR_20261208_sfp_V1_support_front.json)
+17:26:07 V1 done
+17:26:07 V2 start (outputs/workbench/single_carton.field_obsR_20261208_sfp_V2_pull.json)
+17:44:05 V2 done
+17:44:05 V2b start (outputs/workbench/single_carton.field_obsR_20261208_sfp_V2b_pull_two_clearances.json)
+18:09:44 V2b done
+18:09:44 HD start (deterministic plans, base /home/jd/eco65-measure/20261207-df5478b-base vs tree)
+18:11:34 user decision: criterion h plans on 5 records only (the first five of the 0a order); queue v6 stopped
+2026-12-07 18:11:34 queue sfp start tree /home/jd/eco65-measure/20261207-1a9d172-sfp (5a20697) variants HD
+18:11:34 HD start (deterministic plans, base /home/jd/eco65-measure/20261207-df5478b-base vs tree)
+18:15:23 HD done
+ALL_DONE_SFP

@@ -1,0 +1,1637 @@
+[
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 23.4,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": -0.5,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": -0.7,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "0289b141",
+  "target": "e-carton-0",
+  "object": "rgbd_support_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 34.1,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "16729295",
+  "target": "b-carton-1",
+  "object": "rgbd_support_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "object": "_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 29.6,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "object": "_support_5_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 33.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "object": "2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "object": "2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "object": "2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "21610fb9",
+  "target": "4-carton-0",
+  "object": "rgbd_support_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 31.7,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": 1.0,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "351f1175",
+  "target": "f-carton-1",
+  "object": "rgbd_support_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3709759c",
+  "target": "f-carton-1",
+  "object": "_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 28.6,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "3709759c",
+  "target": "f-carton-1",
+  "object": "0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3709759c",
+  "target": "f-carton-1",
+  "object": "0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3709759c",
+  "target": "f-carton-1",
+  "object": "0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3709759c",
+  "target": "f-carton-1",
+  "object": "rgbd_support_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": 13.3,
+  "top_below_plane_mm": 2.5
+ },
+ {
+  "record": "3ce03836",
+  "target": "f-carton-1",
+  "object": "_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 17.5,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "3ce03836",
+  "target": "f-carton-1",
+  "object": "rgbd_support_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 47.7,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_8",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_9",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_10",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_11",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_12",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_13",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "3d6ec7b8",
+  "target": "0-carton-2",
+  "object": "rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": 12.2,
+  "top_below_plane_mm": 1.2
+ },
+ {
+  "record": "420ff275",
+  "target": "0-carton-1",
+  "object": "_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 20.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "420ff275",
+  "target": "0-carton-1",
+  "object": "0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": -5.1,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "420ff275",
+  "target": "0-carton-1",
+  "object": "0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": -3.5,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "420ff275",
+  "target": "0-carton-1",
+  "object": "0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": -0.5,
+  "top_below_plane_mm": 0.0
+ },
+ {
+  "record": "420ff275",
+  "target": "0-carton-1",
+  "object": "rgbd_support_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "4503c9b9",
+  "target": "5-carton-2",
+  "object": "_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 34.8,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "4503c9b9",
+  "target": "5-carton-2",
+  "object": "0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "4503c9b9",
+  "target": "5-carton-2",
+  "object": "0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "4503c9b9",
+  "target": "5-carton-2",
+  "object": "rgbd_support_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": 14.2,
+  "top_below_plane_mm": 4.2
+ },
+ {
+  "record": "605c05c3",
+  "target": "1-carton-2",
+  "object": "_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 33.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "605c05c3",
+  "target": "1-carton-2",
+  "object": "rgbd_support_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "8e3bee4a",
+  "target": "5-carton-1",
+  "object": "_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 17.5,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "98dc1d9d",
+  "target": "0-carton-1",
+  "object": "_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 14.0,
+  "top_below_plane_mm": 0.0
+ },
+ {
+  "record": "98dc1d9d",
+  "target": "0-carton-1",
+  "object": "0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "98dc1d9d",
+  "target": "0-carton-1",
+  "object": "rgbd_support_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "98dc1d9d",
+  "target": "0-carton-1",
+  "object": "arton-2_rest_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1_0",
+  "kind": "rest_overlap",
+  "mesh": true,
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "a4fd78b6",
+  "target": "d-carton-0",
+  "object": "_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 24.7,
+  "top_below_plane_mm": 0.0
+ },
+ {
+  "record": "a4fd78b6",
+  "target": "d-carton-0",
+  "object": "_support_5_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 28.2,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "a4fd78b6",
+  "target": "d-carton-0",
+  "object": "2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "a4fd78b6",
+  "target": "d-carton-0",
+  "object": "2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "a4fd78b6",
+  "target": "d-carton-0",
+  "object": "rgbd_support_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 23.8,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "_support_4_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 27.4,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "bf0ab8b6",
+  "target": "d-carton-0",
+  "object": "rgbd_support_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 18.8,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": -3.8,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "c2d4e64c",
+  "target": "2-carton-1",
+  "object": "rgbd_support_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "object": "_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 30.8,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "object": "0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "object": "0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "object": "0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "object": "rgbd_support_ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": 16.3,
+  "top_below_plane_mm": 2.9
+ },
+ {
+  "record": "c3752a7c",
+  "target": "6-carton-2",
+  "object": "arton-3_rest_ddc89e14-0833-472b-91d2-89522d106696-carton-2_0",
+  "kind": "rest_overlap",
+  "mesh": true,
+  "overhang_mm": 7.6,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 29.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_8",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_9",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_10",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_11",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_12",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_13",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_14",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_15",
+  "kind": "beside_piece",
+  "overhang_mm": -0.1,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_16",
+  "kind": "beside_piece",
+  "overhang_mm": -0.6,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_17",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7a7716",
+  "target": "8-carton-2",
+  "object": "rgbd_support_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 34.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "_support_5_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 35.5,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ca7aee32",
+  "target": "0-carton-0",
+  "object": "rgbd_support_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "object": "_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 20.1,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "object": "0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "object": "0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "object": "0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "object": "0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "cbf75e19",
+  "target": "d-carton-1",
+  "object": "rgbd_support_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "cd9da9ce",
+  "target": "e-carton-2",
+  "object": "_support_0_for_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 32.7,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "cd9da9ce",
+  "target": "e-carton-2",
+  "object": "rgbd_support_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 47.1,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_8",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_9",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_10",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_11",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ee697260",
+  "target": "b-carton-2",
+  "object": "rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": 12.2,
+  "top_below_plane_mm": 1.3
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 33.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": 1.9,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": 1.6,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f11ee239",
+  "target": "e-carton-1",
+  "object": "rgbd_support_157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "object": "_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 25.1,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "object": "_support_5_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+  "kind": "resting_body",
+  "overhang_mm": 29.8,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "object": "2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "object": "2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "object": "2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f2482243",
+  "target": "a-carton-0",
+  "object": "rgbd_support_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+  "kind": "resting_body",
+  "overhang_mm": 48.7,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_8",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_9",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_10",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_11",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_12",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_13",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_14",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_15",
+  "kind": "beside_piece",
+  "overhang_mm": -0.7,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "f3af28e1",
+  "target": "f-carton-1",
+  "object": "rgbd_support_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 43.5,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_5",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_6",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_7",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_8",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "ffbc8032",
+  "target": "d-carton-2",
+  "object": "rgbd_support_e860144f-d9e0-4666-84c6-72427906743d-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": 14.4,
+  "top_below_plane_mm": 5.3
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "_support_1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+  "kind": "resting_body",
+  "overhang_mm": 23.6,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2_beside_2",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2_beside_3",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2_beside_4",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-2",
+  "object": "rgbd_support_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+  "kind": "observed_support",
+  "overhang_mm": 8.7,
+  "top_below_plane_mm": 3.1
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-3",
+  "object": "_support_1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+  "kind": "resting_body",
+  "overhang_mm": 17.3,
+  "top_below_plane_mm": -0.0
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-3",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3_beside_0",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-3",
+  "object": "1_for_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3_beside_1",
+  "kind": "beside_piece",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-3",
+  "object": "arton-2_rest_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3_0",
+  "kind": "rest_overlap",
+  "mesh": true,
+  "overhang_mm": 8.2,
+  "top_below_plane_mm": 2.3
+ },
+ {
+  "record": "be8ad081",
+  "target": "b-carton-3",
+  "object": "rgbd_support_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+  "kind": "observed_support",
+  "overhang_mm": null,
+  "top_below_plane_mm": null
+ }
+]

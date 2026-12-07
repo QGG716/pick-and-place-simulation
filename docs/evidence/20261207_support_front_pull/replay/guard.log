@@ -1,0 +1,209 @@
+15:57:48 waiting: 3504166 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796566919438-6zfwm4.sh 2>/dev/null || true &
+15:58:08 waiting: 3504166 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796566919438-6zfwm4.sh 2>/dev/null || true &
+15:58:28 waiting: 3504166 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796566919438-6zfwm4.sh 2>/dev/null || true &
+15:58:48 waiting: 3504166 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796566919438-6zfwm4.sh 2>/dev/null || true &
+15:59:59 waiting: 3509099 timeout 900 /home/jd/下载/code/eco65 pick and place/.venv-workbench/bin/python tools/replay_single_carton_reco
+16:00:19 waiting: 3509099 timeout 900 /home/jd/下载/code/eco65 pick and place/.venv-workbench/bin/python tools/replay_single_carton_reco
+16:01:49 waiting: 3510734 timeout 900 /home/jd/下载/code/eco65 pick and place/.venv-workbench/bin/python tools/replay_single_carton_reco
+16:02:09 waiting: 3510734 timeout 900 /home/jd/下载/code/eco65 pick and place/.venv-workbench/bin/python tools/replay_single_carton_reco
+16:02:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/0289b141
+16:04:59 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:05:19 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:05:39 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:05:59 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:06:19 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:06:39 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:06:59 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:07:19 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:07:39 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:08:00 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:08:20 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:08:40 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:09:00 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:09:20 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:09:40 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:10:00 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:10:20 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:10:40 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:11:00 waiting: 3513800 /bin/bash -c source /home/jd/.claude/shell-snapshots/snapshot-bash-1796525178754-la1bas.sh 2>/dev/null || true &
+16:11:43 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/16729295
+16:12:04 killed /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/16729295: field UI started
+16:12:05 /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/16729295 rerun pending (killed=1 rc=143)
+16:12:05 waiting: field UI 
+16:12:25 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/16729295
+16:13:00 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/21610fb9
+16:13:40 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/351f1175
+16:14:19 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/3709759c
+16:15:02 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/3ce03836
+16:15:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/3d6ec7b8
+16:16:28 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/420ff275
+16:17:05 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/4503c9b9
+16:17:48 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/605c05c3
+16:18:27 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/8e3bee4a
+16:19:07 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/98dc1d9d
+16:19:43 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/a4fd78b6
+16:20:20 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/bf0ab8b6
+16:20:58 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/c2d4e64c
+16:21:37 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/c3752a7c
+16:22:14 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ca7a7716
+16:22:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ca7aee32
+16:23:27 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/cbf75e19
+16:24:02 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/cd9da9ce
+16:24:36 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ee697260
+16:25:14 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/f11ee239
+16:25:48 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/f2482243
+16:26:25 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/f3af28e1
+16:26:59 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ffbc8032
+16:27:36 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/be8-left/be8ad081
+16:28:12 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/be8-right/be8ad081
+16:29:38 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/0289b141
+16:30:13 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/16729295
+16:30:52 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/21610fb9
+16:31:32 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/351f1175
+16:32:11 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/3709759c
+16:32:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/3ce03836
+16:33:25 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/3d6ec7b8
+16:34:05 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/420ff275
+16:34:44 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/4503c9b9
+16:35:24 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/605c05c3
+16:36:02 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/8e3bee4a
+16:36:43 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/98dc1d9d
+16:37:19 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/a4fd78b6
+16:37:54 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/bf0ab8b6
+16:38:29 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/c2d4e64c
+16:39:06 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/c3752a7c
+16:39:42 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/ca7a7716
+16:40:17 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/ca7aee32
+16:40:52 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/cbf75e19
+16:41:28 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/cd9da9ce
+16:42:02 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/ee697260
+16:42:39 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/f11ee239
+16:43:13 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/f2482243
+16:43:48 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/f3af28e1
+16:44:22 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1/ffbc8032
+16:44:59 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/be8-left/be8ad081
+16:45:34 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/be8-right/be8ad081
+16:53:19 waiting: 3585341 timeout 900 /home/jd/下载/code/eco65 pick and place/.venv-workbench/bin/python tools/replay_single_carton_reco
+16:53:39 waiting: 3585341 timeout 900 /home/jd/下载/code/eco65 pick and place/.venv-workbench/bin/python tools/replay_single_carton_reco
+17:00:20 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/0289b141
+17:00:57 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/16729295
+17:01:32 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/21610fb9
+17:02:08 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/351f1175
+17:04:46 yield window ended without a k1 start
+17:04:46 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/3709759c
+17:05:24 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/3ce03836
+17:08:05 yield window ended without a k1 start
+17:08:05 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/3d6ec7b8
+17:08:37 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/420ff275
+17:09:12 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/4503c9b9
+17:11:48 yield window ended without a k1 start
+17:11:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/605c05c3
+17:12:22 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/8e3bee4a
+17:12:59 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/98dc1d9d
+17:15:35 yield window ended without a k1 start
+17:15:35 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/a4fd78b6
+17:16:17 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/bf0ab8b6
+17:16:59 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/c2d4e64c
+17:18:04 yield skipped: load 8.44
+17:18:04 yield skipped: load 8.44
+17:18:04 yield skipped: load 8.44
+17:18:04 yield skipped: load 8.44
+17:18:04 yield skipped: load 8.00
+17:18:04 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/c3752a7c
+17:18:47 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/ca7a7716
+17:19:27 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/ca7aee32
+17:20:09 yield skipped: load 11.68
+17:20:09 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/cbf75e19
+17:20:50 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/cd9da9ce
+17:21:29 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/ee697260
+17:22:07 yield skipped: load 11.77
+17:22:07 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/f11ee239
+17:22:48 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/f2482243
+17:23:29 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/f3af28e1
+17:24:05 yield skipped: load 10.86
+17:24:05 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/rep1/ffbc8032
+17:24:46 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/be8-left/be8ad081
+17:25:31 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V1/be8-right/be8ad081
+17:26:07 yield skipped: load 10.88
+17:26:07 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/0289b141
+17:26:45 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/16729295
+17:27:21 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/21610fb9
+17:27:58 yield skipped: load 10.37
+17:27:58 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/351f1175
+17:28:34 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/3709759c
+17:29:13 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/3ce03836
+17:29:58 yield skipped: load 12.48
+17:29:58 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/3d6ec7b8
+17:30:41 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/420ff275
+17:31:19 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/4503c9b9
+17:31:56 yield skipped: load 10.34
+17:31:56 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/605c05c3
+17:32:33 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/8e3bee4a
+17:33:09 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/98dc1d9d
+17:33:48 yield skipped: load 11.50
+17:33:48 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/a4fd78b6
+17:34:23 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/bf0ab8b6
+17:35:02 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/c2d4e64c
+17:35:43 yield skipped: load 10.37
+17:35:43 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/c3752a7c
+17:36:24 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/ca7a7716
+17:37:01 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/ca7aee32
+17:37:43 yield skipped: load 12.33
+17:37:43 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/cbf75e19
+17:38:28 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/cd9da9ce
+17:39:10 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/ee697260
+17:39:54 yield skipped: load 13.04
+17:39:54 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/f11ee239
+17:40:34 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/f2482243
+17:41:17 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/f3af28e1
+17:41:58 yield skipped: load 14.42
+17:41:59 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/rep1/ffbc8032
+17:42:41 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/be8-left/be8ad081
+17:43:24 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2/be8-right/be8ad081
+17:44:05 yield skipped: load 12.80
+17:44:05 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/0289b141
+17:44:50 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/16729295
+17:45:34 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/21610fb9
+17:46:19 yield skipped: load 13.86
+17:46:19 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/351f1175
+17:47:00 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/3709759c
+17:47:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/3ce03836
+17:48:34 yield skipped: load 13.64
+17:48:34 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/3d6ec7b8
+17:49:17 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/420ff275
+17:49:59 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/4503c9b9
+17:50:42 yield skipped: load 13.88
+17:50:42 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/605c05c3
+17:51:24 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/8e3bee4a
+17:52:08 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/98dc1d9d
+17:53:27 yield skipped: load 13.18
+17:53:27 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/a4fd78b6
+17:54:49 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/bf0ab8b6
+17:56:13 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/c2d4e64c
+17:57:38 yield skipped: load 12.34
+17:57:38 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/c3752a7c
+17:59:01 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/ca7a7716
+18:00:20 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/ca7aee32
+18:01:44 yield skipped: load 16.72
+18:01:44 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/cbf75e19
+18:03:00 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/cd9da9ce
+18:04:16 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/ee697260
+18:05:33 yield skipped: load 9.31
+18:05:33 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/f11ee239
+18:06:50 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/f2482243
+18:07:29 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/f3af28e1
+18:08:04 yield skipped: load 9.69
+18:08:04 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/rep1/ffbc8032
+18:08:38 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/be8-left/be8ad081
+18:09:10 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V2b/be8-right/be8ad081
+18:09:44 yield skipped: load 11.11
+18:09:44 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/base/rep1/0289b141
+18:10:21 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/base/rep1/16729295
+18:10:57 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/base/rep1/21610fb9
+18:11:34 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/base/rep1/351f1175
+18:12:07 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/base/rep1/3709759c
+18:12:41 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/new/rep1/0289b141
+18:13:15 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/new/rep1/16729295
+18:13:46 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/new/rep1/21610fb9
+18:14:20 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/new/rep1/351f1175
+18:14:51 start /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/new/rep1/3709759c

@@ -1,3 +1,42 @@
+# December 7 own support front vertical and aligned, pull by the extent along the pull, thickness check (current active override)
+
+User decisions 2026-12-07 (after the 0a analysis: 96 of 125 rejected release points were the five
+long-edge-inward records 21610fb9, a4fd78b6, bf0ab8b6, ca7aee32, f2482243, all hitting their own
+support on the transfer line). Everything of the earlier December 7 sections stays in force.
+
+- "在真实场景中，上层箱子和下层支撑体沿在x轴最大值处是对齐的", "支撑体去掉倾斜外凸（正面竖直），让顶面前棱
+  和上箱正面对齐": `geometry.support_front_policy {mode: VERTICAL_ALIGNED_TO_UPPER_FACE,
+  alignment_tolerance_m: 0.05, basis}`. The possible-lower-body box of `infer_supports` and
+  `general_supports` was aligned with the fitted (2-4 deg tilted) support plane, so its front leaned
+  out by height x tan(angle): the top-front edge stood 14-46 mm (median 29) in front of the upper's
+  measured face at the target (0a replays; the task table 15-47). Now: front a vertical plane through
+  the upper's measured bottom-front edge (when the lower's own front bound is within 0.05 m, else
+  vertical at that bound, recorded LOWER_FRONT_NOT_ALIGNED), top still the support plane, nothing
+  above it; built as a top slab (plane pose) plus a body (vertical front), ids `<body>_top` /
+  `<body>_body` with the body's category, binding and support plane. With an aligned front the lower's
+  own returns in the removed lean stay represented by the support (the user's premise above, recorded
+  per body); the same switch cuts an observed support and a rest-overlap support piece under the target
+  at that plane (task section 1.2: measured 7.6-16.3 mm past it on 9 of 9 such objects of the 0a / be8ad081
+  targets).
+- "外拉 = 厚度 + 6 cm，对高箱是ok的", "矮箱的余量定 6 cm": `detach_pull_extent {mode:
+  ALONG_PULL_DIRECTION, basis}` - the straight pull is the envelope's extent along the face normal
+  plus the clearance (was its largest extent; also the merged segment's straight minimum of the
+  OUTWARD profiles); the new variant has `detach_outward_clearance_m: [0.06]`.
+- Thickness check (answer to "如果厚度测得不准，要怎么办"): `missing_boundary_policy.thickness_check
+  {mode: GROW_TO_TYPE_EDGE, tolerance_m: 0.012, basis}` - own measured thickness above the default
+  by more than the tolerance takes the carton-type edge that covers it (THICKNESS_GREW_TO_TYPE_EDGE);
+  an evidenced face edge matching no type edge falls back to the maximum extent and the largest-extent
+  pull (CARTON_SIZE_MISMATCH); an edge without boundary evidence is a lower bound (largest consistent
+  edge); midway spans take the larger; `carried_box` uses the same per-axis assignment.
+- Explicit switches, default off, PYTHON planning flow only; new dated variant
+  `single_carton.field_obsR_20261208_support_front_pull.json` (= `..._20261207_default_size.json`
+  + the three). Offline replays (docs/evidence/20261207_support_front_pull): 25/25 0a and both
+  be8ad081 cartons PLAN_READY; the five long-edge-inward records take their first release point with
+  no own-support rejection (V0 of this task: 66), 18.7-22.7 mm from their own support on the transfer
+  (V0: 1.6-4.5); straight pull of the tall cartons 0.248 -> 0.179 m, detach_transfer -2.4 s median.
+  No threshold, release grid or J1 rule changed; the active field configuration is unchanged.
+  Physical acceptance NOT_RUN.
+
 # December 7 field decisions: missing boundary at the default size, carried carton vs supports record-only (current active override)
 
 User decisions 2026-12-07 after field job d1845009 (tree 20261207-c3051ff, variant `_ui_sweep`, frame

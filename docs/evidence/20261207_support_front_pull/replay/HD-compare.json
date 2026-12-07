@@ -1,0 +1,59 @@
+{
+ "schema": "eco65_batch_off_equivalence_v1",
+ "reference": "outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/base",
+ "candidate": "outputs/software-gap-20261203/q20261207sfp-1a9d172/HD/new",
+ "records": 5,
+ "identical": 5,
+ "rows": [
+  {
+   "record": "0289b141",
+   "rep": "rep1",
+   "identical_to": [
+    "rep1"
+   ],
+   "reference_reps": 1,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "16729295",
+   "rep": "rep1",
+   "identical_to": [
+    "rep1"
+   ],
+   "reference_reps": 1,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "21610fb9",
+   "rep": "rep1",
+   "identical_to": [
+    "rep1"
+   ],
+   "reference_reps": 1,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "351f1175",
+   "rep": "rep1",
+   "identical_to": [
+    "rep1"
+   ],
+   "reference_reps": 1,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  },
+  {
+   "record": "3709759c",
+   "rep": "rep1",
+   "identical_to": [
+    "rep1"
+   ],
+   "reference_reps": 1,
+   "reference_reps_identical_to_each_other": true,
+   "first_difference_vs_rep1": null
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+........................................................................ [ 23%]
+........................................................................ [ 47%]
+........................................................................ [ 71%]
+........................FF............................F................. [ 95%]
+.............                                                            [100%]
+=================================== FAILURES ===================================
+________ test_expired_plan_is_replanned_and_rechecked_before_promotion _________
+
+tmp_path = PosixPath('/tmp/pytest-of-jd/pytest-502/test_expired_plan_is_replanned0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x747c8c31f100>
+
+    def test_expired_plan_is_replanned_and_rechecked_before_promotion(tmp_path, monkeypatch):
+        m = BatchManager([_batch_frame(0, 1), _batch_frame(1)])
+        job, checked, starts = _batch_job(tmp_path, m, [True, True], ages=[500., 0.], monkeypatch=monkeypatch)
+        job.start(); job.thread.join(5)
+>       assert checked == [0, 1]                         # the expired preplan, then the re-made plan on the same frame
+E       assert [] == [0, 1]
+E         
+E         Right contains 2 more items, first extra item: 0
+E         Use -v to get more diff
+
+tests/test_software_gap_round2_20261205.py:197: AssertionError
+___________ test_failed_recheck_of_the_replanned_plan_ends_the_batch ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-jd/pytest-502/test_failed_recheck_of_the_rep0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x747c8c208b50>
+
+    def test_failed_recheck_of_the_replanned_plan_ends_the_batch(tmp_path, monkeypatch):
+        m = BatchManager([_batch_frame(0, 1), _batch_frame(1)])
+        job, checked, starts = _batch_job(tmp_path, m, [True, False, True], ages=[500., 0.], monkeypatch=monkeypatch)
+        job.start(); job.thread.join(5)
+>       assert checked[:2] == [0, 1] and 'carton-1' not in m.promoted[:1]
+E       assert ([] == [0, 1]
+E         
+E         Right contains 2 more items, first extra item: 0
+E         Use -v to get more diff)
+
+tests/test_software_gap_round2_20261205.py:208: AssertionError
+_________ test_parallel_box_recovery_returns_the_serial_boxes_in_order _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x747c65b48bb0>
+
+    def test_parallel_box_recovery_returns_the_serial_boxes_in_order(monkeypatch):
+        from test_single_carton_measured_policy import MEASURED
+        from test_single_carton_variable_geometry import measured_box
+        from unloading_sim.workbench.single_carton import perception as P
+        a, ma, _, _ = measured_box((.24, .18, .12)); b, mb, _, _ = measured_box((.32, .21, .16))
+        points = np.concatenate([a, b], axis=1)
+        masks = [np.concatenate([ma, np.zeros_like(mb)], axis=1), np.concatenate([np.zeros_like(ma), mb], axis=1),
+                 np.concatenate([ma, np.zeros_like(mb)], axis=1)]                     # the third duplicates the first
+        monkeypatch.setattr(P, 'metric_points', lambda _: points)
+        monkeypatch.setattr('unloading_sim.workbench.single_carton.visibility_geometry.bound_visible_carton',
+                            lambda *a: (None, dict(reason='POINT_FIXTURE')))
+        frame = NS(rgb=np.zeros(points.shape, dtype=np.uint8), observation_id='fixture')
+        geometry = dict(MEASURED)
+        serial = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry)
+        pool = _SyncPool(points)
+>       parallel = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry, pool=pool)
+
+tests/test_software_gap_round2_20261205.py:783: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/unloading_sim/workbench/single_carton/perception.py:356: in recover_boxes
+    result=_recover_boxes(f,world_camera,detections,masks,geometry,workspace_bounds_m,pool,options)
+src/unloading_sim/workbench/single_carton/perception.py:398: in _recover_boxes
+    else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0x747d7f1c0d30>
+
+>   else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+E   TypeError: _SyncPool.submit() takes 8 positional arguments but 9 were given
+
+src/unloading_sim/workbench/single_carton/perception.py:398: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_software_gap_round2_20261205.py::test_expired_plan_is_replanned_and_rechecked_before_promotion
+FAILED tests/test_software_gap_round2_20261205.py::test_failed_recheck_of_the_replanned_plan_ends_the_batch
+FAILED tests/test_software_gap_round2_20261205.py::test_parallel_box_recovery_returns_the_serial_boxes_in_order
+3 failed, 298 passed in 102.61s (0:01:42)
+exit 1

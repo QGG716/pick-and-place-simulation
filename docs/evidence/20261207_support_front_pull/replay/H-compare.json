@@ -1,0 +1,340 @@
+[
+ {
+  "record": "0289b141",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 177,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "16729295",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 184,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "21610fb9",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 172,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "351f1175",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 158,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "3709759c",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 205,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "3ce03836",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 171,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "3d6ec7b8",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 182,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "420ff275",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 195,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "4503c9b9",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 165,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "605c05c3",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 168,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "8e3bee4a",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 169,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "98dc1d9d",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 170,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "a4fd78b6",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 158,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "be8ad081",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 164,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "bf0ab8b6",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 156,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "c2d4e64c",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 192,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "c3752a7c",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 197,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "ca7a7716",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 195,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "ca7aee32",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 156,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "cbf75e19",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 163,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "cd9da9ce",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 152,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "ee697260",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 194,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "f11ee239",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 169,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "f2482243",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 165,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "f3af28e1",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 187,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ },
+ {
+  "record": "ffbc8032",
+  "boxes_identical": true,
+  "rejected_identical": true,
+  "world_identical": true,
+  "world_objects": 193,
+  "scene_keys_differing": [
+   "layout_registration",
+   "upper_carton_pointcloud_artifacts"
+  ],
+  "geometry_bytes_identical": true,
+  "scene_bytes_identical": false
+ }
+]

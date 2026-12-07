@@ -1,0 +1,1912 @@
+[
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/0289b141",
+  "record": "0289b141",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 9.056323440978304,
+  "entry_s": 9.057347522990312,
+  "error": null,
+  "target": "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 1,
+   "point": [
+    -0.12,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 2
+   }
+  ],
+  "envelope_m": [
+   0.1894,
+   0.1419,
+   0.119
+  ],
+  "measured_m": [
+   0.1681,
+   0.1326,
+   0.0798
+  ],
+  "extent_along_pull_m": 0.1189757749898708,
+  "largest_extent_m": 0.18941399768605222,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 36.74,
+  "split_time_s": 9.966277014178434,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.022618451800712803,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2494139976860522,
+  "transfer_min_to_own_support_m": 0.09182506101810159,
+  "transfer_min_to_any_own_support_piece_m": 0.09182506101810159,
+  "transfer_min_at": [
+   "9a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+   9.97
+  ],
+  "own_support_objects": [
+   "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0"
+  ],
+  "supports": [
+   {
+    "object": "or_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 177
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/16729295",
+  "record": "16729295",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.728262074000668,
+  "entry_s": 6.7291289800195955,
+  "error": null,
+  "target": "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1908,
+   0.1445,
+   0.1186
+  ],
+  "measured_m": [
+   0.1658,
+   0.1299,
+   0.071
+  ],
+  "extent_along_pull_m": 0.11856452007197435,
+  "largest_extent_m": 0.19083567956877706,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 37.785000000000004,
+  "split_time_s": 11.52891753993915,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.040206742484629396,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.25083567956877706,
+  "transfer_min_to_own_support_m": 0.07297810309502374,
+  "transfer_min_to_any_own_support_piece_m": 0.07297810309502374,
+  "transfer_min_at": [
+   "cd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+   21.31
+  ],
+  "own_support_objects": [
+   "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 184
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/21610fb9",
+  "record": "21610fb9",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 9.306540604971815,
+  "entry_s": 9.30746459501097,
+  "error": null,
+  "target": "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+  "rejected_release_points": {
+   "own_support": 20,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 20,
+   "point": [
+    -0.04,
+    -0.28
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 21
+   }
+  ],
+  "envelope_m": [
+   0.1239,
+   0.1482,
+   0.164
+  ],
+  "measured_m": [
+   0.1055,
+   0.1303,
+   0.1539
+  ],
+  "extent_along_pull_m": 0.1640141081927232,
+  "largest_extent_m": 0.16401410819272305,
+  "thickness_source": "实测(自身回波撑大)",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 35.24,
+  "split_time_s": 10.25888348078332,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.05269128761872662,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.22401410819272305,
+  "transfer_min_to_own_support_m": 0.0029917682023619767,
+  "transfer_min_to_any_own_support_piece_m": 0.0029917682023619767,
+  "transfer_min_at": [
+   "ed9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+   18.04
+  ],
+  "own_support_objects": [
+   "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+   "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0"
+  ],
+  "supports": [
+   {
+    "object": "or_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0"
+   },
+   {
+    "object": "or_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 172
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/351f1175",
+  "record": "351f1175",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 5.673456420016009,
+  "entry_s": 5.674832119024359,
+  "error": null,
+  "target": "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1862,
+   0.1449,
+   0.1183
+  ],
+  "measured_m": [
+   0.1652,
+   0.1295,
+   0.0578
+  ],
+  "extent_along_pull_m": 0.11826300291719151,
+  "largest_extent_m": 0.1861517741799773,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 37.475,
+  "split_time_s": 11.228760681755762,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.038470652311937616,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2461517741799773,
+  "transfer_min_to_own_support_m": 0.06989447964978679,
+  "transfer_min_to_any_own_support_piece_m": 0.06989447964978679,
+  "transfer_min_at": [
+   "bab-0762-42f0-9eb2-05532c3f0def-carton-1",
+   21.37
+  ],
+  "own_support_objects": [
+   "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 158
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/3709759c",
+  "record": "3709759c",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.4459934899932705,
+  "entry_s": 6.447264833026566,
+  "error": null,
+  "target": "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.188,
+   0.1417,
+   0.119
+  ],
+  "measured_m": [
+   0.1737,
+   0.1328,
+   0.0548
+  ],
+  "extent_along_pull_m": 0.11897917066759493,
+  "largest_extent_m": 0.1880224847731741,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 33.925,
+  "split_time_s": 10.415826798931686,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.022263879444280817,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2480224847731741,
+  "transfer_min_to_own_support_m": 0.08446058392830057,
+  "transfer_min_to_any_own_support_piece_m": 0.08446058392830057,
+  "transfer_min_at": [
+   "015-0e3a-4881-9632-72895f981e5f-carton-1",
+   10.42
+  ],
+  "own_support_objects": [
+   "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 205
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/3ce03836",
+  "record": "3ce03836",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 9.688652782002464,
+  "entry_s": 9.689477687992621,
+  "error": null,
+  "target": "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 2,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 3,
+   "point": [
+    -0.1,
+    -0.28
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 4
+   }
+  ],
+  "envelope_m": [
+   0.1879,
+   0.1505,
+   0.1189
+  ],
+  "measured_m": [
+   0.1693,
+   0.1321,
+   0.0657
+  ],
+  "extent_along_pull_m": 0.11891883167319366,
+  "largest_extent_m": 0.18791210859349594,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 36.995,
+  "split_time_s": 10.123425131103387,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.026339819406217973,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24791210859349594,
+  "transfer_min_to_own_support_m": 0.0954303278405946,
+  "transfer_min_to_any_own_support_piece_m": 0.0954303278405946,
+  "transfer_min_at": [
+   "c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+   10.125
+  ],
+  "own_support_objects": [
+   "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 171
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/3d6ec7b8",
+  "record": "3d6ec7b8",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 8.150834304047748,
+  "entry_s": 8.15180999104632,
+  "error": null,
+  "target": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1882,
+   0.1495,
+   0.1189
+  ],
+  "measured_m": [
+   0.1673,
+   0.13,
+   0.064
+  ],
+  "extent_along_pull_m": 0.11888809445593426,
+  "largest_extent_m": 0.1881677043346458,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 35.050000000000004,
+  "split_time_s": 11.111106084711912,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.04175601383274584,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2481677043346458,
+  "transfer_min_to_own_support_m": 0.06445499676158832,
+  "transfer_min_to_any_own_support_piece_m": 0.06445499676158832,
+  "transfer_min_at": [
+   "d3d-11d0-411f-9980-ef6eb12d0c50-carton-2",
+   20.555
+  ],
+  "own_support_objects": [
+   "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 28,
+  "scene_objects": 182
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/420ff275",
+  "record": "420ff275",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.638629457040224,
+  "entry_s": 6.639706117042806,
+  "error": null,
+  "target": "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 1,
+   "point": [
+    -0.12,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 2
+   }
+  ],
+  "envelope_m": [
+   0.193,
+   0.1404,
+   0.119
+  ],
+  "measured_m": [
+   0.1726,
+   0.1352,
+   0.0541
+  ],
+  "extent_along_pull_m": 0.11895243014690521,
+  "largest_extent_m": 0.19301886669406743,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 36.63,
+  "split_time_s": 10.334449564181186,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.021508252886909416,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2530188666940674,
+  "transfer_min_to_own_support_m": 0.09688109002941782,
+  "transfer_min_to_any_own_support_piece_m": 0.09688109002941782,
+  "transfer_min_at": [
+   "f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+   10.335
+  ],
+  "own_support_objects": [
+   "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 195
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/4503c9b9",
+  "record": "4503c9b9",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 8.741027174983174,
+  "entry_s": 8.741904591035563,
+  "error": null,
+  "target": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 1,
+   "point": [
+    -0.12,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 2
+   }
+  ],
+  "envelope_m": [
+   0.1531,
+   0.1879,
+   0.1189
+  ],
+  "measured_m": [
+   0.1317,
+   0.1727,
+   0.001
+  ],
+  "extent_along_pull_m": 0.11893285364612836,
+  "largest_extent_m": 0.18793864336276253,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 33.915,
+  "split_time_s": 10.79666953233178,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.025752466344162377,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24793864336276253,
+  "transfer_min_to_own_support_m": 0.07801973261837651,
+  "transfer_min_to_any_own_support_piece_m": 0.07801973261837651,
+  "transfer_min_at": [
+   "4ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+   10.8
+  ],
+  "own_support_objects": [
+   "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 165
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/605c05c3",
+  "record": "605c05c3",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 5.551888596965,
+  "entry_s": 5.55275533196982,
+  "error": null,
+  "target": "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1877,
+   0.1445,
+   0.1189
+  ],
+  "measured_m": [
+   0.1647,
+   0.1298,
+   0.074
+  ],
+  "extent_along_pull_m": 0.11890218501707044,
+  "largest_extent_m": 0.18765222347728988,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 37.83,
+  "split_time_s": 11.345103815374884,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.038383974643992624,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24765222347728988,
+  "transfer_min_to_own_support_m": 0.0687068434344891,
+  "transfer_min_to_any_own_support_piece_m": 0.0687068434344891,
+  "transfer_min_at": [
+   "726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+   21.11
+  ],
+  "own_support_objects": [
+   "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 168
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/8e3bee4a",
+  "record": "8e3bee4a",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 7.593333680008072,
+  "entry_s": 7.594549627974629,
+  "error": null,
+  "target": "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 1,
+   "point": [
+    -0.12,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 2
+   }
+  ],
+  "envelope_m": [
+   0.1506,
+   0.1872,
+   0.1189
+  ],
+  "measured_m": [
+   0.1308,
+   0.1694,
+   0.001
+  ],
+  "extent_along_pull_m": 0.11887871581265647,
+  "largest_extent_m": 0.1872250794998352,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 36.205,
+  "split_time_s": 10.134862051092242,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.020200939905296797,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2472250794998352,
+  "transfer_min_to_own_support_m": 0.09477241997343601,
+  "transfer_min_to_any_own_support_piece_m": 0.09477241997343601,
+  "transfer_min_at": [
+   "737-0f0a-415e-87ad-4d19290cdc75-carton-1",
+   10.135
+  ],
+  "own_support_objects": [
+   "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 169
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/98dc1d9d",
+  "record": "98dc1d9d",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 4.762572700041346,
+  "entry_s": 4.763501203036867,
+  "error": null,
+  "target": "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1502,
+   0.1885,
+   0.1189
+  ],
+  "measured_m": [
+   0.1313,
+   0.173,
+   0.001
+  ],
+  "extent_along_pull_m": 0.118919931844131,
+  "largest_extent_m": 0.1884851330249251,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 33.235,
+  "split_time_s": 10.298376345462762,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.020839430024126613,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2484851330249251,
+  "transfer_min_to_own_support_m": 0.09951140988790307,
+  "transfer_min_to_any_own_support_piece_m": 0.09951140988790307,
+  "transfer_min_at": [
+   "46f-96e4-48a6-b9d3-27e37b442690-carton-1",
+   10.3
+  ],
+  "own_support_objects": [
+   "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 170
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/a4fd78b6",
+  "record": "a4fd78b6",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.74959195201518,
+  "entry_s": 6.750597448030021,
+  "error": null,
+  "target": "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+  "rejected_release_points": {
+   "own_support": 8,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 8,
+   "point": [
+    -0.08,
+    -0.28
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 9
+   }
+  ],
+  "envelope_m": [
+   0.1236,
+   0.1467,
+   0.1605
+  ],
+  "measured_m": [
+   0.1046,
+   0.1307,
+   0.1518
+  ],
+  "extent_along_pull_m": 0.16053443769446937,
+  "largest_extent_m": 0.1605344376944693,
+  "thickness_source": "实测(自身回波撑大)",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.455,
+  "split_time_s": 10.054218980075056,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.0668187782740448,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2205344376944693,
+  "transfer_min_to_own_support_m": 0.0025959295773418847,
+  "transfer_min_to_any_own_support_piece_m": 0.0025959295773418847,
+  "transfer_min_at": [
+   "424-0878-40a3-b748-85f0d3fc386d-carton-0",
+   17.775000000000002
+  ],
+  "own_support_objects": [
+   "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+   "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0"
+  ],
+  "supports": [
+   {
+    "object": "or_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0"
+   },
+   {
+    "object": "or_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 158
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/bf0ab8b6",
+  "record": "bf0ab8b6",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.424831987998914,
+  "entry_s": 6.425381844979711,
+  "error": null,
+  "target": "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+  "rejected_release_points": {
+   "own_support": 4,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 4,
+   "point": [
+    -0.08,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 5
+   }
+  ],
+  "envelope_m": [
+   0.1232,
+   0.146,
+   0.1649
+  ],
+  "measured_m": [
+   0.1043,
+   0.1302,
+   0.1556
+  ],
+  "extent_along_pull_m": 0.16491334414112632,
+  "largest_extent_m": 0.1649133441411263,
+  "thickness_source": "实测(自身回波撑大)",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.08,
+  "split_time_s": 10.317412366983708,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.05522152191361686,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2249133441411263,
+  "transfer_min_to_own_support_m": 0.0015706124538096035,
+  "transfer_min_to_any_own_support_piece_m": 0.0015706124538096035,
+  "transfer_min_at": [
+   "9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+   17.68
+  ],
+  "own_support_objects": [
+   "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+   "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0"
+  ],
+  "supports": [
+   {
+    "object": "or_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0"
+   },
+   {
+    "object": "or_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 156
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/c2d4e64c",
+  "record": "c2d4e64c",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.129007208975963,
+  "entry_s": 6.129653830023017,
+  "error": null,
+  "target": "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1902,
+   0.1425,
+   0.1188
+  ],
+  "measured_m": [
+   0.175,
+   0.1324,
+   0.0414
+  ],
+  "extent_along_pull_m": 0.11875244920711955,
+  "largest_extent_m": 0.19022273034579676,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 33.59,
+  "split_time_s": 10.298149262746806,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.025174348784386354,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2502227303457968,
+  "transfer_min_to_own_support_m": 0.09589414274309174,
+  "transfer_min_to_any_own_support_piece_m": 0.09589414274309174,
+  "transfer_min_at": [
+   "7cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+   10.3
+  ],
+  "own_support_objects": [
+   "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 192
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/c3752a7c",
+  "record": "c3752a7c",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 6.7027065139845945,
+  "entry_s": 6.703467590035871,
+  "error": null,
+  "target": "ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 1,
+   "point": [
+    -0.12,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "ddc89e14-0833-472b-91d2-89522d106696-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 2
+   }
+  ],
+  "envelope_m": [
+   0.1534,
+   0.1889,
+   0.1189
+  ],
+  "measured_m": [
+   0.1318,
+   0.1748,
+   0.001
+  ],
+  "extent_along_pull_m": 0.11887157802320741,
+  "largest_extent_m": 0.1889339958058892,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 33.51,
+  "split_time_s": 10.166870904468963,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.025828756611819312,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2489339958058892,
+  "transfer_min_to_own_support_m": 0.08202216713877268,
+  "transfer_min_to_any_own_support_piece_m": 0.08202216713877268,
+  "transfer_min_at": [
+   "e14-0833-472b-91d2-89522d106696-carton-2",
+   10.17
+  ],
+  "own_support_objects": [
+   "ddc89e14-0833-472b-91d2-89522d106696-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_ddc89e14-0833-472b-91d2-89522d106696-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 197
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ca7a7716",
+  "record": "ca7a7716",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 5.047691583982669,
+  "entry_s": 5.048642991983797,
+  "error": null,
+  "target": "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1907,
+   0.1416,
+   0.1187
+  ],
+  "measured_m": [
+   0.1731,
+   0.1289,
+   0.0471
+  ],
+  "extent_along_pull_m": 0.11865964234936856,
+  "largest_extent_m": 0.1907192770010731,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.095,
+  "split_time_s": 11.34634240529173,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.04492354388775657,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2507192770010731,
+  "transfer_min_to_own_support_m": 0.08409992406191469,
+  "transfer_min_to_any_own_support_piece_m": 0.08409992406191469,
+  "transfer_min_at": [
+   "9f0-1804-449d-83dc-db2f257a3d28-carton-2",
+   20.11
+  ],
+  "own_support_objects": [
+   "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 195
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ca7aee32",
+  "record": "ca7aee32",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 8.043084413046017,
+  "entry_s": 8.044067861046642,
+  "error": null,
+  "target": "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+  "rejected_release_points": {
+   "own_support": 20,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 20,
+   "point": [
+    -0.04,
+    -0.28
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 21
+   }
+  ],
+  "envelope_m": [
+   0.1235,
+   0.1466,
+   0.1654
+  ],
+  "measured_m": [
+   0.1061,
+   0.1304,
+   0.1528
+  ],
+  "extent_along_pull_m": 0.1654267876868944,
+  "largest_extent_m": 0.1654267876868944,
+  "thickness_source": "实测(自身回波撑大)",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 35.37,
+  "split_time_s": 10.311100434935199,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.049993549530431454,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2254267876868944,
+  "transfer_min_to_own_support_m": 0.0030889699782938166,
+  "transfer_min_to_any_own_support_piece_m": 0.0030889699782938166,
+  "transfer_min_at": [
+   "3c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+   17.875
+  ],
+  "own_support_objects": [
+   "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+   "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0"
+  ],
+  "supports": [
+   {
+    "object": "or_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0"
+   },
+   {
+    "object": "or_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 156
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/cbf75e19",
+  "record": "cbf75e19",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 4.8726363820023835,
+  "entry_s": 4.87340189301176,
+  "error": null,
+  "target": "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1857,
+   0.1415,
+   0.1183
+  ],
+  "measured_m": [
+   0.1671,
+   0.1304,
+   0.0533
+  ],
+  "extent_along_pull_m": 0.11830799864598614,
+  "largest_extent_m": 0.18573978288279275,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 33.215,
+  "split_time_s": 9.828802976025482,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.020284384175502008,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24573978288279275,
+  "transfer_min_to_own_support_m": 0.09007409394918435,
+  "transfer_min_to_any_own_support_piece_m": 0.09007409394918435,
+  "transfer_min_at": [
+   "d32-741b-48a7-b783-92f25b4af22d-carton-1",
+   9.83
+  ],
+  "own_support_objects": [
+   "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 163
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/cd9da9ce",
+  "record": "cd9da9ce",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 4.811242996016517,
+  "entry_s": 4.811968325986527,
+  "error": null,
+  "target": "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1871,
+   0.147,
+   0.1185
+  ],
+  "measured_m": [
+   0.165,
+   0.1288,
+   0.0724
+  ],
+  "extent_along_pull_m": 0.1185394483004973,
+  "largest_extent_m": 0.18705371340045246,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 37.605000000000004,
+  "split_time_s": 11.293923573728351,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.0402661199535977,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24705371340045246,
+  "transfer_min_to_own_support_m": 0.06693963576557686,
+  "transfer_min_to_any_own_support_piece_m": 0.06693963576557686,
+  "transfer_min_at": [
+   "cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+   22.175
+  ],
+  "own_support_objects": [
+   "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 152
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ee697260",
+  "record": "ee697260",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 7.958138274028897,
+  "entry_s": 7.959302378993016,
+  "error": null,
+  "target": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1879,
+   0.1486,
+   0.1189
+  ],
+  "measured_m": [
+   0.1672,
+   0.13,
+   0.0682
+  ],
+  "extent_along_pull_m": 0.11887306030492388,
+  "largest_extent_m": 0.1879371514544531,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.995,
+  "split_time_s": 11.039335948988459,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.043000664440008,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2479371514544531,
+  "transfer_min_to_own_support_m": 0.06531213528857821,
+  "transfer_min_to_any_own_support_piece_m": 0.06531213528857821,
+  "transfer_min_at": [
+   "89b-3402-4713-9a02-f88e92e2da4b-carton-2",
+   20.5
+  ],
+  "own_support_objects": [
+   "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 28,
+  "scene_objects": 194
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/f11ee239",
+  "record": "f11ee239",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 4.788261903973762,
+  "entry_s": 4.789264852006454,
+  "error": null,
+  "target": "157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "157a996f-d526-4e8a-897c-152434a5d54e-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1849,
+   0.1421,
+   0.1184
+  ],
+  "measured_m": [
+   0.1642,
+   0.1296,
+   0.0798
+  ],
+  "extent_along_pull_m": 0.11841644492787987,
+  "largest_extent_m": 0.18489718128803648,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 37.82,
+  "split_time_s": 11.216128473701069,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.03879959457997828,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24489718128803648,
+  "transfer_min_to_own_support_m": 0.06537041504506194,
+  "transfer_min_to_any_own_support_piece_m": 0.06537041504506194,
+  "transfer_min_at": [
+   "96f-d526-4e8a-897c-152434a5d54e-carton-1",
+   21.34
+  ],
+  "own_support_objects": [
+   "157a996f-d526-4e8a-897c-152434a5d54e-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_157a996f-d526-4e8a-897c-152434a5d54e-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 169
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/f2482243",
+  "record": "f2482243",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 7.158804601000156,
+  "entry_s": 7.16003551799804,
+  "error": null,
+  "target": "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+  "rejected_release_points": {
+   "own_support": 14,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 14,
+   "point": [
+    -0.06,
+    -0.28
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 15
+   }
+  ],
+  "envelope_m": [
+   0.1233,
+   0.1464,
+   0.1669
+  ],
+  "measured_m": [
+   0.1046,
+   0.1303,
+   0.157
+  ],
+  "extent_along_pull_m": 0.16694349041842324,
+  "largest_extent_m": 0.1669434904184232,
+  "thickness_source": "实测(自身回波撑大)",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.795,
+  "split_time_s": 10.440349294981958,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.061158710057858036,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2269434904184232,
+  "transfer_min_to_own_support_m": 0.004453504289596343,
+  "transfer_min_to_any_own_support_piece_m": 0.004453504289596343,
+  "transfer_min_at": [
+   "130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+   17.905
+  ],
+  "own_support_objects": [
+   "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+   "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0"
+  ],
+  "supports": [
+   {
+    "object": "or_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0"
+   },
+   {
+    "object": "or_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 165
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/f3af28e1",
+  "record": "f3af28e1",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 5.080626595998183,
+  "entry_s": 5.081836084020324,
+  "error": null,
+  "target": "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1915,
+   0.1437,
+   0.1189
+  ],
+  "measured_m": [
+   0.1709,
+   0.1335,
+   0.0782
+  ],
+  "extent_along_pull_m": 0.11893088023392226,
+  "largest_extent_m": 0.19145293046024742,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.85,
+  "split_time_s": 11.252312015047622,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.0445794829283118,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2514529304602474,
+  "transfer_min_to_own_support_m": 0.06265806589347976,
+  "transfer_min_to_any_own_support_piece_m": 0.06265806589347976,
+  "transfer_min_at": [
+   "34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+   20.255
+  ],
+  "own_support_objects": [
+   "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1"
+  ],
+  "supports": [
+   {
+    "object": "or_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 187
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/rep1/ffbc8032",
+  "record": "ffbc8032",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 7.861119656008668,
+  "entry_s": 7.862087224959396,
+  "error": null,
+  "target": "e860144f-d9e0-4666-84c6-72427906743d-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "e860144f-d9e0-4666-84c6-72427906743d-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1875,
+   0.1451,
+   0.1189
+  ],
+  "measured_m": [
+   0.1678,
+   0.1293,
+   0.001
+  ],
+  "extent_along_pull_m": 0.11887373242819103,
+  "largest_extent_m": 0.1875331558648638,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.485,
+  "split_time_s": 11.067960263927503,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.04457639836364507,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2475331558648638,
+  "transfer_min_to_own_support_m": 0.06939282049850874,
+  "transfer_min_to_any_own_support_piece_m": 0.06939282049850874,
+  "transfer_min_at": [
+   "44f-d9e0-4666-84c6-72427906743d-carton-2",
+   11.07
+  ],
+  "own_support_objects": [
+   "e860144f-d9e0-4666-84c6-72427906743d-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_e860144f-d9e0-4666-84c6-72427906743d-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 28,
+  "scene_objects": 193
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/be8-left/be8ad081",
+  "record": "be8ad081",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 5.887165805965196,
+  "entry_s": 5.888216899998952,
+  "error": null,
+  "target": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 2,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 3,
+   "point": [
+    -0.1,
+    -0.28
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 4
+   }
+  ],
+  "envelope_m": [
+   0.1854,
+   0.151,
+   0.1189
+  ],
+  "measured_m": [
+   0.167,
+   0.1298,
+   0.001
+  ],
+  "extent_along_pull_m": 0.11889008030063362,
+  "largest_extent_m": 0.1853953000554741,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 35.165,
+  "split_time_s": 11.050701108663645,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.026096354909593802,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.2453953000554741,
+  "transfer_min_to_own_support_m": 0.08683889061533305,
+  "transfer_min_to_any_own_support_piece_m": 0.08683889061533305,
+  "transfer_min_at": [
+   "081-57e0-44b2-b655-7ac1e799446b-carton-2",
+   11.055
+  ],
+  "own_support_objects": [
+   "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2"
+  ],
+  "supports": [
+   {
+    "object": "or_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 164
+ },
+ {
+  "folder": "outputs/software-gap-20261203/q20261207sfp-1a9d172/V0/be8-right/be8ad081",
+  "record": "be8ad081",
+  "outcome": "PLAN_READY",
+  "plan_ready_s": 4.508814271946903,
+  "entry_s": 4.509839003963862,
+  "error": null,
+  "target": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+  "rejected_release_points": {
+   "own_support": 0,
+   "layout_072": 0,
+   "other": 0
+  },
+  "chosen_release": {
+   "order": 0,
+   "point": [
+    -0.1,
+    -0.3
+   ],
+   "profile": "OUTWARD"
+  },
+  "region_screens": [
+   {
+    "candidate_folder": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3-0",
+    "profile": "OUTWARD",
+    "result": "CHOSEN",
+    "screened": 1
+   }
+  ],
+  "envelope_m": [
+   0.1491,
+   0.1874,
+   0.1189
+  ],
+  "measured_m": [
+   0.1303,
+   0.1733,
+   0.001
+  ],
+  "extent_along_pull_m": 0.11892385598869079,
+  "largest_extent_m": 0.18744631160903288,
+  "thickness_source": "默认值",
+  "thickness_check": null,
+  "detach_profile": "OUTWARD",
+  "detach_transfer_s": 34.32,
+  "split_time_s": 11.436194814262755,
+  "time_scale": 1.0,
+  "joined_at_rest": false,
+  "pull_record": null,
+  "layout_min_m": 0.04091709321051578,
+  "layout_status": "PREFERRED",
+  "layout_nearest": "e_layout_layout_part_072",
+  "straight_pull_m": 0.24744631160903288,
+  "transfer_min_to_own_support_m": 0.08826849147544891,
+  "transfer_min_to_any_own_support_piece_m": 0.08826849147544891,
+  "transfer_min_at": [
+   "081-57e0-44b2-b655-7ac1e799446b-carton-3",
+   19.6
+  ],
+  "own_support_objects": [
+   "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3"
+  ],
+  "supports": [
+   {
+    "object": "or_be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3"
+   }
+  ],
+  "payload_support_penetration_files": 0,
+  "scene_objects": 164
+ }
+]
