@@ -1,3 +1,32 @@
+# December 7 afternoon: into the field - supports record-only, no taken-carton recheck, right first, grip-failed skipped, observation start relaxed (current active override)
+
+User decisions 2026-12-07 15:2x, after the review of the day's real jobs b1646022, 11d94875, 634ed48a
+(tree 20261207-a96a611, `_default_size`): "一是支撑体碰撞只记录、已取箱不再做复核、先右后左、吸附失败跳过都进现场，
+二是观测起点不要做那么严格的要求，也没必要做那么严格的要求，重点不是回到观测点，重点是尽快开展下一轮观测和规划". Everything of the
+sections below stays in force unless named here.
+
+- `payload_support_contact` RECORD_ONLY goes into the field: the native worker now has the capability
+  `payload_support_record_only_v1` (`install/moveit-dev20`): in a loaded stage it appends the allowed pairs carried
+  carton vs `single_carton_contact.payload_support_record_only.object_ids` after the supports; an id must be a
+  confirmed stack support, an observed support or an unresolved rest-overlap piece, never the target or a duplicate;
+  the key in an unloaded stage is refused. The record re-check of a detach_transfer segment now uses each part's own
+  rules (detach / transfer) as its audit did (`record_audit_parts`, dropped before the plan is built; record content
+  only, never a decision).
+- "已取箱不再做复核": the taken-carton presence item (taken_gone, uncommitted elsewhere, default REQUIRE_GONE) is not
+  deployed; the batch recheck keeps its six items.
+- "先右后左", "吸附失败跳过": `target_order.middle_tie` and `grip_failed_target` (section below, 84af7a3) go into the field.
+- Observation start: `standing_observation.start_rebind {mode: LIVE_JOINTS_AT_BIND, max_drift_deg, basis}` (absent =
+  unchanged): the standing frame stays while the joints are within max_drift_deg (0.02-0.5 deg; field 0.5 = the existing
+  start hard cap and arrival tolerance, implementer's value) of its q_start, and planning re-binds the task's q_start to
+  the fresh live joints when they drifted beyond 0.02 deg. Frame, q_capture and camera pose stay the exposure's (camera
+  on link_1). The execute start check (0.02 deg, hard cap 0.5 deg) is unchanged, against the re-bound q_start.
+  Supersedes, under this switch, the 0.02 deg standing drift rule (2026-11-25) and "q_start ... immutable" (November 12)
+  between the frame and planning only; q_start stays frozen from planning on.
+- Field variant `single_carton.field_obsR_20261207_support_skip_rebind.json` (`_default_size` + the four switches),
+  field tree with `install/moveit-dev20`; evidence `docs/evidence/20261207_field_support_standing`. Offline replay of
+  frame 6071ad08 (11d94875 round 3): `_default_size` no plan (detach SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION, as in
+  the field), the new variant PLAN_READY 18.8 s. Physical acceptance NOT_RUN.
+
 # December 7 grip-failed carton skipped, batch goes on, right first on a middle tie (current active override)
 
 User decisions 2026-12-07 after field job 11d94875 (tree 20261207-a96a611, variant `_default_size`,

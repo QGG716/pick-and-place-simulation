@@ -1,0 +1,200 @@
+{
+ "scope": "OFFLINE_REPLAY_NOT_EXECUTABLE",
+ "prefix": "install/moveit-dev20",
+ "replays": {
+  "A-old": {
+   "record": "/home/jd/eco65-field/20261207-a96a611/outputs/single_carton/bdb368402baa448492357b08931d201b",
+   "config": "single_carton.field_obsR_20261207_default_size.json",
+   "outcome": "NO_PLAN",
+   "entry_to_plan_ready_s": null,
+   "entry_to_return_s": 21.88354684499791,
+   "failures": [
+    {
+     "target": "6071ad08-b659-4ead-9694-1a53671d4c61-carton-1",
+     "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'q_rad': [0.3185003803069827, 0.20227298061359958, -2.1537909924553627, 1.9258322896166067, 1.2898602796883862, -1.5615482959499842], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_observed_7_17_11_s0_adj1_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton-1"
+    },
+    {
+     "target": "6071ad08-b659-4ead-9694-1a53671d4c61-carton-2",
+     "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'q_rad': [-0.015208260958913691, 0.32338900187430764, -2.3112602585377306, 1.9513586337747868, 1.5453859173434803, -1.567742149450856], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_observed_7_17_11_s2_adj0_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton"
+    }
+   ],
+   "segments": [],
+   "source_commit": "84af7a3d36eeaa276be6eeaafa971e2d37491884"
+  },
+  "A-new": {
+   "record": "/home/jd/eco65-field/20261207-a96a611/outputs/single_carton/bdb368402baa448492357b08931d201b",
+   "config": "single_carton.field_obsR_20261207_support_skip_rebind.json",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 18.750880842038896,
+   "entry_to_return_s": 18.751776657998562,
+   "failures": [],
+   "segments": [
+    "approach",
+    "contact",
+    "detach_transfer",
+    "return_empty"
+   ],
+   "source_commit": "84af7a3d36eeaa276be6eeaafa971e2d37491884"
+  },
+  "B-new": {
+   "record": "/home/jd/eco65-field/20261207-c3051ff/outputs/single_carton/8160fb01127d4fadb5f3b5d3fd6b374e",
+   "config": "single_carton.field_obsR_20261207_support_skip_rebind.json",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 21.267318454978522,
+   "entry_to_return_s": 21.26817964395741,
+   "failures": [],
+   "segments": [
+    "approach",
+    "contact",
+    "detach_transfer",
+    "return_empty"
+   ],
+   "source_commit": "84af7a3d36eeaa276be6eeaafa971e2d37491884"
+  },
+  "A-rec2": {
+   "record": "/home/jd/eco65-field/20261207-a96a611/outputs/single_carton/bdb368402baa448492357b08931d201b",
+   "config": "single_carton.field_obsR_20261207_support_skip_rebind_offline_record_ui.json",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 20.56858303101035,
+   "entry_to_return_s": 20.571909886028152,
+   "failures": [],
+   "segments": [
+    "approach",
+    "contact",
+    "detach_transfer",
+    "return_empty"
+   ],
+   "source_commit": "84af7a3d36eeaa276be6eeaafa971e2d37491884",
+   "payload_support_record": {
+    "status": "RECORD_ONLY_NOT_A_DECISION",
+    "any_contact": true,
+    "chunks": [
+     {
+      "states": [
+       0,
+       2784
+      ],
+      "result": "CONTACT_OR_CLEARANCE_SHORTFALL",
+      "first": {
+       "reason": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+       "object": "rgbd_observed_7_17_11_s0_adj1_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton-1_1",
+       "state": 89
+      }
+     },
+     {
+      "states": [
+       2784,
+       5567
+      ],
+      "result": "CONTACT_OR_CLEARANCE_SHORTFALL",
+      "first": {
+       "reason": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+       "object": "rgbd_observed_7_17_11_s0_adj1_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton-1_1",
+       "state": 2784
+      }
+     },
+     {
+      "states": [
+       5567,
+       8351
+      ],
+      "result": "CONTACT_OR_CLEARANCE_SHORTFALL",
+      "first": {
+       "reason": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+       "object": "rgbd_observed_7_17_11_s0_adj1_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton-1_1",
+       "state": 5567
+      }
+     },
+     {
+      "states": [
+       8351,
+       11134
+      ],
+      "result": "CONTACT_OR_CLEARANCE_SHORTFALL",
+      "first": {
+       "reason": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+       "object": "rgbd_observed_7_17_11_s0_adj1_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton-1_1",
+       "state": 8351
+      }
+     },
+     {
+      "states": [
+       11134,
+       13918
+      ],
+      "result": "CONTACT_OR_CLEARANCE_SHORTFALL",
+      "first": {
+       "reason": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION",
+       "object": "rgbd_observed_7_17_11_s0_adj1_rest_6071ad08-b659-4ead-9694-1a53671d4c61-carton-1_1",
+       "state": 11134
+      }
+     },
+     {
+      "states": [
+       13918,
+       16694
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       16694,
+       19470
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       19470,
+       22245
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       22245,
+       25021
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       25021,
+       27797
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       27797,
+       30572
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       30572,
+       33348
+      ],
+      "result": "PASS",
+      "first": null
+     },
+     {
+      "states": [
+       33348,
+       36124
+      ],
+      "result": "PASS",
+      "first": null
+     }
+    ]
+   }
+  }
+ }
+}

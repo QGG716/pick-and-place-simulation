@@ -3551,3 +3551,18 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   - 真机，物理验收 NOT_RUN；
   - 真空本身（两次都只有 −2 到 −4 kPa）要现场查气路；
   - 主目录里未提交的 taken_gone 复核改的是同一个文件，合并时一起处理。
+
+## 2026-12-07 进现场：支撑体碰撞只记录、不做已取箱复核、先右后左、吸附失败跳过、观测起点放宽
+
+- 用户决定（15:2x）："一是支撑体碰撞只记录、已取箱不再做复核、先右后左、吸附失败跳过都进现场，二是观测起点不要做那么严格的要求，
+  也没必要做那么严格的要求，重点不是回到观测点，重点是尽快开展下一轮观测和规划"。
+- 原生规划进程加能力 `payload_support_record_only_v1`，编进 `install/moveit-dev20`；dev20 上 `m710_clearance_test` optimized / reference、
+  `check_eco65_single_carton_native.py` 都通过。脱垛+转运段的"只记录"复查改为按两部分各自的规则查（只影响记录内容）。
+- 已取箱复核（taken_gone）不合入。先右后左、吸附失败跳过合入 84af7a3。
+- 观测起点：`standing_observation.start_rebind`（LIVE_JOINTS_AT_BIND，现场 0.5°）——常驻帧在 0.5° 内不作废，开始规划时偏离超过 0.02°
+  就用当时的实测关节作起点；帧、拍摄关节、相机位姿不变；执行前起点核对不变。起因：作业 b1646022 / 634ed48a 第 3 轮因 0.071° / 0.079° 结束
+  （回到观测起点后 J2/J4 还在走最后约 0.08°，帧已经拍了）。
+- 新变体 `single_carton.field_obsR_20261207_support_skip_rebind.json`。离线回放（dev20）：帧 6071ad08 用现场在用配置无计划（复现现场），
+  用新变体 PLAN_READY 18.8 s；帧 be8ad081 PLAN_READY 21.3 s。
+- 证据：`docs/evidence/20261207_field_support_standing/README.md`。
+- 未运行 / 未验证：真机，物理验收 NOT_RUN；观测起点放宽只用假设备测过；同帧两箱批量没有用新变体回放。
