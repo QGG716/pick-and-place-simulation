@@ -14,8 +14,8 @@ support on the transfer line). Everything of the earlier December 7 sections sta
   vertical at that bound, recorded LOWER_FRONT_NOT_ALIGNED), top still the support plane, nothing
   above it; built as a top slab (plane pose) plus a body (vertical front), ids `<body>_top` /
   `<body>_body` with the body's category, binding and support plane. With an aligned front the lower's
-  own returns in the removed lean stay represented by the support (the user's premise above, recorded
-  per body); the same switch cuts an observed support and a rest-overlap support piece under the target
+  own returns in the removed lean stay represented by the support (the user's premise above, confirmed
+  2026-12-07 "可以，就这样"; recorded per body); the same switch cuts an observed support and a rest-overlap support piece under the target
   at that plane (task section 1.2: measured 7.6-16.3 mm past it on 9 of 9 such objects of the 0a / be8ad081
   targets).
 - "外拉 = 厚度 + 6 cm，对高箱是ok的", "矮箱的余量定 6 cm": `detach_pull_extent {mode:
