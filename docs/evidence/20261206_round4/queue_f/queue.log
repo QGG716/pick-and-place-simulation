@@ -1,0 +1,8 @@
+2026-12-07 08:21:44 queue r4f start 75261db
+08:25:51 percep-20261208 exit 0
+08:51:05 0a-20261208 done
+{"frames": 25, "identical_frames": 25, "reference_batch2": 22, "candidate_batch2": 22, "differing": []}
+09:18:13 0f-20261208 done
+09:26:41 e2e-ui_sweep exit 0
+09:35:03 e2e-20261208 exit 0
+ALL_DONE_R4F
