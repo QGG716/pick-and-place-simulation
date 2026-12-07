@@ -1,0 +1,1402 @@
+{
+ "schema": "eco65_round4_rejected_work_0f_v1",
+ "run": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r4c-ee0889a/0f-plan_cpu",
+ "aggregate": {
+  "frames": 25,
+  "per_frame_rejected_s": {
+   "n": 25,
+   "median": 0.945,
+   "p95": 2.52,
+   "mean": 0.948,
+   "max": 2.768
+  },
+  "per_category": {
+   "outward_60mm_tail_3_3": {
+    "n": 25,
+    "median": 0.0,
+    "p95": 2.343,
+    "mean": 0.192,
+    "max": 2.453
+   },
+   "points_before_chosen_estimate": {
+    "n": 25,
+    "median": 0.63,
+    "p95": 2.52,
+    "mean": 0.756,
+    "max": 2.52
+   }
+  },
+  "head_failed": 0,
+  "in_batch_failed": 0,
+  "in_batch_labels": [],
+  "prechecks": {
+   "PASS": 49,
+   "REJECTED": 6
+  },
+  "failed_targets_inside_cartons": {
+   "3d6ec7b8": 1,
+   "4503c9b9": 1,
+   "ee697260": 1
+  },
+  "points_rejected_before_chosen": {
+   "head": {
+    "n": 25,
+    "median": 0,
+    "p95": 20,
+    "mean": 2.92,
+    "max": 20
+   },
+   "in_batch": {
+    "n": 22,
+    "median": 1.0,
+    "p95": 6,
+    "mean": 2.045,
+    "max": 6
+   }
+  },
+  "planning_s": {
+   "head": {
+    "n": 25,
+    "median": 5.358,
+    "p95": 7.589,
+    "mean": 5.557,
+    "max": 7.629
+   },
+   "in_batch": {
+    "n": 22,
+    "median": 5.984,
+    "p95": 6.958,
+    "mean": 5.85,
+    "max": 7.848
+   }
+  }
+ },
+ "records": [
+  {
+   "record": "0289b141",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.573,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "4be-carton-0-0",
+       "precheck": "PASS",
+       "screened": 2,
+       "rejected": 1,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.241
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 7.848,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "4be-carton-1-0",
+       "precheck": "PASS",
+       "screened": 5,
+       "rejected": 4,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 3.946
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "16729295",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.563,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "78b-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.87
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.288,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "78b-carton-2-0",
+       "precheck": "PASS",
+       "screened": 4,
+       "rejected": 3,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.775
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.63,
+   "by_category": {
+    "points_before_chosen_estimate": 0.63
+   }
+  },
+  {
+   "record": "21610fb9",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 7.516,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "e64-carton-0-0",
+       "precheck": "PASS",
+       "screened": 21,
+       "rejected": 21,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": false,
+       "wall_s": 2.343
+      },
+      {
+       "profile": "OUTWARD_100MM",
+       "target_dir": "e64-carton-0-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.651
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 2
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.56,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "e64-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.61
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 2.3432,
+   "by_category": {
+    "outward_60mm_tail_3_3": 2.3432
+   }
+  },
+  {
+   "record": "351f1175",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.866,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "def-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.778
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.296,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "def-carton-2-0",
+       "precheck": "PASS",
+       "screened": 7,
+       "rejected": 6,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.777
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "3709759c",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.374,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "e5f-carton-1-0",
+       "precheck": "PASS",
+       "screened": 2,
+       "rejected": 1,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.124
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.18,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "e5f-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 2.504
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.315,
+   "by_category": {
+    "points_before_chosen_estimate": 0.315
+   }
+  },
+  {
+   "record": "3ce03836",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.194,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "d2f-carton-1-0",
+       "precheck": "PASS",
+       "screened": 7,
+       "rejected": 6,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.314
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.857,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "d2f-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 2.117
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "3d6ec7b8",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.324,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "c50-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.381
+      }
+     ],
+     "failed_targets_inside": 1,
+     "prechecks": {
+      "REJECTED": 2,
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.0,
+   "by_category": {},
+   "failed_targets_inside": 1
+  },
+  {
+   "record": "420ff275",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.358,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "010-carton-1-0",
+       "precheck": "PASS",
+       "screened": 2,
+       "rejected": 1,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.236
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.479,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "010-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 2.362
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.315,
+   "by_category": {
+    "points_before_chosen_estimate": 0.315
+   }
+  },
+  {
+   "record": "4503c9b9",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.782,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "9b5-carton-2-0",
+       "precheck": "PASS",
+       "screened": 7,
+       "rejected": 6,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.069
+      }
+     ],
+     "failed_targets_inside": 1,
+     "prechecks": {
+      "REJECTED": 2,
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   },
+   "failed_targets_inside": 1
+  },
+  {
+   "record": "605c05c3",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.245,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "721-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.406
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.94,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "721-carton-3-0",
+       "precheck": "PASS",
+       "screened": 4,
+       "rejected": 3,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 1.996
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.63,
+   "by_category": {
+    "points_before_chosen_estimate": 0.63
+   }
+  },
+  {
+   "record": "8e3bee4a",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.78,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "c75-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.702
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.242,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "c75-carton-1-0",
+       "precheck": "PASS",
+       "screened": 7,
+       "rejected": 6,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.787
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "98dc1d9d",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.606,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "690-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.643
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.191,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "690-carton-1-0",
+       "precheck": "PASS",
+       "screened": 4,
+       "rejected": 3,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.476
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.63,
+   "by_category": {
+    "points_before_chosen_estimate": 0.63
+   }
+  },
+  {
+   "record": "a4fd78b6",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.339,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "86d-carton-0-0",
+       "precheck": "PASS",
+       "screened": 21,
+       "rejected": 20,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 3.51
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.599,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "86d-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.427
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 2.52,
+   "by_category": {
+    "points_before_chosen_estimate": 2.52
+   }
+  },
+  {
+   "record": "bf0ab8b6",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.771,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "26d-carton-0-0",
+       "precheck": "PASS",
+       "screened": 15,
+       "rejected": 14,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 3.643
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.516,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "26d-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.891
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 1.89,
+   "by_category": {
+    "points_before_chosen_estimate": 1.89
+   }
+  },
+  {
+   "record": "c2d4e64c",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.092,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "3a2-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.442
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.138,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "3a2-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.807
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.0,
+   "by_category": {}
+  },
+  {
+   "record": "c3752a7c",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.822,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "696-carton-3-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.812
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.958,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "696-carton-2-0",
+       "precheck": "PASS",
+       "screened": 4,
+       "rejected": 3,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 3.019
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.63,
+   "by_category": {
+    "points_before_chosen_estimate": 0.63
+   }
+  },
+  {
+   "record": "ca7a7716",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.132,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "d28-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.337
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.674,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "d28-carton-1-0",
+       "precheck": "PASS",
+       "screened": 7,
+       "rejected": 6,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.649
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "ca7aee32",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 7.629,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "8e0-carton-0-0",
+       "precheck": "PASS",
+       "screened": 21,
+       "rejected": 21,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": false,
+       "wall_s": 2.453
+      },
+      {
+       "profile": "OUTWARD_100MM",
+       "target_dir": "8e0-carton-0-0",
+       "precheck": "PASS",
+       "screened": 2,
+       "rejected": 1,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 1.796
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 2
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.448,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "8e0-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.489
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 2.7675,
+   "by_category": {
+    "outward_60mm_tail_3_3": 2.4525,
+    "points_before_chosen_estimate": 0.315
+   }
+  },
+  {
+   "record": "cbf75e19",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.242,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "22d-carton-2-0",
+       "precheck": "PASS",
+       "screened": 4,
+       "rejected": 3,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.156
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.111,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "22d-carton-1-0",
+       "precheck": "PASS",
+       "screened": 2,
+       "rejected": 1,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.221
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "cd9da9ce",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.78,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "69e-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.763
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.324,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "69e-carton-3-0",
+       "precheck": "PASS",
+       "screened": 7,
+       "rejected": 6,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.718
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.945,
+   "by_category": {
+    "points_before_chosen_estimate": 0.945
+   }
+  },
+  {
+   "record": "ee697260",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 7.537,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "a4b-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.782
+      }
+     ],
+     "failed_targets_inside": 1,
+     "prechecks": {
+      "PASS": 1,
+      "REJECTED": 2
+     }
+    }
+   ],
+   "rejected_s": 0.0,
+   "by_category": {},
+   "failed_targets_inside": 1
+  },
+  {
+   "record": "f11ee239",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.082,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "54e-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.386
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.47,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "54e-carton-2-0",
+       "precheck": "PASS",
+       "screened": 2,
+       "rejected": 1,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.049
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.315,
+   "by_category": {
+    "points_before_chosen_estimate": 0.315
+   }
+  },
+  {
+   "record": "f2482243",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 7.589,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "bba-carton-0-0",
+       "precheck": "PASS",
+       "screened": 21,
+       "rejected": 20,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 4.347
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.736,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "bba-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 2.093
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 2.52,
+   "by_category": {
+    "points_before_chosen_estimate": 2.52
+   }
+  },
+  {
+   "record": "f3af28e1",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 4.214,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "c6f-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 1.397
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.251,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "c6f-carton-2-0",
+       "precheck": "PASS",
+       "screened": 4,
+       "rejected": 3,
+       "labels": [
+        "TRANSFER_LINE"
+       ],
+       "chosen": true,
+       "wall_s": 2.19
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.63,
+   "by_category": {
+    "points_before_chosen_estimate": 0.63
+   }
+  },
+  {
+   "record": "ffbc8032",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 5.505,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "43d-carton-1-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 2.032
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 6.604,
+     "label": null,
+     "profiles": [
+      {
+       "profile": "OUTWARD",
+       "target_dir": "43d-carton-2-0",
+       "precheck": "PASS",
+       "screened": 1,
+       "rejected": 0,
+       "labels": [],
+       "chosen": true,
+       "wall_s": 2.293
+      }
+     ],
+     "failed_targets_inside": 0,
+     "prechecks": {
+      "PASS": 1
+     }
+    }
+   ],
+   "rejected_s": 0.0,
+   "by_category": {}
+  }
+ ]
+}
