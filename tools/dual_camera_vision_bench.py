@@ -326,6 +326,62 @@ def cross_camera_offsets(per_camera, order=('upper', 'lower')):
                 rule='DIAGNOSTIC_NEAREST_CROSS_CAMERA_MEASURED_CENTRES_NOT_A_FUSION_DECISION')
 
 
+REASON_LABELS = {
+    'BOX_ENVELOPE_CLIPPED_BY_IMAGE': '被画面边缘截断', 'MASK_MIXED_NEIGHBOR_OR_NONCUBOID': '掩码混入邻箱或不是单个箱子',
+    'RESTING_UNDER_RESOLVED_UPPER': '压在已测出的箱子下（作障碍）', 'NO_TRUSTWORTHY_DOMINANT_VISIBLE_PLANE': '找不到可信的主可见面',
+    'BOX_THICKNESS_UNOBSERVED_SHOW_SIDE': '厚度看不到', 'MEASURED_BOX_EXCEEDS_CONFIGURED_MAXIMUM_EXTENT': '超过最大尺寸',
+    'CROSS_CAMERA_MEASUREMENT_CONFLICT': '两台测量冲突', 'OUTSIDE_WORKSPACE_IGNORED': '在工作范围外',
+    'DUPLICATE_OF_NESTED_INSTANCE_SAME_MEASURED_BOX': '与内部检测重复'}
+
+
+def root_reason(item):
+    """The measurement's own failure behind HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD, else the reason."""
+    failure = (item.get('evidence') or {}).get('measurement_failure')
+    return failure.split(':')[0] if item.get('reason') == 'HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD' and failure else item.get('reason')
+
+
+def camera_status(per_camera, fused, rejected, record, results=None):
+    """{role: {detection index: 'MEASURED' | 'BY_OTHER' | 'NOT'}} of every detection of each camera."""
+    out = {}
+    for role in record['cameras']:
+        status = {}
+        count = len(results[role].detections) if results else None
+        for b in per_camera[role][0]:
+            status[b['detection_index']] = 'BY_OTHER'          # measured here, the other camera's box was taken
+        for r in per_camera[role][1]:
+            status[r['detection_index']] = 'NOT'
+        for b in fused:
+            if b['camera_id'] == role: status[b['detection_index']] = 'MEASURED'
+        for item in record['superseded']:
+            if item['camera_id'] == role: status[item['detection_index']] = 'BY_OTHER'
+        for r in rejected:
+            if r['camera_id'] == role and r.get('reason') == 'CROSS_CAMERA_MEASUREMENT_CONFLICT': status[r['detection_index']] = 'NOT'
+        if count is not None:
+            for i in range(count): status.setdefault(i, 'NOT')   # e.g. a nested duplicate dropped before recovery
+        out[role] = status
+    return out
+
+
+def head_lines(per_camera, fused, rejected, record, inference_s, results=None):
+    """The few lines that tell the result: per camera measured / by the other camera / not, grouped reasons."""
+    from collections import Counter
+    lines = ['融合：' + DV.summary(record, LABELS)]
+    status = camera_status(per_camera, fused, rejected, record, results)
+    for role in record['cameras']:
+        st = status[role]; n = Counter(st.values())
+        reasons = Counter(REASON_LABELS.get(root_reason(r), root_reason(r)) for r in rejected if r['camera_id'] == role)
+        lines.append(f"{LABELS[role]}：检测 {len(st)} 个 → 本台测出 {n['MEASURED']}，另一台测出 {n['BY_OTHER']}，没测出 {n['NOT']}"
+                     + ('（' + '，'.join(f'{k} {v}' for k, v in reasons.most_common()) + '）' if reasons else ''))
+    lines.append('耗时：检测+分割 ' + '，'.join(f'{LABELS[c]} {inference_s[c]:.1f} s' for c in record['cameras'])
+                 + '；箱体恢复 ' + '，'.join(f'{LABELS[c]} {record["recovery_s"][c]:.1f} s' for c in record['cameras']))
+    offset = record.get('cross_camera_offset') or {}
+    if offset.get('candidates', 0) >= 3:
+        m, sd = np.asarray(offset['median_offset_m']) * 100, np.asarray(offset['std_m']) * 100
+        lines.append(f"两台位置对照（诊断）：{offset['candidates']} 个可能同箱，下相机相对上相机中位偏差 前后 {m[0]:+.1f}、左右 {m[1]:+.1f}、"
+                     f"上下 {m[2]:+.1f} cm（离散 {sd.max():.1f} cm）" + ('；偏差一致且超过 1.5 cm = 位姿误差，需标定' if np.linalg.norm(m) > 1.5 else ''))
+    return lines
+
+
 def summary_lines(per_camera, fused, rejected, record, inference_s):
     from unloading_sim.workbench.single_carton.measured_envelope import edge_summary
     lines = ['融合：' + DV.summary(record, LABELS)]
@@ -358,6 +414,28 @@ def summary_lines(per_camera, fused, rejected, record, inference_s):
     return lines
 
 
+STATUS_COLOURS = {'MEASURED': (40, 220, 80), 'BY_OTHER': (40, 200, 230), 'NOT': (235, 60, 50)}
+
+
+def result_image(frame, result, role, status):
+    """This camera's detections coloured by outcome: green measured here, cyan measured by the other
+    camera, red not measured; a legend (ASCII: OpenCV fonts). The other camera's boxes are not drawn."""
+    image = np.asarray(frame.rgb).copy(); counts = {k: 0 for k in STATUS_COLOURS}
+    for i, mask in enumerate(result.masks):
+        state = status.get(i, 'NOT'); counts[state] += 1; colour = np.array(STATUS_COLOURS[state])
+        m = np.asarray(mask, bool)
+        image[m] = (image[m] * .55 + colour * .45).astype('uint8')
+        contours, _ = cv2.findContours(m.astype('uint8'), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(image, contours, -1, tuple(int(c) for c in colour), 2)
+        ys, xs = np.nonzero(m)
+        if len(xs):
+            cv2.putText(image, f'{TAGS[role]}{i}', (int(xs.min()) + 2, int(ys.min()) + 14), cv2.FONT_HERSHEY_SIMPLEX, .45, (255, 255, 255), 1)
+    legend = f"green measured {counts['MEASURED']} | cyan other camera {counts['BY_OTHER']} | red not {counts['NOT']}"
+    cv2.rectangle(image, (0, 0), (8 + 8 * len(legend), 22), (0, 0, 0), -1)
+    cv2.putText(image, legend, (4, 16), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 255, 255), 1)
+    return image
+
+
 def save_run(folder, frames, results, poses, run, inference_s, geometry, pose_source, poses_record):
     """Write one run's records and overlays (GUI and headless alike); returns (lines, {role: overlay})."""
     per_camera, fused, rejected, record = run
@@ -371,21 +449,17 @@ def save_run(folder, frames, results, poses, run, inference_s, geometry, pose_so
     write_json(folder / 'geometry.json', dict(boxes=fused, rejected=rejected, camera_fusion=record, inference_s=inference_s,
                per_camera_geometry={c: dict(boxes=b, rejected=x) for c, (b, x) in per_camera.items()},
                geometry_config=geometry, pose_source=pose_source, poses_record=poses_record))
-    lines = summary_lines(per_camera, fused, rejected, record, inference_s)
+    lines = head_lines(per_camera, fused, rejected, record, inference_s, results)
     if pose_source == 'APPROXIMATE':
         lines.insert(0, '⚠ 近似位姿（未标定）：每台各自的箱体可信；重叠处的配对与核对仅供参考')
-    (folder / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    from unloading_sim.workbench.single_carton.live import combined_overlay
+    details = summary_lines(per_camera, fused, rejected, record, inference_s)[2:]
+    (folder / 'summary.txt').write_text('\n'.join(lines + ['', '逐箱明细：'] + details) + '\n', encoding='utf-8')
+    status = camera_status(per_camera, fused, rejected, record, results)
     pixels = {}
     for role in ('upper', 'lower'):
-        f = frames[role]; image = combined_overlay(f, results[role]).copy()
-        for b in fused:
-            draw_box(image, b, poses[role], f.intrinsics, (60, 255, 120), f"{TAGS[b['camera_id']]}{b['detection_index']}")
-        for r in rejected:
-            own = (r.get('evidence') or {}).get('own_box')
-            if own is not None:
-                draw_box(image, own, poses[role], f.intrinsics, (255, 120, 40), f"X {TAGS[r['camera_id']]}{r['detection_index']}")
+        image = result_image(frames[role], results[role], role, status[role])
         cv2.imwrite(str(folder / f'overlay-{role}.png'), image[:, :, ::-1]); pixels[role] = image
+    lines.append(f'逐箱明细：{folder}/summary.txt；结果图：绿=本台测出，青=另一台测出，红=没测出')
     return lines, pixels
 
 
