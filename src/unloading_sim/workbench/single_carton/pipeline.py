@@ -420,7 +420,10 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
         finish = getattr(planner, 'finish_candidate_release', None)    # test doubles may not have it
         if finish is not None:
             finish(planned)
-        return dict(segments=[dict(stage=s['stage'], prepared=s['prepared'], evidence=s['evidence']) for s in segments],
+        # record_audit_parts: see SinglePlanner.verify_candidate (payload_support_contact record only).
+        return dict(segments=[dict(stage=s['stage'], prepared=s['prepared'], evidence=s['evidence'],
+                                   **({} if s.get('record_audit_parts') is None else dict(record_audit_parts=s['record_audit_parts'])))
+                              for s in segments],
                     attachment=planned['attachment'], release=planned['release'], seal=planned['seal'])
 
     def lane(index):
