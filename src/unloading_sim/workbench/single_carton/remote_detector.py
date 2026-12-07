@@ -89,7 +89,7 @@ class RemoteGroundingSAM:
     loading_status = '正在连接 GPU 服务器、校验模型并加载'
 
     def __init__(self, dino_directory, sam_directory, prompt='carton . box .', box_threshold=.35, text_threshold=.30,
-                 remote=None, command=None, deploy=None, reuse_encoded_frame=False, single_round_trip=False, **_):
+                 remote=None, command=None, deploy=None, reuse_encoded_frame=False, single_round_trip=False, max_targets=None, **_):
         issues = remote_config_issues(remote) if command is None else []
         if issues: raise RemoteDetectorError('REMOTE_DETECTOR_CONFIG: '+'；'.join(issues))
         self.remote = dict(remote or {}); self.command = command; self.deploy = command is None if deploy is None else deploy
@@ -98,6 +98,9 @@ class RemoteGroundingSAM:
                        for key, path in (('dino', dino_directory), ('sam', sam_directory))}
         if any(m['relative_directory'].startswith('..') for m in self.models.values()): raise RemoteDetectorError('MODEL_DIRECTORY_OUTSIDE_REPOSITORY')
         self.options = dict(device=self.remote.get('device', 'cuda:0'), prompt=prompt, box_threshold=box_threshold, text_threshold=text_threshold)
+        # detector.max_targets (explicit; absent keeps the server's 20 and the unchanged init request).
+        self.max_targets = None if max_targets is None else int(max_targets)
+        if self.max_targets is not None: self.options['max_targets'] = self.max_targets
         self.code = {name: hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name in CODE_FILES}
         # reuse_encoded_frame (task 2026-12-03 step 4b): segment reuses the bytes and digest
         # detect encoded for the same observation_id (same encoder, same input, same bytes).
@@ -197,7 +200,8 @@ class RemoteGroundingSAM:
         if (reply.get('image_sha256') != digest or reply.get('shape') != list(frame.rgb.shape) or
                 not isinstance(boxes, list) or not all(_finite_box(b) for b in boxes)):
             raise RemoteDetectorError('REMOTE_DETECTION_RESULT_INVALID')
-        result = detection_result(frame, boxes, self.inference(reply, elapsed, digest))
+        result = detection_result(frame, boxes, self.inference(reply, elapsed, digest),
+                                  **({} if self.max_targets is None else dict(max_targets=self.max_targets)))
         if op == 'detect_segment':
             masks, ious = self._masks(reply, data, digest, tuple(frame.rgb.shape[:2]), len(boxes))
             self.merged = (frame.observation_id, digest, [item['bbox_xyxy'] for item in result.detections], masks, ious, reply, elapsed)

@@ -320,3 +320,14 @@ def test_frame_to_camera_map_is_bounded_and_keeps_queued_frames():
             v._remember(f'f{i}', 'lower')
     assert len(v.frame_camera) == LiveVision.FRAME_CAMERA_LIMIT
     assert 'lower-0' in v.frame_camera and 'f199' in v.frame_camera and 'f1' not in v.frame_camera
+
+
+def test_the_per_frame_target_cap_is_an_explicit_detector_option():
+    from unloading_sim.workbench.single_carton.perception import detection_result, MAX_TARGETS
+    from unloading_sim.workbench.single_carton.hf_detector_core import MAX_TARGETS_LIMIT
+    frame = SimpleNamespace(observation_id='f', stamp=SimpleNamespace(source=Source.LIVE))
+    boxes = [dict(label='box', score=.3, bbox_xyxy=[i, 0., i + 5., 5.]) for i in range(25)]
+    assert MAX_TARGETS == 20 and MAX_TARGETS_LIMIT >= 100
+    with pytest.raises(ValueError, match='TOO_MANY_TARGETS'):
+        detection_result(frame, boxes)                       # absent: unchanged 20
+    assert len(detection_result(frame, boxes, max_targets=40).detections) == 25

@@ -83,7 +83,7 @@ def make_detector(config):
     return RemoteGroundingSAM(str(ROOT / d['dino_directory']), str(ROOT / d['sam_directory']), d['prompt'],
                               d['box_threshold'], d['text_threshold'], remote=remote,
                               reuse_encoded_frame=d.get('reuse_encoded_frame', False),
-                              single_round_trip=d.get('single_round_trip', False))
+                              single_round_trip=d.get('single_round_trip', False), max_targets=d.get('max_targets'))
 
 
 def jsonable(value):
@@ -274,14 +274,21 @@ def draw_box(pixels, box, T_world_camera, intrinsics, colour, text):
     cv2.putText(pixels, text, (int(x), int(max(14, y - 4))), cv2.FONT_HERSHEY_SIMPLEX, .55, colour, 2)
 
 
-def run_vision(frames, results, poses, roles, geometry):
+def recovery_pool(config):
+    """The configuration's box_recovery_processes children (as the field entries), or None."""
+    from unloading_sim.workbench.single_carton.box_recovery_pool import settings, transport, BoxRecoveryPool
+    processes = settings(config)
+    return BoxRecoveryPool(processes, transport=transport(config)) if processes > 0 else None
+
+
+def run_vision(frames, results, poses, roles, geometry, pool=None, options=None):
     """frames/results keyed by camera id; returns (per_camera, fused, rejected, record)."""
     from unloading_sim.workbench.single_carton.perception import recover_boxes
     per_camera, timing = {}, {}
     for cid in roles:
         f, r = frames[cid], results[cid]
         started = time.monotonic()
-        per_camera[cid] = recover_boxes(f, poses[cid], r.detections, r.masks, geometry, None)
+        per_camera[cid] = recover_boxes(f, poses[cid], r.detections, r.masks, geometry, None, pool=pool, options=options)
         timing[cid] = time.monotonic() - started
     fused, rejected, record = DV.fuse(per_camera, roles)
     record['recovery_s'] = timing
@@ -365,6 +372,8 @@ class Bench:
         root.protocol('WM_DELETE_WINDOW', self.close)
         threading.Thread(target=self.open_devices, args=(args.serials,), daemon=True).start()
         threading.Thread(target=self.open_detector, daemon=True).start()
+        self.pool = None; self.recovery_options = None
+        threading.Thread(target=self.open_pool, daemon=True).start()
         root.after(100, self.tick)
 
     # -- background
@@ -395,6 +404,13 @@ class Bench:
             for camera in self.cameras.values(): camera.close()
             self.cameras = {}; self.camera_state = '相机未连接（点"重新连接相机"）'
             self.events.put(('say', f'相机连接失败：{type(error).__name__}: {error}'))
+
+    def open_pool(self):
+        try:
+            from unloading_sim.workbench.single_carton.box_recovery_options import options
+            self.recovery_options = options(self.config); self.pool = recovery_pool(self.config)
+        except Exception as error:
+            self.events.put(('say', f'箱体恢复子进程不可用，改为串行：{type(error).__name__}: {error}'))
 
     def open_detector(self):
         try:
@@ -521,7 +537,8 @@ class Bench:
             results, inference_s = {}, {}
             for role in ('upper', 'lower'):
                 started = time.monotonic(); results[role] = self.detector.detect(frames[role]); inference_s[role] = time.monotonic() - started
-            per_camera, fused, rejected, record = run_vision(frames, results, self.poses, ['upper', 'lower'], self.geometry)
+            per_camera, fused, rejected, record = run_vision(frames, results, self.poses, ['upper', 'lower'], self.geometry,
+                                                             pool=self.pool, options=self.recovery_options)
             folder = self.folder / f'run-{number:03d}'; folder.mkdir()
             for role in ('upper', 'lower'):
                 f, r = frames[role], results[role]
@@ -563,6 +580,9 @@ class Bench:
 
     def close(self):
         for camera in self.cameras.values(): camera.close()
+        if self.pool is not None:
+            try: self.pool.close()
+            except Exception: pass
         if self.detector is not None and hasattr(self.detector, 'close'):
             threading.Thread(target=self.detector.close, daemon=True).start()
         self.root.destroy()

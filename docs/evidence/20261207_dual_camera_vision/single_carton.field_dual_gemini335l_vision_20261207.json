@@ -57,9 +57,9 @@
     "sam_directory": "models/huggingface/facebook/sam-vit-base/70c1a07f894ebb5b307fd9eaaee97b9dfc16068f",
     "device": "cpu",
     "prompt": "carton . box .",
-    "threshold_basis": "USER_DECISION_2026_11_21_BOX_0.25_TEXT_0.25_FIELD_FRAME_7FC259A5_STACK_SPLIT_INTO_INSTANCES",
-    "box_threshold": 0.25,
-    "text_threshold": 0.25,
+    "threshold_basis": "USER_DECISION_2026_12_07 \"降阈值试一次\" (dual-camera tripod test: the small cartons of a dense warehouse stack scored 0.20-0.25 under the field 0.25/0.25 of 2026-11-21); this dual-camera vision template only, field configurations unchanged",
+    "box_threshold": 0.2,
+    "text_threshold": 0.2,
     "cpu_threads": 2,
     "backend": "remote_ssh",
     "remote_config": "outputs/workbench/remote_detector.local.json",
@@ -74,7 +74,9 @@
       "basis": "USER_REQUESTED_2026_11_13_FIELD_DETECTION_ON_GPU_SERVER_HOST_DETAILS_IN_IGNORED_LOCAL_FILE"
     },
     "reuse_encoded_frame": true,
-    "single_round_trip": true
+    "single_round_trip": true,
+    "max_targets": 100,
+    "max_targets_basis": "USER_DECISION_2026_12_07 \"降阈值试一次\": per-frame cap 20 -> 100 for this template only (tripod frames at 0.20: the upper camera facing the stack detected more than 60 individual cartons, not duplicates - IoU 0.5 NMS removes none)"
   },
   "release_policy": "USER_DEFERRED_RECEIVER_QUALIFICATION",
   "receiver_qualification_basis": "USER_EXPLICIT_CURRENT_AGENTS_INSTRUCTION_DEFER_Q_START_RECEIVING_REGION_QUALIFICATION_KEEP_LOADED_RETURN_AND_RELEASE_COLLISION_CHECKS",

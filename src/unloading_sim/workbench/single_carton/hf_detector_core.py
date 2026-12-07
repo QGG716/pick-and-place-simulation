@@ -11,6 +11,9 @@ from pathlib import Path
 import numpy as np
 
 MAX_TARGETS = 20
+# detector.max_targets (explicit, absent = MAX_TARGETS): user 2026-12-07 "降阈值试一次" for the
+# dual-camera tripod test (dense warehouse stacks exceed 20 detections at threshold 0.20).
+MAX_TARGETS_LIMIT = 150
 
 
 STACK_CHILD_INSIDE = .90     # each child box at least 90 % inside the parent box
@@ -77,8 +80,10 @@ def directory_hashes(path):
 
 class GroundingSamCore:
     def __init__(self, dino_directory, sam_directory, device='cpu', prompt='carton . box .',
-                 box_threshold=.35, text_threshold=.30, cpu_threads=2):
+                 box_threshold=.35, text_threshold=.30, cpu_threads=2, max_targets=MAX_TARGETS):
         import torch
+        if type(max_targets) != int or not 1 <= max_targets <= MAX_TARGETS_LIMIT: raise ValueError('INVALID_MAX_TARGETS')
+        self.max_targets = max_targets
         from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection, SamModel, SamProcessor
         self.torch = torch; self.device = device; self.prompt = prompt
         if type(cpu_threads) != int or not 1 <= cpu_threads <= 8: raise ValueError('INVALID_INFERENCE_CPU_THREAD_BUDGET')
@@ -104,7 +109,7 @@ class GroundingSamCore:
                 box_threshold=self.box_threshold, text_threshold=self.text_threshold, target_sizes=[rgb.shape[:2]])[0]
             boxes = r['boxes'].cpu().numpy(); scores = r['scores'].cpu().numpy()
             suppressed = []; keep = carton_nms(boxes, scores, record=suppressed)
-            if len(keep) > MAX_TARGETS: raise ValueError('TOO_MANY_TARGETS_FOR_SINGLE_CARTON_OBSERVATION')
+            if len(keep) > self.max_targets: raise ValueError('TOO_MANY_TARGETS_FOR_SINGLE_CARTON_OBSERVATION')
             for item in suppressed: item['label'] = str(r['labels'][item['index']])
             return [dict(label=str(r['labels'][i]), score=float(scores[i]), bbox_xyxy=boxes[i].tolist(),
                          suppressed_stack_boxes=suppressed) for i in keep]
