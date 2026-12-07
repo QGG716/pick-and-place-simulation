@@ -24,7 +24,12 @@ Kernels:
 - ``tcp_fk_implementation=NATIVE_LIBRARY`` (round 2 section 4 step 1, user decision D8
   2026-12-05): the task TCP forward kinematics of the LIN retime (CoordinateModel.tcp for
   every waypoint and knot, src/tcp_fk.h), bitwise identical; interface version 4; a
-  bitwise self-test (tcp_self_test, 4096 states) runs at planner start and fails closed.
+  self-test (tcp_self_test, 4096 states) runs at planner start and fails closed.
+
+Round 3 decision D9 (2026-12-06 "按'到舍入相同'"): the verification and the start-up self-tests
+compare to rounding (tolerance.py: sent points / joints 1e-12 rad, times 1e-9 s); a last-bit
+difference is recorded (STATS '<kernel>:rounding', ROUNDING, SELF_TEST_RESULTS), only a
+difference beyond the tolerance or a different decision is a mismatch / refuses the start.
 """
 import ctypes
 import json
@@ -36,6 +41,7 @@ from collections import Counter
 import numpy as np
 
 from .native_prepare import library_path as _prepare_path
+from . import tolerance as _tol
 
 ABI_VERSION = 3
 LOCK = threading.Lock()
@@ -46,6 +52,9 @@ SWITCHES = ('payload_layout_implementation', 'topp_implementation', 'reach_over_
 # Interface version a switch needs beyond ABI_VERSION (additive versions).
 SWITCH_ABI = {'tcp_fk_implementation': 4}
 SELF_TESTS = {}
+# D9: every self-test's comparison (BITWISE_EQUAL / WITHIN_TOLERANCE with the largest difference).
+SELF_TEST_RESULTS = {}
+ROUNDING = []
 
 
 def implementation(site, name):
@@ -335,11 +344,10 @@ def lane_self_test(model, config, parts):
         except RetimingUnavailable as e:
             ref = (str(e), None, None)
         got = lin_retime(model, w, vmax, amax, cart, .95)
-        same = ref[0] == got[0] and (ref[0] != 'OK' or (len(ref[1]) == len(got[1]) and all(
-            _bits_equal([p[x] for p in ref[1]], [p[x] for p in got[1]]) for x in ('t', 'q', 'v', 'a'))
-            and json.dumps(ref[2], sort_keys=True) == json.dumps(got[2], sort_keys=True)))
-        if not same:
-            raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: lin_retime path {k}')
+        result = _tol.compare(tuple(got), tuple(ref))   # status string, knots (t/q/v/a), info: D9 tolerances
+        _self_test_record(f'lane:lin_retime:{k}', result)
+        if not result.within:
+            raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: lin_retime path {k}: {result.as_dict()}')
         checked['lin_retime'] += 1
     if 'DETACH_TRANSFER' in parts:
         from . import loaded_merge as lm
@@ -367,15 +375,22 @@ def lane_self_test(model, config, parts):
                 ref = (str(e), None, None)
             got = lane_json(dict(payload, op='retime_blended'))
             status = got['status'] if got['status'] != 'UNAVAILABLE' else got['reason']
-            same = ref[0] == status and (ref[0] != 'OK' or (_bits_equal(ref[1]['samples'], got['path']['samples']) and len(ref[2]) == len(got['knots'])
-                                                            and all(_bits_equal([p[x] for p in ref[2]], [p[x] for p in got['knots']]) for x in ('t', 'q', 'v', 'a'))))
-            if not same:
-                raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: loaded_merge blended back {back}')
+            if ref[0] != status:
+                raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: loaded_merge blended back {back}: status {status} != {ref[0]}')
+            if ref[0] == 'OK':
+                result = _tol.compare(dict(samples=got['path']['samples'], knots=[{x: p[x] for x in ('t', 'q', 'v', 'a')} for p in got['knots']]),
+                                      dict(samples=ref[1]['samples'], knots=[{x: p[x] for x in ('t', 'q', 'v', 'a')} for p in ref[2]]))
+                _self_test_record(f'lane:loaded_merge_blended:{back}', result)
+                if not result.within:
+                    raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: loaded_merge blended back {back}: {result.as_dict()}')
             knots, _ = lm.joined_at_rest(wp, tcp, qR, vmax, amax, cart, .95, tcp_many=tcp_many, implementation='NATIVE_LIBRARY')
             got = lane_json(dict(payload, op='joined_at_rest'))
-            if got['status'] != 'OK' or len(knots) != len(got['knots']) or not all(
-                    _bits_equal([p[x] for p in knots], [p[x] for p in got['knots']]) for x in ('t', 'q', 'v', 'a')):
-                raise RuntimeError('NATIVE_LANE_SELF_TEST_FAILED: loaded_merge joined_at_rest')
+            if got['status'] != 'OK':
+                raise RuntimeError('NATIVE_LANE_SELF_TEST_FAILED: loaded_merge joined_at_rest status ' + str(got['status']))
+            result = _tol.compare([{x: p[x] for x in ('t', 'q', 'v', 'a')} for p in got['knots']], [{x: p[x] for x in ('t', 'q', 'v', 'a')} for p in knots])
+            _self_test_record(f'lane:loaded_merge_joined_at_rest:{back}', result)
+            if not result.within:
+                raise RuntimeError(f'NATIVE_LANE_SELF_TEST_FAILED: loaded_merge joined_at_rest: {result.as_dict()}')
             checked['loaded_merge'] += 1
     return checked
 
@@ -403,10 +418,12 @@ def tcp_self_test(model):
     references = (tcp_batch(model, probe), np.asarray([model.tcp(q) for q in probe[:SELF_TEST_PER_CALL]]))
     for reference, label in zip(references, ('tcp_batch', 'CoordinateModel.tcp')):
         mine = native[:len(reference)]
-        if mine.shape != reference.shape or not np.array_equal(mine.view(np.uint64), reference.view(np.uint64)):
-            bad = int(np.sum(mine != reference))
-            raise RuntimeError(f'NATIVE_KERNEL_SELF_TEST_FAILED: tcp_fk differs from {label} in {bad} values of {len(reference)} states '
-                               f'(library {load()[1]["path"]})')
+        result = _tol.compare(mine, reference, _tol.SENT_RAD, key_tol=None)   # D9: poses to 1e-12
+        _self_test_record(f'tcp_fk:{label}', result, states=len(reference))
+        if not result.within:
+            bad = int(np.sum(mine != reference)) if mine.shape == reference.shape else -1
+            raise RuntimeError(f'NATIVE_KERNEL_SELF_TEST_FAILED: tcp_fk differs from {label} beyond 1e-12 in {bad} values of {len(reference)} '
+                               f'states, {result.as_dict()} (library {load()[1]["path"]})')
     with LOCK:
         SELF_TESTS[key] = (model, chain)
         STATS['tcp_fk:self_test_pass'] += 1
@@ -429,7 +446,7 @@ def tcp_poses(model, qs):
         raise ValueError("Measured or replay joints exceed official URDF limits")
     out = _tcp_native(chain, qs)
     verify('tcp_fk', ('RESULT', out), lambda: np.asarray([model.tcp(q) for q in qs]),
-           lambda a, b: a.shape == b.shape and np.array_equal(a.view(np.uint64), b.view(np.uint64)))
+           lambda a, b: _tol.compare(a, b, _tol.SENT_RAD, key_tol=None))
     return out
 
 
@@ -447,12 +464,20 @@ def verify(name, native, reference, same, detail=None):
         ref = ('RESULT', reference())
     except Exception as error:   # the reference's own rejection is a result too
         ref = ('RAISED', type(error).__name__ + ':' + str(error))
-    ok = native[0] == ref[0] and (same(native[1], ref[1]) if ref[0] == 'RESULT' else native[1] == ref[1])
+    compared = same(native[1], ref[1]) if native[0] == ref[0] == 'RESULT' else (native[1] == ref[1] if native[0] == ref[0] else False)
+    # D9: ``same`` may return a tolerance.Result (to rounding) or a bool (decisions, exact).
+    rounding = isinstance(compared, _tol.Result) and compared.within and not compared.bitwise
+    ok = compared.within if isinstance(compared, _tol.Result) else bool(compared)
     with LOCK:
         STATS[name + ':calls'] += 1
+        if rounding:
+            STATS[name + ':rounding'] += 1
+            if len(ROUNDING) < 50:
+                ROUNDING.append(dict(kernel=name, **compared.as_dict(), detail=detail))
         if not ok:
             STATS[name + ':mismatch'] += 1
-            MISMATCHES.append(dict(kernel=name, native=str(native)[:300], reference=str(ref)[:300], detail=detail))
+            MISMATCHES.append(dict(kernel=name, native=str(native)[:300], reference=str(ref)[:300], detail=detail,
+                                   comparison=compared.as_dict() if isinstance(compared, _tol.Result) else None))
     if not ok:
         raise RuntimeError('NATIVE_KERNEL_MISMATCH:' + name)
 
@@ -460,4 +485,26 @@ def verify(name, native, reference, same, detail=None):
 def verification():
     """Counts of verified native calls and mismatches (empty when not verifying)."""
     with LOCK:
-        return dict(enabled=verifying(), counts=dict(STATS), mismatches=list(MISMATCHES[:20]))
+        return dict(enabled=verifying(), counts=dict(STATS), mismatches=list(MISMATCHES[:20]), rounding=list(ROUNDING[:20]),
+                    self_tests=dict(SELF_TEST_RESULTS))
+
+
+def _self_test_record(name, result, **extra):
+    """D9: a self-test comparison's outcome (a last-bit difference is recorded, never refused)."""
+    with LOCK:
+        SELF_TEST_RESULTS[name] = dict(status=result.status, **result.as_dict(), **extra)
+        if result.within and not result.bitwise:
+            STATS['self_test:rounding'] += 1
+
+
+def self_test_summary(prefix):
+    """'BITWISE_EQUAL' when every self-test under ``prefix`` was bitwise, else the worst difference."""
+    with LOCK:
+        rows = {k: v for k, v in SELF_TEST_RESULTS.items() if k.startswith(prefix)}
+    if not rows:
+        return None
+    if all(v['bitwise'] for v in rows.values()):
+        return 'BITWISE_EQUAL'
+    worst = max(rows.values(), key=lambda v: v['max_abs_difference'])
+    return f"WITHIN_TOLERANCE_MAX_{worst['max_abs_difference']:.3g}_AT_{worst['where']}"
+

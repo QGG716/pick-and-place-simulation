@@ -3,7 +3,27 @@
 Constants are calibrated by the deterministic synthetic sweep, not sensor
 qualification. Missing silhouette depth never certifies a carton boundary.
 """
-from copy import deepcopy
+from copy import deepcopy as _deepcopy
+import contextvars as _contextvars
+
+# box_recovery_implementation (round 3 5.3): PYTHON_VECTORIZED copies the box records with
+# _fast_copy (the same values and structure; floats and strings are immutable) instead of
+# copy.deepcopy, which walked every support point list (about 40 ms per recovered box).
+IMPLEMENTATION=_contextvars.ContextVar('box_recovery_implementation',default='PYTHON')
+
+
+def _fast_copy(x):
+    if isinstance(x,dict):return {k:_fast_copy(v) for k,v in x.items()}
+    if isinstance(x,list):return [_fast_copy(v) for v in x] if x and not isinstance(x[0],(float,int,str,bool,type(None))) else \
+        (list(x) if all(isinstance(v,(float,int,str,bool,type(None))) for v in x) else [_fast_copy(v) for v in x])
+    if isinstance(x,tuple):return tuple(_fast_copy(v) for v in x)
+    if isinstance(x,np.ndarray):return x.copy()
+    if isinstance(x,(float,int,str,bool,type(None),np.floating,np.integer,np.bool_)):return x
+    return _deepcopy(x)
+
+
+def deepcopy(x):
+    return _fast_copy(x) if IMPLEMENTATION.get() in ('PYTHON_VECTORIZED','NATIVE_LIBRARY') else _deepcopy(x)
 import cv2
 import numpy as np
 from .geometry import transform, corners
@@ -19,6 +39,49 @@ def max_carton_extent(geometry=None):
     if 'max_carton_extent_m' in g and not str(g.get('max_carton_extent_basis','')).strip():
         raise ValueError('MAX_CARTON_EXTENT_BASIS_REQUIRED')
     return float(value)
+
+
+MISSING_DEFAULT_SIZE_RULE='MISSING_BOUNDARY_DEFAULT_SIZE_NOT_MAXIMUM_EXTENT'
+# User statement 2026-12-07 "最近的测试都是长宽这一面面向机械臂": size_m = [length, width, height],
+# the visible face is length x width, the thickness along the face normal is the height.
+LENGTH_WIDTH_FACING='LENGTH_WIDTH_FACE_TOWARD_ROBOT'
+
+
+def missing_boundary_policy(geometry=None):
+    """User decision 2026-12-07 "缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸":
+    geometry.missing_boundary_policy {mode: DEFAULT_SIZE, size_m: [a, b, c], basis}.
+    A measured box's edge with no boundary evidence ends at the opposite edge plus the
+    default dimension of that axis (never inside the measured span plus its pad) instead
+    of the maximum carton extent; evidence bounds that are tighter still win. Absent or
+    mode MAXIMUM_EXTENT keeps the maximum extent."""
+    value=(geometry or {}).get('missing_boundary_policy')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='MAXIMUM_EXTENT'):return None
+    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or set(value)-{'mode','size_m','basis','facing'} or
+            not isinstance(value.get('basis'),str) or not value['basis'].strip() or
+            value.get('facing',LENGTH_WIDTH_FACING) not in (LENGTH_WIDTH_FACING,'CLOSEST_SPANS')):
+        raise ValueError('MISSING_BOUNDARY_POLICY_INVALID')
+    size=value.get('size_m')
+    if (not isinstance(size,list) or len(size)!=3 or any(type(v) not in (int,float) or not np.isfinite(v) or v<=0 for v in size)
+            or max(size)>max_carton_extent(geometry)):
+        raise ValueError('MISSING_BOUNDARY_DEFAULT_SIZE_INVALID')
+    out=dict(mode='DEFAULT_SIZE',size_m=[float(v) for v in size],basis=value['basis'])
+    if 'facing' in value:out['facing']=value['facing']
+    return out
+
+
+def default_axis_extents(size_m,span,facing=None):
+    """Default dimension per measured-box axis. LENGTH_WIDTH_FACE_TOWARD_ROBOT: axis 2 (the face
+    normal, the thickness) is size_m[2] (the height); axes 0 and 1 take length and width in the
+    order closest to their measured spans. CLOSEST_SPANS (absent facing): axes 0 and 1 take the
+    two default dimensions closest to their measured spans (least total |span - default|, ties in
+    the configured order), axis 2 the remaining one."""
+    import itertools
+    best=None
+    orders=[o for o in itertools.permutations(range(3)) if facing!=LENGTH_WIDTH_FACING or o[2]==2]
+    for order in orders:
+        score=abs(float(span[0])-size_m[order[0]])+abs(float(span[1])-size_m[order[1]])
+        if best is None or score<best[0]-1e-12:best=(score,order)
+    return [float(size_m[k]) for k in best[1]],list(best[1])
 
 
 def single_face_policy(geometry=None):
@@ -125,6 +188,9 @@ def plane_free_witnesses(points,camera_pose,face_axis,face_position,measured_lo,
     inward=FREE_PLANE_INWARD_M if face_position>0 else -FREE_PLANE_INWARD_M
     face_position=face_position-inward
     on_face=camera_pose[:3,3]+normal*face_position
+    if IMPLEMENTATION.get()=='NATIVE_LIBRARY':
+        # box_recovery_implementation NATIVE_LIBRARY (round 4 task 2.2): the whole-image part in C++, bitwise identical.
+        return _plane_free_witnesses_native(p,camera_pose,face_axis,face_position,on_face,normal,measured_lo,measured_hi,pad)
     valid=np.isfinite(p).all(-1)&(p[...,2]>.1)&(p[...,2]<3.)
     with np.errstate(divide='ignore',invalid='ignore'):
         denominator=(p@normal)/p[...,2]
@@ -156,6 +222,33 @@ def plane_free_witnesses(points,camera_pose,face_axis,face_position,measured_lo,
                 free_margin_m=FREE_MARGIN_M,pixel_guard=PIXEL_GUARD,
                 method='SENSOR_FREE_POINT_IN_OBSERVED_RECTANGLE_SPAN',
                 mask_boundary_used_as_carton_edge=False)
+    return witnesses
+
+
+def _plane_free_witnesses_native(p,camera_pose,face_axis,face_position,on_face,normal,measured_lo,measured_hi,pad):
+    """plane_free_witnesses' result from perception_native.free_witnesses (same queries, same order, same dicts)."""
+    from .visibility_geometry import FREE_MARGIN_M,PIXEL_GUARD
+    from .perception_native import free_witnesses
+    R=camera_pose[:3,:3];in_plane=[a for a in range(3) if a!=face_axis];queries=[]
+    for axis in in_plane:
+        other=in_plane[0] if axis==in_plane[1] else in_plane[1]
+        for sign in (-1,1):
+            edge=measured_lo[axis] if sign<0 else measured_hi[axis]
+            queries.append((axis,other,sign,measured_lo[other]+pad[other],measured_hi[other]-pad[other],
+                            edge-pad[axis] if sign<0 else edge+pad[axis]))
+    results=free_witnesses(p,normal,on_face@normal,FREE_MARGIN_M,PIXEL_GUARD,camera_pose[:3,3],R,queries)
+    witnesses={}
+    for (axis,other,sign,_,_,_),(count,found,y,x,value,z,local) in zip(queries,results):
+        if not found:continue
+        outer=float(value+sign*pad[axis])
+        witnesses[(axis,sign)]=dict(outer_m=outer,pixel_xy=[x,y],
+            observed_depth_m=float(p[y,x,2]),plane_depth_m=float(z),
+            query_face_local_m=list(local),face_axis=int(face_axis),
+            face_position_m=float(face_position),witness_pixels=int(count),
+            interior_other_axis_m=[float(measured_lo[other]+pad[other]),float(measured_hi[other]-pad[other])],
+            free_margin_m=FREE_MARGIN_M,pixel_guard=PIXEL_GUARD,
+            method='SENSOR_FREE_POINT_IN_OBSERVED_RECTANGLE_SPAN',
+            mask_boundary_used_as_carton_edge=False)
     return witnesses
 
 
@@ -244,7 +337,7 @@ def support_clip(T,lo,hi,plane):
 
 
 def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,seam_policy=None,bbox=None,
-                          shadow_policy=None,neighbors=None,colour_policy=None,own_mask_first=False):
+                          shadow_policy=None,neighbors=None,colour_policy=None,own_mask_first=False,missing_policy=None):
     b=deepcopy(box);p=np.asarray(points,float);mask=np.asarray(mask,bool)
     W=np.asarray(world_camera,float);T=np.asarray(box['pose'],float)
     depth_unmeasured=(box.get('quality') or {}).get('depth_measured') is False
@@ -307,6 +400,11 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
     footprint=np.maximum(np.quantile(np.concatenate(differences),.95,axis=0),.0001)
     pad=BOUNDARY_PIXEL_FOOTPRINTS*footprint+DEPTH_NOISE_ALLOWANCE_M
     free_witnesses=visible_face_witnesses(p,camera_pose,models,W,measured_lo,measured_hi,pad)
+    defaults=None
+    if missing_policy is not None:
+        # missing_boundary_policy DEFAULT_SIZE (user decision 2026-12-07): per-axis default
+        # dimensions matched to the measured face spans; the thickness takes the third.
+        defaults,default_order=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),missing_policy.get('facing'))
     # A direct boundary needs a valid target return immediately adjacent to
     # valid, farther background. A hole between it and the mask edge is unknown.
     boundary=mask&~cv2.erode(mask.astype('uint8'),np.ones((3,3),'uint8')).astype(bool)
@@ -342,8 +440,13 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
                 method='DIRECT_DEPTH_BOUNDARY'
             elif direct:outer=edge+sign*pad[axis];method='DIRECT_DEPTH_BOUNDARY'
             else:
-                outer=(high[axis]-maximum-pad[axis] if sign<0 else low[axis]+maximum+pad[axis])
-                method='MISSING_BOUNDARY_MAXIMUM_EXTENT'
+                if defaults is None:
+                    outer=(high[axis]-maximum-pad[axis] if sign<0 else low[axis]+maximum+pad[axis])
+                    method='MISSING_BOUNDARY_MAXIMUM_EXTENT'
+                else:
+                    outer=(min(high[axis]-defaults[axis]-pad[axis],low[axis]-pad[axis]) if sign<0 else
+                           max(low[axis]+defaults[axis]+pad[axis],high[axis]+pad[axis]))
+                    method='MISSING_BOUNDARY_DEFAULT_SIZE'
                 witness=free_witnesses.get((axis,sign))
                 if witness and (witness['outer_m']-outer)*sign<0:
                     outer=(min(witness['outer_m'],low[axis]-pad[axis]) if sign<0 else
@@ -362,11 +465,13 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
                     if shadow.get('accepted') and (shadow['outer_m']-outer)*sign<0:
                         outer=shadow['outer_m'];method='STEREO_SHADOW_DEPTH_STEP_POLICY'
             missing=None
-            if method=='MISSING_BOUNDARY_MAXIMUM_EXTENT':
+            if method in ('MISSING_BOUNDARY_MAXIMUM_EXTENT','MISSING_BOUNDARY_DEFAULT_SIZE'):
                 # Seam policy only after direct and free-ray evidence are both
-                # absent; every remaining missing edge is classified.
+                # absent; every remaining missing edge is classified. With the
+                # default size an evidence bound replaces it only when tighter.
+                tighter=lambda bound:method=='MISSING_BOUNDARY_MAXIMUM_EXTENT' or (bound-outer)*sign<0
                 missing=coplanar_seam.missing_edge(p,mask,rgb,front_plane,axis,sign,low,high,pad,rms,seam_policy,bbox,neighbors)
-                if missing.get('seam_policy')=='APPLIED':
+                if missing.get('seam_policy')=='APPLIED' and tighter(missing['outer_m']):
                     outer=missing['outer_m'];method='COPLANAR_SEAM_MASK_RGB_EDGE_POLICY'
                 elif colour_policy is not None:
                     # User policy (2026-11-20): carton colour differs from its
@@ -374,7 +479,7 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
                     colour=rgb_color_boundary.colour_edge(p,mask,rgb,front_plane,axis,sign,low,high,pad,rms,
                                                           colour_policy,footprint[axis])
                     missing['rgb_color_boundary']=colour
-                    if colour.get('applied'):outer=colour['outer_m'];method='RGB_COLOR_BOUNDARY_POLICY'
+                    if colour.get('applied') and tighter(colour['outer_m']):outer=colour['outer_m'];method='RGB_COLOR_BOUNDARY_POLICY'
             if sign<0:lo[axis]=min(outer,low[axis])
             else:hi[axis]=max(outer,high[axis])
             intervals.append(dict(axis=axis,side=sign,measured_m=float(edge),outer_m=float(outer),
@@ -383,6 +488,10 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
                 pixel_footprint_m=float(footprint[axis]),noise_allowance_m=DEPTH_NOISE_ALLOWANCE_M))
             if method=='SENSOR_FREE_RECTANGLE_SPAN_BOUND':
                 intervals[-1]['free_space_witness']=free_witnesses[(axis,sign)]
+            if defaults is not None and not direct and not (axis==2 and sign==1):
+                intervals[-1]['default_size']=dict(default_m=defaults[axis],
+                    maximum_extent_outer_m=float(high[axis]-maximum-pad[axis] if sign<0 else low[axis]+maximum+pad[axis]),
+                    rule=MISSING_DEFAULT_SIZE_RULE,basis=missing_policy['basis'])
             if axis==2 and sign==1:
                 intervals[-1].update(rule='FITTED_FRONT_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_NOT_EXTREME_SAMPLE_PLUS_PIXEL_PAD',
                     fitted_plane_m=float(measured_hi[2]),extreme_accepted_sample_m=float(observed[:,2].max()))
@@ -483,13 +592,18 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         max_carton_extent_m=maximum,pixel_footprints=BOUNDARY_PIXEL_FOOTPRINTS,
         depth_noise_allowance_m=DEPTH_NOISE_ALLOWANCE_M,
         basis='SYNTHETIC_SWEEP_CALIBRATION_NOT_FIELD_DIMENSION_VALIDATION')
+    if defaults is not None:
+        b['uncertainty']['missing_boundary_policy']=dict(missing_policy,axis_defaults_m=defaults,
+            size_index_per_axis=default_order,rule=MISSING_DEFAULT_SIZE_RULE,
+            note='MISSING_EDGES_AT_DEFAULT_SIZE_TRUE_CARTON_MAY_EXCEED_THE_ENVELOPE_USER_DECISION')
     return b
 
 
 EDGE_METHOD_LABELS={'DIRECT_DEPTH_BOUNDARY':'深度边界','SENSOR_FREE_RECTANGLE_SPAN_BOUND':'自由射线',
     'MEASURED_SUPPORT_PLANE':'实测支撑面','CONFIRMED_STACK_SUPPORT_PLANE':'叠箱支撑面',
     'COPLANAR_SEAM_MASK_RGB_EDGE_POLICY':'接缝策略','STEREO_SHADOW_DEPTH_STEP_POLICY':'阴影带深度差','RGB_COLOR_BOUNDARY_POLICY':'颜色边界',
-    'MISSING_BOUNDARY_MAXIMUM_EXTENT':'缺边','NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE':'邻物实测面截止'}
+    'MISSING_BOUNDARY_MAXIMUM_EXTENT':'缺边','MISSING_BOUNDARY_DEFAULT_SIZE':'缺边按默认尺寸',
+    'NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE':'邻物实测面截止'}
 MISSING_CLASS_LABELS={'COPLANAR_CONTINUATION':'共面延续','INVALID_DEPTH_BAND':'无效深度带',
     'FOREGROUND_OCCLUDER':'前景遮挡','IMAGE_BORDER':'画面边缘','DETECTION_BOX_EDGE':'贴检测框边',
     'NO_RGB_EDGE':'无RGB边缘','OTHER':'其他'}
@@ -503,7 +617,7 @@ def edge_summary(box):
     for i in u['intervals']:
         name='宽高厚'[i['axis']]+('-' if i['side']<0 else '+')
         text=EDGE_METHOD_LABELS.get(i['method'],i['method'])
-        if i['method']=='MISSING_BOUNDARY_MAXIMUM_EXTENT':
+        if i['method'] in ('MISSING_BOUNDARY_MAXIMUM_EXTENT','MISSING_BOUNDARY_DEFAULT_SIZE'):
             text+='（'+MISSING_CLASS_LABELS.get(i.get('missing_boundary_class'),'未分类')+'）'
         parts.append(name+' '+text)
     size=(np.asarray(box['size_m'])*1000).round(1).tolist()

@@ -1,0 +1,1610 @@
+{
+ "summary": {
+  "records": 54,
+  "both_identical": 54,
+  "native_identical": 54,
+  "native_early_identical": 54,
+  "python_total_s": 105.99596347211627,
+  "both_total_s": 82.41478462208761,
+  "native_total_s": 73.46841532521648,
+  "native_early_total_s": 70.57751663413364,
+  "python_median_frame_s": 2.142916637501912,
+  "both_median_frame_s": 1.6309418765013106,
+  "native_median_frame_s": 1.4672766790317837,
+  "native_early_median_frame_s": 1.3998877355188597,
+  "early_rejected_detections": 57,
+  "native_library": {
+   "path": "/tmp/claude-1000/-home-jd--claude-spares-spare-4pJDTT/7ddf4de0-a5c7-4c9c-9938-54ec10ec1904/scratchpad/prefix/lib/libm710_perception.so",
+   "sha256": "5e672e670d996fac108c3a315e18b7f9c4be67c8a4ae24c8e765689574dc982f",
+   "abi_version": 2,
+   "self_test": {
+    "cases": 48,
+    "boundary_cases": 512,
+    "failures": 0,
+    "comparison": "BITWISE_EQUAL_BOOLEAN_MASK",
+    "witnesses": {
+     "cases": 18,
+     "failures": 0,
+     "comparison": "BITWISE_EQUAL_WITNESS_RECORDS"
+    }
+   },
+   "kernels": [
+    "ransac_best_plane",
+    "plane_free_witnesses"
+   ]
+  },
+  "native_stats": {
+   "calls": 2990,
+   "verified": 0,
+   "mismatches": 0
+  }
+ },
+ "rows": [
+  {
+   "record": "0289b1410b024b00b03c95a0b7dbb6ec",
+   "detections": 5,
+   "python_s": 1.8325932740117423,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6326829509926029,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5170444970135577,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.486175540019758,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "07f2cb7ed1ad473e80bb93cefb6d1a0c",
+   "detections": 6,
+   "python_s": 1.536316717043519,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 2,
+   "both_s": 1.425283181015402,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.1529599159839563,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.0809418760472909,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "16729295f41b487c81d3cb8cb61f7e0c",
+   "detections": 5,
+   "python_s": 2.2138152710394934,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 0,
+   "both_s": 1.7236693850136362,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.490905683953315,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.476678820035886,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "21571328b55b48649821854d12b6b664",
+   "detections": 1,
+   "python_s": 0.04251525696599856,
+   "boxes": 0,
+   "rejected": 1,
+   "early_rejectable": 0,
+   "both_s": 0.04053873894736171,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.03968352801166475,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.03953974094474688,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "21610fb93f5f4d9f90102f57751c6498",
+   "detections": 6,
+   "python_s": 2.9434813039842993,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 2,
+   "both_s": 2.216967673972249,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.9985732790082693,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.8561374900164083,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "2f10a372eea74db6959bbd38e6934d9c",
+   "detections": 5,
+   "python_s": 2.229768470977433,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.7955761949997395,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5781413240474649,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.5750108260544948,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "2fa38e5bb6554c5096ca70a05ff39143",
+   "detections": 6,
+   "python_s": 2.2561575500294566,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "both_s": 1.8916390290251002,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.6470227829995565,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.5891587589867413,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "351f1175b306418f889c4694e825c66e",
+   "detections": 5,
+   "python_s": 2.173796894028783,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6521163080469705,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4769146630424075,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3891270639724098,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3709759ca53d420fbf38c517d464c538",
+   "detections": 4,
+   "python_s": 2.205794510024134,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6292008020100184,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.472392294963356,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3945348809938878,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3ce0383683b1411992d8b0f020797513",
+   "detections": 5,
+   "python_s": 2.200802382954862,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6931886170059443,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.475473074009642,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.441609688976314,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3d6ec7b8d6cc42038118622f053da9c8",
+   "detections": 5,
+   "python_s": 2.227703144948464,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 0,
+   "both_s": 1.769101165002212,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4591107969754376,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.460388989013154,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "420ff27571444fb7b2c1ad009b338c75",
+   "detections": 4,
+   "python_s": 2.212825160997454,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6888428300153464,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5227107380051166,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4364259850117378,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "42ef257c3fe843fd841f63cd3bf4da9f",
+   "detections": 6,
+   "python_s": 2.4229386360384524,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "both_s": 2.1630774110089988,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.783744871034287,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.6477631319430657,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "5a55cb6e331b44aa9d6163f92cc08ef3",
+   "detections": 4,
+   "python_s": 1.4149615379865281,
+   "boxes": 0,
+   "rejected": 4,
+   "early_rejectable": 4,
+   "both_s": 0.7436944950022735,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.8579045019578189,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.6216380349942483,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "605c05c377d3403a8ce95087a474159e",
+   "detections": 4,
+   "python_s": 2.1727182689937763,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6678835219936445,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4697975240414962,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3967334440094419,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "699ca6fa1846454ca71ebe90a85306ab",
+   "detections": 5,
+   "python_s": 2.325741649023257,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.880790563998744,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.633579217013903,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.6213519190205261,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "715b4f01fda1426dba06c5213019bba5",
+   "detections": 4,
+   "python_s": 1.3321411549695767,
+   "boxes": 0,
+   "rejected": 4,
+   "early_rejectable": 4,
+   "both_s": 0.7409385729697533,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.768052102997899,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.6155552470008843,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "828f96f384304930adf5fc8460b74a88",
+   "detections": 4,
+   "python_s": 1.3401630030130036,
+   "boxes": 1,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.255511529976502,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.0387820010073483,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.0270266809966415,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "8e3bee4a7b404fa0b0022ddee5eee2ae",
+   "detections": 5,
+   "python_s": 2.175686169997789,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6239682279992849,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.436457889038138,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4410322909825481,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "8ec0854853bc4a5299ebca6ab261bb00",
+   "detections": 5,
+   "python_s": 2.169388383976184,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.7979146110010333,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.594685349962674,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.5413820160320029,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "93354d210f1e4dd38f933a275db439fa",
+   "detections": 1,
+   "python_s": 0.044906630006153136,
+   "boxes": 0,
+   "rejected": 1,
+   "early_rejectable": 0,
+   "both_s": 0.040967699023894966,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.040045266039669514,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.03900329803582281,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "9473b6679e044e52b9d31c8674d000b3",
+   "detections": 6,
+   "python_s": 2.2187929690117016,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "both_s": 1.8524988300050609,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.6622103849658743,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.5886345879989676,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "a0339bbf05c74581be238f5b3d78e4bc",
+   "detections": 5,
+   "python_s": 2.155054218019359,
+   "boxes": 1,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "both_s": 1.729167173965834,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5358222229988314,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4846786970156245,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "a4fd78b6fad1409183fd32f84ca0442c",
+   "detections": 6,
+   "python_s": 2.4750318489968777,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 0,
+   "both_s": 2.0955752980080433,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.6971527339774184,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.7946677510044537,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "aed2a11a10bd4c25a633da0e97da5443",
+   "detections": 0,
+   "python_s": 0.03818357898853719,
+   "boxes": 0,
+   "rejected": 0,
+   "early_rejectable": 0,
+   "both_s": 0.034104416030459106,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.033187552995514125,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.032064106955658644,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "bf0ab8b693a3446b933b45d163034cfe",
+   "detections": 6,
+   "python_s": 2.3799751100013964,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 2.0587331150309183,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.987010876997374,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.7841109239961952,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c2d4e64c99b741c198fcca6ca386aea8",
+   "detections": 5,
+   "python_s": 2.3136900790268555,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6968617960228585,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4834231220302172,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4396669319830835,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c3752a7c20414a58ada953c8ad4f0ab7",
+   "detections": 4,
+   "python_s": 2.2346549599897116,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.643399110995233,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4735473379842006,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4110554690123536,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c409f612f8df49959c6a9b79a1d14dd0",
+   "detections": 6,
+   "python_s": 1.9562847539782524,
+   "boxes": 1,
+   "rejected": 5,
+   "early_rejectable": 1,
+   "both_s": 1.6821125340065919,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.483727716957219,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.441970037005376,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c7c9b4b7b97f483ca3d6cc8a4db005c4",
+   "detections": 4,
+   "python_s": 1.363848730979953,
+   "boxes": 1,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.2528610920417123,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.1097283569979481,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.005638408998493,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ca7aee3244fa4f22ad8ec3f8df959864",
+   "detections": 6,
+   "python_s": 2.563780435011722,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 0,
+   "both_s": 2.151041861041449,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.8392513690050691,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.816748578043189,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "cbf75e1991d348939c7332ae723f83b2",
+   "detections": 5,
+   "python_s": 2.2508227069629356,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6734410480130464,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5283331230166368,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4383329409756698,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "cd9da9ced29d437ea7e7bebe06ed154f",
+   "detections": 4,
+   "python_s": 2.16538257204229,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6009419549955055,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.416381718008779,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4030420270282775,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "d4e03cad299d480ea0fed56bf1c870ad",
+   "detections": 6,
+   "python_s": 2.4783450560062192,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 0,
+   "both_s": 2.1657348229782656,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.8272002200246789,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.9532607099972665,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "de935545782c4417b3af45a5d4a92785",
+   "detections": 4,
+   "python_s": 1.6419926050002687,
+   "boxes": 0,
+   "rejected": 4,
+   "early_rejectable": 4,
+   "both_s": 0.8478423040360212,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.9261076959664933,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.6715308980201371,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "e6d28cc8527841f4befa63a260e9987f",
+   "detections": 5,
+   "python_s": 2.0443976640235633,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.702532215975225,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5433915270259604,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.5077348810154945,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ea0b660d68d244f0846717325323e8ff",
+   "detections": 6,
+   "python_s": 2.1101191370398737,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "both_s": 1.7496149899670854,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.532439062022604,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4656589630176313,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ee69726043094ebb91da4e0f81009c8e",
+   "detections": 4,
+   "python_s": 2.0918632040265948,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.5725245000212453,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.3885020889574662,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3946023780154064,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f11ee2398b624241a7f79bbcb639e0bc",
+   "detections": 4,
+   "python_s": 2.0640669380081818,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.535993084020447,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.3646403870079666,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.32037799799582,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f2482243e28044e282790bf08459205e",
+   "detections": 6,
+   "python_s": 2.4768749360227957,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 2.072255862003658,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 2.0087721640011296,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 2.004450367996469,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f3af28e11693437aa0943a712fadf17d",
+   "detections": 5,
+   "python_s": 2.1516309379949234,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.6152296530199237,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4104869560105726,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.359338773007039,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "fa6a4af844ad4deb892f73799c3fa6be",
+   "detections": 5,
+   "python_s": 2.074060612008907,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.731997789000161,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.5028768350020982,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.4731644589919597,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ffbc8032a0ab45ecaffae8ffa41b369f",
+   "detections": 4,
+   "python_s": 2.0454130199505016,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.5021638449979946,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.359132335986942,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3205988979898393,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "4503c9b936c34d35b3068364a915a0fd",
+   "detections": 4,
+   "python_s": 2.081450865021907,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.5953276560176164,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4440012520062737,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3918778669903986,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "98dc1d9d8ca64b7a8a42c14da98b782b",
+   "detections": 5,
+   "python_s": 2.1824924129759893,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.5934313209727407,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4647558340220712,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3816609919886105,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "b75f3615abdd411b97787a69d35658b0",
+   "detections": 4,
+   "python_s": 2.063406046014279,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.570550522999838,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.409949098015204,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3495508000487462,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c7a9002f4a224ed5bf7a38be8d847914",
+   "detections": 4,
+   "python_s": 2.0382769979769364,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.5017900899983943,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.36226882803021,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3089405450155027,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ca7a7716186b4464bd87e4e631fcec4b",
+   "detections": 5,
+   "python_s": 2.089803426002618,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.5431094099767506,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.3892637580283917,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3226600880152546,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "00a9ee6840664ba2a1e653ca57a1fbad",
+   "detections": 5,
+   "python_s": 2.1138397449976765,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.585413176973816,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4053826029994525,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3276222639833577,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "1ac00c34aa264b81aa97808dbeb67454",
+   "detections": 4,
+   "python_s": 1.9812593780225143,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.464872516982723,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.3311371960444376,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3001201009610668,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "2d3fd8e58f5d47c8b4fadbcab3680615",
+   "detections": 4,
+   "python_s": 2.134202337008901,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 1.575129017001018,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.4348680039984174,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.359056244022213,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3d04b0391d7c40488d1084a5a9ada27a",
+   "detections": 2,
+   "python_s": 1.271740778000094,
+   "boxes": 0,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "both_s": 0.6828450940083712,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.680743232020177,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.6056678289896809,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "978aac04a2344cc2855c7a63be5f13e6",
+   "detections": 5,
+   "python_s": 2.0619612489826977,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 1.5844094099593349,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 1.3845197900081985,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 1.3689130650018342,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f313fbf845304bfe99c79a4012c74c4c",
+   "detections": 3,
+   "python_s": 1.2090487930108793,
+   "boxes": 0,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "both_s": 0.6777256019995548,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_s": 0.5942186409956776,
+   "native_identical": true,
+   "native_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "native_early_s": 0.5729023299645633,
+   "native_early_identical": true,
+   "native_early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  }
+ ]
+}

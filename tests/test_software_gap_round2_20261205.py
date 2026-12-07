@@ -727,6 +727,15 @@ def test_deterministic_search_setting_and_field_refusal():
         deterministic_search(dict(deterministic_search=dict(mode='TEST_ONLY_ATTEMPT_COUNTS')))
     field = dict(deterministic_search=dict(mode='TEST_ONLY_ATTEMPT_COUNTS', basis='3.4'), field_variant_basis='Round 2 field variant')
     assert 'deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT' in issues(field)
+    # Round 3 section 7: the word OFFLINE in a field variant's basis no longer lets it through;
+    # an offline configuration is marked explicitly.
+    marked = dict(field, field_variant_basis='OFFLINE equivalence run of a field variant')
+    assert 'deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT' in issues(marked)
+    unmarked = dict(deterministic_search=field['deterministic_search'])
+    assert 'deterministic_search: TEST_ONLY_NEEDS_OFFLINE_CONFIGURATION_MARK' in issues(unmarked)
+    offline = dict(unmarked, offline_configuration=dict(basis='round 2 3.4 equivalence run'))
+    assert not [e for e in issues(offline) if e.startswith('deterministic_search') or e.startswith('offline_configuration')]
+    assert any(e.startswith('offline_configuration') for e in issues(dict(offline, offline_configuration=dict(basis=' '))))
 
 
 def test_deterministic_search_ignores_the_wall_clock_deadline(case):
@@ -925,10 +934,20 @@ def test_tcp_fk_self_test_fails_closed(monkeypatch):
     model = _field_model()
     original = NK._tcp_native
 
+    step = [None]
+
     def perturbed(chain, Q):
-        out = original(chain, Q); out[len(out) // 2, 0, 3] = np.nextafter(out[len(out) // 2, 0, 3], 1.)
+        out = original(chain, Q); k = len(out) // 2
+        out[k, 0, 3] = np.nextafter(out[k, 0, 3], 1.) if step[0] is None else out[k, 0, 3] + step[0]
         return out
     monkeypatch.setattr(NK, '_tcp_native', perturbed)
+    # Round 3 D9: a last-bit difference is recorded, the start is not refused ...
+    monkeypatch.setattr(NK, 'SELF_TESTS', {}); monkeypatch.setattr(NK, 'SELF_TEST_RESULTS', {})
+    NK.tcp_poses(model, [[.9, .5, -1.9, -.1, 1.5, -1.6]])
+    assert NK.SELF_TEST_RESULTS['tcp_fk:tcp_batch']['status'] == 'WITHIN_TOLERANCE'
+    assert NK.self_test_summary('tcp_fk:').startswith('WITHIN_TOLERANCE_MAX_')
+    # ... a difference beyond 1e-12 refuses it.
+    step[0] = 1e-11
     monkeypatch.setattr(NK, 'SELF_TESTS', {})
     with pytest.raises(RuntimeError, match='NATIVE_KERNEL_SELF_TEST_FAILED'):
         NK.tcp_poses(model, [[.9, .5, -1.9, -.1, 1.5, -1.6]])
@@ -1239,12 +1258,19 @@ def test_lane_self_test_passes_and_fails_closed(monkeypatch):
                                      'joint_travel_weight': .05, 'arm_facing': 'FRONT_ONLY', 'basis': 'test'}}
     assert NK.lane_self_test(model, config, frozenset({'SEGMENT', 'DETACH_TRANSFER'})) == dict(lin_retime=4, loaded_merge=2)
     real = NK.lin_retime
-    def off_by_one_bit(*a, **k):
+    step = [None]
+    def off(*a, **k):
         status, points, info = real(*a, **k)
         if status == 'OK':
-            points[1]['q'][0] = float(np.nextafter(points[1]['q'][0], 10.))
+            q = points[1]['q'][0]
+            points[1]['q'][0] = float(np.nextafter(q, 10.)) if step[0] is None else q + step[0]
         return status, points, info
-    monkeypatch.setattr(NK, 'lin_retime', off_by_one_bit)
+    monkeypatch.setattr(NK, 'lin_retime', off)
+    # Round 3 D9: one bit is recorded (WITHIN_TOLERANCE), beyond 1e-12 rad refuses the start.
+    monkeypatch.setattr(NK, 'SELF_TEST_RESULTS', {})
+    assert NK.lane_self_test(model, config, frozenset({'SEGMENT'})) == dict(lin_retime=4, loaded_merge=0)
+    assert any(v['status'] == 'WITHIN_TOLERANCE' for k, v in NK.SELF_TEST_RESULTS.items() if k.startswith('lane:lin_retime'))
+    step[0] = 1e-11
     with pytest.raises(RuntimeError, match='NATIVE_LANE_SELF_TEST_FAILED'):
         NK.lane_self_test(model, config, frozenset({'SEGMENT'}))
 
@@ -1268,3 +1294,61 @@ def test_native_detach_transfer_scope_and_timing_order():
                          'velocity_fraction', 'acceleration_fraction', 'fraction_tries', 'cartesian_limits', 'straight_knot_max_line_deviation_m',
                          'joint_path_length_rad']
     assert list(out['fraction_tries'][0])[0] == 'velocity_fraction' and list(out['cartesian_limits'])[0] == 'velocity_m_s'
+
+
+# --- slice REGION_POINT ----------------------------------------------------------------------------
+
+def _chain_fake(blocked, endpoint_bad, back_bad, chained):
+    fake = _group_fake(blocked, endpoint_bad, back_bad, False)
+    fake.chains = []
+
+    def lane_request(op, client, folder, name, cancelled, pending_paths, lane_identity, timeout=600.):
+        assert op['op'] == 'sc_validate_chain'
+        subs, passed = [], []
+        for k, it in enumerate(op['items']):
+            res = fake.answer(it['request'], it['name'])
+            ok = bool(res.get('native_valid') and res.get('legacy_intersection_valid'))
+            if it['rule'] == 'line':
+                ok = ok and res.get('path_failure') is None
+            subs.append(dict(name=it['name'], result=res, index=k)); passed.append(ok)
+            if not ok and it['stop_on_failure']:
+                break
+        fake.chains.append([s['name'] for s in subs])
+        fake.calls.extend(s['name'] for s in subs)
+        return dict(status='VALIDATE_CHAIN_DONE', subs=subs, passed=passed)
+    fake.lane_request = lane_request
+    fake.lane_sub_record = lambda sub, folder, identity: sub['result']
+    fake.lane_stopped = lambda reply, name: None
+    fake.init = dict(identity={})
+    fake.deadline = None
+    fake.enabled = lambda key: False
+    if chained:
+        fake.site['candidate_loop_implementation'] = dict(mode='NATIVE_IN_PROCESS', parts=['REGION_POINT'], basis='test')
+    return fake
+
+
+def test_chained_region_screen_takes_the_same_decisions_and_runs_no_extra_check(tmp_path):
+    from test_observation_release_separate_20261202 import transfer, RELEASE
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    points = rp.region_points(RELEASE)
+    for blocked, endpoint_bad, back_bad in ((set(points[:4]), {points[4]}, {points[5]}), (set(), set(), set()),
+                                            (set(points[1:3]), {points[0]}, set(points[3:6]))):
+        out = {}
+        for chained in (False, True):
+            fake = _chain_fake(blocked, endpoint_bad, back_bad, chained)
+            seg, r = transfer(fake, tmp_path / f'{chained}-{len(blocked)}-{len(back_bad)}')
+            rows = r['release_region'].get('screened', [])
+            out[chained] = (r['release_region']['chosen']['point'], fake.planned, [t['reason'] for t in r['region_tried']], rows,
+                            sorted(c for c in fake.calls if c.startswith('release-region')))
+            if chained:
+                assert fake.chains
+        assert out[True][:4] == out[False][:4]
+        assert out[True][4] == out[False][4]      # the same native checks, none more
+
+
+def test_region_point_excludes_concurrent_checks():
+    from unloading_sim.workbench.single_carton.planner import candidate_loop_parts
+    site = dict(candidate_loop_implementation=dict(mode='NATIVE_IN_PROCESS', parts=['REGION_POINT'], basis='t'),
+                concurrent_native_checks=dict(mode='REGION_POINT_AND_DETACH_END', basis='t'))
+    with pytest.raises(ValueError, match='EXCLUDES_CONCURRENT'):
+        candidate_loop_parts(site)

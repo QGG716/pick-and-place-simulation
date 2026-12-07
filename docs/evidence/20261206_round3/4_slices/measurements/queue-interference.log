@@ -1,0 +1,38 @@
+2026-12-06 22:35:08 start: round-4 session smoke of tools/perception_path_bench.py (1 frame, 4 box-recovery children + scene precompute child, nice 10, ~30 s)
+2026-12-06 22:35:25 end: round-4 smoke
+2026-12-06 22:35:41 start: round-4 smoke perception_path_bench (retry, 1 frame, nice 10)
+2026-12-06 22:36:03 end: round-4 smoke
+2026-12-06 22:36:40 start: round-4 cProfile of box recovery, 1 frame, 1 thread, nice 10
+2026-12-06 22:36:43 end
+2026-12-06 22:38:43 start: round-4 cProfile box recovery r3 options, 1 frame, 1 thread, nice 10
+2026-12-06 22:38:45 end
+2026-12-06 22:42:34 start: round-4 box recovery equivalence, 54 frames x 4 variants, 1 thread, nice 19 (~10 min)
+2026-12-06 22:48:58 end
+2026-12-06 22:51:31 start: round-4 per-detection profile, 6 frames, 1 thread, nice 19
+2026-12-06 22:51:56 end
+2026-12-06 22:53:10 start: round-4 contact_candidates profile, 1 thread, nice 19
+2026-12-06 22:53:11 end
+2026-12-06 22:53:19 start: round-4 contact_candidates profile (retry), 1 thread, nice 19
+2026-12-06 22:53:38 end
+2026-12-06 22:56:06 start: round-4 candidate generation equivalence, 25 records' boxes x 3 variants x 3, nice 19 (batched4 uses 4 threads briefly)
+2026-12-06 22:57:39 end
+2026-12-06 23:04:40 start: round-4 machine check identity+selftests smoke, 1 thread, nice 19
+2026-12-06 23:04:43 end
+2026-12-06 23:08:25 start: round-4 box recovery equivalence v2 (two kernels), 54 frames x 4 variants, 1 thread, nice 19 (~10 min)
+2026-12-06 23:14:28 end
+2026-12-06 23:16:47 start: round-4 build_scene profile, 1 frame, 1 thread, nice 19
+2026-12-06 23:17:05 end
+2026-12-06 23:18:33 start: round-4 scene equivalence, 10 frames x 3 variants x 2, 1 thread, nice 19
+2026-12-06 23:20:07 end
+2026-12-06 23:23:08 start: round-4 layout check micro-benchmark, 1 thread, nice 19
+2026-12-06 23:23:11 end
+2026-12-06 23:28:42 start: round-4 perception bench smoke 2 frames (4 box children + precompute child), nice 10
+2026-12-06 23:28:43 end
+2026-12-06 23:28:53 start: round-4 perception bench smoke 2 frames retry, nice 10
+2026-12-06 23:29:24 end
+2026-12-06 23:31:38 start: round-4 scene equivalence (ROI claims), 20 frames x 3 variants x 2, 1 thread, nice 19
+2026-12-06 23:34:29 end
+2026-12-06 23:35:03 start: round-4 build_scene profile FAST, 1 frame, nice 19
+2026-12-06 23:35:18 end
+2026-12-06 23:35:35 start: round-4 build_scene laps FAST, 1 frame x3, nice 19
+2026-12-06 23:36:05 end

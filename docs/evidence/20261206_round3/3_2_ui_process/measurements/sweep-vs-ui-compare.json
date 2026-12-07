@@ -1,0 +1,459 @@
+{
+ "rows": [
+  {
+   "label": "ui",
+   "end": {
+    "reason": "CARTON_COUNT_REACHED",
+    "label": "已达到本次作业箱数",
+    "detail": "6 箱",
+    "utc_ns": 1796549578281284452
+   },
+   "completed": 6,
+   "live_robot_stale": 0,
+   "gaps": {
+    "rows": [
+     {
+      "G_s": 2.9714,
+      "next_plan_source": "BATCH_PREPLAN"
+     },
+     {
+      "G_s": 6.7931,
+      "next_plan_source": "BATCH_HEAD"
+     },
+     {
+      "G_s": 2.9836,
+      "next_plan_source": "BATCH_PREPLAN"
+     },
+     {
+      "G_s": 6.6528,
+      "next_plan_source": "BATCH_HEAD"
+     },
+     {
+      "G_s": 2.9876,
+      "next_plan_source": "BATCH_PREPLAN"
+     }
+    ],
+    "batch_head": {
+     "n": 2,
+     "median": 6.723,
+     "mean": 6.723,
+     "max": 6.793
+    },
+    "in_batch": {
+     "n": 3,
+     "median": 2.984,
+     "mean": 2.981,
+     "max": 2.988
+    }
+   },
+   "perception_calls": {
+    "batch_heads": 3,
+    "batches_ended": 3,
+    "total": {
+     "detect": 73,
+     "standing_detect": 5,
+     "perceive": 4,
+     "scene_precompute": 5
+    },
+    "inside_batches": {
+     "detect": 1,
+     "standing_detect": 0,
+     "perceive": 0,
+     "scene_precompute": 0
+    },
+    "scope": "inside = after the batch head PLAN_READY until the release confirmation of the batch last carton (the next head frame is captured then) or batch_ended; totals include standing refreshes between batches"
+   },
+   "batches": [
+    {
+     "kind": "batch_ended",
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH"
+    },
+    {
+     "kind": "batch_ended",
+     "batch": 2,
+     "reason": "LAST_CARTON_OF_BATCH"
+    },
+    {
+     "kind": "batch_ended",
+     "batch": 3,
+     "reason": "LAST_CARTON_OF_BATCH"
+    }
+   ],
+   "active": {
+    "cycle_tick_interval": {
+     "n": 18666,
+     "max_ms": 26.77,
+     "p99_ms": 24.35,
+     "median_ms": 20.28,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 18804,
+     "max_ms": 23.33,
+     "p99_ms": 20.35,
+     "median_ms": 20.2,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 36,
+     "over_20ms": [],
+     "max_ms": 0.33
+    }
+   },
+   "moving": {
+    "cycle_tick_interval": {
+     "n": 21436,
+     "max_ms": 26.77,
+     "p99_ms": 24.28,
+     "median_ms": 20.28,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 21585,
+     "max_ms": 23.33,
+     "p99_ms": 20.34,
+     "median_ms": 20.2,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 48,
+     "over_20ms": [],
+     "max_ms": 0.33
+    }
+   },
+   "inactive": {
+    "cycle_tick_interval": {
+     "n": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 2902,
+     "max_ms": 807.45,
+     "p99_ms": 55.26,
+     "median_ms": 20.26,
+     "over_50ms": 39,
+     "over_100ms": 15
+    },
+    "gc": {
+     "count": 5533,
+     "max_ms": 784.55,
+     "over_20ms": 16
+    }
+   },
+   "per_active_window": [
+    {
+     "task": "d58c9d1ce282444d8988b3b457365fd2",
+     "seconds": 63.22,
+     "max_tick_interval_ms": 25.85,
+     "at_s_from_approach": 27.542,
+     "ticker_max_ms": 23.33,
+     "gc_in_window": []
+    },
+    {
+     "task": "49f9b3fce30043e780444d5882583dbe",
+     "seconds": 63.32,
+     "max_tick_interval_ms": 26.18,
+     "at_s_from_approach": 26.657,
+     "ticker_max_ms": 22.94,
+     "gc_in_window": []
+    },
+    {
+     "task": "b4f5c369d58a4fd6ae788248e095ffd5",
+     "seconds": 63.18,
+     "max_tick_interval_ms": 26.18,
+     "at_s_from_approach": 27.519,
+     "ticker_max_ms": 21.28,
+     "gc_in_window": []
+    },
+    {
+     "task": "6eadda2f68554e10b82ded35b4cd417d",
+     "seconds": 63.33,
+     "max_tick_interval_ms": 25.71,
+     "at_s_from_approach": 26.648,
+     "ticker_max_ms": 21.4,
+     "gc_in_window": []
+    },
+    {
+     "task": "52eff50d40334860b89bb4d51dc3b18a",
+     "seconds": 63.22,
+     "max_tick_interval_ms": 26.77,
+     "at_s_from_approach": 26.689,
+     "ticker_max_ms": 22.57,
+     "gc_in_window": []
+    },
+    {
+     "task": "d6c2dd7e705d4ab2bcaca0ded592eb83",
+     "seconds": 63.33,
+     "max_tick_interval_ms": 26.21,
+     "at_s_from_approach": 26.664,
+     "ticker_max_ms": 21.11,
+     "gc_in_window": []
+    }
+   ],
+   "gc_all": {
+    "0": 5090,
+    "1": 460,
+    "2": 31
+   }
+  },
+  {
+   "label": "ui_sweep",
+   "end": {
+    "reason": "CARTON_COUNT_REACHED",
+    "label": "已达到本次作业箱数",
+    "detail": "6 箱",
+    "utc_ns": 1796582262399978137
+   },
+   "completed": 6,
+   "live_robot_stale": 0,
+   "gaps": {
+    "rows": [
+     {
+      "G_s": 0.6386,
+      "next_plan_source": "BATCH_PREPLAN"
+     },
+     {
+      "G_s": 6.8396,
+      "next_plan_source": "BATCH_HEAD"
+     },
+     {
+      "G_s": 0.6581,
+      "next_plan_source": "BATCH_PREPLAN"
+     },
+     {
+      "G_s": 7.0343,
+      "next_plan_source": "BATCH_HEAD"
+     },
+     {
+      "G_s": 0.654,
+      "next_plan_source": "BATCH_PREPLAN"
+     }
+    ],
+    "batch_head": {
+     "n": 2,
+     "median": 6.937,
+     "mean": 6.937,
+     "max": 7.034
+    },
+    "in_batch": {
+     "n": 3,
+     "median": 0.654,
+     "mean": 0.65,
+     "max": 0.658
+    }
+   },
+   "perception_calls": {
+    "batch_heads": 3,
+    "batches_ended": 3,
+    "total": {
+     "detect": 73,
+     "standing_detect": 5,
+     "perceive": 4,
+     "scene_precompute": 5
+    },
+    "inside_batches": {
+     "detect": 2,
+     "standing_detect": 0,
+     "perceive": 0,
+     "scene_precompute": 0
+    },
+    "scope": "inside = after the batch head PLAN_READY until the release confirmation of the batch last carton (the next head frame is captured then) or batch_ended; totals include standing refreshes between batches"
+   },
+   "batches": [
+    {
+     "kind": "batch_ended",
+     "batch": 1,
+     "reason": "LAST_CARTON_OF_BATCH"
+    },
+    {
+     "kind": "batch_ended",
+     "batch": 2,
+     "reason": "LAST_CARTON_OF_BATCH"
+    },
+    {
+     "kind": "batch_ended",
+     "batch": 3,
+     "reason": "LAST_CARTON_OF_BATCH"
+    }
+   ],
+   "active": {
+    "cycle_tick_interval": {
+     "n": 18667,
+     "max_ms": 28.37,
+     "p99_ms": 24.4,
+     "median_ms": 20.28,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 18814,
+     "max_ms": 22.99,
+     "p99_ms": 20.35,
+     "median_ms": 20.2,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 36,
+     "over_20ms": [],
+     "max_ms": 0.25
+    }
+   },
+   "moving": {
+    "cycle_tick_interval": {
+     "n": 21437,
+     "max_ms": 28.37,
+     "p99_ms": 24.31,
+     "median_ms": 20.28,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 21599,
+     "max_ms": 22.99,
+     "p99_ms": 20.35,
+     "median_ms": 20.19,
+     "over_50ms": 0,
+     "over_100ms": 0
+    },
+    "gc": {
+     "count": 48,
+     "over_20ms": [],
+     "max_ms": 0.25
+    }
+   },
+   "inactive": {
+    "cycle_tick_interval": {
+     "n": 0
+    },
+    "ticker_20ms_gap": {
+     "n": 2538,
+     "max_ms": 334.73,
+     "p99_ms": 62.67,
+     "median_ms": 20.27,
+     "over_50ms": 38,
+     "over_100ms": 16
+    },
+    "gc": {
+     "count": 4856,
+     "max_ms": 351.12,
+     "over_20ms": 16
+    }
+   },
+   "per_active_window": [
+    {
+     "task": "2c59fdab45684577b32cae16cfb9e39c",
+     "seconds": 63.22,
+     "max_tick_interval_ms": 26.2,
+     "at_s_from_approach": 27.551,
+     "ticker_max_ms": 22.99,
+     "gc_in_window": []
+    },
+    {
+     "task": "f19e893ed2ff4566b9cba0c79bd238f6",
+     "seconds": 63.37,
+     "max_tick_interval_ms": 27.44,
+     "at_s_from_approach": 26.708,
+     "ticker_max_ms": 21.52,
+     "gc_in_window": []
+    },
+    {
+     "task": "01f0a8253c874c83b4175cba988b17e3",
+     "seconds": 63.15,
+     "max_tick_interval_ms": 25.6,
+     "at_s_from_approach": 27.492,
+     "ticker_max_ms": 22.17,
+     "gc_in_window": []
+    },
+    {
+     "task": "59fb29b7292140c9bca3302864e38e14",
+     "seconds": 63.35,
+     "max_tick_interval_ms": 27.09,
+     "at_s_from_approach": 25.58,
+     "ticker_max_ms": 21.86,
+     "gc_in_window": []
+    },
+    {
+     "task": "b9803024086643689d44c336523bd670",
+     "seconds": 63.24,
+     "max_tick_interval_ms": 28.37,
+     "at_s_from_approach": 27.558,
+     "ticker_max_ms": 22.46,
+     "gc_in_window": []
+    },
+    {
+     "task": "0275ce26512040f3ac8c4d143a3f84c5",
+     "seconds": 63.36,
+     "max_tick_interval_ms": 26.17,
+     "at_s_from_approach": 26.663,
+     "ticker_max_ms": 20.91,
+     "gc_in_window": []
+    }
+   ],
+   "gc_all": {
+    "0": 4471,
+    "1": 403,
+    "2": 30
+   }
+  }
+ ],
+ "records": {
+  "ui": {
+   "task": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3e-03edafa/after/records/d58c9d1ce282444d8988b3b457365fd2",
+   "worker": {
+    "worker": "DEDICATED_PROCESS",
+    "nice": 10,
+    "runner": "PLAN_PROCESS",
+    "plan_process_pid": 2455466,
+    "transfer": {
+     "bytes": 7295545,
+     "pickle_s": 0.023819405992981046,
+     "ui_pid": 2455415,
+     "unpickle_s": 0.2841847449890338
+    },
+    "task_start": {
+     "already_reset": [
+      "main-0"
+     ],
+     "reset_now": [],
+     "retired": []
+    },
+    "queue_wait_s": 1.2316973879933357e-05,
+    "chunks_per_segment_limit": 13
+   },
+   "rejected_writer": "CHILD_PROCESS"
+  },
+  "ui_sweep": {
+   "task": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3d-273b140/e2e-sweep/records/2c59fdab45684577b32cae16cfb9e39c",
+   "worker": {
+    "worker": "DEDICATED_PROCESS",
+    "nice": 10,
+    "runner": "PLAN_PROCESS",
+    "plan_process_pid": 2882704,
+    "transfer": {
+     "bytes": 7295548,
+     "pickle_s": 0.021010477968957275,
+     "ui_pid": 2882647,
+     "unpickle_s": 0.26100048498483375
+    },
+    "task_start": {
+     "already_reset": [
+      "main-0"
+     ],
+     "reset_now": [],
+     "retired": []
+    },
+    "queue_wait_s": 5.387002602219582e-06,
+    "chunks_per_segment_limit": 13
+   },
+   "rejected_writer": "CHILD_PROCESS",
+   "same_record_only_results_as_ui": true,
+   "same_rejected_contact_records_as_ui": true,
+   "same_head_target_as_ui": true
+  }
+ }
+}

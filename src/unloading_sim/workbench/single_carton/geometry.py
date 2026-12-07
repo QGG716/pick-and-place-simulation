@@ -78,15 +78,23 @@ def _visible_planes(points, mask, seed, min_points, residual_m, diagnostics=None
         raise ValueError('INSUFFICIENT_INTERIOR_DEPTH')
     fit = fit[rng.choice(len(fit), min(len(fit), 6000), replace=False)]
     original = len(fit); planes = []
+    # box_recovery_implementation NATIVE_LIBRARY (round 4 task 2.2): the 180 triplets are drawn by the same
+    # Generator calls in the same order, the inner loop runs in C++ (perception_native), bitwise identical.
+    from .measured_envelope import IMPLEMENTATION
+    native = IMPLEMENTATION.get() == 'NATIVE_LIBRARY'
     for _ in range(5):
         if len(fit) < min_points: break
-        best = None
-        for _ in range(180):
-            a, b, c = fit[rng.choice(len(fit), 3, replace=False)]
-            n = np.cross(b-a, c-a); length = np.linalg.norm(n)
-            if length < 1e-9: continue
-            n /= length; inliers = abs((fit-a)@n) <= residual_m
-            if best is None or inliers.sum() > best.sum(): best = inliers
+        if native:
+            from .perception_native import ransac_best
+            best = ransac_best(fit, np.array([rng.choice(len(fit), 3, replace=False) for _ in range(180)], dtype=np.int64), residual_m)
+        else:
+            best = None
+            for _ in range(180):
+                a, b, c = fit[rng.choice(len(fit), 3, replace=False)]
+                n = np.cross(b-a, c-a); length = np.linalg.norm(n)
+                if length < 1e-9: continue
+                n /= length; inliers = abs((fit-a)@n) <= residual_m
+                if best is None or inliers.sum() > best.sum(): best = inliers
         if best is None or best.sum() < min_points: break
         sample = fit[best]; center = sample.mean(0)
         _, _, vh = np.linalg.svd(sample-center, full_matrices=False)
@@ -368,7 +376,7 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             min_points=120, residual_m=.002, dimension_tolerance_m=.008,
             conservative_measured=False,max_carton_extent_m=.40,envelope_mask=None,
             seam_policy=None,bbox=None,shadow_policy=None,neighbors=None,colour_policy=None,single_face=None,
-            continuation_policy=None,own_mask_first=False):
+            continuation_policy=None,own_mask_first=False,missing_policy=None):
     if envelope_mask is not None:
         outer=np.asarray(envelope_mask,bool);inner=np.asarray(mask,bool)
         if (prior is not None or not conservative_measured or outer.shape!=inner.shape or
@@ -382,7 +390,8 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             from .measured_envelope import conservative_envelope
             return conservative_envelope(box,points,mask if envelope_mask is None else envelope_mask,
                 world_camera,max_carton_extent_m,rgb=rgb,seam_policy=seam_policy,bbox=bbox,
-                shadow_policy=shadow_policy,neighbors=neighbors,colour_policy=colour_policy,own_mask_first=own_mask_first)
+                shadow_policy=shadow_policy,neighbors=neighbors,colour_policy=colour_policy,own_mask_first=own_mask_first,
+                missing_policy=missing_policy)
         return box
     # Explicit known-size callers remain compatible; the physical entry never supplies a prior.
     points = np.asarray(points, float)
@@ -746,11 +755,17 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
         ups=sorted({0.,*[round(centre_up-float(heights[np.isin(np.round(heights,3),w)].mean()),9) for w in windows]})
         sides=sorted({0.,*np.round([centre_side-x for x in [*cols,*((cols[:-1]+cols[1:])/2)]],9)})
         options=[]
+        batched=CANDIDATE_GENERATION.get()
         for du in ups:
             best_count=-1
+            poses=[]
             for ds in sides:
                 Tt=T.copy();Tt[:3,3]+=up*du+side*ds
+                if batched is not None:poses.append(Tt);continue
                 best_count=max(best_count,sum(valid_cups(Tt,face,rings,normal,margin_m,support_tree=tree,batch=batch).values()))
+            if batched is not None:
+                for ok in valid_cups_many(poses,face,rings,normal,margin_m,support_tree=tree,batch=batch,workers=batched['kd_workers']):
+                    best_count=max(best_count,sum(ok.values()))
             options.append(dict(up_shift_m=float(du),sealing=int(best_count)))
         best=min(options,key=lambda r:(-r['sealing'],-round(r['up_shift_m'],9),abs(r['up_shift_m'])))
         shift=best['up_shift_m'];T[:3,3]+=up*shift
@@ -786,9 +801,15 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
         centred=seal_lists is not None
         fc=np.asarray(face['center_m'],float);fu=np.asarray(face['u'],float);fv=np.asarray(face['v'],float)
         fh=np.asarray(face['size_m'],float)/2;lips=np.asarray(lip_points,float)
-        for d in shifts:
+        batched=CANDIDATE_GENERATION.get();many=None
+        if batched is not None:
+            poses=[]
+            for d in shifts:
+                Tt=T.copy();Tt[:3,3]+=side*d;poses.append(Tt)
+            many=valid_cups_many(poses,face,rings,normal,margin_m,support_tree=tree,batch=batch,workers=batched['kd_workers'])
+        for j,d in enumerate(shifts):
             Tt=T.copy();Tt[:3,3]+=side*d
-            count=sum(valid_cups(Tt,face,rings,normal,margin_m,support_tree=tree,batch=batch).values())
+            count=sum((many[j] if many is not None else valid_cups(Tt,face,rings,normal,margin_m,support_tree=tree,batch=batch)).values())
             row=dict(shift_m=float(d),sealing=int(count),tcp_radius_from_j1_m=float(np.linalg.norm(Tt[:2,3])))
             if centred:
                 w=(Tt[:3,:3]@lips.T).T+Tt[:3,3]-fc
@@ -881,6 +902,66 @@ def valid_cups(tcp, face, rings, suction_normal_tcp, margin=.003, max_gap=.0004,
             # Band row r is (uv[:,None,:]+ring).reshape(-1,2)[r] = uv[r//16]+ring[0,r%16].
             covered(16,lambda rows:uv[rows//16]+ring[0,rows%16])
     return {k:bool(o) for k,o in zip(keys,ok)}
+
+
+# candidate_generation_implementation (round 4 task 3.3, user decision D12; absent = PYTHON, unchanged):
+# PYTHON_BATCHED evaluates the placements of one in-face search (the 1 mm lateral grid, the row windows)
+# with valid_cups_many: every placement's arithmetic is valid_cups' own (the same expressions per pose),
+# only the k-d tree queries of all placements go in one call (each point's nearest distance does not
+# depend on the batch), optionally on ``kd_workers`` threads (a configured count, never a machine constant).
+import contextvars as _contextvars
+CANDIDATE_GENERATION=_contextvars.ContextVar('candidate_generation_implementation',default=None)
+
+
+def candidate_generation_setting(config):
+    """{mode, kd_workers} or None (PYTHON, unchanged)."""
+    value=(config or {}).get('candidate_generation_implementation')
+    if value is None or value=='PYTHON':return None
+    if (not isinstance(value,dict) or value.get('mode') not in ('PYTHON','PYTHON_BATCHED') or set(value)-{'mode','kd_workers','basis'}
+            or type(value.get('kd_workers',1)) is not int or not 1<=value.get('kd_workers',1)<=16):
+        raise ValueError('CANDIDATE_GENERATION_IMPLEMENTATION_INVALID: {mode: PYTHON|PYTHON_BATCHED, kd_workers: 1-16, basis}')
+    return None if value['mode']=='PYTHON' else dict(mode=value['mode'],kd_workers=int(value.get('kd_workers',1)))
+
+
+def valid_cups_many(tcps, face, rings, suction_normal_tcp, margin=.003, max_gap=.0004, support_tree=None, batch=None, workers=1):
+    """[valid_cups(T, ...) for T in tcps], with one k-d tree query per stage for all poses."""
+    if support_tree is None and face.get('support_points_uv_m'): support_tree=cKDTree(face['support_points_uv_m'])
+    keys,stacked,offsets,sizes=ring_batch(rings) if batch is None else batch
+    if keys!=list(rings):raise ValueError('RING_BATCH_MISMATCH')
+    n,u,v=(np.asarray(face[k]) for k in ('normal','u','v'));center=np.asarray(face['center_m'])
+    half=np.asarray(face['size_m'])/2-margin
+    states=[]
+    for tcp in tcps:   # valid_cups' own expressions, pose by pose
+        T=rigid(tcp)
+        angle=float(np.arccos(np.clip(-n@(np.asarray(tcp)[:3,:3]@suction_normal_tcp),-1,1)))
+        points=stacked@T[:3,:3].T+T[:3,3]-center
+        pu=points@u;pv=points@v;gaps=points@n
+        inside=(abs(pu)<=half[0]+1e-9)&(abs(pv)<=half[1]+1e-9)
+        inside=np.logical_and.reduceat(inside,offsets);largest_gap=np.maximum.reduceat(abs(gaps),offsets)
+        ok=inside&(largest_gap<=max_gap)&(angle<=.01)
+        states.append((ok,np.c_[pu,pv]))
+    if support_tree is not None and any(ok.any() for ok,_ in states):
+        radius=face['support_radius_m'];sizes=np.asarray(sizes)
+        def covered(rows_per_point,points_of):
+            parts=[];spans=[]
+            for ok,uv in states:
+                chosen=np.flatnonzero(ok)
+                if not len(chosen):spans.append(None);continue
+                start=offsets[chosen]*rows_per_point;count=sizes[chosen]*rows_per_point
+                rows=np.concatenate([np.arange(a,a+c) for a,c in zip(start,count)])
+                spans.append((chosen,count,len(rows)));parts.append(points_of(uv,rows))
+            if not parts:return
+            d=support_tree.query(np.concatenate(parts),distance_upper_bound=support_bound(radius),workers=workers)[0]
+            at=0
+            for (ok,_),span in zip(states,spans):
+                if span is None:continue
+                chosen,count,m=span;seg=d[at:at+m];at+=m
+                ok[chosen]=np.maximum.reduceat(seg,np.r_[0,np.cumsum(count)[:-1]])<=radius
+        covered(1,lambda uv,rows:uv[rows])
+        if face.get('check_observed_margin') and any(ok.any() for ok,_ in states):
+            angles=np.arange(16)*2*np.pi/16;ring=margin*np.c_[np.cos(angles),np.sin(angles)][None,:,:]
+            covered(16,lambda uv,rows:uv[rows//16]+ring[0,rows%16])
+    return [{k:bool(o) for k,o in zip(keys,ok)} for ok,_ in states]
 
 
 def support_bound(radius):

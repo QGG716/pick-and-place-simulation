@@ -1,0 +1,9 @@
+pytest non-UI exit 0
+tests/test_continuous_ui_status.py exit 0
+tests/test_single_carton_scene_gpu.py exit 0
+tests/test_single_carton_scene_motion.py exit 0
+tests/test_single_carton_scene_view.py exit 0
+tests/test_single_carton_stable_ui.py exit 0
+tests/test_single_carton_ui_field_20261126.py exit 0
+tests/test_single_carton_ui.py exit 0
+ALL_DONE

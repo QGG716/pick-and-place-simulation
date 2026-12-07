@@ -3415,6 +3415,114 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - 未运行 / 未验证：变体仍写 dev14，未打开 `tcp_fk_implementation`；按需投机与核心分配未做；第 1 步整条车道 C++ 未开始；
   真机未运行，物理验收 NOT_RUN。
 
+## 2026-12-06 第二轮第 1 步：候选车道三片进 C++（实测）
+
+用户决定"直接做整条车道"（2026-12-06）。证据：`docs/evidence/20261205_round2/4_1_step1/README.md`（实现说明与"三片的 25 条 0a 实测"），
+队列 q20261206e（9ff6312，dev16）、q20261206f / g（091df30，dev17 / dev18）。提交 589fe53..091df30 已推送到 756bc8a 为止，之后的本地提交未推送。
+
+- 开关 `candidate_loop_implementation: {mode: NATIVE_IN_PROCESS, parts: [SEGMENT | DETACH_TRANSFER | REGION_POINT], basis}`，缺省
+  PYTHON；worker 请求 `sc_plan_segment`、`sc_detach_transfer`、`sc_validate_chain`；新开发前缀 `install/moveit-dev16/17/18`，
+  `install/moveit` 未动。C++ 重定时与合成段对 Python 逐位相同，规划器启动时逐位自检，不一致拒绝启动。
+- 0a 25 条：两个基线、两遍逐段核对（`ECO65_VERIFY_CANDIDATE_LOOP=1`）、三遍生产都与 ec84e1d 的 0a 变体逐条相同；
+  pytest 1395 / 1400 + 界面 7 个文件通过；原生检查在 dev16、dev17、dev18 上通过。
+- 计时（对无干扰的基线 dev16 逐条配对，规划中位）：SEGMENT +0.02 s，SEGMENT+DETACH_TRANSFER +0.08 s，三片 +0.25 s。车道里的
+  Python 少了 0.15–0.31 s，但 worker 用 JSON 回传发送数组和子请求结果，往返多了 0.14–0.37 s；REGION_POINT 在尾部帧多做
+  Python 步骤（GIL 串行），释放网格慢 1.6–2.3 s。基线 dev17 那段时间有另一个会话装包，比 dev16 慢 0.32 s，不作依据。
+- 三片在现场配置与变体 20261206 里都不打开。剩下的时间主要是原生检查本身（尾部帧释放网格的转运直线检查，三个 worker 合计 5–7 s）。
+- 未运行 / 未验证：紧凑回复、转运直线检查提速未做；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-05 批内预先规划改到独立进程（batch_preplan_process）
+
+证据：`docs/evidence/20261205_plan_process/README.md`。用户决定“改成独立进程规划”。起因：现场作业 eb2f57f6 中，界面进程里的周期检查在同一进程预先规划时卡住 0.39 s，0.1 s 的实时状态检查（未改）把接近段停了。
+
+- 开关 `batch_preplan_process: {mode: SEPARATE_PROCESS, nice, basis}`，缺省时不变。打开后，批内预先规划在常驻的独立规划进程里做；许可由界面进程在提升时重新签发，并核对 binding；规划进程出错只报错，不退回界面进程。
+- 离线测量（现场帧 978aac04、2d3fd8e5）：本进程预先规划时，界面侧 20 ms 线程最大间隔 94–184 ms（10 次中 9 次超过 0.1 s）；独立进程时为 20–41 ms（不含两次紧跟在本进程规划之后的运行，那两次是前一轮留下的回收）。计划逐位相同（同输入、继承文件相同）。
+- 未运行 / 未验证：真机、开关打开的假 IO 整条作业、批首规划对象引起的回收、内存。物理验收 NOT_RUN。
+
+
+## 2026-12-06 软件间隙第三轮（用户决定 D9–D11）
+
+证据：`docs/evidence/20261206_round3/README.md`。任务书副本在同目录。D9 "切片按到舍入相同"、D10 "独立规划进程 nice 5"、D11 "箱体恢复要做但要提速"写进 AGENTS.md。
+
+- **现场用哪份变体（临时规则）**：3.1、3.2 验收完成前，现场跑批量用独立进程那份变体（现场树 `~/eco65-field/20261205-1cf8fed`，`single_carton.field_obsR_batch_plan_process_20261206.json`），不用主线变体 20261206——主线变体的批内预规划仍在界面进程里，可能再像 eb2f57f6 那样停车。
+- **合并**：`feat/eco65-plan-process-20261205` 合进主线（`8ccdb86`）。合并后的变体 `single_carton.field_obsR_software_gap_20261207.json` = 主线变体 + `batch_preplan_process` SEPARATE_PROCESS nice 5 + `tcp_fk_implementation` NATIVE_LIBRARY，需要 `M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev18`；三个车道切片不开。
+- **界面进程在运动期间的 Python 工作（3.2）**：新开关 `record_only_audits.runner: PLAN_PROCESS`（批首计划的只记录审计交给独立规划进程跑，界面进程只在 PLAN_READY 时打包一次）、`rejected_contact_evidence.writer: CHILD_PROCESS`（拒收接触证据由子进程算完并写文件）、`ui_gc`（回收记录进作业记录；周期开始前机械臂静止时 `gc.collect()` + `gc.freeze()`）。端到端假 IO 工具 `tools/e2e_fake_io_job.py`。
+- **D9 到舍入相同**：`tolerance.py`（发送点 1e-12 rad、时间 1e-9 s、箱体 1e-9 m/rad，标签和判定逐项相同）；各 `ECO65_VERIFY_*` 核对和 tcp_fk、LIN 重定时、合成段、停顿衔接的启动自检都按容差比较：末位不同只记录，超出容差才拒绝。
+- **数值库锁定**：`configs/workbench/numeric_lock.txt`（numpy 2.2.6、scipy 1.15.3，各自自带 OpenBLAS 0.3.29 / 0.3.28，本机动态派发为 Haswell 内核）。安装：`.venv-workbench/bin/pip install -c configs/workbench/numeric_lock.txt numpy scipy`。升级前要重跑原生检查和 0a 对比。每份计划记录带 `numeric_libraries`。
+- **其它新开关（缺省关）**：`cpu_affinity`（车道 worker 绑性能核、审计 worker 绑能效核，空出一个性能核）、`box_recovery_early_reject`、`box_recovery_implementation: PYTHON_VECTORIZED`、`box_recovery_transport: SHARED_MEMORY`、`scene_build_implementation: PYTHON_VECTORIZED`（都是结果不变的提速，现场帧逐字节核对）、`detach_profile_switch`（6.1 报告用，只允许离线配置）。
+- **离线专用开关的拦截**：`deterministic_search`、`release_region_warm_start`、`detach_profile_switch` 在任何有 `field_variant_basis` 的配置里都拒绝；离线配置必须带 `offline_configuration: {basis}`。
+- **已知限制（箱间复核盲区）**：批内箱间复核看不到"一个新箱子正好齐平落回原位"——位置误差不到 10 mm（落在收缩 10 mm 的取走区之外那一圈）且表面不比原来靠前 4 mm。不加新判据；现场遇到有人把箱子放回原位，需要停止作业或重新开始一批。
+- **注意**：测量队列用 `pgrep -f "python (-u )?-m unloading_sim.workbench"` 判断现场界面是否在运行；`python -m unloading_sim.workbench.continuous.ui --check-config` 也会被匹配到，会让正在跑的重放被杀掉。队列运行时检查配置请用 `config.load` + `issues()`。
+- 未运行 / 未验证：真机；Tk 窗口和 3D 视图对周期检查的影响（假 IO 工具里没有窗口）；箱体恢复和场景的 C++ 版；释放点整条链进 C++（只出分析）。物理验收 NOT_RUN。
+
+## 2026-12-07 软件间隙第三轮（测量结果）
+
+证据：`docs/evidence/20261206_round3/README.md`（目标表、待用户决定）和各节 README。队列 `queue_4_round3.sh`（`q20261206r3c-e2a85f7`）、`queue_5_box.sh`（`q20261206r3d-273b140`）。机器：i5-12500H，4 个性能核（带超线程，CPU 0–7）+ 8 个能效核（CPU 8–15），16 线程；内核 6.8.0-149-generic，`PREEMPT_DYNAMIC`，`preempt=full`。
+
+- **4.1 三个车道切片**（合并变体，0a 25 条）：判定 25/25 相同，核对模式下没有不一致、没有舍入差；0f 25/25 相同。都没变快：入口 → PLAN_READY 配对中位 SEGMENT +0.33、DETACH_TRANSFER +0.17、REGION_POINT +0.35、全开 +0.26 s。往返开销抵掉了 Python 的节省。不写进变体。
+- **4.2 `cpu_affinity`**：判定 25/25 相同。车道 −0.23 s，等审计 +0.16 s（能效核上审计变慢），总的 −0.07 s，在噪声内，p95 变差。审计进程数不减，不写进变体。第二轮"第 2 步后约 2.9–3.3 s"重估为本机约 4.4–4.6 s：单点接触一个目标通常只有一个候选，没有可并行的第二条车道。
+- **5.2–5.5**（54 帧，逐字节相同）：
+  - 箱体恢复（4 子进程）每帧中位 1.01 → 0.74 s（提前判拒 + `PYTHON_VECTORIZED`）；
+  - 共享内存传输没有收益（1.013 vs 1.021 s，剩下的差是子进程负载不均），保持 pickle；
+  - 场景 1.35 → 1.16 s（`PYTHON_VECTORIZED`）。
+- **3.2 补充**：`batch_recheck_sweep: PLAN_PROCESS`（变体 `_ui_sweep`）把批内箱间从 2.98 s 降到 0.65 s（假 IO 6 箱，作业与规划进程的扫掠逐位核对相同）。
+- **6.1 外拉档换档**（只报告）：
+  - k=5：0a 平均 −0.23 s、p95 7.90 → 7.47 s，改 3 条计划（改用 100 mm 档），0a/0f 不丢箱；
+  - k=3：0f 丢 1 箱（0289b141 第 2 箱：60 mm 档第 5 点本来能过，100 mm 档的脱垛直线规划失败）。
+  - 不打开，待用户定。
+- **目标表**：
+  - 批首（逐帧相加）中位 / p95 / 平均：8.35 / 11.13 / 8.93 → 7.90 / 10.78 / 8.45 s；
+  - 平均每箱（按 0f 25 批、47 箱）：5.83 → 4.51 s（按批首中位），按批首平均 6.14 → 4.80 s。
+- **测量方法注意**：0a 单独补跑一条记录时，跨周期继承（`IK_SEEDS_AND_FAMILY_FIRST`）读的是整遍跑完后的 `cross-cycle-inheritance.json`，和按顺序跑时不同，计划会不同（3.1 的 420ff275）。比较只用按顺序整遍跑的结果。
+- **待用户决定**：
+  - 下一次现场批量用 `_ui_sweep`（需新现场树和 dev18 前缀），还是继续用独立进程 / 临时 INLINE 变体；
+  - 6.1 选 k=5 还是不改；
+  - "4 s"按平均每箱（本机可达）还是批首 ≤ 3.8 s（判定、点序都不变时本机到不了）。
+- 未运行 / 未验证：确定性模式 0a（第四轮已排）；4.4 ThreadSanitizer；真机。物理验收 NOT_RUN。
+- **2026-12-07 用户决定"换 _ui_sweep"**：现场批量改用 `single_carton.field_obsR_software_gap_20261207_ui_sweep.json`。
+  - 现场树 `/home/jd/eco65-field/20261207-c3051ff`，启动脚本 `start-field.sh`，前缀 `install/moveit-dev19`（与第四轮队列 F 假 IO 跑这份配置时的源代码和前缀相同：6 箱全完成，实时状态过期 0 次）。
+  - 只读配置检查 0 个问题；界面未启动，物理验收 NOT_RUN。
+  - 本树不含 `taken_gone` 复核（主目录未提交）。
+
+## 2026-12-06 软件间隙第四轮（用户决定 D12）
+
+证据：`docs/evidence/20261206_round4/README.md`。任务书 `task_eco65_software_gap_round4_20261206.md`（正文写"第三轮 / D9"，按 756bc8a 写的）在同目录；用户决定记成 D12 写进 AGENTS.md（D9–D11 已被第三轮占用），新变体名用 20261208（20261207 是第三轮的合并变体）。
+
+- **新开关（缺省关，都是结果不变的提速，现场帧逐字节 / 逐位核对）：**
+  - `candidate_generation_implementation: {mode: PYTHON_BATCHED, kd_workers}`：外拉横移 1 mm 网格和行窗口的各个吸盘摆位，k-d 树查询合成一次（每点最近距离与批无关），可配线程数；25 条记录 50 个箱子的候选逐位相同，每个目标 0.188 → 0.104 s（4 线程）。
+  - `binding_track_reuse: {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}`（需要 `binding_hash_cache`）：`track()` 按 AGENTS 3f 的同一规则复用文件哈希（设备、inode、大小、mtime_ns、ctime_ns 都不变；刚改过的文件不缓存）；原来每次规划都要给 1515 个 STEP 布局输入算哈希（0.21 s）。预热时在后台先算一遍。
+  - `scene_build_implementation: PYTHON_FAST`：第三轮 PYTHON_VECTORIZED 加两处去重（同一箱位姿的整幅局部坐标只算一次、与遮罩无关的网格内判断移出循环）；10 帧场景逐字节相同，中位 1.43 → 1.35 s。
+  - `box_recovery_implementation: NATIVE_LIBRARY`（第三轮预留的值，本轮实现）：第三轮的向量化加两个 C++ 内核（`libm710_perception.so`，RANSAC 内层循环、自由射线见证），逐位复刻 numpy 的运算顺序，进程首次使用和箱体恢复子进程启动时自检，任何一位不同即拒绝；库的路径和 SHA-256 写进 `geometry.json` 的 `box_recovery_native`。54 帧逐字节相同。需要 `install/moveit-dev19`（本轮新前缀，正式 `install/moveit` 未动）。
+- **换机核对（1.3）**：`tools/machine_equivalence_check.sh`（一条命令：机器身份与数值库锁定、全部启动自检、原生检查、5 条参照记录的确定性重放对比；第一处不过就报"MACHINE_NOT_USABLE: <步骤>: <库 / 内核 / 记录>"）。参照记录的输入是现场图像，不进 git：放在 `outputs/machine_reference/`，清单和 SHA-256 在 `configs/workbench/machine_reference_manifest.json`；换机时把 `outputs/machine_reference/` 一起拷过去。进程数、线程数、绑核集合都是配置项（证据 README 有表）。
+- **测量结论**：三个车道切片判定全部相同但无收益，保持关；`cpu_affinity` 中位 −0.07 s（噪声内）；被拒工作每帧 0a 中位 0.54 s、p95 3.07 s，A/B 类提前拒收在 0a/0f 上都没有超出噪声的收益，C 类两个选项列给用户（证据 `4_1_rejected/`）。
+- 未运行 / 未验证（写这一节时）：dev19 原生检查、确定性模式 0a、2.1 真实路径 25 帧实测、0g、变体 20261208 都在本轮队列 `queue_r4_{a,b,c}.sh` 里；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-07 软件间隙第四轮（测量结果）
+
+证据：`docs/evidence/20261206_round4/README.md`（各项状态、目标表、待用户决定）和各节 README；队列 `scripts/queue_r4_{a..g}.sh`，结果在 `queue_{a..f}/`。机器：i5-12500H，4 个性能核（带超线程，CPU 0–7）+ 8 个能效核（CPU 8–15），16 线程；内核 6.8.0-149-generic，`PREEMPT_DYNAMIC`，`preempt=full`；Python 3.10.12。
+
+- **2.1 箱体恢复 + 场景的真实路径**（"分割结果到达 → 场景就绪"，常驻观测 + 4 个子进程，25 帧 × 3，中位）：20261206 变体 2.300 s → 第三轮开关 1.802 s → 加场景 `PYTHON_FAST` + `binding_track_reuse` 1.528 s → 加 `NATIVE_LIBRARY` 1.444 s；逐帧配对每一步 25/25 变快。到不了 0.5 s。子进程加到 6 个、8 个没有收益（每帧约 5 个检测）；恢复段的开销几乎都在等子进程结果（子进程算得比主进程慢），不在派发和传数据上。剩下的部分和各选项见 `2_1_path/`。
+- **2.2 / 2.3 结果不变**：54 帧 `boxes` / `rejected` JSON 逐字节相同（`NATIVE_LIBRARY`，dev19 库启动自检逐位相同）；54 帧场景世界对象逐字节相同（`PYTHON_FAST`）。串行每帧中位：恢复 1.863 → 1.264 s，加提前判拒 1.217 s；`build_scene` 1.381 → 1.036 s。
+- **3.2–3.4 规划**：三个车道切片判定全部相同、无收益，保持关；候选生成批量查询 0a 25/25 相同，配对中位 −0.05…−0.08 s；`cpu_affinity` 0a −0.08 s、0f 在漂移范围内。都在噪声内。确定性模式 0a：base 与三片全开 + 逐段核对 25/25 相同。`binding_track_reuse` 在 0a 重放里不起作用（每条记录一个新进程、只规划一次），常驻进程里实测批首规划 −0.22 s（假 IO 端到端）。
+- **3.5 进程内多线程**：只交预计，本机中位约 −0.2 s，不做；等 8 个以上性能核的机器再测。
+- **3.6 / 0g**：发送 300 s，同时跑生产 0a：60001 次发送，迟到 > 2 ms 0 次，间隔 > 9 ms 0 次。
+- **4 提前拒收**：A、B 类在 0a / 0f 上都没有超出噪声的收益，不做；C 类两个选项（C1 外拉档换档、C2 用近似接触先审脱垛终点）只报告，待用户定。
+- **变体 `single_carton.field_obsR_software_gap_20261208.json`**：第三轮现场候选 `_ui_sweep`，加提前判拒 + `PYTHON_VECTORIZED` 恢复、场景 `PYTHON_FAST`、`binding_track_reuse`。队列 F 实测：场景路径 1.521 s；0a 25/25、0f 25/25 帧与基线相同；假 IO 6 箱端到端与 `_ui_sweep` 的记录相同，活动期间 tick 最大 27.4 ms，0 次 > 20 ms 回收，0 次过期；批首箱间 6.81 → 5.94 s，批内 0.67 s。
+- **目标表**（第三轮的方法：批首逐帧相加，批内用端到端，按 0f 25 批 / 47 箱）：
+  - 批首中位 / p95 / 平均：7.63 / 12.00 / 8.23 → 7.32 / 11.77 / 7.95 s（0a 用同一基线）；
+  - 平均每箱：4.37 → 4.21 s（按批首中位），按批首平均 4.69 → 4.54 s；加上常驻进程的 −0.22 s，估计约 4.1 s；
+  - 变体自己那遍 0a 还低 0.3 s，但那是两遍之间的漂移，不算收益。
+  - 第三轮表的 7.90 s 用的是串行的感知计时，本轮改用真实路径重算第三轮结束为 7.63 s。
+- **测量方法注意**：变体的只记录审计交给规划进程跑（`record_only_audits.runner: PLAN_PROCESS`）。0f 工具里没有规划进程，这些审计记为 `PLAN_PROCESS_NOT_AVAILABLE`，没有跑，所以变体 0f 第二箱的规划计时（6.59 → 4.71 s）不能和基线比。判定不受影响；批内时间看端到端。
+- **换机核对**：队列 E 第 1 步（机器身份、数值库锁定）和第 2 步（全部启动自检）通过。第 3 步停在脚本本身：`set -u` 下读入 ROS 环境脚本时读了未设置的变量。已修（`c3051ff`），整套在队列 G 重跑。
+- **待用户决定**：
+  - 20261208 变体里场景 `PYTHON_FAST` 和 `binding_track_reuse` 是一起测过 0.17 s 的（−0.30 s），各自单测都不到 0.17 s，是否按"一起收"；
+  - `NATIVE_LIBRARY`（结果相同、只快 0.08 s，要 dev19 库）是否进现场；
+  - 箱体恢复 + 场景到 0.5 s 的各个选项；
+  - C1 / C2；
+  - 本轮没做、可以再做的不改结果的线索：箱体恢复子进程绑性能核、释放网格各点共用已搭好的场景（要 dev20 和原生检查）。
+- 未运行 / 未验证：换机核对的完整一遍（队列 G）、`NATIVE_LIBRARY` 的端到端作业、ThreadSanitizer；真机未运行，物理验收 NOT_RUN。
+
 ## 2026-12-06 双 Gemini 335L 替换 D435i（feat 分支，第一步）
 
 用户要求把一台 D435i 换成两台奥比中光 Gemini 335L，先在 `feat/eco65-dual-gemini335l` 上做，真机测试通过再合入主干。

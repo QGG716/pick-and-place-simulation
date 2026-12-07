@@ -138,7 +138,8 @@ def _topp(s, Q1, Q2, vmax, amax, xcap, implementation='PYTHON'):
         reason = {'UNBOUNDED_SPEED': 'MERGE_UNBOUNDED_SPEED', 'STALLED': 'MERGE_TIMING_STALLED'}.get(status)
         verify('topp', ('RESULT', (t, x, u)) if reason is None else ('RAISED', 'MergeUnavailable:'+reason),
                lambda: _topp(s, Q1, Q2, vmax, amax, xcap),
-               lambda a, b: all(np.array_equal(p, q) for p, q in zip(a, b)))
+               lambda a, b: __import__('unloading_sim.workbench.single_carton.tolerance', fromlist=['compare']).compare(
+                   a, b, __import__('unloading_sim.workbench.single_carton.tolerance', fromlist=['DURATION_S']).DURATION_S))   # D9: t, x, u
         if reason is not None:
             raise MergeUnavailable(reason)
         return t, x, u

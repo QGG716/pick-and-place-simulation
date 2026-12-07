@@ -401,6 +401,35 @@ def release_region_warm_start(site):
     return value['mode']=='PREVIOUS_POINT_FIRST'
 
 
+OWN_SUPPORT_SWITCH_MODE='AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS'
+
+
+def detach_profile_switch(site):
+    """detach_profile_switch (round 3 task 6.1, a report only, never in a field variant; absent = off):
+    a detach profile's release region screen ends once its first k points (in region order) were all
+    rejected on the transfer line by the carried carton against its own resting support body
+    (pair carton / rgbd_resting_support_*_for_<carton>); the next profile follows. Returns k or None."""
+    value=(site or {}).get('detach_profile_switch')
+    if value is None:return None
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF',OWN_SUPPORT_SWITCH_MODE):
+        raise ValueError('DETACH_PROFILE_SWITCH_INVALID: OFF|'+OWN_SUPPORT_SWITCH_MODE)
+    if value['mode']=='OFF':return None
+    k=value.get('k')
+    if type(k) is not int or not 1<=k<=20:raise ValueError('DETACH_PROFILE_SWITCH_K_INVALID: 1-20')
+    if not str(value.get('basis','')).strip():raise ValueError('DETACH_PROFILE_SWITCH_BASIS_REQUIRED')
+    return k
+
+
+def own_support_transfer_reject(row,box_id):
+    """A region row rejected on the transfer line by the carried carton against its own resting support."""
+    reason=str(row.get('reason') or '')
+    if row.get('result')!='REJECTED' or not reason.startswith('TRANSFER_LINE:'):return False
+    try:pair=json.loads(reason.split(':',1)[1]).get('pair') or []
+    except ValueError:return False
+    own=lambda x:isinstance(x,str) and x.startswith('rgbd_resting_support_') and x.endswith('_for_'+str(box_id))
+    return len(pair)==2 and ((pair[0]==box_id and own(pair[1])) or (pair[1]==box_id and own(pair[0])))
+
+
 def release_region_screen_order(site):
     """release_region_screen_order (round 2, task 2026-12-05 section 3.3; absent = ENDPOINT_FIRST, unchanged):
     LINE_FIRST screens a release region point's loaded endpoint state after its transfer line (and the
@@ -414,7 +443,20 @@ def release_region_screen_order(site):
     return value['mode']
 
 
-CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER')
+CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER','REGION_POINT')
+def binding_track_reuse(site):
+    """binding_track_reuse (round 4 task 3.3; absent = off): {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}."""
+    value=(site or {}).get('binding_track_reuse')
+    if value is None:return False
+    if (not isinstance(value,dict) or value.get('mode') not in ('OFF','REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED')
+            or set(value)-{'mode','basis'}):
+        raise ValueError('BINDING_TRACK_REUSE_INVALID: {mode: OFF|REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}')
+    if value['mode']=='OFF':return False
+    if not str(value.get('basis','')).strip():raise ValueError('BINDING_TRACK_REUSE_BASIS_REQUIRED')
+    if (site or {}).get('binding_hash_cache') is not True:raise ValueError('BINDING_TRACK_REUSE_REQUIRES_BINDING_HASH_CACHE')
+    return True
+
+
 def candidate_loop_parts(site):
     """candidate_loop_implementation (round 2 task section 4.1, decision D7; slices of step 1 user decision
     2026-12-06 "直接做整条车道"): absent / 'PYTHON' -> no part; {mode: NATIVE_IN_PROCESS, parts: [...],
@@ -431,7 +473,21 @@ def candidate_loop_parts(site):
     if parts is None:parts=list(CANDIDATE_LOOP_PARTS)
     if not isinstance(parts,list) or not parts or any(x not in CANDIDATE_LOOP_PARTS for x in parts):
         raise ValueError('CANDIDATE_LOOP_PARTS_INVALID: '+'|'.join(CANDIDATE_LOOP_PARTS))
+    if 'REGION_POINT' in parts and concurrent_native_checks(site)!='OFF':
+        raise ValueError('CANDIDATE_LOOP_REGION_POINT_EXCLUDES_CONCURRENT_NATIVE_CHECKS')
     return frozenset(parts)
+def loop_verify_compare(planner,folder,record,native,python):
+    """ECO65_VERIFY_CANDIDATE_LOOP (D9, round 3): native vs Python reference to rounding. A difference
+    beyond the tolerance (or of a label/decision) writes '<record>-loop-verify-mismatch.json' and raises
+    CANDIDATE_LOOP_MISMATCH; a last-bit difference writes '<record>-loop-verify-rounding.json' only."""
+    from .tolerance import compare
+    result=compare(native,python)
+    if result.bitwise:return result
+    name='mismatch' if not result.within else 'rounding'
+    planner.write_evidence(folder/f'{record}-loop-verify-{name}.json',dict(comparison=result.as_dict(),native=native,python=python),
+                           f'candidate-loop-{name}.json')
+    if not result.within:raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+    return result
 # ECO65_VERIFY_CANDIDATE_LOOP: the Python reference run of one segment on this thread (planner id),
 # so that neither the native path nor the audit hook applies to it; other lanes are unaffected.
 _LOOP_REFERENCE=threading.local()
@@ -480,6 +536,7 @@ def record_audits_after_plan_ready(site):
     if value['mode']=='INLINE':return False
     if not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_BASIS_REQUIRED')
     record_audit_worker(site)
+    record_audit_runner(site)
     return True
 
 
@@ -498,6 +555,28 @@ def record_audit_worker(site):
     if not isinstance(value,dict) or value.get('mode') not in RECORD_WORKER_MODES:
         raise ValueError('RECORD_ONLY_AUDITS_WORKER_INVALID: '+'|'.join(RECORD_WORKER_MODES))
     if value['mode']!='PLANNING_POOL' and not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_WORKER_BASIS_REQUIRED')
+    return value['mode']
+
+
+RECORD_RUNNERS=('UI_PROCESS','PLAN_PROCESS')
+
+
+def record_audit_runner(site):
+    """record_only_audits.runner (round 3 task 3.2; absent = UI_PROCESS, unchanged). PLAN_PROCESS:
+    the deferred record-only audits of a plan made in the UI process (the batch head, a plan made
+    again there) are handed to the resident planning process (batch_preplan_process
+    SEPARATE_PROCESS, same configuration and planner), which runs the same requests in the same
+    chunks on its own dedicated record worker and writes the same records; the UI process
+    pickles the jobs once at PLAN_READY (arm at rest) and only waits on a socket afterwards.
+    Plans made in the planning process already run theirs there. Never a decision."""
+    value=((site or {}).get('record_only_audits') or {}).get('runner')
+    if value is None:return 'UI_PROCESS'
+    if not isinstance(value,dict) or value.get('mode') not in RECORD_RUNNERS:
+        raise ValueError('RECORD_ONLY_AUDITS_RUNNER_INVALID: '+'|'.join(RECORD_RUNNERS))
+    if value['mode']=='PLAN_PROCESS':
+        if not str(value.get('basis','')).strip():raise ValueError('RECORD_ONLY_AUDITS_RUNNER_BASIS_REQUIRED')
+        if record_audit_worker(site)!='DEDICATED_PROCESS':raise ValueError('RECORD_ONLY_AUDITS_RUNNER_PLAN_PROCESS_NEEDS_WORKER_DEDICATED_PROCESS')
+        if (site or {}).get('batch_preplan_process') is None:raise ValueError('RECORD_ONLY_AUDITS_RUNNER_PLAN_PROCESS_NEEDS_BATCH_PREPLAN_PROCESS')
     return value['mode']
 
 
@@ -810,14 +889,15 @@ class SinglePlanner(EmptyPlanner):
         if _kernels.implementation(config,'tcp_fk_implementation')=='NATIVE_LIBRARY' and getattr(getattr(coordinate_model,'robot',None),'joints',None) is not None:
             _kernels.tcp_self_test(coordinate_model)
             for x in self.native_library_identities:
-                if x.get('name')=='m710_kernels':x['tcp_fk_self_test']=f'BITWISE_EQUAL_{_kernels.SELF_TEST_STATES}_STATES'
-        # candidate_loop_implementation (round 2 section 4 step 1): the lane's numeric C++ is checked bitwise
-        # against the Python reference on fixed synthetic paths here, at start; any difference refuses it.
+                if x.get('name')=='m710_kernels':x['tcp_fk_self_test']=f'{_kernels.self_test_summary("tcp_fk:")}_{_kernels.SELF_TEST_STATES}_STATES'
+        # candidate_loop_implementation (round 2 section 4 step 1): the lane's numeric C++ is checked against the
+        # Python reference on fixed synthetic paths here, at start; D9 (round 3): to rounding, a last-bit
+        # difference is recorded, a difference beyond the tolerance refuses the start.
         parts=candidate_loop_parts(config)
         if parts and getattr(getattr(coordinate_model,'robot',None),'joints',None) is not None:
             checked=_kernels.lane_self_test(coordinate_model,config,parts)
             self.native_library_identities=list(self.native_library_identities)+[dict(name='candidate_loop_self_test',parts=sorted(parts),
-                bitwise_equal=checked,library=_kernels.load()[1])]
+                checked=checked,comparison=_kernels.self_test_summary('lane:'),library=_kernels.load()[1])]
         super().__init__(config['execution'],mapping,authority)
         # planning_module NATIVE: packages are digested over the canonical binary form (AGENTS 3g).
         if self.native_planning() and hasattr(authority,'use_canonical_binary_digest'):authority.use_canonical_binary_digest()
@@ -1102,7 +1182,18 @@ class SinglePlanner(EmptyPlanner):
                 time.time_ns()-max(after[3],after[4])>BINDING_RACY_WINDOW_NS)
     def track(self,path,expected=None):
         if not self.enabled('binding_hash_cache'):return super().track(path,expected)
-        path=Path(path).resolve();before=self.file_identity(path);value=file_hash(path);after=self.file_identity(path)
+        path=Path(path).resolve()
+        if binding_track_reuse(self.site):
+            # binding_track_reuse (round 4 task 3.3; absent = off): the AGENTS 3f rule of current_file_hashes applied
+            # here too - a stored hash is reused while dev, ino, size, mtime_ns and ctime_ns are all unchanged (racy
+            # files never get an entry); any difference hashes the file again. 1515 layout inputs per plan otherwise.
+            key=self.file_identity(path);cached=self.hash_cache.get(str(path))
+            if key is not None and cached is not None and cached[0]==key:
+                value=cached[1]
+                if expected is not None and value!=expected:raise ValueError('ASSET_HASH_MISMATCH:'+str(path))
+                self.files[str(path)]=value;self.track_reused=getattr(self,'track_reused',0)+1
+                return path
+        before=self.file_identity(path);value=file_hash(path);after=self.file_identity(path)
         if expected is not None and value!=expected:raise ValueError('ASSET_HASH_MISMATCH:'+str(path))
         self.files[str(path)]=value
         # Only a file unchanged during its own hashing gets a reusable entry.
@@ -1509,6 +1600,12 @@ class SinglePlanner(EmptyPlanner):
         except Exception as error:
             record.update(status='REQUEST_FAILED',error=str(error),replies=replies,last_cancellation=getattr(client or self.client,'last_cancellation',None),elapsed_s=time.monotonic()-started);raise
         finally:self.write_evidence(path,record,'ik-record:final')
+    def contact_candidates(self,box):
+        """geometry.contact_candidates with candidate_generation_implementation (round 4 task 3.3; absent = PYTHON)."""
+        from .geometry import CANDIDATE_GENERATION,candidate_generation_setting
+        token=CANDIDATE_GENERATION.set(candidate_generation_setting(getattr(self,'site',None)))
+        try:return contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+        finally:CANDIDATE_GENERATION.reset(token)
     def payload_world_blocked(self,failure,box,world):
         """A payload/world failure bigger than the IK tolerance, at the box's rest pose."""
         pair=list((failure or {}).get('pair') or []);others={o['id'] for o in world}-{box['id']}
@@ -1667,7 +1764,7 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('MOVE_REQUIRES_THIS_TASK_SCENE: 请先“准备观测”并“规划所选箱”一次（失败也可），再移到观测起点')
         if execution_lock(self.site):raise ValueError('EXECUTION_LOCKED_BY_USER')
         q_now=np.asarray(q_now,float);goal=np.asarray(goal,float)
-        candidates=contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+        candidates=self.contact_candidates(box)
         if not candidates:raise ValueError('MOVE_CONTEXT_CANDIDATE_UNAVAILABLE')
         candidate=candidates[0];scale=self.site['time_scale']
         self.deadline=None;self.deadline_reference=None;self.wrist_reference=list(q_now)
@@ -1963,6 +2060,77 @@ class SinglePlanner(EmptyPlanner):
             out=dict(policy=dict(self.mast_contact_setting()),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
         self.write_evidence(folder/(record+'-mast-contact.json'),out,'mast-contact.json')
         return out
+    PAYLOAD_SUPPORT_MODE='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY'
+    def payload_support_setting(self):
+        """payload_support_contact (user decision 2026-12-07 "与支撑体的碰撞，只记录，不否决", scope
+        "只限被抓的箱子"): the policy when on, else None. In every loaded stage the carried carton may
+        touch or pass through the support bodies (payload_support_ids): those pairs are allowed and
+        their support-plane rule is left out of the request; record_payload_support_contacts checks
+        each loaded sent path again with the unchanged rules. Robot, tool and cups keep every rule."""
+        setting=(getattr(self,'site',{}) or {}).get('payload_support_contact')
+        return setting if isinstance(setting,dict) and setting.get('mode')==self.PAYLOAD_SUPPORT_MODE else None
+    def payload_support_ids(self,world,box):
+        """Support bodies under payload_support_contact: every confirmed stack support and observed
+        support body, the unresolved rest-overlap pieces, and the target's own detach supports except
+        a measured touching neighbour's adjacent-contact plane (a neighbour carton, not a support)."""
+        key=(id(world),len(world),box['id'],tuple(np.asarray(box['pose'],float).ravel()),tuple(box['size_m']))
+        cache=getattr(self,'_payload_support_cache',None)
+        if cache is not None and cache[0]==key:return cache[1]
+        from .rest_overlap import RULE as REST_OVERLAP_RULE
+        ids=[o['id'] for o in world if o['id']!=box['id'] and
+             (o.get('category') in ('confirmed_stack_support','observed_support') or o.get('rule')==REST_OVERLAP_RULE)]
+        try:own=self.detach_supports(world,box)
+        except ValueError:own=[]
+        by_id={o['id']:o for o in world}
+        for s in own:
+            if s.get('kind')=='ADJACENT_CONTACT' and by_id.get(s['id'],{}).get('rule')!=REST_OVERLAP_RULE:continue
+            if s['id'] not in ids:ids.append(s['id'])
+        self._payload_support_cache=(key,ids)
+        return ids
+    @staticmethod
+    def without_payload_support_permission(context):
+        """The same request with the unchanged support rules (record re-check)."""
+        r=(context or {}).get('payload_support_record_only')
+        if r is None:return context
+        spec={k:v for k,v in context['single_carton_contact'].items() if k!='payload_support_record_only'}
+        spec['supports']=[dict(s) for s in r['original_supports']]
+        s0,n=r['pairs_start'],r['kept']+len(r['object_ids']);pairs=context['allowed_pairs']
+        out=dict(context,allowed_pairs=pairs[:s0]+[[spec['target_id'],s['id']] for s in r['original_supports']]+pairs[s0+n:],
+                 single_carton_contact=spec)
+        out.pop('payload_support_record_only',None)
+        return out
+    def record_payload_support_contacts(self,segment,folder,cancelled=None):
+        """A loaded segment's sent path checked again WITH the unchanged support rules (pair
+        clearance and support plane), in parallel chunks: each chunk reports its first state that
+        the unchanged rules reject, or PASS. A record only: it never changes the plan or its decision."""
+        context=segment.get('context') or segment['evidence']['context']
+        parts=segment.get('audit_parts')
+        if 'payload_support_record_only' not in context and not any('payload_support_record_only' in (x.get('context') or {}) for x in parts or []):
+            return None
+        record=segment.get('record') or segment['stage']
+        strip=self.without_payload_support_permission
+        started=time.monotonic()
+        try:
+            parts=None if not parts else [dict(x,context=strip(x['context'])) for x in parts]
+            audit,chunks=self.sent_check_chunks(dict(segment,context=strip(context),record=record+'-payload-support-record',audit_parts=parts),folder,
+                                                max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
+            parts=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
+            rows=[]
+            for a,b,r in parts:
+                f=r.get('path_failure') or r.get('failure')
+                rows.append(dict(states=[a,b],result='PASS' if f is None and r.get('native_valid') and r.get('legacy_intersection_valid') else 'CONTACT_OR_CLEARANCE_SHORTFALL',
+                                 first=None if f is None else dict(pair=f.get('pair'),support=f.get('support'),surface_distance_m=f.get('surface_distance_m'),
+                                     reason=f.get('reason'),state=a+int(f.get('edge',0)),fraction=f.get('fraction'),q_rad=f.get('q_rad'))))
+            out=dict(policy=dict(self.payload_support_setting() or {}),status='RECORD_ONLY_NOT_A_DECISION',audit=audit,
+                     scope='FIRST_STATE_PER_CHUNK_REJECTED_BY_THE_UNCHANGED_SUPPORT_RULES',chunks=rows,
+                     any_contact=any(r['first'] is not None for r in rows),wall_s=time.monotonic()-started)
+        except Exception as e:
+            out=dict(policy=dict(self.payload_support_setting() or {}),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
+        self.write_evidence(folder/(record+'-payload-support-contact.json'),out,'payload-support-contact.json')
+        return out
+    def record_runner(self,kind):
+        return {'target_cup_approach_contact':self.record_target_cup_contacts,'mast_contact':self.record_mast_contacts,
+                'payload_support_contact':self.record_payload_support_contacts}[kind]
     TARGET_CUP_MODE='CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY'
     def target_cup_setting(self):
         setting=(getattr(self,'site',{}) or {}).get('target_cup_approach_contact')
@@ -2018,7 +2186,21 @@ class SinglePlanner(EmptyPlanner):
         lips=[self.contact_geometry['terminal_band_by_contour'][i] for i in contact_ids]
         pairs=[['base_link','robot_mount_plate']]
         if contact or loaded:pairs += [[box['id'],lip] for lip in lips]
-        pairs += [[box['id'],s['id']] for s in supports]
+        support_record=None
+        if loaded and self.payload_support_setting() is not None:
+            # payload_support_contact RECORD_ONLY (user decision 2026-12-07): the carried carton
+            # vs every support body is allowed (the worker adds these pairs after the supports,
+            # native capability payload_support_record_only_v1) and has no support-plane rule in
+            # this request; the original supports and pair position are kept for the record re-check.
+            ids=self.payload_support_ids(world,box);idset=set(ids)
+            kept=[s for s in supports if s['id'] not in idset]
+            first=[s['id'] for s in supports if s['id'] in idset]
+            object_ids=first+[i for i in ids if i not in set(first)]
+            support_record=dict(basis=self.payload_support_setting()['basis'],object_ids=object_ids,
+                                original_supports=[dict(s) for s in supports],pairs_start=len(pairs),kept=len(kept))
+            pairs += [[box['id'],s['id']] for s in kept]+[[box['id'],i] for i in object_ids]
+            supports=kept
+        else:pairs += [[box['id'],s['id']] for s in supports]
         neighbor_lips=self.neighbor_lip_objects(world,box)
         if neighbor_lips is not None:
             connected=self.contact_geometry['connected_cup_ids']
@@ -2041,6 +2223,8 @@ class SinglePlanner(EmptyPlanner):
         spec=dict(**geometry,target_id=box['id'],size_m=box['size_m'],target_pose=box['pose'],
                   face=face,active_ids=candidate['active_ids'],target_lip_contact_ids=contact_ids,
                   allow_contact=contact,supports=list(supports))
+        if support_record is not None:
+            spec['payload_support_record_only']=dict(basis=support_record['basis'],object_ids=list(support_record['object_ids']))
         if box.get('uncertainty'):spec['geometry_uncertainty']=box['uncertainty']
         if neighbor_lips is not None:
             spec['neighbor_lip_contact']=dict(object_ids=neighbor_lips,basis=self.site['neighbor_lip_contact']['basis'])
@@ -2069,6 +2253,7 @@ class SinglePlanner(EmptyPlanner):
         # workspace_pair_cache (2026-11-23): the worker may reuse this task's filtered
         # pair list for an identical scene / allowed pairs / attachment / policy.
         if self.site.get('workspace_pair_cache'):context['workspace_pair_cache']=True
+        if support_record is not None:context['payload_support_record_only']=support_record
         return context
     # -- step 4: evidence writer and scene handles --------------------------------------
     def write_evidence(self,path,value,name,**options):
@@ -2348,6 +2533,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_NEIGHBOR_LIP_SUPPORT')
         if (getattr(self,'site',{}).get('neighbor_lip_contact') or {}).get('cup_body_basis') and not capabilities.get('neighbor_lip_contact_v3'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_NEIGHBOR_CUP_BODY')
+        if self.payload_support_setting() and not capabilities.get('payload_support_record_only_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY')
         if self.target_cup_setting() and not capabilities.get('target_cup_approach_contact_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):
@@ -2358,6 +2545,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_SEGMENT')
         if 'DETACH_TRANSFER' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_detach_transfer_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_DETACH_TRANSFER')
+        if 'REGION_POINT' in candidate_loop_parts(getattr(self,'site',None)) and not capabilities.get('sc_validate_chain_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_CANDIDATE_LOOP_REGION_POINT')
         self.defer_output_check=bool(capabilities.get('single_carton_output_check_deferral'))
         if 'absent_tool_parts' in self.clearance and not capabilities.get('absent_tool_parts_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_ABSENT_TOOL_PARTS')
@@ -2885,7 +3074,8 @@ class SinglePlanner(EmptyPlanner):
     def verify_native_segment(self,segment,context,goal,stage,scale,folder,linear,cancelled,record,client):
         """ECO65_VERIFY_CANDIDATE_LOOP=1 (measurement only): the same segment again by the Python code (its
         own native requests, records under '<record>-loop-verify'); the prepared send, the native result's
-        decision fields and the planner record must agree bitwise, else CANDIDATE_LOOP_MISMATCH."""
+        decision fields and the planner record must agree to rounding (D9, round 3: sent points 1e-12 rad,
+        times 1e-9 s, every label and decision identical), else CANDIDATE_LOOP_MISMATCH."""
         try:
             _LOOP_REFERENCE.planner=id(self)
             reference=self.plan_segment(context,goal,stage,scale,folder,lambda _:None,linear,cancelled,record+'-loop-verify',client)
@@ -2897,10 +3087,7 @@ class SinglePlanner(EmptyPlanner):
             return json.dumps(dict(points=pr['points'],collision_path=pr['collision_path'],time_scale=pr['time_scale'],
                                    send=pr['send_duration_s'],planner=pl,status=s['native_result'].get('status'),
                                    output=s['native_result'].get('native_output_status')),sort_keys=True,default=str)
-        if key(segment)!=key(reference):
-            self.write_evidence(folder/(record+'-loop-verify-mismatch.json'),dict(native=json.loads(key(segment)),python=json.loads(key(reference))),
-                                'candidate-loop-mismatch.json')
-            raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+        loop_verify_compare(self,folder,record,json.loads(key(segment)),json.loads(key(reference)))
     # (outward along the gripped face normal, up) moves of the carried carton.
     RETURN_RETRY_MOVES_M=((0.,.06),(0.,.12),(.06,0.),(.12,0.),(.06,.06),(.12,.06))
     def via_legs(self,context,knots,folder,name,cancelled,client,cache):
@@ -3499,8 +3686,8 @@ class SinglePlanner(EmptyPlanner):
         # still be newly planned and all four sent paths audited.
         # Follow a near-vertical carton edge when present. A world-Z move of
         # a slightly tilted box otherwise drifts into its lateral neighbours.
-        R=rigid(box['pose'])[:3,:3];axis=int(np.argmax(abs(R[2])))
-        edge=R[:,axis]*np.sign(R[2,axis]);lift_axis=edge if edge[2]>=np.cos(np.deg2rad(10)) else up
+        # Round 3 section 7: the one near-vertical edge rule (shared with the outward rise, D5 5.7).
+        lift_axis=near_vertical_lift_axis(box)
         height=float(np.ptp(np.asarray(box['corners_m'])[:,2]))
         for name,lift in (('VERTICAL_CLEARANCE',DETACH_ALTERNATIVES[-1][2]),('VERTICAL_FULL_HEIGHT',height+.01)):
             vertical=rigid(actual).copy();vertical[:3,3]+=lift_axis*lift
@@ -4160,6 +4347,112 @@ class SinglePlanner(EmptyPlanner):
                 finish()
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
+        chained=('REGION_POINT' in candidate_loop_parts(getattr(self,'site',None)) and not cycle_structure.withdraws(self.cycle_policy)
+                 and getattr(_LOOP_REFERENCE,'planner',None)!=id(self) and getattr(primary,'prepare_segment',None) is None)
+        def screen_chain(k,key,client):
+            """candidate_loop_implementation slice REGION_POINT: ``screen`` with the point's native checks as one
+            sc_validate_chain request. The Python steps are computed first (no side effects); the chain holds the
+            native checks in the order the sequential screen reaches them, up to the first Python-side rejection,
+            and the worker stops at the first native check that does not pass. The decisions then walk the
+            unchanged sequential order on the replies, so rows, records and outcome are those of ``screen``."""
+            row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
+            if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
+            with timing.span('search.release_region_point',order=k,chain=True):
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                release=self.release_check(qR,r['attachment'],box,world)
+                line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
+                if line_first:row['screen_order']='LINE_FIRST'
+                record_only=self.loaded_return_record_only('transfer')
+                # The Python steps of the sequential screen, in its order (no side effects).
+                wrong_transfer=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
+                states=line_states(qe,qR)
+                over=(posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
+                      if posture.front_only(self.posture_policy) else None)
+                verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
+                landing_error=None
+                try:
+                    landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
+                except ValueError as e:landing_error=str(e)
+                qw=qR
+                wrong_return=None if landing_error is not None else cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
+                endpoint_request=dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate')
+                line_request,line_audit=self.joint_line_request(transfer_context,qe,qR)
+                back_context=self.context(qw,release_world,rbox,rcandidate,'return_empty') if landing_error is None else None
+                back_request,back_audit=self.joint_line_request(back_context,qw,q) if back_context is not None else (None,None)
+                # The native checks the sequential walk reaches when every earlier native check passes.
+                items=[]
+                def add(key_,request,name_,rule,stop=True):
+                    items.append(dict(key=key_,request=request,name=name_,rule=rule,stop_on_failure=stop))
+                def plan_items():
+                    if not line_first:add('endpoint',endpoint_request,'release-region-loaded-'+tag,'state',not record_only)
+                    if wrong_transfer:return
+                    add('line',line_request,'release-region-transfer-line-'+tag,'line')
+                    if over:return
+                    if verdict is not None and verdict['status']=='BELOW_MINIMUM':return
+                    if line_first:add('endpoint',endpoint_request,'release-region-loaded-'+tag,'state',not record_only)
+                    if landing_error is not None or wrong_return:return
+                    add('back',back_request,'release-region-return-line-'+tag,'line')
+                plan_items()
+                replies={}
+                if items:
+                    lane_identity=dict(op='sc_validate_chain',implementation='NATIVE_IN_PROCESS',slice='REGION_POINT')
+                    sent=[]
+                    for it in items:
+                        request=self.with_scene_handle(it['request'],client,sub,cancelled) if self.enabled('scene_handles') else it['request']
+                        sent.append(dict(name=it['name'],rule=it['rule'],stop_on_failure=it['stop_on_failure'],request=request))
+                    op=dict(op='sc_validate_chain',identity=self.init['identity'],items=sent,task_id=getattr(self,'task_id',None) or sub.name,
+                            journal_directory=str(Path(sub).resolve()),
+                            deadline=None if self.deadline is None else dict(deadline_monotonic_s=self.deadline,reply_reserve_s=DEADLINE_REPLY_RESERVE_S,
+                                                                             reference_monotonic_s=self.deadline_reference))
+                    started=time.monotonic()
+                    # The composite request is persisted once before dispatch (all items, in order); each check
+                    # that ran gets its own record under its usual name, as the sequential screen writes it.
+                    chain_path=sub/('release-region-chain-'+tag+'-native.json')
+                    chain_request=dict(op='sc_validate_chain',items=sent)
+                    with timing.span('search.region_point_chain',order=k,requests=len(items)):
+                        reply=self.lane_request(op,client,sub,'release-region-chain-'+tag,cancelled,[(chain_path,chain_request)],lane_identity)
+                    if reply.get('status')!='VALIDATE_CHAIN_DONE':raise RuntimeError(f'release-region-chain-{tag}:NATIVE_CHAIN_REPLY_INVALID:{str(reply)[:300]}')
+                    ran=reply.get('subs') or []
+                    self.write_evidence(chain_path,dict(request=chain_request,status='REPLIED',native_lane=lane_identity,
+                                                        ran=[x['name'] for x in ran],passed=reply.get('passed'),
+                                                        not_reached=[it['name'] for it in items[len(ran):]],stopped=reply.get('stopped'),
+                                                        rule='STOPS_AT_THE_FIRST_CHECK_THAT_DOES_NOT_PASS_AS_THE_SEQUENTIAL_SCREEN'),
+                                        'native-record:final')
+                    for it,x in zip(items,ran):
+                        if x['name']!=it['name']:raise RuntimeError(f'release-region-chain-{tag}:NATIVE_CHAIN_ORDER_MISMATCH')
+                        replies[it['key']]=self.lane_sub_record(x,sub,lane_identity)
+                    if reply.get('stopped'):self.lane_stopped(reply,'release-region-chain-'+tag)
+                else:started=time.monotonic()
+                def reached(key_):
+                    if key_ not in replies:raise RuntimeError(f'release-region-chain-{tag}:NATIVE_CHAIN_CHECK_NOT_RUN:{key_}')
+                    return replies[key_]
+                def loaded_endpoint():
+                    at_release=reached('endpoint')
+                    valid=bool(at_release.get('native_valid') and at_release.get('legacy_intersection_valid'))
+                    row['screen']['loaded_endpoint']='PASS' if valid else at_release.get('failure')
+                    if not valid and not record_only:
+                        reject(row,'LOADED_ENDPOINT:'+str(at_release.get('failure')));return False
+                    return True
+                if not line_first and not loaded_endpoint():return row
+                if wrong_transfer:reject(row,'TRANSFER_J1:'+json.dumps(wrong_transfer));return row
+                line=self.joint_line_result(reached('line'),line_audit,started)
+                row['screen']['transfer_line']=line['conclusion'] if line['clear'] else line['failure']
+                if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));return row
+                if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');return row
+                if verdict is not None:
+                    row['screen']['layout_clearance']={k_:verdict.get(k_) for k_ in ('status','min_lower_bound_m','nearest')}
+                    if verdict['status']=='BELOW_MINIMUM':reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM');return row
+                if line_first and not loaded_endpoint():return row
+                if landing_error is not None:reject(row,landing_error);return row
+                if wrong_return:reject(row,'RETURN_J1:'+json.dumps(wrong_return));return row
+                back=self.joint_line_result(reached('back'),back_audit,started)
+                row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
+                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
+            row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
+            return row
         pending=[(k,(round(p[0],6),round(p[1],6))) for k,p in enumerate(points) if (round(p[0],6),round(p[1],6)) not in done]
         if pending and extraction is not None and detach_end_precheck(getattr(self,'site',None)) is not None:
             if grouped:
@@ -4180,9 +4473,11 @@ class SinglePlanner(EmptyPlanner):
                     error=self.detach_end_result(self.group_reply(answer,prepared[1]),extraction,prepared[0],sub)
             if error is not None:raise DetachAuditRejected(error)
         if grouped:screen=screen_group
-        chosen=None;i=0
+        elif chained:screen=screen_chain
+        chosen=None;i=0;switched=None
+        switch_k=detach_profile_switch(getattr(self,'site',None))
         with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
-            while i<len(pending) and chosen is None:
+            while i<len(pending) and chosen is None and switched is None:
                 if cancelled is not None and cancelled():raise ValueError('CANCELLED')
                 # With the 5f precheck in the first point's group, the pipelined detach audit is
                 # consulted after the precheck's decision, as in the sequential order.
@@ -4226,6 +4521,18 @@ class SinglePlanner(EmptyPlanner):
                     except SegmentRejected as e:
                         reject(row,e);tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
                     row.update(result='CHOSEN');chosen=(row,returning,option_r,found['goal'],empty);break
+                # detach_profile_switch (round 3 6.1, report only): the first k points all own-support transfer line rejects.
+                if (chosen is None and switch_k is not None and len(rows)>=switch_k
+                        and all(own_support_transfer_reject(x,box['id']) for x in rows[:switch_k])):
+                    switched=dict(k=switch_k,points=[x['point'] for x in rows[:switch_k]],screened=len(rows))
+        if switched is not None:
+            for row in rows:row.pop('_',None)
+            region=dict(policy=self.release_policy.get('position_region'),profile=name,points=len(points),screened=rows,
+                        workers=len(workers),wall_s=time.monotonic()-started,detach_profile_switch=switched)
+            self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result='SWITCHED_AFTER_K_OWN_SUPPORT_TRANSFER_LINE_REJECTS'),
+                                'release-region.json')
+            r['rejected'].append(dict(profile=name,reason=f'transfer:DETACH_PROFILE_SWITCH_AFTER_{switch_k}_OWN_SUPPORT_TRANSFER_LINE_REJECTS'))
+            return None
         if chosen is None and fallback is not None:
             row=fallback['row']
             try:
@@ -4535,10 +4842,7 @@ class SinglePlanner(EmptyPlanner):
                                              extraction,vmax,amax,kernel_implementation(self.site,'topp_implementation'),tcp_many,[])
             key=lambda c,t,k,tm,pr:json.dumps(dict(chosen=c,tries=t,knots=k,timed=tm,points=pr['points'],collision_path=pr['collision_path'],
                                                    time_scale=pr['time_scale']),sort_keys=True,default=str)
-            if key(chosen,tries,knots,timed,prepared)!=key(*ref[:5]):
-                self.write_evidence(sub/(record+'-loop-verify-mismatch.json'),dict(native=json.loads(key(chosen,tries,knots,timed,prepared)),
-                                    python=json.loads(key(*ref[:5]))),'candidate-loop-mismatch.json')
-                raise RuntimeError(f'CANDIDATE_LOOP_MISMATCH:{record}')
+            loop_verify_compare(self,sub,record,json.loads(key(chosen,tries,knots,timed,prepared)),json.loads(key(*ref[:5])))
         return chosen,tries,knots,timed,prepared,scale
     @staticmethod
     def lane_timing_dict(t):
@@ -4954,7 +5258,7 @@ class SinglePlanner(EmptyPlanner):
         self.search_counts[box['id']]=dict(candidates=None,phase='CANDIDATE_GENERATION',screened=0,considered=None)
         try:
             with timing.span('search.contact_candidates'):
-                candidates=contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+                candidates=self.contact_candidates(box)
         except ValueError as e:failures.append(dict(target=box['id'],reason=str(e)));return None
         if self.release_policy is not None and (self.cycle_policy is None or observation_cycle(self)) and candidates:
             # The release orientation follows this target's contact orientation
@@ -5299,6 +5603,17 @@ class SinglePlanner(EmptyPlanner):
                         else:
                             with timing.span('plan_cycle.mast_record',stage=segment['stage']):
                                 segment['evidence']['mast_contact']=self.record_mast_contacts(segment,folder)
+                # payload_support_contact: record (never decide) where a loaded segment's carried
+                # carton breaks the unchanged support rules.
+                if self.payload_support_setting():
+                    for segment in segments:
+                        ctx=segment.get('context') or segment['evidence'].get('context') or {}
+                        if not ('payload_support_record_only' in ctx or any('payload_support_record_only' in (x.get('context') or {})
+                                                                         for x in segment.get('audit_parts') or [])):continue
+                        if deferred:record_jobs.append(('payload_support_contact',segment))
+                        else:
+                            with timing.span('plan_cycle.payload_support_record',stage=segment['stage']):
+                                segment['evidence']['payload_support_contact']=self.record_payload_support_contacts(segment,folder)
                 record_jobs=[(kind,dict(stage=s['stage'],record=s.get('record'),context=s.get('context'),audit_parts=s.get('audit_parts'),
                                          prepared=s['prepared'],evidence=s['evidence'])) for kind,s in record_jobs]
                 for segment in segments:
@@ -5338,6 +5653,10 @@ class SinglePlanner(EmptyPlanner):
                 if self.task_start is not None:plan['resident_task_start']=self.task_start
                 # Round 2 (2.6): the C++ libraries this plan was made with (path, SHA-256, interface version).
                 if getattr(self,'native_library_identities',None):plan['native_libraries']=[dict(x) for x in self.native_library_identities]
+                # Round 3 4.3 step 3: the numeric library versions this plan ran with (record only).
+                from .numeric_versions import identity as numeric_identity
+                plan['numeric_libraries']=numeric_identity()
+                if getattr(self,'cpu_roles_record',None) is not None:plan['cpu_roles']=self.cpu_roles_record
                 if self.site.get('structured_plan_digest'):plan['plan_digest_method']='CANONICAL_TREE_SHA256'
                 record_path=getattr(self,'complete_plan_path',folder/'complete-plan.json')
                 binary=bool(self.site.get('binary_plan_record'))
@@ -5420,48 +5739,88 @@ class SinglePlanner(EmptyPlanner):
                     pool=WorkerPool(command,self.init,0,logs,binary=self.binary_transport());pool.start()
                 holder['pool']=pool;holder['pools_started']+=1
             return pool
+    def record_runner_copy(self):
+        """A copy of this task's planner for the dedicated record-only audits: no deadline, its
+        own scene handles, records written directly (as lifecycle.run_task, methods rebound)."""
+        import copy as _copy
+        import types as _types
+        rec=_copy.copy(self)
+        rec.deadline=None;rec.deadline_reference=None;rec.evidence=None;rec.job_cache=None;rec.client=None
+        rec.scene_handles={};rec.scene_lock=threading.Lock();rec.abandoned=set();rec.ipc_executors={}
+        for key,value in list(self.__dict__.items()):   # methods bound to this task act on the copy (as lifecycle.run_task)
+            if isinstance(value,_types.MethodType) and value.__self__ is self:setattr(rec,key,_types.MethodType(value.__func__,rec))
+        return rec
+    def run_dedicated_record_audits(self,rec,jobs,digests,folder,name,count,status_extra=None):
+        """The record-only audits on the dedicated worker, in this thread (see start_dedicated_record_audits)."""
+        holder=self.record_worker_holder
+        results=[];started=time.monotonic();status=dict(worker='DEDICATED_PROCESS',nice=RECORD_WORKER_NICE,**(status_extra or {}))
+        try:
+            with holder.setdefault('serial',threading.Lock()):   # one task's audits at a time on the one process
+                waited=time.monotonic()
+                pool=rec.record_worker()
+                with timing.span('native.record_worker_wait_ready'):pool.wait_ready(240.)
+                # cpu_affinity (round 3 4.2): the record-only audit worker on the audit CPUs.
+                from .cpu_roles import policy as cpu_policy,assign as cpu_assign
+                setting=cpu_policy(self.site)
+                if setting is not None:status['cpu_roles']=cpu_assign(setting,(),[pool.main])
+                status['task_start']=pool.begin_task()
+                workers=[pool.main]*count
+                rec.checkers=lambda:workers
+                status.update(queue_wait_s=waited-started,chunks_per_segment_limit=count)
+                try:
+                    for kind,segment in jobs:
+                        with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
+                            try:
+                                out=rec.record_runner(kind)(segment,folder)
+                            except Exception as e:
+                                out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
+                        results.append(dict(kind=kind,stage=segment['stage'],result=out))
+                finally:pool.end_task()
+        except Exception as e:
+            status['error']=f'{type(e).__name__}: {e}'[:500]
+        rec.write_evidence(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',worker=status,
+            packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=results,wall_s=time.monotonic()-started,
+            decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+        return dict(results=len(results),error=status.get('error'),wall_s=time.monotonic()-started)
     def start_dedicated_record_audits(self,jobs,digests,folder,name):
         """record_only_audits.worker DEDICATED_PROCESS (round 2, task 2026-12-05 2.4, option b):
         the same record-only audits on the dedicated worker. A copy of this task's planner runs
         them: no deadline, its own scene handles, records written directly, every chunk of the
         planning count sent to the one process in turn. The planning pool is released by the
-        task as usual; this thread never touches it and is not a task cleanup step."""
-        import copy as _copy
+        task as usual; this thread never touches it and is not a task cleanup step.
+        record_only_audits.runner PLAN_PROCESS (round 3 3.2): the same jobs, with this task's
+        scene world and fingerprint, are pickled once and run by the planning process."""
         count=max(1,len(self.checkers()))
-        rec=_copy.copy(self)
-        rec.deadline=None;rec.deadline_reference=None;rec.evidence=None;rec.job_cache=None;rec.client=None
-        rec.scene_handles={};rec.scene_lock=threading.Lock();rec.abandoned=set();rec.ipc_executors={}
-        import types as _types
-        for key,value in list(self.__dict__.items()):   # methods bound to this task act on the copy (as lifecycle.run_task)
-            if isinstance(value,_types.MethodType) and value.__self__ is self:setattr(rec,key,_types.MethodType(value.__func__,rec))
-        holder=self.record_worker_holder
         gate=self.record_start_gate=threading.Event()
+        # In the planning process itself (in_plan_process, set by plan_process.serve) its own plans' audits
+        # run here, on its dedicated record worker, as before; only the UI process hands them over.
+        if record_audit_runner(self.site)=='PLAN_PROCESS' and not getattr(self,'in_plan_process',False):
+            remote=getattr(self,'remote_record_audits',None)
+            scene=(getattr(self,'scene_world',None),getattr(self,'scene_fingerprint',None))
+            def run_remote():
+                gate.wait()   # after the plan evidence is on disk (set at the end of _plan_cycle)
+                started=time.monotonic()
+                try:
+                    if remote is None:raise RuntimeError('PLAN_PROCESS_NOT_AVAILABLE')
+                    done=remote(jobs,digests,folder,name,count,scene)
+                    done.wait()   # on a socket reply: this thread holds no interpreter time meanwhile
+                    if done.error is not None:raise RuntimeError(done.error)
+                except Exception as e:
+                    # Never run here instead (this process must stay free while the cycle runs); never a decision.
+                    try:
+                        timing.write_json(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',
+                            worker=dict(worker='DEDICATED_PROCESS',runner='PLAN_PROCESS',error=f'{type(e).__name__}: {e}'[:500]),
+                            packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=[],status='RECORD_FAILED_NOT_A_DECISION',
+                            wall_s=time.monotonic()-started,decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+                    except Exception:
+                        pass
+            self.record_thread=threading.Thread(target=run_remote,daemon=True,name='record-only-audits-plan-process-'+folder.name[:8])
+            self.record_thread.start()
+            return
+        rec=self.record_runner_copy()
         def run():
             gate.wait()   # after the plan evidence is on disk (set at the end of _plan_cycle)
-            results=[];started=time.monotonic();status=dict(worker='DEDICATED_PROCESS',nice=RECORD_WORKER_NICE)
-            try:
-                with holder.setdefault('serial',threading.Lock()):   # one task's audits at a time on the one process
-                    waited=time.monotonic()
-                    pool=rec.record_worker()
-                    with timing.span('native.record_worker_wait_ready'):pool.wait_ready(240.)
-                    status['task_start']=pool.begin_task()
-                    workers=[pool.main]*count
-                    rec.checkers=lambda:workers
-                    status.update(queue_wait_s=waited-started,chunks_per_segment_limit=count)
-                    try:
-                        for kind,segment in jobs:
-                            with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
-                                try:
-                                    out=(rec.record_target_cup_contacts if kind=='target_cup_approach_contact' else rec.record_mast_contacts)(segment,folder)
-                                except Exception as e:
-                                    out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
-                            results.append(dict(kind=kind,stage=segment['stage'],result=out))
-                    finally:pool.end_task()
-            except Exception as e:
-                status['error']=f'{type(e).__name__}: {e}'[:500]
-            rec.write_evidence(folder/name,dict(schema='eco65_record_only_audits_v1',mode='AFTER_PLAN_READY_ASYNC',worker=status,
-                packages=[dict(stage=s,plan_id=i,digest=d) for s,i,d in digests],results=results,wall_s=time.monotonic()-started,
-                decision='RECORD_ONLY_NEVER_A_DECISION'),name,ensure_ascii=False)
+            self.run_dedicated_record_audits(rec,jobs,digests,folder,name,count)
         self.record_thread=threading.Thread(target=run,daemon=True,name='record-only-audits-dedicated-'+folder.name[:8])
         self.record_thread.start()
     def start_record_audits(self,jobs,digests,folder,name):
@@ -5479,7 +5838,7 @@ class SinglePlanner(EmptyPlanner):
                 for kind,segment in jobs:
                     with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage']):
                         try:
-                            out=(self.record_target_cup_contacts if kind=='target_cup_approach_contact' else self.record_mast_contacts)(segment,folder)
+                            out=self.record_runner(kind)(segment,folder)
                         except Exception as e:
                             out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
                     results.append(dict(kind=kind,stage=segment['stage'],result=out))
@@ -5537,8 +5896,29 @@ class SinglePlanner(EmptyPlanner):
                         pool.close();raise RuntimeError('PLANNER_CLOSED')
                     self.resident=pool;pool.start()
             return self.resident
+    def prime_layout_hashes(self):
+        """binding_track_reuse (round 4): the STEP layout inputs hashed once in the background at entry start, so that
+        even the first plan's track() finds reusable entries. Entries follow the track()/current_file_hashes rule
+        (unchanged during hashing, not racy); an existing entry is never replaced. Returns the number added."""
+        if not (self.enabled('binding_hash_cache') and binding_track_reuse(self.site) and self.site.get('site_layout')):return 0
+        from .site_layout import load_layout
+        layout=load_layout(self.site,ROOT)
+        if layout is None:return 0
+        fresh={}
+        for p in layout['inputs']:
+            path=str(Path(p).resolve());before=self.file_identity(path)
+            if before is None:continue
+            value=file_hash(path);after=self.file_identity(path)
+            if self.cacheable(before,after):fresh[path]=(after,value)
+        with self.task_lock:
+            added=0
+            for k,v in fresh.items():
+                if k not in self.hash_cache:self.hash_cache[k]=v;added+=1
+        return added
     def prewarm(self):
         """Build on isolated state; a late prewarm cannot overwrite an active task."""
+        if binding_track_reuse(self.site) and self.site.get('site_layout'):
+            threading.Thread(target=self.prime_layout_hashes,daemon=True,name='binding-prime').start()
         if not self.enabled('resident_workers'):return None
         import copy
         with self.task_lock:

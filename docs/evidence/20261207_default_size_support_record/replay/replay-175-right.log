@@ -1,0 +1,28 @@
+{"boxes": [{"id": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2", "size_m": [0.1853953000554741, 0.15098165425440666, 0.11889008030063358], "measured_size_m": [0.16701033630754375, 0.1297672559517004, 0.001], "collision_envelope_size_m": [0.1853953000554741, 0.15098165425440666, 0.11889008030063358], "geometry_uncertainty_kind": "MEASURED_BOUNDARY_INTERVALS", "nominal_size_m": null, "observed_patch_m": null, "support_plane": {"top_world_m": 0.3109921631679817, "noise_m": 0.0021898560324055062, "points": 1420, "patch_bottom_world_m": 0.318076735285482, "vertical_face_axis": 0, "basis": "OBSERVED_HORIZONTAL_RGBD_SURFACE_AT_VISIBLE_FACE_BOTTOM_EDGE", "axis": 0, "side": 1, "tilt_rad": 0.025082072629078998, "tilt_limit_rad": 0.08726646259971647, "support_noise_window_m": 0.008759424129622025, "rule": "HIGHEST_POINT_OF_NEW_BOTTOM_AT_SUPPORT_TOP_NO_VOLUME_ABOVE_REMOVED", "cut_m": 0.09195162048508007, "drop_m": 0.004228532185095522, "support_estimate_margin_m": 0.0021898560324055062, "highest_bottom_world_m": 0.30880230713557616, "lowest_bottom_world_m": 0.30457377495048066}}, {"id": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3", "size_m": [0.14906933105534984, 0.18744631160903288, 0.1189238559886907], "measured_size_m": [0.13034314504674843, 0.17331478851858667, 0.001], "collision_envelope_size_m": [0.14906933105534984, 0.18744631160903288, 0.1189238559886907], "geometry_uncertainty_kind": "MEASURED_BOUNDARY_INTERVALS", "nominal_size_m": null, "observed_patch_m": null, "support_plane": null}], "rejected": [{"detection_index": 0, "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD", "visibility_bounds": {"front": {"method": "RGBD_FREE_SPACE_CONNECTED_FACE_COMPONENT", "bounded": false, "component_pixels": 167877, "free_margin_m": 0.006, "pixel_guard": 2, "image_or_occlusion_boundary_is_box_edge": false, "reason": "FRONT_FACE_POSSIBLE_EXTENT_REACHES_UNOBSERVED_RAYS"}, "depth": {"bounded": false, "upper_m": null, "search_limit_m": 3.0, "search_limit_is_size_bound": false, "reason": "NO_RGBD_FREE_SPACE_WITNESS_FOR_HIDDEN_THICKNESS"}, "prior_applied": false, "bound_basis": "SAME_FRAME_RGBD_FREE_SPACE_AND_OBSERVED_CONVEX_CUBOID_FACE", "observed_normal_model": "RELIABLE_LOCAL_PLANE_FIT", "workspace_used_as_size_bound": false}}, {"detection_index": 1, "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD", "visibility_bounds": {"front": {"method": "RGBD_FREE_SPACE_CONNECTED_FACE_COMPONENT", "bounded": false, "component_pixels": 167189, "free_margin_m": 0.006, "pixel_guard": 2, "image_or_occlusion_boundary_is_box_edge": false, "reason": "FRONT_FACE_POSSIBLE_EXTENT_REACHES_UNOBSERVED_RAYS"}, "depth": {"bounded": false, "upper_m": null, "search_limit_m": 3.0, "search_limit_is_size_bound": false, "reason": "NO_RGBD_FREE_SPACE_WITNESS_FOR_HIDDEN_THICKNESS"}, "prior_applied": false, "bound_basis": "SAME_FRAME_RGBD_FREE_SPACE_AND_OBSERVED_CONVEX_CUBOID_FACE", "observed_normal_model": "RELIABLE_LOCAL_PLANE_FIT", "workspace_used_as_size_bound": false}}, {"detection_index": 4, "reason": "OUTSIDE_WORKSPACE_IGNORED", "visibility_bounds": null}], "scene_objects": {"neighbor_shadow": 60, "workspace_boundary": 6, "confirmed_stack_support": 9, "observed_support": 2, "observed": 57, "site_layout_cad": 30}}
+[    0.3s] 调试模式：移除目标包络 10 mm 内的点云障碍 6 个（仅调试前提，不是传感器证明的空闲空间）
+[   15.6s] 并行预检 1 个候选（13 个原生进程）：带载释放位姿及接近 / 接触 / 脱离终态
+[   16.2s] 预检完成：1 个候选终态全部通过，0 个逆解未定论，0 个已排除；按此顺序完整规划
+[   16.2s] 1 个候选分配到 1 条车道（每条 3 个进程）同时规划；10 个进程专用于审计，首位候选每段规划完成即审计
+[   16.2s] 规划候选 1（1/1，车道 0）：原生规划 approach
+[   16.2s] 规划候选 1（1/1，车道 0）：原生规划 contact
+[   16.4s] 规划候选 1（1/1，车道 0）：approach 插值后超出关节限值（×1 INTERPOLATION_LIMIT:1:1；×1.1 INTERPOLATION_LIMIT:1:2），发送时间放大到 ×1.25
+[   16.4s] 规划候选 1（1/1，车道 0）：contact 直线规划未通过，以 0.5 倍速度/加速度重新原生规划（同一请求内）
+[   16.4s] 规划候选 1（1/1，车道 0）：contact 直线规划未通过，以 0.25 倍速度/加速度重新原生规划（同一请求内）
+[   16.5s] 规划候选 1（1/1，车道 0）：contact 直线规划未通过，以 0.1 倍速度/加速度重新原生规划（同一请求内）
+[   16.5s] 检查候选 1（1/1）：检查 approach 最终发送轨迹：4138 点，18887 个检查状态，4 段排队于 10 个审计进程（规划完成即开始）
+[   16.5s] 规划候选 1（1/1，车道 0）：contact 插值后超出关节限值（×1 INTERPOLATION_LIMIT:3:2；×1.1 INTERPOLATION_LIMIT:3:2），发送时间放大到 ×1.25
+[   16.5s] 检查候选 1（1/1）：检查 contact 最终发送轨迹：996 点，3267 个检查状态，3 段排队于 10 个审计进程（规划完成即开始）
+[   16.6s] 规划候选 1（1/1，车道 0）：原生规划 detach
+[   16.9s] 规划候选 1（1/1，车道 0）：detach 直线规划未通过，以 0.5 倍速度/加速度重新原生规划（同一请求内）
+[   16.9s] 规划候选 1（1/1，车道 0）：detach 直线规划未通过，以 0.25 倍速度/加速度重新原生规划（同一请求内）
+[   16.9s] 规划候选 1（1/1，车道 0）：detach 直线规划未通过，以 0.1 倍速度/加速度重新原生规划（同一请求内）
+[   16.9s] 规划候选 1（1/1，车道 0）：detach 插值后超出关节限值（×1 INTERPOLATION_LIMIT:2:2；×1.1 INTERPOLATION_LIMIT:2:2），发送时间放大到 ×1.25
+[   17.0s] 检查候选 1（1/1）：检查 detach 最终发送轨迹：3161 点，13910 个检查状态，10 段排队于 10 个审计进程（规划完成即开始）
+[   18.2s] 规划候选 1（1/1，车道 0）：detach-transfer 直线拉出 22.7 cm 后不停车转入直连（转弯 2.0 cm，运动 34.3 s，加速度取限值 0.70）
+[   18.3s] 检查候选 1（1/1）：检查 detach_transfer 最终发送轨迹：6865 点，36526 个检查状态，6 段排队于 10 个审计进程（规划完成即开始）
+[   18.4s] 规划候选 1（1/1，车道 0）：原生规划 return_empty
+[   18.8s] 规划候选 1（1/1，车道 0）：return_empty 插值后超出关节限值（×1 INTERPOLATION_LIMIT:1:2；×1.1 INTERPOLATION_LIMIT:4:2），发送时间放大到 ×1.25
+[   18.8s] 规划候选 1（1/1，车道 0）：释放点 (-0.10, -0.30) m：带载直连通过（筛了 1 个点，1.9 s）
+[   18.9s] 检查候选 1（1/1）：检查 return_empty 最终发送轨迹：1758 点，8875 个检查状态，2 段排队于 10 个审计进程（规划完成即开始）
+plan_cycle_entry {"scope": "OFFLINE_MEASUREMENT_SYNTHETIC_IN_PROCESS_LIVE_STAMP_NOT_EXECUTABLE", "entry_to_plan_ready_s": 19.44879219599534, "entry_to_return_s": 19.449422944977414, "outcome": "PLAN_READY", "permits_registered_in_process": 4, "permits_invalidated_before_return": true, "candidate_index": 0}
+report /home/jd/下载/code/eco65 pick and place/outputs/field-20261207-default-size-support/replay-175-right/replay-report.json

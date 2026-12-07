@@ -309,16 +309,37 @@ def freeze(backend,service,model,calibration,*,cancelled=lambda:False,clock=mono
                           '\nNO_FRESH_STATIONARY_RGBD_JOINT_PAIR_WITHIN_30_MS',diagnostic)
 
 
-def reconstruct(observation,result,geometry=None,workspace_bounds_m=None,pool=None):
+def reconstruct(observation,result,geometry=None,workspace_bounds_m=None,pool=None,options=None):
     f=observation.frame
     if result.source!=Source.LIVE or result.observation_id!=f.observation_id or len(result.masks)!=len(result.detections):
         raise ValueError('SAME_FRAME_REAL_SEGMENTATION_REQUIRED')
-    return recover_boxes(f,observation.world_camera,result.detections,result.masks,geometry,workspace_bounds_m,pool=pool)
+    return recover_boxes(f,observation.world_camera,result.detections,result.masks,geometry,workspace_bounds_m,pool=pool,options=options)
 
 
-def _recover_one(f,points,world_camera,item,masks,i,geometry,policy):
+def _clipped_fit_mask(masks,i):
+    """box_recovery_early_reject (round 3 5.2): the mask measured_instance fits first (the mask minus
+    nested instances) has a pixel within 2 px of the image border, the exact test of _recover_measured."""
+    from .instance_fit import nested_children
+    fit=np.asarray(masks[i],bool)
+    children=nested_children(masks,i)
+    if children:
+        fit=fit.copy()
+        for child in children:fit&=~np.asarray(masks[child['detection_index']],bool)
+    return bool(fit[:2].any() or fit[-2:].any() or fit[:,:2].any() or fit[:,-2:].any())
+
+
+def _recover_one(f,points,world_camera,item,masks,i,geometry,policy,options=None):
     """One detection's box: ('BOX', box) or ('REJECTED', reason, evidence). A pure function of its
-    inputs (round 2 3.2: the serial loop and the box_recovery_processes children both run it)."""
+    inputs (round 2 3.2: the serial loop and the box_recovery_processes children both run it).
+    ``options`` (round 3 5.2/5.3, box_recovery_options.options): early reject, implementation."""
+    options=options or {};implementation=options.get('implementation','PYTHON')
+    from .measured_envelope import IMPLEMENTATION
+    token=IMPLEMENTATION.set(implementation)
+    try:return _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
+    finally:IMPLEMENTATION.reset(token)
+
+
+def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation):
     mask=masks[i]
     try:
         with timing.span('reconstruct.box',detection_index=i,mask_pixels=int(np.count_nonzero(mask)) if timing.ENABLED else None):
@@ -331,35 +352,56 @@ def _recover_one(f,points,world_camera,item,masks,i,geometry,policy):
             elif policy=='MEASURED_PER_INSTANCE':
                 # An inactive historical prior can still be present in the
                 # field file. Never let it select or fill this route.
-                try:
-                    from .measured_envelope import max_carton_extent,single_face_policy,continuation_policy
-                    from .site_scene import own_mask_claim_policy
-                    from .instance_fit import measured_instance
-                    from .coplanar_seam import policy as seam_policy
-                    from .stereo_shadow import policy as shadow_policy
-                    from .rgb_color_boundary import policy as colour_policy
-                    box=measured_instance(points,masks,i,world_camera,rgb=f.rgb,
-                        maximum=max_carton_extent(geometry),seam_policy=seam_policy(geometry),
-                        bbox=item.get('bbox_xyxy'),shadow_policy=shadow_policy(geometry),
-                        colour_policy=colour_policy(geometry),single_face=single_face_policy(geometry),
-                        continuation_policy=continuation_policy(geometry),
-                        own_mask_first=own_mask_claim_policy(geometry) is not None)
-                except ValueError as failure:
+                early=None
+                if options.get('early_reject') and _clipped_fit_mask(masks,i):
+                    # box_recovery_early_reject (round 3 5.2): the measurement cannot succeed; the
+                    # unchanged fallback below decides, from observed_surface (which must succeed).
                     from .observed_surface import observed_surface
+                    try:early=observed_surface(points,mask,world_camera)
+                    except ValueError:early=None
+                if early is not None:
                     from .geometry import GeometryRejected
-                    evidence=dict(getattr(failure,'evidence',None) or {})
-                    try:evidence.update(observed_surface(points,mask,world_camera))
-                    except ValueError as patch_error:evidence['observed_surface_error']=str(patch_error)
+                    from .box_recovery_options import EARLY_RULE
+                    evidence=dict(early_reject=dict(status='EARLY_REJECT',rule=EARLY_RULE,basis=options['early_reject']['basis']))
+                    evidence.update(early)
                     evidence.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],
                         prior_applied=False,full_extent_bounded=False,full_dimensions_m=None,
-                        measurement_failure=str(failure))
-                    box=None
-                    if evidence.get('observed_face'):
-                        from .visibility_geometry import bound_visible_carton
-                        box,bounds=bound_visible_carton(f,world_camera,evidence)
-                        evidence['visibility_bounds']=bounds
-                    if box is None:
-                        raise GeometryRejected('HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence) from failure
+                        measurement_failure='EARLY_REJECT_MEASUREMENT_SKIPPED:BOX_ENVELOPE_CLIPPED_BY_IMAGE')
+                    from .visibility_geometry import bound_visible_carton
+                    box,bounds=bound_visible_carton(f,world_camera,evidence,implementation)
+                    evidence['visibility_bounds']=bounds
+                    if box is None:raise GeometryRejected('HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence)
+                if early is None:
+                  try:
+                      from .measured_envelope import max_carton_extent,single_face_policy,continuation_policy,missing_boundary_policy
+                      from .site_scene import own_mask_claim_policy
+                      from .instance_fit import measured_instance
+                      from .coplanar_seam import policy as seam_policy
+                      from .stereo_shadow import policy as shadow_policy
+                      from .rgb_color_boundary import policy as colour_policy
+                      box=measured_instance(points,masks,i,world_camera,rgb=f.rgb,
+                          maximum=max_carton_extent(geometry),seam_policy=seam_policy(geometry),
+                          bbox=item.get('bbox_xyxy'),shadow_policy=shadow_policy(geometry),
+                          colour_policy=colour_policy(geometry),single_face=single_face_policy(geometry),
+                          continuation_policy=continuation_policy(geometry),
+                          own_mask_first=own_mask_claim_policy(geometry) is not None,
+                          missing_policy=missing_boundary_policy(geometry))
+                  except ValueError as failure:
+                      from .observed_surface import observed_surface
+                      from .geometry import GeometryRejected
+                      evidence=dict(getattr(failure,'evidence',None) or {})
+                      try:evidence.update(observed_surface(points,mask,world_camera))
+                      except ValueError as patch_error:evidence['observed_surface_error']=str(patch_error)
+                      evidence.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],
+                          prior_applied=False,full_extent_bounded=False,full_dimensions_m=None,
+                          measurement_failure=str(failure))
+                      box=None
+                      if evidence.get('observed_face'):
+                          from .visibility_geometry import bound_visible_carton
+                          box,bounds=bound_visible_carton(f,world_camera,evidence,implementation)
+                          evidence['visibility_bounds']=bounds
+                      if box is None:
+                          raise GeometryRejected('HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence) from failure
                 box.update(size_policy=policy,size_policy_basis=geometry['size_policy_basis'],prior_applied=False)
             elif geometry and geometry.get('prior_size_m'):
                 from .partial_geometry import recover_partial
@@ -371,12 +413,25 @@ def _recover_one(f,points,world_camera,item,masks,i,geometry,policy):
     except ValueError as e:return ('REJECTED',str(e),getattr(e,'evidence',None))
 
 
-def _recover_one_child(frame,world_camera,item,masks,i,geometry,policy):
+def _recover_one_child(frame,world_camera,item,masks,i,geometry,policy,options=None):
     """box_recovery_processes child: the same metric points from the same frame, then _recover_one."""
-    return _recover_one(frame,metric_points(frame),world_camera,item,masks,i,geometry,policy)
+    return _recover_one(frame,metric_points(frame),world_camera,item,masks,i,geometry,policy,options)
 
 
-def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds_m=None,pool=None):
+def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds_m=None,pool=None,options=None):
+    """See _recover_boxes; ``options`` (round 3 5.2/5.3) and ECO65_VERIFY_BOX_RECOVERY=1 (the unchanged
+    path also run and compared under the D9 carton tolerances, box_recovery_options.compare)."""
+    result=_recover_boxes(f,world_camera,detections,masks,geometry,workspace_bounds_m,pool,options)
+    if options:
+        from . import box_recovery_options as BR
+        if BR.verifying():
+            reference=_recover_boxes(f,world_camera,detections,masks,geometry,workspace_bounds_m,None,None)
+            ok,detail=BR.compare(result,reference);BR.record(ok,detail)
+            if not ok:raise RuntimeError('BOX_RECOVERY_MISMATCH:'+str(detail)[:500])
+    return result
+
+
+def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds_m=None,pool=None,options=None):
     """Recover boxes from one frame's masks; callers own the frame provenance.
 
     ``pool`` (box_recovery_processes, round 2 3.2; None = serial, unchanged): a BoxRecoveryPool whose
@@ -384,6 +439,9 @@ def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds
     order and the steps after (duplicates, cuts, demotion) run here exactly as in the serial loop."""
     from .size_policy import size_policy
     policy=size_policy(geometry)
+    # round 4 2.1: measurement-only spans (observe.reconstruct.*) splitting the parent's own steps from the
+    # children's work; nothing else changes.
+    prefilter=timing.span('observe.reconstruct.prefilter');prefilter.__enter__()
     points=metric_points(f);boxes=[];rejected=[];seen=[];work=[]
     for i,(item,mask) in enumerate(zip(detections,masks)):
         # Also handle old saved observations produced before detector NMS.
@@ -399,27 +457,44 @@ def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds
                         workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)))))
                 continue
         work.append((i,None))
+    prefilter.__exit__(None,None,None)
+    release=None
     if pool is not None:
-        futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy) for i,done in work if done is None}
-    for i,done in work:
-        if done is not None:
-            rejected.append(done[1]);continue
-        out=futures[i].result() if pool is not None else _recover_one(f,points,world_camera,detections[i],masks,i,geometry,policy)
-        if out[0]=='BOX':boxes.append(out[1])
-        else:rejected.append(dict(detection_index=i,reason=out[1],evidence=out[2]))
+        pending=[i for i,done in work if done is None]
+        with timing.span('observe.reconstruct.dispatch',detections=len(pending)):
+            if hasattr(pool,'submit_frame'):futures,release=pool.submit_frame(f,world_camera,detections,masks,pending,geometry,policy,options)
+            else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+    collect=timing.span('observe.reconstruct.collect');collect.__enter__()
+    try:
+        for i,done in work:
+            if done is not None:
+                rejected.append(done[1]);continue
+            out=futures[i].result() if pool is not None else _recover_one(f,points,world_camera,detections[i],masks,i,geometry,policy,options)
+            if out[0]=='BOX':boxes.append(out[1])
+            else:rejected.append(dict(detection_index=i,reason=out[1],evidence=out[2]))
+    finally:
+        if release is not None:
+            for x in futures.values():x.cancel()
+            import concurrent.futures as _cf
+            _cf.wait(list(futures.values()))
+            release()
+        collect.__exit__(None,None,None)
     from .site_scene import own_mask_claim_policy
     if policy=='MEASURED_PER_INSTANCE' and own_mask_claim_policy(geometry) is not None:
         # Same carton measured twice (field 8af1e4ef); with the own-mask claim
         # policy only, so defaults are unchanged.
-        boxes,rejected=drop_nested_duplicates(boxes,rejected,points,masks,world_camera)
+        with timing.span('observe.reconstruct.nested_duplicates'):
+            boxes,rejected=drop_nested_duplicates(boxes,rejected,points,masks,world_camera)
     from .non_interpenetration import policy as ni_policy,cut_by_other_instances
     setting=ni_policy(geometry) if policy=='MEASURED_PER_INSTANCE' else None
     if setting is not None and boxes:
         from .site_scene import own_mask_claim_policy,SILHOUETTE_ARTIFACT_PX
-        cut_by_other_instances(boxes,points,masks,world_camera,setting,
-            face_band_px=SILHOUETTE_ARTIFACT_PX if own_mask_claim_policy(geometry) is not None else None)
+        with timing.span('observe.reconstruct.cut_by_other_instances',boxes=len(boxes)):
+            cut_by_other_instances(boxes,points,masks,world_camera,setting,
+                face_band_px=SILHOUETTE_ARTIFACT_PX if own_mask_claim_policy(geometry) is not None else None)
     from .stack_support import demote_resting_lowers
-    if policy=='MEASURED_PER_INSTANCE':boxes,rejected=demote_resting_lowers(boxes,rejected,geometry)
+    if policy=='MEASURED_PER_INSTANCE':
+        with timing.span('observe.reconstruct.demote_resting_lowers'):boxes,rejected=demote_resting_lowers(boxes,rejected,geometry)
     return boxes,rejected
 
 

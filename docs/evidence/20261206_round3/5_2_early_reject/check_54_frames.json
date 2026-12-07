@@ -1,0 +1,1585 @@
+{
+ "summary": {
+  "records": 54,
+  "early_identical": 54,
+  "vec_identical": 54,
+  "both_identical": 54,
+  "python_total_s": 99.96537861472461,
+  "early_total_s": 95.11924393934896,
+  "vec_total_s": 83.78451620519627,
+  "both_total_s": 80.84213290928164,
+  "python_median_frame_s": 1.8752183739852626,
+  "early_median_frame_s": 1.8355551515123807,
+  "vec_median_frame_s": 1.5946714009915013,
+  "both_median_frame_s": 1.4922344550141133,
+  "early_rejected_detections": 57
+ },
+ "rows": [
+  {
+   "record": "0289b1410b024b00b03c95a0b7dbb6ec",
+   "detections": 5,
+   "python_s": 1.6608872959623113,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.6283958539715968,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.256526378041599,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.404924269998446,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "07f2cb7ed1ad473e80bb93cefb6d1a0c",
+   "detections": 6,
+   "python_s": 1.326739632000681,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 2,
+   "early_s": 1.273571449040901,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.2805354820447974,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.1844081890303642,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "16729295f41b487c81d3cb8cb61f7e0c",
+   "detections": 5,
+   "python_s": 1.9495754180243239,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 0,
+   "early_s": 1.9972790200263262,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.559861600981094,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.761638545023743,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "21571328b55b48649821854d12b6b664",
+   "detections": 1,
+   "python_s": 0.04564566200133413,
+   "boxes": 0,
+   "rejected": 1,
+   "early_rejectable": 0,
+   "early_s": 0.04288486699806526,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.04093752900371328,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.03967798303347081,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "21610fb93f5f4d9f90102f57751c6498",
+   "detections": 6,
+   "python_s": 2.7419305440271273,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 2,
+   "early_s": 2.3031588189769536,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 2.1265939960139804,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.8682903369772248,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "2f10a372eea74db6959bbd38e6934d9c",
+   "detections": 5,
+   "python_s": 1.9337833250174299,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.8600406969781034,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.6031621099682525,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5492828619899228,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "2fa38e5bb6554c5096ca70a05ff39143",
+   "detections": 6,
+   "python_s": 1.9064426410477608,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "early_s": 1.8888626950210892,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.9942463890183717,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.957965255016461,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "351f1175b306418f889c4694e825c66e",
+   "detections": 5,
+   "python_s": 2.2395990469958633,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.113583340018522,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.621137521986384,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.565542243013624,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3709759ca53d420fbf38c517d464c538",
+   "detections": 4,
+   "python_s": 2.23869496997213,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.070271518023219,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.8001831360161304,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.6267953070346266,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3ce0383683b1411992d8b0f020797513",
+   "detections": 5,
+   "python_s": 2.3443718669586815,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.359507760964334,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.648595358012244,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.481742911040783,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3d6ec7b8d6cc42038118622f053da9c8",
+   "detections": 5,
+   "python_s": 1.8600812029908411,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 0,
+   "early_s": 2.0492164969909936,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4403506490052678,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.4238654130022041,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "420ff27571444fb7b2c1ad009b338c75",
+   "detections": 4,
+   "python_s": 1.832063487963751,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.8011114409891888,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4909170439932495,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3494395919842646,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "42ef257c3fe843fd841f63cd3bf4da9f",
+   "detections": 6,
+   "python_s": 1.8601098870276473,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "early_s": 1.8904586879652925,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.6194212260306813,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.6088136730249971,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "5a55cb6e331b44aa9d6163f92cc08ef3",
+   "detections": 4,
+   "python_s": 1.1559724649996497,
+   "boxes": 0,
+   "rejected": 4,
+   "early_rejectable": 4,
+   "early_s": 0.8442909650038928,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.056732073018793,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.748773091007024,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "605c05c377d3403a8ce95087a474159e",
+   "detections": 4,
+   "python_s": 2.0467267819913104,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.7894004450063221,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4769246940268204,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3708692390355282,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "699ca6fa1846454ca71ebe90a85306ab",
+   "detections": 5,
+   "python_s": 2.008376230020076,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.9065649750409648,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.6543027920415625,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5841943889972754,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "715b4f01fda1426dba06c5213019bba5",
+   "detections": 4,
+   "python_s": 1.0958017479861155,
+   "boxes": 0,
+   "rejected": 4,
+   "early_rejectable": 4,
+   "early_s": 0.8275654320023023,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.8414331609965302,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.598983664996922,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "828f96f384304930adf5fc8460b74a88",
+   "detections": 4,
+   "python_s": 1.1190967499860562,
+   "boxes": 1,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.1064336060080677,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.1226091550197452,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.0509285969892517,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "8e3bee4a7b404fa0b0022ddee5eee2ae",
+   "detections": 5,
+   "python_s": 1.850386741978582,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.7693797690444626,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4517461899667978,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.4027753630070947,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "8ec0854853bc4a5299ebca6ab261bb00",
+   "detections": 5,
+   "python_s": 1.8481569740106352,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.7702521840110421,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.6352794999838807,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5286269479547627,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "93354d210f1e4dd38f933a275db439fa",
+   "detections": 1,
+   "python_s": 0.03735600097570568,
+   "boxes": 0,
+   "rejected": 1,
+   "early_rejectable": 0,
+   "early_s": 0.03444388502975926,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.03395165299298242,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.032390707987360656,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "9473b6679e044e52b9d31c8674d000b3",
+   "detections": 6,
+   "python_s": 1.8792765469988808,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "early_s": 1.804491835006047,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.618659463012591,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5398857420077547,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "a0339bbf05c74581be238f5b3d78e4bc",
+   "detections": 5,
+   "python_s": 1.7573260230128653,
+   "boxes": 1,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "early_s": 1.7038490360137075,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4489339450374246,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3911591859650798,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "a4fd78b6fad1409183fd32f84ca0442c",
+   "detections": 6,
+   "python_s": 2.074864256021101,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 0,
+   "early_s": 2.0890275060082786,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.8322662229766138,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.8009133709711023,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "aed2a11a10bd4c25a633da0e97da5443",
+   "detections": 0,
+   "python_s": 0.03374027699464932,
+   "boxes": 0,
+   "rejected": 0,
+   "early_rejectable": 0,
+   "early_s": 0.031201140023767948,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.029545868979766965,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.028695202025119215,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "bf0ab8b693a3446b933b45d163034cfe",
+   "detections": 6,
+   "python_s": 2.082415059034247,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 2.0543048990075476,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.83499035902787,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.7257081959978677,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c2d4e64c99b741c198fcca6ca386aea8",
+   "detections": 5,
+   "python_s": 1.872904360992834,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.8135367879876867,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.5047454729792662,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3962053400464356,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c3752a7c20414a58ada953c8ad4f0ab7",
+   "detections": 4,
+   "python_s": 1.8264581650146283,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.7792036019964144,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4598970979568549,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.4075044799828902,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c409f612f8df49959c6a9b79a1d14dd0",
+   "detections": 6,
+   "python_s": 1.7341680090175942,
+   "boxes": 1,
+   "rejected": 5,
+   "early_rejectable": 1,
+   "early_s": 1.6589138670242392,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4561972380033694,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.402734690986108,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c7c9b4b7b97f483ca3d6cc8a4db005c4",
+   "detections": 4,
+   "python_s": 1.168024722021073,
+   "boxes": 1,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.0938018479500897,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.154778348049149,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.0637635960010812,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ca7aee3244fa4f22ad8ec3f8df959864",
+   "detections": 6,
+   "python_s": 2.1819959770073183,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 0,
+   "early_s": 2.1413557910127565,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.8207705080276355,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.8689786120085046,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "cbf75e1991d348939c7332ae723f83b2",
+   "detections": 5,
+   "python_s": 1.8775323869776912,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.812020294019021,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.504171744978521,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5027259989874437,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "cd9da9ced29d437ea7e7bebe06ed154f",
+   "detections": 4,
+   "python_s": 1.8276874939911067,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.811912211996969,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.8080350730451755,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.9423673970159143,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "d4e03cad299d480ea0fed56bf1c870ad",
+   "detections": 6,
+   "python_s": 2.702971614955459,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 0,
+   "early_s": 2.8397381239919923,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 2.503457302984316,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 2.4703293810016476,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "de935545782c4417b3af45a5d4a92785",
+   "detections": 4,
+   "python_s": 1.3847734410082921,
+   "boxes": 0,
+   "rejected": 4,
+   "early_rejectable": 4,
+   "early_s": 1.0922675920301117,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.9640590589842759,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.700770644005388,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "e6d28cc8527841f4befa63a260e9987f",
+   "detections": 5,
+   "python_s": 1.8347128359600902,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.8741964990040287,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.64260689902585,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.577385597047396,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ea0b660d68d244f0846717325323e8ff",
+   "detections": 6,
+   "python_s": 2.901906473969575,
+   "boxes": 2,
+   "rejected": 4,
+   "early_rejectable": 1,
+   "early_s": 2.3700813130126335,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 2.2706353249959648,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.9346892409957945,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ee69726043094ebb91da4e0f81009c8e",
+   "detections": 4,
+   "python_s": 2.590288623003289,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.8291088030091487,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.5491325730108656,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3771536120329984,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f11ee2398b624241a7f79bbcb639e0bc",
+   "detections": 4,
+   "python_s": 1.778758956992533,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.731664344028104,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.7040091509697959,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.4445181380142458,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f2482243e28044e282790bf08459205e",
+   "detections": 6,
+   "python_s": 2.1428725899895653,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 2.0731549829943106,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.87436879996676,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.773077983991243,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f3af28e11693437aa0943a712fadf17d",
+   "detections": 5,
+   "python_s": 1.799185217008926,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.8504771569860168,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.7154456209973432,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5064162019989453,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "fa6a4af844ad4deb892f73799c3fa6be",
+   "detections": 5,
+   "python_s": 1.9928434860194102,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.8420015000156127,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.58618069201475,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.5725827649584971,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ffbc8032a0ab45ecaffae8ffa41b369f",
+   "detections": 4,
+   "python_s": 1.877981750993058,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.7530660130432807,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.418514149961993,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.382429318036884,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "4503c9b936c34d35b3068364a915a0fd",
+   "detections": 4,
+   "python_s": 1.8911621400038712,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.214591221010778,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.703599310014397,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.6717787149827927,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "98dc1d9d8ca64b7a8a42c14da98b782b",
+   "detections": 5,
+   "python_s": 2.157440704992041,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.2720778650254942,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 4.042589171032887,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 6.33171078300802,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "b75f3615abdd411b97787a69d35658b0",
+   "detections": 4,
+   "python_s": 3.375417582981754,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.2615752010024153,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 2.195327791967429,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.7318011869792826,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "c7a9002f4a224ed5bf7a38be8d847914",
+   "detections": 4,
+   "python_s": 2.8534382639918476,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.7548382219974883,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 2.600170571997296,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 2.3265818909858353,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "ca7a7716186b4464bd87e4e631fcec4b",
+   "detections": 5,
+   "python_s": 2.29119651397923,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.043047023995314,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.671151436981745,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.6187846890534274,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "00a9ee6840664ba2a1e653ca57a1fbad",
+   "detections": 5,
+   "python_s": 2.3034028809634037,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 2.1193554979981855,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.7892751460312866,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.9036537230131216,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "1ac00c34aa264b81aa97808dbeb67454",
+   "detections": 4,
+   "python_s": 2.5771625909837894,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 2.3686911390395835,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.960507383046206,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3199223399860784,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "2d3fd8e58f5d47c8b4fadbcab3680615",
+   "detections": 4,
+   "python_s": 1.8496505979564972,
+   "boxes": 2,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.7850053450092673,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.475859550992027,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.3925084969960153,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "3d04b0391d7c40488d1084a5a9ada27a",
+   "detections": 2,
+   "python_s": 1.367869637964759,
+   "boxes": 0,
+   "rejected": 2,
+   "early_rejectable": 1,
+   "early_s": 1.1949161679949611,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.7829699529684149,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.6126089300378226,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "978aac04a2344cc2855c7a63be5f13e6",
+   "detections": 5,
+   "python_s": 1.8039547619991936,
+   "boxes": 2,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 1.7743291780352592,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 1.4514460010104813,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 1.4079152939957567,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  },
+  {
+   "record": "f313fbf845304bfe99c79a4012c74c4c",
+   "detections": 3,
+   "python_s": 1.0701959999860264,
+   "boxes": 0,
+   "rejected": 3,
+   "early_rejectable": 1,
+   "early_s": 0.954768024967052,
+   "early_identical": true,
+   "early_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "vec_s": 0.6547713360050693,
+   "vec_identical": true,
+   "vec_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   },
+   "both_s": 0.5749435860197991,
+   "both_identical": true,
+   "both_detail": {
+    "boxes": true,
+    "rejected": true,
+    "rejected_fields": true
+   }
+  }
+ ]
+}

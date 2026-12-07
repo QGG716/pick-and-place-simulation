@@ -134,6 +134,25 @@ def rejected_contact_after_plan_ready(config):
     return True
 
 
+REJECTED_CONTACT_WRITERS=('UI_THREAD','CHILD_PROCESS')
+
+
+def rejected_contact_writer(config):
+    """rejected_contact_evidence.writer (round 3 task 3.2; absent = UI_THREAD, unchanged). CHILD_PROCESS:
+    after PLAN_READY one child of the rejected-contact pool computes every face and writes the file;
+    the UI process only hands the faces over (no wait, no records, no JSON here). Never a decision."""
+    value=((config or {}).get('rejected_contact_evidence') or {}).get('writer')
+    if value is None:return 'UI_THREAD'
+    if not isinstance(value,dict) or value.get('mode') not in REJECTED_CONTACT_WRITERS:
+        raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_INVALID: '+'|'.join(REJECTED_CONTACT_WRITERS))
+    if value['mode']=='CHILD_PROCESS':
+        if not str(value.get('basis','')).strip():raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_BASIS_REQUIRED')
+        if not rejected_contact_after_plan_ready(config):raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_CHILD_NEEDS_AFTER_PLAN_READY_FILE')
+        if int((config or {}).get('rejected_contact_check_processes') or 0)<=0:
+            raise ValueError('REJECTED_CONTACT_EVIDENCE_WRITER_CHILD_NEEDS_REJECTED_CONTACT_CHECK_PROCESSES')
+    return value['mode']
+
+
 def live_inference_paused(config):
     """live_inference_during_cycle (task 2026-12-03 step 4a; absent = RUNNING, unchanged)."""
     value=(config or {}).get('live_inference_during_cycle')
@@ -181,6 +200,26 @@ class TaskManager:
         # resident_workers: start and initialise the native workers in the
         # background as soon as the entry starts (no motion or valve command).
         if (config or {}).get('resident_workers') is True and hasattr(planner,'prewarm'):planner.prewarm()
+        # batch_preplan_process (user decision 2026-12-05 "改成独立进程规划"; absent = in-process, unchanged):
+        # in-batch preplans run in one resident planning process of their own (plan_process).
+        self.plan_process=None
+        from .plan_process import policy as plan_process_policy
+        setting=plan_process_policy(config or {})
+        if setting is not None:
+            from .plan_process import PlanProcess
+            self.plan_process=PlanProcess(config,planner,setting)
+            # record_only_audits.runner PLAN_PROCESS (round 3 task 3.2): the record-only audits of a
+            # plan made here (batch head) run in the planning process; this process only sends them.
+            from .planner import record_audit_runner
+            if record_audit_runner(config or {})=='PLAN_PROCESS':planner.remote_record_audits=self.plan_process.record_audits
+        # ui_gc (round 3 task 3.2; absent = unchanged): collections of this process recorded, and
+        # optionally one collection + freeze before each cycle starts (arm at rest).
+        from .ui_gc import policy as ui_gc_policy
+        gc_setting=ui_gc_policy(config or {})
+        self.gc_recorder=None
+        if gc_setting is not None:
+            from .ui_gc import GcRecorder
+            self.gc_recorder=GcRecorder(gc_setting,state=lambda:getattr(getattr(self,'cycle',None),'state',None))
         # observation_mode / scene_build (user decision 2026-11-25; defaults unchanged).
         self.standing=None;self.standing_hold=None;self.standing_observer=None;self._standing_issues=None;self.standing_count=0
         self.prewarm_lock=threading.Lock();self.precompute_lock=threading.Lock();self.scene_pool=None;self.prewarm_error=None
@@ -420,6 +459,11 @@ class TaskManager:
                     self._scene_precompute()
                     self._rejected_contact_pool()
                     self._box_recovery_pool()
+                    from .box_recovery_options import native as box_native
+                    if box_native(self.config):
+                        # round 4: this process's own load + self-test (serial path and the identity record).
+                        from .perception_native import load as load_perception
+                        load_perception()
             except Exception as e:
                 self.prewarm_error=f'{type(e).__name__}: {e}'
         threading.Thread(target=run,daemon=True,name='observation-prewarm').start()
@@ -434,11 +478,13 @@ class TaskManager:
             return self.scene_pool
     def _box_recovery_pool(self):
         """box_recovery_processes > 0 (round 2 3.2): the resident children (created once), else None."""
-        from .box_recovery_pool import settings as box_processes,BoxRecoveryPool
+        from .box_recovery_pool import settings as box_processes,BoxRecoveryPool,transport as box_transport
         processes=box_processes(self.config)
         if processes<=0:return None
         with self.precompute_lock:
-            if getattr(self,'box_pool',None) is None:self.box_pool=BoxRecoveryPool(processes)
+            if getattr(self,'box_pool',None) is None:
+                from .box_recovery_options import native as box_native
+                self.box_pool=BoxRecoveryPool(processes,transport=box_transport(self.config),native=box_native(self.config))
             return self.box_pool
     def _rejected_contact_pool(self):
         """rejected_contact_check_processes > 0: the resident children (created once), else None."""
@@ -466,23 +512,26 @@ class TaskManager:
         pool=None
         try:pool=self._box_recovery_pool()
         except Exception as error:progress(f'箱体恢复子进程不可用，改在本线程串行计算：{error}')
+        from .box_recovery_options import options as box_options
+        recovery_options=box_options(self.config)   # round 3 5.2/5.3 (absent: unchanged)
         with timing.span('observe.reconstruct',parallel=pool is not None):
             try:
                 target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
-                    (self.config.get('site') or {}).get('workspace_bounds_m'),pool=pool)
+                    (self.config.get('site') or {}).get('workspace_bounds_m'),pool=pool,options=recovery_options)
             except Exception as error:
                 from concurrent.futures.process import BrokenProcessPool
                 if pool is None or not isinstance(error,BrokenProcessPool):raise
                 # A broken child is replaced for the next observation; this one is recovered serially.
                 with self.precompute_lock:self.box_pool=None
                 target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),
-                    (self.config.get('site') or {}).get('workspace_bounds_m'))
+                    (self.config.get('site') or {}).get('workspace_bounds_m'),options=recovery_options)
         # Persist the verified same-frame inference before scene/model work.
         # A later scene failure must not lose the original masks or require
         # another inference just to diagnose the failed frozen observation.
-        record('detections.json',dict(observation_id=observation.frame.observation_id,
-            detections=result.detections,provenance=getattr(result,'provenance','EXISTING_DETECTOR_OUTPUT')))
-        record_npz('segmentation.npz',{f'mask_{i}':m for i,m in enumerate(result.masks)})
+        with timing.span('observe.records_inference'):   # round 4 2.1: measurement only
+            record('detections.json',dict(observation_id=observation.frame.observation_id,
+                detections=result.detections,provenance=getattr(result,'provenance','EXISTING_DETECTOR_OUTPUT')))
+            record_npz('segmentation.npz',{f'mask_{i}':m for i,m in enumerate(result.masks)})
         if self.config.get('site'):
             from .site_scene import build_scene
             from .self_filter import RobotSelfFilter
@@ -534,16 +583,19 @@ class TaskManager:
                     layout=load_layout(self.config,Path(__file__).resolve().parents[4],getattr(observation,'lift_state',None))
                 volumes=replaced_volumes(layout,self.config['site_layout'])
                 if volumes:site=dict(site,layout_replaced_volumes=volumes)
+            # scene_build_implementation (round 3 5.5; absent = PYTHON): read by build_scene from its site dict.
+            if self.config.get('scene_build_implementation'):site=dict(site,scene_build_implementation=self.config['scene_build_implementation'])
             with timing.span('observe.build_scene'):
                 target.scene=build_scene(observation,result,target.boxes,site,self.self_filter,
                     neighbor_depth_m=neighbor_depth,
                     unresolved_cartons=rejected if size_policy(geometry) in NO_PRIOR_POLICIES else (),geometry=geometry,
                     precomputed=pre)
             from .site_layout import merge_registered_layout
-            target.scene=merge_registered_layout(target.scene,observation,result,self.config,
-                SimpleNamespace(track=track),self.self_filter,record)
+            with timing.span('observe.merge_layout'):   # round 4 2.1: measurement only
+                target.scene=merge_registered_layout(target.scene,observation,result,self.config,
+                    SimpleNamespace(track=track),self.self_filter,record)
             if size_policy(geometry) in NO_PRIOR_POLICIES:
-                mark_incomplete_scene(target.scene,geometry,rejected)
+                with timing.span('observe.mark_incomplete'):mark_incomplete_scene(target.scene,geometry,rejected)   # round 4 2.1
                 from .rejected_contact import check
                 with timing.span('observe.rejected_contact_join',faces=len(faces),parallel=contact_checks is not None):
                     for k,(item,face) in enumerate(faces):
@@ -561,8 +613,14 @@ class TaskManager:
                 target.scene['rejected_contact_evidence']=dict(status='PENDING_AFTER_PLAN_READY',file=REJECTED_CONTACT_FILE,
                     detections=[i for i,_ in target.rejected_contact_faces],scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN')
             if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
-            record('site-scene.json',target.scene)
-        record('geometry.json',dict(boxes=target.boxes,rejected=rejected,detections=result.detections),indent=2)
+            with timing.span('observe.record_scene'):record('site-scene.json',target.scene)   # round 4 2.1: measurement only
+        geometry_record=dict(boxes=target.boxes,rejected=rejected,detections=result.detections)
+        from .box_recovery_options import native as box_native
+        if box_native(self.config):
+            # box_recovery_implementation NATIVE_LIBRARY (round 4): the C++ library this frame's boxes came from.
+            from .perception_native import identity
+            geometry_record['box_recovery_native']=identity()
+        with timing.span('observe.record_geometry'):record('geometry.json',geometry_record,indent=2)   # round 4 2.1
         return rejected
     def classify(self,boxes,rejected,scene):
         """(phase, reason) after perception, or the same refusal as before."""
@@ -735,6 +793,12 @@ class TaskManager:
             if self.stop_event.is_set():raise ValueError('CANCELLED')
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             flush_task_records(self)
+            # ui_gc COLLECT_FREEZE_BEFORE_CYCLE (round 3 task 3.2): the arm is at rest (PLAN_READY);
+            # one collection, then everything alive is frozen out of the collected generations.
+            recorder=getattr(self,'gc_recorder',None)
+            if recorder is not None:
+                with timing.span('execute.ui_gc'):collected=recorder.collect_freeze()
+                if collected is not None:self.journal(kind='ui_gc_collect_freeze',**collected)
             # Disk barriers may block across a device/session transition. Order
             # the final check and startup against all backend generation writes.
             with self.backend.observation_lock:
@@ -922,6 +986,19 @@ class TaskManager:
         faces,self.rejected_contact_faces=getattr(self,'rejected_contact_faces',None),None
         if not faces or self.folder is None:return None
         folder=self.folder;tool=self.planner.source['tool'];topology=self.config['topology'];search=self.config.get('contact_search')
+        if rejected_contact_writer(self.config)=='CHILD_PROCESS':
+            # Round 3 task 3.2: computed and written by one pool child; this process does not wait.
+            try:
+                pool=self._rejected_contact_pool()
+                if pool is None:raise RuntimeError('REJECTED_CONTACT_POOL_UNAVAILABLE')
+                self.rejected_contact_future=pool.write_file(faces,folder/REJECTED_CONTACT_FILE)
+            except Exception as e:
+                self.rejected_contact_future=None
+                timing.write_json(folder/REJECTED_CONTACT_FILE,dict(status='NOT_WRITTEN_CHILD_PROCESS_UNAVAILABLE',records=[],
+                    detections=[i for i,_ in faces],error=f'{type(e).__name__}: {e}'[:300],writer='CHILD_PROCESS',
+                    scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN'),REJECTED_CONTACT_FILE,ensure_ascii=False)
+            self.rejected_contact_thread=None
+            return self.rejected_contact_future
         def run():
             from .rejected_contact import check
             records=[];started=time.monotonic()
@@ -970,8 +1047,15 @@ class TaskManager:
         try:
             from .planner import fast_planning
             # In-batch plans use the fast tier only (decision N): no slow fallback inside a batch.
-            pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
-                                                 fast_only=fast_planning(self.config) is not None,deadline=deadline)
+            fast_only=fast_planning(self.config) is not None
+            if self.plan_process is not None:
+                # batch_preplan_process SEPARATE_PROCESS: the same task in the planning process; this
+                # process only waits on its socket (no GIL held) while a cycle may be supervised here.
+                pre=self.plan_process.plan(observation,boxes,folder,selected,cancelled,progress,scene,fast_only,deadline=deadline)
+                journal(kind='batch_preplan_process',status=dict(pre.status),process=self.plan_process.status())
+            else:
+                pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
+                                                     fast_only=fast_only,deadline=deadline)
         except Exception as e:
             journal(kind='rejected',reason=str(e),evidence=getattr(e,'evidence',None),physical_result='NOT_RUN');journal.close()
             raise
@@ -1028,7 +1112,8 @@ class TaskManager:
                 self.plan=plan;self.cycle=cycle;self.phase='PLAN_READY';self.reason=''
                 self.plan_validity_origin_s=handle['plan_ready_s']
             if old is not None and old is not journal:old.close()
-            journal(kind='batch_promoted',batch=handle['batch'],plan_age_s=time.monotonic()-handle['plan_ready_s'])
+            journal(kind='batch_promoted',batch=handle['batch'],plan_age_s=time.monotonic()-handle['plan_ready_s'],
+                    **({'plan_process':dict(pre.status)} if getattr(pre,'payload',None) is not None else {}))
             self.notify('plan',plan)
             return plan
         except Exception as e:
@@ -1126,4 +1211,6 @@ class TaskManager:
         if getattr(self,'box_pool',None) is not None:self.box_pool.close()
         if self.journal:self.journal.close()
         if self.evidence is not None:self.evidence.close();self.evidence=None
+        if getattr(self,'plan_process',None) is not None:self.plan_process.close()
+        if getattr(self,'gc_recorder',None) is not None:self.gc_recorder.close()
         self.planner.close();self.service.close()

@@ -1,0 +1,12 @@
+m710_clearance_test optimized exit 0
+m710_clearance_test reference exit 0
+check_eco65_single_carton_native exit 0
+pytest non-UI exit 3
+tests/test_continuous_ui_status.py exit 3
+tests/test_single_carton_scene_gpu.py exit 3
+tests/test_single_carton_stable_ui.py exit 3
+tests/test_single_carton_ui_field_20261126.py exit 3
+tests/test_single_carton_scene_motion.py exit 3
+tests/test_single_carton_ui.py exit 3
+tests/test_single_carton_scene_view.py exit 3
+ALL_DONE

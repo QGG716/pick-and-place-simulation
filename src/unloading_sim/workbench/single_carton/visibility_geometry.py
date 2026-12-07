@@ -97,14 +97,55 @@ def inward_bound(frame, world_camera, evidence, *, search_limit_m=3., step_m=.01
         search_limit_is_size_bound=False,reason='NO_RGBD_FREE_SPACE_WITNESS_FOR_HIDDEN_THICKNESS')
 
 
-def bound_visible_carton(frame, world_camera, evidence):
+def inward_bound_vectorized(frame, world_camera, evidence, *, search_limit_m=3., step_m=.01):
+    """inward_bound, bitwise identical (box_recovery_implementation PYTHON_VECTORIZED, round 3 5.3):
+    per inward step the same vertices, projection and pixel bounds; the patch test of every seed in
+    view is evaluated at once (each patch gathered into a padded block; the padding is masked), and
+    the first seed passing it in seed order is the witness, as in the loop. Comparisons, minimum and
+    maximum are exact, so the record is the same."""
+    face=evidence['observed_face']; C=np.linalg.inv(rigid(world_camera))
+    center=transform(C,[face['center_m']])[0]
+    axes=C[:3,:3] @ np.column_stack([face[k] for k in ('u','v','normal')])
+    support=np.asarray(face['support_points_uv_m'],float)
+    support=support[::max(1,int(np.ceil(len(support)/128)))]
+    seeds=center+support@axes[:,:2].T
+    depth=np.asarray(frame.depth,float)*frame.depth_scale_m; h,w=depth.shape
+    offsets=np.asarray(list(product((-1.,1.),repeat=3)))*FREE_MARGIN_M
+    for distance in np.arange(step_m,search_limit_m+step_m/2,step_m):
+        vertices=seeds[:,None,:]-distance*axes[:,2]+offsets
+        uv=_project(vertices.reshape(-1,3),frame.intrinsics).reshape(-1,8,2)
+        bounds=np.c_[np.floor(uv.min(1))-PIXEL_GUARD,np.ceil(uv.max(1))+PIXEL_GUARD].astype(int)
+        view=(vertices[:,:,2].min(1)>.1)&(bounds[:,0]>=0)&(bounds[:,1]>=0)&(bounds[:,2]<w)&(bounds[:,3]<h)
+        idx=np.flatnonzero(view)
+        if not len(idx):continue
+        b=bounds[idx]; x0,y0,x1,y1=b[:,0],b[:,1],b[:,2],b[:,3]
+        H=int((y1-y0).max())+1; Wd=int((x1-x0).max())+1
+        ys=y0[:,None]+np.arange(H)[None,:]; xs=x0[:,None]+np.arange(Wd)[None,:]
+        inside=(ys<=y1[:,None])[:,:,None]&(xs<=x1[:,None])[:,None,:]
+        patch=depth[np.minimum(ys,h-1)[:,:,None],np.minimum(xs,w-1)[:,None,:]]
+        threshold=vertices[idx,:,2].max(1)+FREE_MARGIN_M
+        ok=np.where(inside,(patch>threshold[:,None,None])&(patch<3.),True).all(axis=(1,2))
+        hit=np.flatnonzero(ok)
+        if len(hit):
+            j=int(hit[0]); i=int(idx[j])
+            return dict(bounded=True,upper_m=float(distance+FREE_MARGIN_M),
+                witness_inward_m=float(distance),witness_face_uv_m=support[i].tolist(),
+                witness_pixel_bounds=bounds[i].tolist(),witness_min_depth_m=float(patch[j][inside[j]].min()),
+                witness_max_query_depth_m=float(vertices[i,:,2].max()),
+                method='OBSERVED_FREE_SPACE_EXCLUDES_LONGER_CUBOID_EXTRUSION',
+                free_margin_m=FREE_MARGIN_M,pixel_guard=PIXEL_GUARD)
+    return dict(bounded=False,upper_m=None,search_limit_m=search_limit_m,
+        search_limit_is_size_bound=False,reason='NO_RGBD_FREE_SPACE_WITNESS_FOR_HIDDEN_THICKNESS')
+
+
+def bound_visible_carton(frame, world_camera, evidence, implementation='PYTHON'):
     """Return a conservative payload envelope, or explicit missing bounds.
 
     The same reliable fitted plane/normal model as observed_surface is used.
     No unique size, center or in-plane carton direction is claimed.
     """
     front=face_bounds(frame,world_camera,evidence)
-    depth=inward_bound(frame,world_camera,evidence)
+    depth=(inward_bound_vectorized if implementation in ('PYTHON_VECTORIZED','NATIVE_LIBRARY') else inward_bound)(frame,world_camera,evidence)
     record=dict(front=front,depth=depth,prior_applied=False,
         bound_basis='SAME_FRAME_RGBD_FREE_SPACE_AND_OBSERVED_CONVEX_CUBOID_FACE',
         observed_normal_model='RELIABLE_LOCAL_PLANE_FIT',workspace_used_as_size_bound=False)

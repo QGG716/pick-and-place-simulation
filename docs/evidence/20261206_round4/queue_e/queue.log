@@ -1,0 +1,4 @@
+2026-12-07 08:16:13 queue r4e start 3567e21
+08:20:13 percep-nat-spans exit 0
+08:20:56 machine check exit 1 MACHINE_NOT_USABLE: 3 native checks: check_eco65_single_carton_native.py
+ALL_DONE_R4E

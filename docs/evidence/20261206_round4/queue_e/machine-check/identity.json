@@ -1,0 +1,55 @@
+{
+ "machine": {
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "threads": 16,
+  "kernel": "6.8.0-149-generic",
+  "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+  "python": "3.10.12",
+  "performance_cpus": "0-7",
+  "efficiency_cpus": "8-15",
+  "preemption": "PREEMPT_DYNAMIC",
+  "preempt_cmdline": "preempt=full"
+ },
+ "numeric_libraries": {
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "numpy_openblas": [
+   {
+    "file": "libscipy_openblas64_-56d6093b.so",
+    "corename": "Haswell",
+    "config": "OpenBLAS 0.3.29  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64"
+   }
+  ],
+  "scipy": "1.15.3",
+  "scipy_openblas": [
+   {
+    "file": "libscipy_openblas-68440149.so",
+    "corename": "Haswell",
+    "config": "OpenBLAS 0.3.28 DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64"
+   }
+  ],
+  "openblas_coretype_env": null,
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "lock_file": "configs/workbench/numeric_lock.txt"
+ },
+ "numeric_lock": {
+  "numpy": "2.2.6",
+  "scipy": "1.15.3"
+ },
+ "failures": [],
+ "verdict": "PASS",
+ "differences_from_reference_machine": {
+  "machine": {
+   "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+   "threads": 16,
+   "kernel": "6.8.0-149-generic",
+   "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+   "python": "3.10.12",
+   "performance_cpus": "0-7",
+   "efficiency_cpus": "8-15",
+   "preemption": "PREEMPT_DYNAMIC",
+   "preempt_cmdline": "preempt=full"
+  },
+  "notes": []
+ }
+}

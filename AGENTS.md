@@ -1,3 +1,39 @@
+# December 7 field decisions: missing boundary at the default size, carried carton vs supports record-only (current active override)
+
+User decisions 2026-12-07 after field job d1845009 (tree 20261207-c3051ff, variant `_ui_sweep`, frame
+be8ad081: no complete plan; the left carton's left edge had no boundary evidence and grew 7.2 cm by
+the maximum extent, so every loaded transfer swept side panel layout_part_072; the right carton was
+rejected by SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION at the detach end). Everything of the earlier
+sections stays in force unless named here.
+
+- "缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸"; the default size the same day "长175mm×宽
+  133mm×高113mm" with "最近的测试都是长宽这一面面向机械臂" (first chosen 170x128x101):
+  `geometry.missing_boundary_policy {mode: DEFAULT_SIZE, size_m: [length, width, height], facing,
+  basis}`. A measured box's edge with no boundary evidence (MISSING_BOUNDARY_MAXIMUM_EXTENT, the
+  visible face's edges and the unobserved back) ends at the opposite measured edge plus that axis's
+  default dimension, never inside the measured span plus its pixel pad; facing
+  LENGTH_WIDTH_FACE_TOWARD_ROBOT (default): the thickness is the height, the face axes take length and
+  width in the order closest to their measured spans (CLOSEST_SPANS: any dimension may be the
+  thickness); free-ray, shadow, seam and colour bounds replace it only when tighter; own returns
+  still grow it. This supersedes, under this switch, "the true carton must
+  stay inside the envelope" (November 19) and the maximum extent for missing edges (November 23): a
+  carton larger than the default may exceed its envelope. Rejected detections, unresolved neighbour
+  extrusion and `max_carton_extent_m` checks are unchanged.
+- "与支撑体的碰撞，只记录，不否决" (scope chosen: "只限被抓的箱子"): `payload_support_contact {mode:
+  PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY, basis}`. In every loaded stage the carried carton vs every support
+  body (confirmed stack supports, observed supports, unresolved rest-overlap pieces, the target's own
+  detach supports except a measured touching neighbour's adjacent-contact plane) is an allowed pair and
+  its support-plane rule (0.4 mm) is left out of the request; each loaded sent path is checked again
+  with the unchanged rules after PLAN_READY (`record_only_audits`, file `*-payload-support-contact.json`),
+  never a decision. Robot, tool and cups keep every rule; unloaded stages are unchanged.
+- Both are explicit switches, default off, PYTHON planning flow only. The worker binds every allowed
+  pair, so `payload_support_contact` needs the native capability `payload_support_record_only_v1`
+  (pairs from `single_carton_contact.payload_support_record_only.object_ids`, appended after the
+  supports); without it the planner refuses at worker start. Until that native change, the field
+  tree `20261207-9a7d815` runs `single_carton.field_obsR_20261207_default_size.json` (`_ui_sweep` +
+  the default size only; offline replay of be8ad081: both cartons PLAN_READY alone). The active
+  field configuration is unchanged. Physical acceptance NOT_RUN.
+
 # December 6 two Orbbec Gemini 335L replace the D435i (feature branch, step 1)
 
 User request 2026-12-06 "将本工程的相机由一个d435i改为两个奥比中光gemini 335L，改完先作为feat，
@@ -29,6 +65,135 @@ overlap fusion.
 
 All thresholds, checks, clearances and motion limits are unchanged. Physical
 acceptance stays NOT_RUN.
+
+# December 6 software gap round 4 (current active override)
+
+User decision 2026-12-06 with the task file `task_eco65_software_gap_round4_20261206.md`
+(copy `docs/evidence/20261206_round4/`; its own text says "第三轮" and "D9", written
+from 756bc8a; recorded here as D12 because the round 3 section below already uses
+D9-D11 and the variant name 20261207). Everything of the round 3 and earlier
+sections stays in force unless named here.
+
+- D12 "1. 箱体恢复加建场景，从 3.4 s 压到目标的 0.5 s。2. 把候选循环整体搬进 C++ 进程，
+  去掉每个请求约 2.4 ms 的往返。3. 让注定失败的目标尽早被否掉。0b 里这类目标每次白花中位
+  4.5 s，5f 每条能省 1.0–2.3 s。":
+  (1) carton recovery + scene ("segmentation result arrives -> scene ready", measured
+  on the dated variant's real path first) towards a 0.5 s median with unchanged results:
+  `boxes`/`rejected` JSON byte-identical, scene world objects byte-identical (geometry,
+  category, id, order), 0a plans identical in deterministic mode; C++ ports follow
+  `libm710_kernels` (ctypes, GIL released during the call, interface version, start-up
+  self-test refusing start beyond tolerance); parts that cannot be reproduced bit for
+  bit (`np.linalg.inv` and the like) stay Python.
+  (2) the remaining Python on the candidate critical path goes to C++ slice by slice
+  under `candidate_loop_implementation` (candidate generation incl. the GEOMETRIC probe
+  grid, endpoint-screen orchestration, J1 direction rule, holding post-check; the lane
+  thread's evidence serialisation off the critical path or without the GIL, same file
+  names and contents), compared to rounding (D9), keeping the release-grid point
+  parallelism and the per-segment audit overlap. The task's `cpu_placement` is round 3's
+  `cpu_affinity` (P_LANES_E_AUDITS, unchanged semantics); in-process multithreading
+  (task 3.5) only if the CPU placement data supports it, else report and keep off.
+  (3) early rejection with unchanged results: class A (a cheaper check of the same rule
+  and geometry decides the same rejection first, like 5f / LINE_FIRST) and class B
+  (cancel work still running for an object already rejected) as explicit switches,
+  default off; reordered checks may change a failure label only where listed case by
+  case; class C (needs a criterion change, e.g. "the first profile pulls out too little,
+  skip the whole profile") is only reported as options for the user, never implemented.
+  The Python flow stays the reference; C++ slices follow the same order and labels.
+- Machine change preparation (a new x86 field PC may come): process counts, thread
+  counts and CPU sets are configuration, never i5-12500H (4P+8E) constants;
+  `tools/machine_equivalence_check.sh` runs every start-up self-test, the native checks
+  and 5 0a records in deterministic mode against saved references and names the library
+  or kernel that differs. Every timing table states CPU model, P/E core counts,
+  threads, kernel version and preemption mode.
+- New dated variant `single_carton.field_obsR_software_gap_20261208.json` (the task's
+  20261207 is round 3's merged variant) carries only switches that passed equivalence
+  and gain beyond the 0.17 s pairing noise.
+- Recorded 2026-12-06 "直接做整条车道": already in the round 3 section below.
+
+Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold, geometry
+rule and audit semantics (no criterion change is authorised in this round: an item that
+would need one stops and is written up with options); every new mechanism is an explicit
+switch, default off; Python flows stay the reference; the active field configuration is
+not changed; native changes only into new development prefixes (dev19 on), never
+`install/moveit`; `m710_clearance_test` optimized/reference and
+`check_eco65_single_carton_native.py` before each native commit; every C++ part copying
+numpy/scipy/glibc rounding is in the start-up self-test of its process. No robot
+self-filter cache (D5 5.6), no model-input change, no detection-model change. No device
+is connected; physical acceptance stays NOT_RUN.
+
+# December 6 software gap round 3 (current active override)
+
+User decisions 2026-12-06 on the round-2 reviews (task file
+`docs/evidence/20261206_round3/task_eco65_software_gap_round3_20261206.md`);
+everything of the December 5 sections below stays in force unless named here.
+
+- D9 "切片这项工作继续做，按'到舍入相同'": new native slices and the remaining
+  candidate-lane work are compared to the Python reference to rounding, not bit for
+  bit: selected target, candidate index, segment structure, release point and the
+  failure labels of failed candidates identical; sent points |dq| <= 1e-12 rad;
+  segment durations within 1e-9 s; audit verdicts identical. Carton geometry
+  (box recovery): position and size within 1e-9 m, orientation within 1e-9 rad,
+  accept/reject and reject reasons identical. `ECO65_VERIFY_*` modes compare with
+  these tolerances and write a mismatch record beyond them or on any differing
+  decision. Parts already bit-identical (tcp_fk, LIN retime, merged-segment turn
+  loop) stay as they are; their start-up self-tests use the same tolerances (a
+  last-bit difference is recorded, only a difference beyond tolerance refuses
+  start-up).
+- D10 "独立规划进程的优先级按 nice 5": `batch_preplan_process` uses nice 5 in the
+  merged variant (was the implementer's value pending review).
+- D11 "箱体恢复还是要做，但要提速，同意你说的提前判拒、搬进 C++ 和只在每批第一箱做一次":
+  carton recovery runs once per batch head (a test pins it), a provable early
+  reject `box_recovery_early_reject` (default off; recovered boxes byte-identical,
+  rejected detection indices and reason labels identical, consumers' fields
+  identical, shorter evidence marked EARLY_REJECT with its basis), and
+  `box_recovery_implementation: PYTHON | NATIVE_LIBRARY` (default PYTHON, compared
+  under `ECO65_VERIFY_BOX_RECOVERY=1` with the carton tolerances above).
+- Recorded 2026-12-06 (was only in code comments and evidence): "直接做整条车道"
+  - the candidate lane goes to C++ slice by slice (round 2 section 4.3 step 1).
+- Recorded 2026-12-05 (already below): "改成独立进程规划" - batch preplans in a
+  separate planning process; kept by the merge of feat/eco65-plan-process-20261205.
+- Until the merged variant passes the round-3 tasks 3.1 and 3.2, field batch runs use
+  the separate-process variant, not the mainline variant (its preplans still run in
+  the UI process and may stop the arm again as in eb2f57f6).
+- User decision 2026-12-07 "换 _ui_sweep" (on the round 3 results,
+  `docs/evidence/20261206_round3/README.md`): field batch runs now use the merged variant with
+  the 3.2 switches and the recheck sweep, `single_carton.field_obsR_software_gap_20261207_ui_sweep.json`
+  (passed 3.1 and 3.2; in-batch gap 2.98 -> 0.65 s), in field tree
+  `/home/jd/eco65-field/20261207-c3051ff` with `install/moveit-dev19` (same source and prefix as
+  round 4 queue F's fake-IO run of this variant: 6 cartons, 0 stale, cycle tick max 26.9 ms).
+  This replaces the separate-process variant of the item above. Thresholds and criteria unchanged.
+
+Unchanged: speed 0.10 rad/s and acceleration 0.20 rad/s^2, every threshold,
+geometry rule and audit semantics; every new mechanism is an explicit switch,
+default off; the active field configuration is not changed (new dated variants);
+native changes only into new development prefixes (dev19 on), never
+`install/moveit`; `m710_clearance_test` optimized/reference and
+`check_eco65_single_carton_native.py` before each native commit. No device is
+connected; physical acceptance stays NOT_RUN.
+
+# December 5 batch preplans in a separate planning process (current active override)
+
+User decision 2026-12-05 "改成独立进程规划", after field job eb2f57f6 (the UI-process
+cycle check `cycle._tick` did not run for 0.39 s while the next carton was preplanned in
+the same process; its unchanged 0.1 s live-robot freshness check stopped the approach;
+sender and feedback were on time; docs/evidence/20261205_plan_process).
+
+- `batch_preplan_process: {mode: SEPARATE_PROCESS, nice, basis}` (absent = in-process,
+  unchanged; PYTHON planning flow only): one resident planning process, started with
+  `python -m` from the UI's own source tree, builds its own SinglePlanner (same
+  configuration file, equal config digest required) with its own worker pool and runs the
+  unchanged `plan_cycle_isolated` (deadline passed through). It imports no device, motion
+  or valve code.
+- The UI process re-issues every permit itself at promotion (same session as at dispatch,
+  the unchanged register() evidence rule, permit list equal to the segments) and refuses
+  the plan unless its recomputed binding equals every package's binding, no newer task
+  started and the planner is open. A planning-process failure is reported
+  (`PLAN_PROCESS_*`), never replaced by in-process planning. A full garbage collection runs
+  at promotion (the previous cycle COMPLETE).
+- `nice 5` in the field variant: user decision 2026-12-06 D10 "独立规划进程的优先级按 nice 5".
+
+All thresholds, checks, clearances, pressure gates, stop semantics and motion limits are
+unchanged. Physical acceptance stays NOT_RUN.
 
 # December 5 software gap round 2 (current active override)
 

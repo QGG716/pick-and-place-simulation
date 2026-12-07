@@ -1,0 +1,8 @@
+2026-12-07 05:48:02 queue r4c start ee0889a
+06:12:26 0a-base done
+06:38:31 0a-plan done
+07:05:05 0a-plan_cpu done
+07:38:10 0f-base done
+{"frames": 25, "identical_frames": 25, "reference_batch2": 22, "candidate_batch2": 22, "differing": []}
+08:05:55 0f-plan_cpu done
+ALL_DONE_R4C

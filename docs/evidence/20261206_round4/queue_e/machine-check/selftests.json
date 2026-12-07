@@ -1,0 +1,162 @@
+{
+ "prefix": "/home/jd/eco65-measure/20261206-3567e21/install/moveit-dev19",
+ "tests": [
+  {
+   "test": "libm710_kernels load + interface version",
+   "kernel": "libm710_kernels",
+   "result": "PASS",
+   "detail": [
+    {
+     "name": "m710_prepare",
+     "abi_version": 1,
+     "path": "/home/jd/eco65-measure/20261206-3567e21/install/moveit-dev19/lib/libm710_prepare.so",
+     "sha256": "7a0deaea616535b541da36746238d425458edd3a17ba17bda773cda9201f85ba",
+     "switches": [
+      "prepare_implementation"
+     ],
+     "prefix": "/home/jd/eco65-measure/20261206-3567e21/install/moveit-dev19"
+    },
+    {
+     "name": "m710_kernels",
+     "abi_version": 6,
+     "caller_abi_version": 3,
+     "path": "/home/jd/eco65-measure/20261206-3567e21/install/moveit-dev19/lib/libm710_kernels.so",
+     "sha256": "37b3e3e096d6185dc1f9180004a5d8a757f3ad7f77baf83a2f3df050b23e78e5",
+     "switches": [
+      "payload_layout_implementation",
+      "topp_implementation",
+      "reach_over_implementation",
+      "tcp_fk_implementation"
+     ],
+     "prefix": "/home/jd/eco65-measure/20261206-3567e21/install/moveit-dev19"
+    }
+   ]
+  },
+  {
+   "test": "tcp_fk self-test (4096 states)",
+   "kernel": "tcp_fk.h",
+   "result": "PASS",
+   "detail": "BITWISE_EQUAL"
+  },
+  {
+   "test": "lane self-test (LIN retime, merged turn, joined at rest)",
+   "kernel": "lin_retime.h / loaded_merge.h",
+   "result": "PASS",
+   "detail": {
+    "checked": {
+     "lin_retime": 4,
+     "loaded_merge": 2
+    },
+    "comparison": "BITWISE_EQUAL"
+   }
+  },
+  {
+   "test": "libm710_perception self-test (RANSAC inner loop, bitwise)",
+   "kernel": "perception_ransac.h",
+   "result": "PASS",
+   "detail": {
+    "path": "/home/jd/eco65-measure/20261206-3567e21/install/moveit-dev19/lib/libm710_perception.so",
+    "abi_version": 2,
+    "sha256": "6a1b5a4ba5b8ac23f4c84d15437ebf836eeedc2c46cce85b53dde41d2658d8ba",
+    "self_test": {
+     "cases": 48,
+     "boundary_cases": 512,
+     "failures": 0,
+     "comparison": "BITWISE_EQUAL_BOOLEAN_MASK",
+     "witnesses": {
+      "cases": 18,
+      "failures": 0,
+      "comparison": "BITWISE_EQUAL_WITNESS_RECORDS"
+     }
+    }
+   }
+  }
+ ],
+ "self_test_results": {
+  "tcp_fk:tcp_batch": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null,
+   "states": 4096
+  },
+  "tcp_fk:CoordinateModel.tcp": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null,
+   "states": 64
+  },
+  "lane:lin_retime:0": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  },
+  "lane:lin_retime:1": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  },
+  "lane:lin_retime:2": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  },
+  "lane:lin_retime:3": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  },
+  "lane:loaded_merge_joined_at_rest:0.02": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  },
+  "lane:loaded_merge_blended:0.01": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  },
+  "lane:loaded_merge_joined_at_rest:0.01": {
+   "status": "BITWISE_EQUAL",
+   "bitwise": true,
+   "within_tolerance": true,
+   "max_abs_difference": 0.0,
+   "where": null,
+   "structural_difference": null,
+   "tolerance_at_worst": null
+  }
+ },
+ "failures": [],
+ "verdict": "PASS"
+}

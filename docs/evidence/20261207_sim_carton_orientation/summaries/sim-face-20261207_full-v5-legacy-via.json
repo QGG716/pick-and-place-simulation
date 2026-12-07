@@ -1,0 +1,1140 @@
+{
+ "run": "/home/jd/下载/code/eco65 pick and place/.claude/worktrees/jovial-volhard-da9d76/outputs/sim-face-20261207/full-v5-legacy-via",
+ "scope": "OFFLINE_SIMULATION_NOT_EXECUTABLE",
+ "hardware_execution": "NOT_RUN",
+ "parameters": {
+  "config": "outputs/workbench/single_carton.sim_face_approach_via_20261207.json",
+  "gap_m": 0.08,
+  "remove_top_layers": 2,
+  "belt_top_z": 0.0,
+  "candidates_per_mode": 6,
+  "budget_s_per_attempt": 240.0,
+  "ompl_budget_s": 20.0,
+  "stack_front_x_m": -0.5675648343033711,
+  "release": {
+   "x": -0.04,
+   "y": -0.31,
+   "drop_gap_m": 0.02
+  }
+ },
+ "carton": {
+  "size_lwh_m": [
+   0.18,
+   0.13,
+   0.11
+  ],
+  "face_orientation": "LEGACY_LONG_ALONG_X",
+  "min_column_gap_m": 0.005,
+  "request": "现场纸箱\"长175mm×宽133mm×高113mm\"，\"最近的测试都是长宽这一面面向机械臂\"；现场同一层里长边水平和长边竖直两种朝向都出现过（2026-12-07，同日现场缺边默认尺寸改为 175×133×113、厚度取高）"
+ },
+ "grid": {
+  "columns": 5,
+  "layers": 12,
+  "full_layers": 14,
+  "removed_top_layers": 2,
+  "column_gap_m": 0.00949999999999999,
+  "top_gap_to_cover_m": 0.269,
+  "face_orientation": "LEGACY_LONG_ALONG_X",
+  "size_lwh_m": [
+   0.18,
+   0.13,
+   0.11
+  ],
+  "min_column_gap_m": 0.005,
+  "column_orientations": [
+   "LEGACY_LONG_ALONG_X",
+   "LEGACY_LONG_ALONG_X",
+   "LEGACY_LONG_ALONG_X",
+   "LEGACY_LONG_ALONG_X",
+   "LEGACY_LONG_ALONG_X"
+  ],
+  "column_layers": [
+   12,
+   12,
+   12,
+   12,
+   12
+  ],
+  "column_full_layers": [
+   14,
+   14,
+   14,
+   14,
+   14
+  ],
+  "columns_fit_without_gap_rule": 5
+ },
+ "total": 60,
+ "attempted": 60,
+ "unloaded": 8,
+ "results": {
+  "UNLOADED": 8,
+  "NOT_UNLOADED": 5,
+  "NOT_ATTEMPTED_CARTON_ON_TOP": 47
+ },
+ "modes": {
+  "FRONT": 8
+ },
+ "not_unloaded_by_failure": {
+  "detach:ALL_PROFILES_REJECTED(return:NATIVE_SOLVER_BUDGET_EXHAUSTED) | approach:NATIVE_SOLVER_BUDGET_EXHAUSTED": 2,
+  "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED | approach:NATIVE_SOLVER_BUDGET_EXHAUSTED": 1,
+  "detach:ALL_PROFILES_REJECTED(detach:NATIVE_PLANNING_FAILED,return:NATIVE_SOLVER_BUDGET_EXHAUSTED) | approach:NATIVE_SOLVER_BUDGET_EXHAUSTED": 1,
+  "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED | ENDPOINT_TOOL_OR_PAYLOAD_BLOCKED: approach 终态 part_000 ↔ site_layout_layout_part_187 相交；与逆解分支": 1
+ },
+ "seconds": 979.5,
+ "rows": [
+  {
+   "id": "sim_L12_C3",
+   "layer": 12,
+   "column": 3,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 19.8,
+     "motion_s": 55.16,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C2",
+   "layer": 12,
+   "column": 2,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 4.51,
+     "motion_s": 69.61,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C4",
+   "layer": 12,
+   "column": 4,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 6.25,
+     "motion_s": 65.74,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C1",
+   "layer": 12,
+   "column": 1,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "NOT_UNLOADED",
+   "mode": null,
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": false,
+     "seconds": 102.17,
+     "motion_s": null,
+     "sealing": [
+      4
+     ],
+     "failure_class": "detach:ALL_PROFILES_REJECTED(return:NATIVE_SOLVER_BUDGET_EXHAUSTED)",
+     "failure_pairs": [],
+     "first_failure": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]",
+     "error": null
+    },
+    {
+     "mode": "TOP",
+     "success": false,
+     "seconds": 20.97,
+     "motion_s": null,
+     "sealing": [
+      6
+     ],
+     "failure_class": "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "failure_pairs": [],
+     "first_failure": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C5",
+   "layer": 12,
+   "column": 5,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "NOT_UNLOADED",
+   "mode": null,
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": false,
+     "seconds": 100.55,
+     "motion_s": null,
+     "sealing": [
+      4
+     ],
+     "failure_class": "detach:ALL_PROFILES_REJECTED(return:NATIVE_SOLVER_BUDGET_EXHAUSTED)",
+     "failure_pairs": [],
+     "first_failure": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}]",
+     "error": null
+    },
+    {
+     "mode": "TOP",
+     "success": false,
+     "seconds": 20.9,
+     "motion_s": null,
+     "sealing": [
+      6
+     ],
+     "failure_class": "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "failure_pairs": [],
+     "first_failure": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L11_C3",
+   "layer": 11,
+   "column": 3,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 5.7,
+     "motion_s": 73.32,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L11_C2",
+   "layer": 11,
+   "column": 2,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 5.08,
+     "motion_s": 77.23,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L11_C4",
+   "layer": 11,
+   "column": 4,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 6.6,
+     "motion_s": 75.93,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L11_C1",
+   "layer": 11,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L12_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L11_C5",
+   "layer": 11,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L12_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L10_C3",
+   "layer": 10,
+   "column": 3,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "NOT_UNLOADED",
+   "mode": null,
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": false,
+     "seconds": 49.23,
+     "motion_s": null,
+     "sealing": [
+      4
+     ],
+     "failure_class": "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "failure_pairs": [],
+     "first_failure": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "error": null
+    },
+    {
+     "mode": "TOP",
+     "success": false,
+     "seconds": 21.12,
+     "motion_s": null,
+     "sealing": [
+      6
+     ],
+     "failure_class": "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "failure_pairs": [],
+     "first_failure": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C2",
+   "layer": 10,
+   "column": 2,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 12.05,
+     "motion_s": 95.36,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C4",
+   "layer": 10,
+   "column": 4,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "NOT_UNLOADED",
+   "mode": null,
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": false,
+     "seconds": 85.85,
+     "motion_s": null,
+     "sealing": [
+      4
+     ],
+     "failure_class": "detach:ALL_PROFILES_REJECTED(detach:NATIVE_PLANNING_FAILED,return:NATIVE_SOLVER_BUDGET_EXHAUSTED)",
+     "failure_pairs": [],
+     "first_failure": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"return:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]",
+     "error": null
+    },
+    {
+     "mode": "TOP",
+     "success": false,
+     "seconds": 21.07,
+     "motion_s": null,
+     "sealing": [
+      6
+     ],
+     "failure_class": "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "failure_pairs": [],
+     "first_failure": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L10_C1",
+   "layer": 10,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L11_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L10_C5",
+   "layer": 10,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L11_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L09_C3",
+   "layer": 9,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L10_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L09_C2",
+   "layer": 9,
+   "column": 2,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 38.16,
+     "motion_s": 95.52,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L09_C4",
+   "layer": 9,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L10_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L09_C1",
+   "layer": 9,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L10_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L09_C5",
+   "layer": 9,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L10_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L08_C3",
+   "layer": 8,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L09_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L08_C2",
+   "layer": 8,
+   "column": 2,
+   "orientation": "LEGACY_LONG_ALONG_X",
+   "extent_m": [
+    0.18,
+    0.13,
+    0.11
+   ],
+   "result": "NOT_UNLOADED",
+   "mode": null,
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "TOP",
+     "success": false,
+     "seconds": 20.95,
+     "motion_s": null,
+     "sealing": [
+      6
+     ],
+     "failure_class": "approach:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "failure_pairs": [],
+     "first_failure": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+     "error": null
+    },
+    {
+     "mode": "FRONT",
+     "success": false,
+     "seconds": 1.07,
+     "motion_s": null,
+     "sealing": [
+      4
+     ],
+     "failure_class": "ENDPOINT_TOOL_OR_PAYLOAD_BLOCKED: approach 终态 part_000 ↔ site_layout_layout_part_187 相交；与逆解分支",
+     "failure_pairs": [],
+     "first_failure": "ENDPOINT_TOOL_OR_PAYLOAD_BLOCKED: approach 终态 part_000 ↔ site_layout_layout_part_187 相交；与逆解分支无关，跳过本候选的路径搜索",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L08_C4",
+   "layer": 8,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L09_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L08_C1",
+   "layer": 8,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L09_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L08_C5",
+   "layer": 8,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L09_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L07_C3",
+   "layer": 7,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L08_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L07_C2",
+   "layer": 7,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L08_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L07_C4",
+   "layer": 7,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L08_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L07_C1",
+   "layer": 7,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L08_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L07_C5",
+   "layer": 7,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L08_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L06_C3",
+   "layer": 6,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L07_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L06_C2",
+   "layer": 6,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L07_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L06_C4",
+   "layer": 6,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L07_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L06_C1",
+   "layer": 6,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L07_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L06_C5",
+   "layer": 6,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L07_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C3",
+   "layer": 5,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L06_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C2",
+   "layer": 5,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L06_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C4",
+   "layer": 5,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L06_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C1",
+   "layer": 5,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L06_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C5",
+   "layer": 5,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L06_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C3",
+   "layer": 4,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L05_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C2",
+   "layer": 4,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L05_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C4",
+   "layer": 4,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L05_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C1",
+   "layer": 4,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L05_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C5",
+   "layer": 4,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L05_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C3",
+   "layer": 3,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L04_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C2",
+   "layer": 3,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L04_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C4",
+   "layer": 3,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L04_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C1",
+   "layer": 3,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L04_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C5",
+   "layer": 3,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L04_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C3",
+   "layer": 2,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L03_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C2",
+   "layer": 2,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L03_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C4",
+   "layer": 2,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L03_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C1",
+   "layer": 2,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L03_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C5",
+   "layer": 2,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L03_C5"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C3",
+   "layer": 1,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L02_C3"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C2",
+   "layer": 1,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L02_C2"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C4",
+   "layer": 1,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L02_C4"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C1",
+   "layer": 1,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L02_C1"
+   ],
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C5",
+   "layer": 1,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "NOT_ATTEMPTED_CARTON_ON_TOP",
+   "mode": null,
+   "on_top": [
+    "sim_L02_C5"
+   ],
+   "attempts": []
+  }
+ ]
+}

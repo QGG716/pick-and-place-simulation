@@ -307,7 +307,7 @@ def build(args, folder):
 
     manager.perceive = perceive
     manager.classify = lambda boxes_, rejected, scene: ('TARGET_READY', '') if boxes_ else ('GEOMETRY_UNRESOLVED', 'none')
-    manager.submit_scene_precompute = lambda observation: None
+    manager.submit_scene_precompute = lambda observation: (log('scene_precompute'), None)[1]
     manager.check_contact = lambda q, plan: None
     manager.check_release = lambda q, plan: None
     # Recheck sweep stand-in: one solid around the optical axis at 1.4-1.6 m (sees the flat 1.5 m scene, unchanged).

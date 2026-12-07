@@ -1,0 +1,174 @@
+{
+ "run": "/home/jd/下载/code/eco65 pick and place/outputs/sim-face-20261128/l12-gap0.08",
+ "scope": "OFFLINE_SIMULATION_NOT_EXECUTABLE",
+ "hardware_execution": "NOT_RUN",
+ "parameters": {
+  "config": "outputs/workbench/single_carton.field_step_layout_v2_20261127.json",
+  "gap_m": 0.08,
+  "remove_top_layers": 2,
+  "belt_top_z": 0.0,
+  "candidates_per_mode": 6,
+  "budget_s_per_attempt": 240.0,
+  "ompl_budget_s": 20.0,
+  "stack_front_x_m": -0.5675648343033711,
+  "release": {
+   "x": -0.04,
+   "y": -0.31,
+   "drop_gap_m": 0.02
+  }
+ },
+ "carton": {
+  "size_lwh_m": [
+   0.18,
+   0.13,
+   0.11
+  ],
+  "face_orientation": "LEGACY_LONG_ALONG_X (before 2026-12-07)"
+ },
+ "grid": {
+  "columns": 5,
+  "layers": 12,
+  "full_layers": 14,
+  "removed_top_layers": 2,
+  "column_gap_m": 0.00949999999999999,
+  "top_gap_to_cover_m": 0.269
+ },
+ "total": 60,
+ "attempted": 5,
+ "unloaded": 5,
+ "results": {
+  "UNLOADED": 5
+ },
+ "modes": {
+  "FRONT": 5
+ },
+ "not_unloaded_by_failure": {},
+ "seconds": 57.7,
+ "rows": [
+  {
+   "id": "sim_L12_C3",
+   "layer": 12,
+   "column": 3,
+   "orientation": null,
+   "extent_m": null,
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 15.47,
+     "motion_s": 51.66,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C2",
+   "layer": 12,
+   "column": 2,
+   "orientation": null,
+   "extent_m": null,
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 3.91,
+     "motion_s": 73.61,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C4",
+   "layer": 12,
+   "column": 4,
+   "orientation": null,
+   "extent_m": null,
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 4.7,
+     "motion_s": 64.36,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C1",
+   "layer": 12,
+   "column": 1,
+   "orientation": null,
+   "extent_m": null,
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 4.55,
+     "motion_s": 89.15,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  },
+  {
+   "id": "sim_L12_C5",
+   "layer": 12,
+   "column": 5,
+   "orientation": null,
+   "extent_m": null,
+   "result": "UNLOADED",
+   "mode": "FRONT",
+   "on_top": null,
+   "attempts": [
+    {
+     "mode": "FRONT",
+     "success": true,
+     "seconds": 6.87,
+     "motion_s": 70.45,
+     "sealing": [
+      4
+     ],
+     "failure_class": null,
+     "failure_pairs": [],
+     "first_failure": "",
+     "error": null
+    }
+   ]
+  }
+ ]
+}

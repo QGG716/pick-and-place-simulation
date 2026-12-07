@@ -1,0 +1,2 @@
+machine check -> /home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r4b-615661d/machine-check (prefix /home/jd/eco65-measure/20261206-615661d/install/moveit-dev19)
+MACHINE_NOT_USABLE: 1 identity: tools/machine_equivalence_check.sh: 行 32: /home/jd/eco65-measure/20261206-615661d/.venv-workbench/bin/python: 没有那个文件或目录

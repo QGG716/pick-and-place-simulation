@@ -495,6 +495,15 @@ def issues(c):
         errors.append('target_cup_approach_contact：mode 为 DISABLED 或 CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY，后者需非空 basis')
     if isinstance(tc,dict) and tc.get('mode')=='CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('target_cup_approach_contact 仅 PYTHON 规划流程支持')
+    ps=c.get('payload_support_contact')
+    # User decision 2026-12-07 ("与支撑体的碰撞，只记录，不否决", scope "只限被抓的箱子"): the
+    # carried carton may touch its support bodies in loaded stages; recorded, not rejected.
+    if ps is not None and (not isinstance(ps,dict) or set(ps)-{'mode','basis'}
+                           or ps.get('mode') not in ('DISABLED','PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY')
+                           or (ps.get('mode')!='DISABLED' and not str(ps.get('basis','')).strip())):
+        errors.append('payload_support_contact：mode 为 DISABLED 或 PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY，后者需非空 basis')
+    if isinstance(ps,dict) and ps.get('mode')=='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
+        errors.append('payload_support_contact 仅 PYTHON 规划流程支持')
     mc=c.get('mast_contact')
     # User decision 2026-11-25 ("所有与视觉桅杆的碰撞都只记录，不否决"; asked about a
     # depth bound, chose "全部只记录，不设上限"): every moving robot link, the tool
@@ -506,9 +515,10 @@ def issues(c):
     if isinstance(mc,dict) and mc.get('mode')=='ROBOT_MAST_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('mast_contact 仅 PYTHON 规划流程支持')
     try:
-        from .runtime import live_inference_paused,rejected_contact_after_plan_ready
+        from .runtime import live_inference_paused,rejected_contact_after_plan_ready,rejected_contact_writer
         live_inference_paused(c)
         rejected_contact_after_plan_ready(c)
+        rejected_contact_writer(c)
     except ValueError as e:errors.append('live_inference_during_cycle / rejected_contact_evidence: '+str(e))
     if 'reuse_encoded_frame' in (c.get('detector') or {}) and type(c['detector']['reuse_encoded_frame']) is not bool:
         errors.append('detector.reuse_encoded_frame: true|false')
@@ -550,17 +560,29 @@ def issues(c):
         from .box_recovery_pool import settings as box_recovery_processes
         box_recovery_processes(c)
     except ValueError as e:errors.append('box_recovery_processes: '+str(e))
+    # Offline-only switches (round 3 section 7, 2026-12-06): a field variant (any configuration with
+    # field_variant_basis) always refuses them; an offline configuration says so explicitly with
+    # offline_configuration {basis} (the earlier test for the word OFFLINE in field_variant_basis is gone).
+    offline=c.get('offline_configuration')
+    if offline is not None and (not isinstance(offline,dict) or set(offline)-{'basis'} or not str(offline.get('basis','')).strip()):
+        errors.append('offline_configuration: {basis} with a non-empty basis')
+    def offline_only(name,code):
+        if c.get('field_variant_basis'):errors.append(f'{name}: {code}_NOT_FOR_A_FIELD_VARIANT')
+        elif not isinstance(offline,dict):errors.append(f'{name}: {code}_NEEDS_OFFLINE_CONFIGURATION_MARK')
     # deterministic_search (round 2 3.4; test and equivalence runs only, never in a field variant).
     try:
         from .planner import deterministic_search
-        if deterministic_search(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
-            errors.append('deterministic_search: TEST_ONLY_NOT_FOR_A_FIELD_VARIANT')
+        if deterministic_search(c):offline_only('deterministic_search','TEST_ONLY')
     except ValueError as e:errors.append('deterministic_search: '+str(e))
+    # detach_profile_switch (round 3 6.1; a report only, never in a field variant).
+    try:
+        from .planner import detach_profile_switch
+        if detach_profile_switch(c) is not None:offline_only('detach_profile_switch','REPORT_ONLY')
+    except ValueError as e:errors.append('detach_profile_switch: '+str(e))
     # release_region_warm_start (round 2 3.5; a measurement only, never in a field variant).
     try:
         from .planner import release_region_warm_start
-        if release_region_warm_start(c) and c.get('field_variant_basis') and 'OFFLINE' not in str(c.get('field_variant_basis')).upper():
-            errors.append('release_region_warm_start: MEASUREMENT_ONLY_NOT_FOR_A_FIELD_VARIANT')
+        if release_region_warm_start(c):offline_only('release_region_warm_start','MEASUREMENT_ONLY')
     except ValueError as e:errors.append('release_region_warm_start: '+str(e))
     # concurrent_native_checks (round 2 section 4 step 1, decision D8; absent = OFF).
     try:
@@ -590,11 +612,54 @@ def issues(c):
         from .native_kernels import needed_libraries,startup_check
         if needed_libraries(c):startup_check(c)
     except (ValueError,RuntimeError) as e:errors.append(str(e))
+    # batch_preplan_process (user decision 2026-12-05 "改成独立进程规划"; absent = in-process).
+    try:
+        from .plan_process import policy as plan_process_policy,sweep_policy
+        plan_process_policy(c);sweep_policy(c)
+    except ValueError as e:errors.append('batch_preplan_process / batch_recheck_sweep: '+str(e))
     # record_only_audits (user decision M 2026-12-03, absent = INLINE).
     try:
         from .planner import record_audits_after_plan_ready
         record_audits_after_plan_ready(c)
     except ValueError as e:errors.append('record_only_audits: '+str(e))
+    # box_recovery_early_reject / box_recovery_implementation (round 3 5.2 / 5.3; absent = unchanged).
+    try:
+        from .box_recovery_options import options as box_options
+        box_options(c)
+        from .box_recovery_pool import transport as box_transport
+        box_transport(c)
+        from .box_recovery_options import native as box_native
+        if box_native(c):
+            # NATIVE_LIBRARY (round 4 task 2.2): the library of the configured prefix, loaded and self-tested now.
+            from .perception_native import load as load_perception
+            try:load_perception()
+            except RuntimeError as error:raise ValueError(str(error)) from error
+    except ValueError as e:errors.append('box_recovery: '+str(e))
+    # scene_build_implementation (round 3 task 5.5; absent = PYTHON).
+    try:
+        from .site_scene import scene_build_implementation
+        scene_build_implementation(c)
+    except ValueError as e:errors.append('scene_build_implementation: '+str(e))
+    # binding_track_reuse (round 4 task 3.3; absent = off).
+    try:
+        from .planner import binding_track_reuse
+        binding_track_reuse(c)
+    except ValueError as e:errors.append('binding_track_reuse: '+str(e))
+    # candidate_generation_implementation (round 4 task 3.3; absent = PYTHON).
+    try:
+        from .geometry import candidate_generation_setting
+        candidate_generation_setting(c)
+    except ValueError as e:errors.append('candidate_generation_implementation: '+str(e))
+    # cpu_affinity (round 3 task 4.2; absent = unchanged).
+    try:
+        from .cpu_roles import policy as cpu_policy
+        cpu_policy(c)
+    except ValueError as e:errors.append('cpu_affinity: '+str(e))
+    # ui_gc (round 3 task 3.2; absent = unchanged).
+    try:
+        from .ui_gc import policy as ui_gc_policy
+        ui_gc_policy(c)
+    except ValueError as e:errors.append('ui_gc: '+str(e))
     from .passive_cups import policy as passive_cup_policy
     try:passive_cup_policy(c)
     except ValueError as e:errors.append('passive_cup_neighbour: '+str(e))
@@ -610,7 +675,7 @@ def issues(c):
     from .debug_obstacles import policy as debug_obstacles_policy
     try:debug_obstacles_policy(c)
     except ValueError as e:errors.append('debug_near_target_obstacles: '+str(e))
-    from .measured_envelope import single_face_policy,continuation_policy
+    from .measured_envelope import single_face_policy,continuation_policy,missing_boundary_policy
     from .non_interpenetration import policy as ni_policy
     from .stack_support import resting_policy
     from .site_scene import own_mask_claim_policy
@@ -619,7 +684,7 @@ def issues(c):
     for name,check in (('single_face_depth_policy',single_face_policy),('coplanar_continuation_policy',continuation_policy),
                        ('non_interpenetration_policy',ni_policy),('resting_contact_policy',resting_policy),
                        ('own_mask_claim_policy',own_mask_claim_policy),('adjacent_contact_policy',adjacent_policy),
-                       ('edge_mixed_pixel_policy',mixed_policy)):
+                       ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy)):
         try:check(geometry)
         except ValueError as e:errors.append(f'geometry.{name}: '+str(e))
     from .size_policy import size_policy

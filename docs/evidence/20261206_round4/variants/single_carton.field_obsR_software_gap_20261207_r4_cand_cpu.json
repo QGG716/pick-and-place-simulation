@@ -1,0 +1,432 @@
+{
+  "schema": "eco65_physical_single_carton_v1",
+  "execution_config": "configs/workbench/controlled.mast_pole_at_bar_end_20261125.json",
+  "camera_extrinsics": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/calibration/20261130-141615-ab3b62-rz180-offline/extrinsics.user_accepted_20261130.json",
+  "carton_mass_kg": 2.0,
+  "controller_payload_kg": 3.5,
+  "controller_loaded_payload_basis": "PHYSICAL_TOOL_1_5_KG_PLUS_USER_CONFIRMED_CARTON_2_KG_REQUIRES_CONTROLLER_MATCH",
+  "serial_port": "/dev/ttyUSB0",
+  "record_root": "outputs/single_carton",
+  "time_scale": 1.0,
+  "planning_module": "PYTHON",
+  "planning_deadline_s": 90.0,
+  "pre_execute_visual_recheck": "DISABLED_BY_USER",
+  "pre_execute_visual_recheck_basis": "USER_INSTRUCTION_2026_11_13_CANCEL_PRE_EXECUTE_RECHECK_AFTER_TASK_6b648ffcdb35403cb9d992e2ed8554be_TARGET_OR_SCENE_CHANGED_REPLAN_STATIC_SCENE_DEPTH_NOISE_41_PERCENT_PIXELS_OVER_5_MM",
+  "start_joint_check": "ENABLED",
+  "start_joint_check_basis": "USER_INSTRUCTION_2026_11_13_CANCEL_START_JOINT_CHECK_AFTER_TASK_71ce26a3e9cf458e906b065bcb8275e7_START_CHANGED_REPLAN_STATIONARY_ENCODER_JITTER_UP_TO_0_006_DEG_VS_0_01_DEG_LIMIT",
+  "topology": {
+    "mode": "COMMON_GRIPPER_VALVE",
+    "connected_cup_ids": [
+      "part_002_seal",
+      "part_004_seal",
+      "part_006_seal",
+      "part_008_seal",
+      "part_010_seal",
+      "part_012_seal",
+      "part_014_seal",
+      "part_016_seal",
+      "part_018_seal",
+      "part_020_seal",
+      "part_022_seal",
+      "part_024_seal"
+    ],
+    "physically_capped_cup_ids": [],
+    "field_basis": "USER_CONFIRMED_ALL_12_CONNECTED_COMMON_VALVE_AND_PASSIVE_SELF_CLOSING_2026_11_11",
+    "uncovered_cups_self_close": true
+  },
+  "vacuum": {
+    "grip_below_kpa": -60.0,
+    "hold_below_kpa": -30.0,
+    "release_above_kpa": -10.0,
+    "grip_dwell_s": 1.0,
+    "release_dwell_s": 1.0,
+    "grip_timeout_s": 4.0,
+    "release_timeout_s": 4.0,
+    "max_age_s": 3.0,
+    "establish_commands": [
+      18
+    ],
+    "release_commands": [
+      19
+    ],
+    "field_basis": "REFERENCE_F0353D7_STRATEGY_SCHEDULER_VACUUM_UI_USER_CONFIRMED_FIELD_CONFIGURATION",
+    "stability_basis": "USER_APPROVED_TWO_FRESH_HEARTBEATS_AT_LEAST_1_S_DWELL_3_S_TIMEOUT_2026_11_11; USER_DECISION_2026_11_26 \"超时改 4 s\": grip/release timeout 4 s (1 Hz board heartbeat; bench 20261126: 3 s gave 9/32 false timeouts, 4 s 0/32)"
+  },
+  "detector": {
+    "dino_directory": "models/huggingface/IDEA-Research/grounding-dino-base/12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+    "sam_directory": "models/huggingface/facebook/sam-vit-base/70c1a07f894ebb5b307fd9eaaee97b9dfc16068f",
+    "device": "cpu",
+    "prompt": "carton . box .",
+    "threshold_basis": "USER_DECISION_2026_11_21_BOX_0.25_TEXT_0.25_FIELD_FRAME_7FC259A5_STACK_SPLIT_INTO_INSTANCES",
+    "box_threshold": 0.25,
+    "text_threshold": 0.25,
+    "cpu_threads": 2,
+    "backend": "remote_ssh",
+    "remote_config": "outputs/workbench/remote_detector.local.json",
+    "remote": {
+      "python": "/root/eco65-gpu-infer-venv/bin/python",
+      "workdir": "/root/autodl-tmp/eco65-gpu-inference/code",
+      "model_root": "/root/autodl-tmp/eco65-gpu-inference",
+      "device": "cuda:0",
+      "request_timeout_s": 20.0,
+      "connect_timeout_s": 240.0,
+      "log_dir": "outputs/workbench/remote_detector",
+      "basis": "USER_REQUESTED_2026_11_13_FIELD_DETECTION_ON_GPU_SERVER_HOST_DETAILS_IN_IGNORED_LOCAL_FILE"
+    },
+    "reuse_encoded_frame": true,
+    "single_round_trip": true
+  },
+  "release_policy": "USER_DEFERRED_RECEIVER_QUALIFICATION",
+  "receiver_qualification_basis": "USER_EXPLICIT_CURRENT_AGENTS_INSTRUCTION_DEFER_Q_START_RECEIVING_REGION_QUALIFICATION_KEEP_LOADED_RETURN_AND_RELEASE_COLLISION_CHECKS",
+  "geometry_mode": "RGBD_MEASURED_PER_INSTANCE_WITHOUT_SIZE_PRIOR",
+  "device_config": "outputs/workbench/stage1.local.json",
+  "robot_network": {
+    "manager": "NetworkManager",
+    "connection": "ECO65-robot-eno1",
+    "interface": "eno1"
+  },
+  "camera": {
+    "serial": "",
+    "width": 640,
+    "height": 480,
+    "fps": 30
+  },
+  "site_scene": "outputs/workbench/real_site.field_xmin1p0_20261126.json",
+  "geometry": {
+    "size_policy": "MEASURED_PER_INSTANCE",
+    "size_policy_basis": "USER_REQUEST_2026_11_19_PRIOR_FREE_SINGLE_FACE_ALLOWED_DIFFERENT_UNKNOWN_SIZES_CURRENT_RGBD_ONLY_NO_ADDITIONAL_MEASUREMENTS",
+    "prior_size_m": [
+      0.17,
+      0.128,
+      0.101
+    ],
+    "dimension_tolerance_m": 0.008,
+    "prior_measurement_basis": "FIELD_RGBD_TASK_7ccdb15e54904c2fbc92025dcc7615d3_VISIBLE_FACE_AND_SIDE_BOUNDARIES_169.7x128.4x100.9_MM_2026_11_11_CONFIRM_WITH_TAPE_MEASUREMENT",
+    "confirmed_stack_support": {
+      "mode": "USER_CONFIRMED_TWO_CARTON_STACK",
+      "basis": "USER_FIELD_CONFIRMATION_2026_11_19_TWO_DIFFERENT_CARTONS_STACKED_LOWER_SUPPORTS_UPPER_NO_OCCLUSION_CURRENT_RGBD_ONLY",
+      "max_height_spread_m": 0.025,
+      "max_height_spread_basis": "USER_DECISION_2026_11_23_RELAX_STACK_HEIGHT_SPREAD_FIELD_TASK_7d34bd14_LOWER_VISIBLE_TOP_17MM_BELOW_UNDER_34MM_UPPER_OVERHANG"
+    },
+    "max_carton_extent_m": 0.2,
+    "max_carton_extent_basis": "USER_DECISION_2026_11_23_SITE_CARTON_EXTENT_UPPER_BOUND_0_20_M_REPLACES_0_40"
+  },
+  "execution_lock": {
+    "locked": false,
+    "basis": "USER_CONFIRMATION_2026_11_19_TOOL_AND_CONNECTOR_REPAIRED_TOOL_GEOMETRY_AND_TCP_REVIEW_COMPLETED",
+    "previous_incident_basis": "INCIDENT_2026_11_14_TASK_d99b1a8f5d71445395c158b3c353ca42_TOOL_STRUCK_J6_DURING_APPROACH_TCP_CONNECTOR_BROKE_LOCKED_UNTIL_TOOL_MODEL_AND_REPAIR_VERIFIED",
+    "verification_source": "USER_FIELD_CONFIRMATION_NOT_AUTOMATED_PHYSICAL_ACCEPTANCE"
+  },
+  "tool_robot_clearance": {
+    "clearance_m": 0.005,
+    "exempt_robot_links": [
+      "link_6"
+    ],
+    "exempt_pairs": [
+      [
+        "part_041_region_1",
+        "link_5"
+      ],
+      [
+        "part_041_region_2",
+        "link_5"
+      ]
+    ],
+    "basis": "USER_REQUEST_2026_11_19_CHANGE_TOOL_ROBOT_CLEARANCE_FROM_40_MM_TO_5_MM",
+    "previous_basis": "INCIDENT_2026_11_14_UNMODELLED_SENSOR_CABLE_AND_VACUUM_HOSE_40_MM_UNTIL_MODELLED_link_6_IS_THE_FIXED_MOUNT_part_041_IS_J6_COAXIAL_CONSTANT_28_9_AND_36_9_MM_TO_link_5"
+  },
+  "wrist_branch_limits": {
+    "keep_j5_sign": false,
+    "j5_min_abs_deg": 0.0,
+    "max_j4_travel_deg": null,
+    "max_j6_travel_deg": null,
+    "basis": "USER_REQUEST_2026_11_18_REMOVE_J5_FLIP_ZERO_BAND_AND_CONFIRMED_J4_RELATIVE_TRAVEL_GATE; USER_REQUEST_2026_11_21_REMOVE_WRIST_ROTATION_LIMITS_J6_TRAVEL_GATE_NULL; OFFICIAL_JOINT_BOUNDS_RETAINED; USER_DECISION_2026_11_25: \"一是候选几乎重复，二是IK 分支名额被浪费，三是预检只查终态，不查路径，四是要跨轮继承，五是偏好姿态是大臂竖直、小臂水平、J4->J5沿-Z（近似即可，不要写死成固定的值），六是取消不翻腕优先，腕部可自由旋转\" (item 6): no flip-avoidance ordering, wrist limits stay removed"
+  },
+  "posture_preference": {
+    "mode": "SOFT_LINK_DIRECTIONS",
+    "upper_up_weight": 4.0,
+    "forearm_horizontal_weight": 2.0,
+    "joint_travel_weight": 0.05,
+    "basis": "USER_REQUEST_2026_11_18_UPPER_ARM_UP_FOREARM_HORIZONTAL_SOFT_PREFERENCE; USER_REQUEST_2026_11_21_J4_TO_J5_TOWARD_MINUS_Z_SOFT_PREFERENCE; USER_DECISION_2026_11_25: \"一是候选几乎重复，二是IK 分支名额被浪费，三是预检只查终态，不查路径，四是要跨轮继承，五是偏好姿态是大臂竖直、小臂水平、J4->J5沿-Z（近似即可，不要写死成固定的值），六是取消不翻腕优先，腕部可自由旋转\" (item 5): tolerance_deg 20 deg per direction is the implementer's choice pending user review"
+  },
+  "contact_search": {
+    "reference_face_roll_deg": 90,
+    "j6_rotation_deg": 180,
+    "lift_offsets_m": [
+      0.0
+    ],
+    "max_candidates": 1,
+    "precontact_m": 0.06,
+    "basis": "USER_REQUEST_2026_11_18_ROTATE_VIEWED_CANDIDATE_3_J6_180_AND_ALLOW_UPWARD_PARTIAL_PASSIVE_SEALS_REFERENCE_FACE_ROLL_90; USER_DECISION_2026_11_25: \"吸盘就只要一种选项（对准箱子待吸面的中心，吸箱子的时候吸盘长边平行于Y轴，吸盘短边平行于Z轴）就行，二是取消32个候选就是吸盘组合（6 盘、3 盘、2 盘）乘以上移量 0-0.06 m（每档 1 cm）\"",
+    "seal_contour": {
+      "mode": "CENTRE_OPENING",
+      "opening_radius_m": 0.003,
+      "basis": "User decision 2026-12-01 \"让吸盘中间真正通气的地方能附着到箱面，吸盘唇边可超出箱面\": the seal rules judge the CAD central air opening (FG42S-G2M fitting through-hole, radius 3 mm) in the lip contact plane; lips may overhang the face; the 3 mm edge band applies to the opening"
+    }
+  },
+  "native_solver_budget_s": 25.0,
+  "holding_capacity": {
+    "friction_coefficient": 0.5,
+    "safety_factor": 2.0,
+    "effective_area_factor": 0.8,
+    "basis": "工程估计，待现场拉脱试验标定",
+    "cup_suction_force_n": 42.0,
+    "cup_suction_force_basis": "USER_STATED_2026_11_20_SINGLE_CUP_SUCTION_FORCE_42_N",
+    "check_mode": "RECORD_ONLY_DISABLED_BY_USER",
+    "check_mode_basis": "USER_DECISION_2026_11_24_HOLDING_CAPACITY_CHECK_DISABLED_RECORD_ONLY"
+  },
+  "new_setup_basis": "USER_DECISIONS_2026_11_21_AND_2026_11_22: start S = original start with J6 -180 deg, release R = S with J1 -180 deg; observation at S with the unrotated camera (active extrinsics); J6 travel gate removed; J4->J5 toward -Z soft preference. Field use only after the operator sets S and the field checks of the new cycle.",
+  "observation_release_basis": "USER_DECISION_2026_11_23: \"完整过程是，相机先正对箱堆，然后机械臂正对箱堆准备抓取，然后机械臂逆时针旋转到落箱处（此时相机又面对箱堆，开始下一轮的观测，周而复始）\"; \"释放点改到-Y侧\"; \"初始的抓取姿态不变\". The observation pose is the release pose and the frozen q_start (J1 ~81.6 deg: camera faces the stack, arm points to -Y); four-segment cycle approach/contact/detach/loaded return/release at q_start; supersedes cycle_structure START_RELEASE_SEPARATE for this field run. Removed cycle_structure: {\"mode\": \"START_RELEASE_SEPARATE\", \"release_j1_offset_deg\": -180.0, \"transfer_j1\": \"CLOCKWISE\", \"return_j1\": \"COUNTERCLOCKWISE\", \"basis\": \"USER_DECISION_2026_11_22: start from q_start S (original start with J6 rotated 180 deg clockwise, 2026-11-21 (1)); approach, contact, detach, loaded transfer clockwise to the release pose R = S with J1 rotated 180 deg clockwise (2026-11-21 (4)); release; return counter-clockwise from R to S for the next round. Observation at S with the existing (unrotated) camera mounting.\"}",
+  "debug_near_target_obstacles": {
+    "mode": "REMOVE_RGBD_OBSTACLES_NEAR_TARGET_DEBUG",
+    "near_m": 0.01,
+    "front_corridor_m": 0.25,
+    "basis": "USER_DECISION_2026_11_24: \"做软件调试模式\" - to run one complete cycle, RGB-D derived objects (observed returns, neighbour shadows, adjacent contacts, unresolved volumes) within 10 mm of the searched target envelope or inside its 0.25 m front-face approach corridor are left out of planning; debug premise, not sensor-proven free space; operator runs at low speed with the stop at hand"
+  },
+  "dry_run_no_vacuum": {
+    "mode": "DISABLED",
+    "basis": "USER_DECISION_2026_11_26: \"接下来的运行由空载变为带载，机械臂完成接近段后，吸盘开始吸附，到释放点后，吸盘释放\"; vacuum timing \"贴住后再吸\" (grip after the contact segment, unchanged pressure gate)"
+  },
+  "layout_basis_20261125": "USER_DECISIONS_2026_11_25: pitch mount with camera -90 deg; bar part_001 +90 deg about J1; pole with pitch mount and camera moved to the bar far end and connected (clamp turns with the bar, orientations kept); collision model only; \"现场用的标定文件先不变，改布局是为了碰撞检测\"; camera_extrinsics unchanged; camera lowered along link_1 -Z by 0.21274 m to the calibrated optical-centre height (eco65_camera_drop_v1), calibration file unchanged; v2: the pitch mount moved down with the camera (eco65_camera_drop_v2)",
+  "code_defaults_basis": "USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\" - optimisation switches come from src/unloading_sim/workbench/single_carton/optimization_defaults.py; this file keeps only site settings and the debug/dry-run premises",
+  "pair_clearance": {
+    "clearance_m": 0.0015,
+    "basis": "USER_DECISION_2026_11_25: \"把要求2.4mm，降低为1.5mm\" (every pair, self pairs included; tool/robot 5 mm and seal rules unchanged)"
+  },
+  "absent_tool_parts": {
+    "parts": [
+      "part_001",
+      "part_026"
+    ],
+    "basis": "USER_DECISION_2026_11_25: \"把吸具零件 part_001从layout中去掉\"; asked whether the 180x130x5 mm plate (86-91 mm from the flange) exists on the field tool: \"实物没有，去掉\"; USER_DECISION_2026_11_26: \"把part_026 从layout中取消掉了\" (PL1202 push-in elbow fitting, 39x39x21 mm, x -109..-70 mm in the tool frame; first violation of front IK branch 1 against link_3 on the new-start record 7b07fd06)"
+  },
+  "start_joint_tolerance_deg": 0.02,
+  "start_joint_tolerance_basis": "User decision 2026-11-19: 0.02 deg (measured stationary encoder jitter <= 0.006 deg)",
+  "start_joint_check_basis_continuous": "AGENTS 2026-11-16 section 6: a continuous job requires the start-joint check ENABLED",
+  "continuous_job": {
+    "max_cartons": 2,
+    "receiver_clearing": {
+      "mode": "USER_CONFIRMED_SELF_CLEARING",
+      "clearing_time_s": 3,
+      "basis": "User decision 2026-11-26 \"落箱默认会被自动清空\" (field confirmation, not sensor evidence); clearing_time_s 3 s is the implementer's value pending the user's figure",
+      "wait_position": "BEFORE_TRANSFER",
+      "wait_position_basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - L \"清空等待挪到'下一轮转运段开始前'\""
+    },
+    "plan_validity_s": 120,
+    "plan_validity_basis": "User decision 2026-11-30 \"作业也放宽\" (was 2026-11-26 \"30 s\"): observation+planning took 26-39 s on site (records a0339bbf, fa6a4af8), plans expired before execute; continuous job and manual preview use the single-carton 120 s from frozen exposure receipt to motion start",
+    "target_order": {
+      "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+      "layer_tolerance_m": 0.05,
+      "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+      "facing_base_xy": [
+        -1.0,
+        0.0
+      ],
+      "facing_basis": "User decision D3 2026-12-05 \"面朝方向，就是面朝 −X（不需正对）\": facing base -X, left = base -Y; deviation only recorded",
+      "channel_lateral_bounds_m": [
+        -0.21,
+        0.497
+      ],
+      "channel_basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+    },
+    "batch": {
+      "mode": "SINGLE_VIEW_BATCH",
+      "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B1-B6; preplan deadline = plan validity: user decision D5 2026-12-05 (5.5)",
+      "frame_validity_s": 300,
+      "preplan_deadline": "PLAN_VALIDITY"
+    }
+  },
+  "continuous_job_source_config": "outputs/workbench/single_carton.field_no_part001_026_20261126.json",
+  "site_scene_basis": "USER_DECISION_2026_11_26 \"-X 边界放到 -1.0 m\"; derived from single_carton.field_continuous_vacuum4s_20261126.json, only site_scene changed",
+  "release_pose": {
+    "mode": "TOOL_DOWN_SAME_POSITION",
+    "basis": "USER_DECISION_2026_11_30: \"起点和释放点，都参考'布局更新与全局规划'这个对话里面的来。真机环境可能和仿真有出入，大致相同即可\"; tool toward -Z, height lowered automatically when no IK exists (unchanged rule)",
+    "position_xy_m": [
+      -0.1,
+      -0.3
+    ],
+    "start_height_m": 0.2,
+    "position_basis": "USER_DECISION_2026_12_02: \"释放点沿皮带前移\" - offline 2026-12-02 (docs/evidence/20261202_direct_segments_root_cause): with the release tool-down at TCP (0.07, -0.30), arm square to side panel layout_part_072 19 cm away, the direct approach (cup lip part_002) and the direct loaded return (carried carton) both swept that panel; at about (-0.10, -0.30) the direct loaded transfer passed on four field records (ffbc8032, 3709759c, c2d4e64c, ee697260) with >= 2 cm to the layout. Height 0.20 m unchanged (user 2026-12-01); the inclined STEP belt top is about 6 cm lower here (z -0.24 vs -0.18), so the drop grows; to be checked on site. | previous: Face-unloading simulation full-v5 (outputs/sim-face-20261128/full-v5/sim-config.json): longitudinal belt centre line y -0.310, TCP x -0.04 <= 0; start height 0.13 m = sim belt top z 0.0 (sim premise: belts raised to base height) + hanging extent 0.11 m + drop gap 0.02 m. The field belt (STEP layout_",
+    "position_region": {
+      "x_m": [
+        -0.16,
+        -0.04
+      ],
+      "y_m": [
+        -0.32,
+        -0.28
+      ],
+      "step_m": 0.02,
+      "basis": "USER_DECISION_2026_12_02: \"释放位置可以不固定，在当前区域内就行\" - grid of the belt section in front of the robot where the offline direct transfers passed (x -0.16 .. -0.04, y -0.32 .. -0.28; 2 cm grid, 21 points; implementer's bounds pending field check of the drop)"
+    }
+  },
+  "field_variant_basis": "Round 3 task eco65_software_gap_round3_20261206.md section 3.1: merged variant = the round 2 mainline variant single_carton.field_obsR_software_gap_20261206.json (D1-D8: user decisions D1-D7 2026-12-05): the 12-02 field configuration (single_carton.field_step_layout_v2_calib20261130_obsR_20261202.json, unchanged) plus the 4 s software-gap mechanisms: CONTINUOUS_STANDING observation (D2), SINGLE_VIEW_BATCH with frame validity 300 s and plan validity 120 s, TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT facing base -X (D3) inside the STEP side panels, receiver gate before the merged detach_transfer after the grip confirmation (D1), fast tier off for batch head and in-batch with in-batch preplans on the full chain under the plan validity as deadline (D5 5.5), 5f on, 5c and the job cache off, record-only audits on their own process (2.4), outward detach rise along the near-vertical edge (D5 5.7), C++ prepare and the three kernels, the optimized plan digest (round 2 3.1, 25 plans bit-identical)) plus batch_preplan_process SEPARATE_PROCESS nice 5 (12-05 \"改成独立进程规划\", D10) and tcp_fk_implementation NATIVE_LIBRARY (D8, bit-identical); box_recovery_processes 4 (D8). The three candidate lane slices stay off until task 4.1. NATIVE PREFIX REQUIRED: M710_MOVEIT_INSTALL_PREFIX=<repo>/install/moveit-dev18 (libm710_kernels ABI 6, libm710_prepare ABI 1, worker with sc_plan_segment / sc_detach_transfer / sc_validate_chain, built from 7e190d3); the planner refuses to start without it. Until tasks 3.1 and 3.2 are done, field batch runs use the separate-process variant field_obsR_batch_plan_process_20261206 (tree 20261205-1cf8fed), not the mainline variant 20261206 whose preplans run in the UI process. Offline only until the user starts it; physical acceptance NOT_RUN.",
+  "site_layout": {
+    "manifest": "assets/layout/derived/0b5be70827083977/site-layout.json",
+    "roles": "configs/workcells/eco65_site_layout_roles_20261127.yaml",
+    "transform_source": "CAD_DESIGN_USER_CONFIRMED",
+    "transform_basis": "USER_DECISION_2026_11_27 \"直接用 CAD 设计变换\" applied to the user's layout revision \"layout 20261127.stp\" (user 2026-11-27: \"主要把机械臂从左边挪到了右边\"): T_base_layout = roles cad_robot_base (ICP of official base_link.STL to CAD body 11, RMS 0.90 mm); field confirmation that the site is built as designed, not an RGB-D measurement",
+    "excluded_part_ids": [],
+    "exclusion_basis": "No part-level exclusion; the roles file excludes CARTON / ROBOT_LINK / ROBOT_CAMERA_MAST / TOOL duplicates by rule",
+    "lift": {
+      "h_m": -0.046,
+      "h_basis": "USER_DECISION_2026_11_27 \"用行程最高 300 mm\": overall height 300 mm = CAD 346 mm - 0.046 m; fixed value, no lift sensor"
+    },
+    "rgbd_depth_policy": {
+      "mode": "STEP_PARTS_REPLACE_RGBD",
+      "margin_m": 0.02,
+      "basis": "USER_DECISION_2026_11_27 \"由 STEP 代替\": unclaimed RGB-D returns inside kept STEP part boxes build no voxel (people/objects there are not checked)",
+      "margin_basis": "Implementer value 0.02 m pending the user: CAD design vs field mismatch tolerance, no RGB-D registration"
+    },
+    "fixed_mount_interfaces": [
+      {
+        "link": "base_link",
+        "part_id": "layout_part_006",
+        "basis": "Exact fixed mating interface: STEP body 机械臂底面连接座 (8 mm plate) under the robot base in layout 20261127; same interface as layout_part_350 of the previous revision"
+      }
+    ]
+  },
+  "site_layout_basis": "USER_DECISION_2026_11_27: scene static layer from the site STEP, built once at startup; derived from single_carton.field_continuous_loaded_20261126.json, only site_layout added",
+  "layout_basis_20261127": "USER_DECISIONS_2026_11_27: site layout revision \"layout 20261127.stp\" (robot moved from left to right, physically moved after 2026-11-26: \"是，最近才实际挪的\"); D435i back at the mast top (\"是，已装回顶端\"): collision model = mast_pole_at_bar_end_20261125 (eco65_camera_drop_v2 undone), camera_extrinsics = nominal +0.21274 m along link_1 Z from the calibrated file (original bytes unchanged), REQUIRES RECALIBRATION before field use",
+  "camera_extrinsics_basis": "USER_DECISION_2026_11_30 \"先用目前标的外参\": TIP_TOUCH calibration 20261130-141615-ab3b62 with the corner names rotated 180 deg (photo consistency), calibration checks not met (rms 2.2 px, touch 3.3 mm, std); replaces configs/workbench/reference/nominal_camera_mast_top_20261127_extrinsics.json; recalibration recommended",
+  "start_pose_note": "USER_DECISION_2026_11_30 (same quote): q_start is set by the operator at 准备观测, not by this file. Recommended first S = the sim release configuration J1 71.8, J2 29.2, J3 -111.3, J4 -7.8, J5 90.0, J6 -90.5 deg (TCP -0.04/-0.31/0.20 m, tool down; the sim start of every round after the first). The sim's first-round start (J1 0) points the link_1 camera to base +Y (yaw 86 deg) and cannot see the stack, so it is not used. Advisory text only.",
+  "camera_extrinsics_field_correction": {
+    "mode": "SHIFT_ALONG_HORIZONTAL_HEADING",
+    "distance_m": 0.01,
+    "basis": "User decision 2026-12-01 \"提高到10mm再试一次\" (was 6 mm, 2026-11-30 \"在我买回来之前，接近段需多运动6mm保证吸盘与箱子充分接触\"): at the contact pose the cup lips just touch the carton face (gap 0 mm) and the cups do not seal; temporary until the longer calibration pin; not calibration evidence | User measurement 2026-12-01 \"实测的吸盘阵列中心比箱面中心低 42mm\" (plan centred the array on the measured face, record 16729295): vertical_m +0.042 moves every measured point 42 mm up; temporary, not calibration evidence",
+    "vertical_m": 0.042
+  },
+  "grip_failure_policy": {
+    "mode": "RECORD_RELEASE_AND_CONTINUE_EMPTY",
+    "basis": "User decision 2026-12-01 \"以后若是吸附不成功，只记录但不停下，把完整的流程走完\"; implementer's safe reading pending user review: release the valve and confirm the release rule at the contact pose, then run the remaining segments empty"
+  },
+  "actual_contact_seal": {
+    "mode": "RECORD_ONLY",
+    "basis": "User decision 2026-12-01 \"按建议改\" (\"接触位密封检查（0.4 mm）改为只记录、不停机\"): field ca7aee32 stopped before the valve at a 0.435 mm measured FK gap while the cups were deliberately pressed 10 mm into the measured face; the pressure gate and grip_failure_policy follow"
+  },
+  "loaded_payload_layout_clearance": {
+    "mode": "PREFERRED_THEN_MINIMUM",
+    "preferred_m": 0.02,
+    "minimum_m": 0.01,
+    "carton_size_m": [
+      0.177,
+      0.134,
+      0.113
+    ],
+    "basis": "User request 2026-12-01 \"加入携箱段箱子离挡板至少2cm，如果轨迹规划不出来，再减少至1cm\" and decision \"离障检查按真实箱子尺寸 177×134×113 来算\": the real carton (front face on the measured face) against every STEP layout object over the loaded return sent states; the planning envelope keeps every collision rule"
+  },
+  "cycle_structure": {
+    "mode": "OBSERVATION_RELEASE_SEPARATE",
+    "basis": "USER_DECISION_2026_12_02: \"观测位和释放位分开，释放后相机看不到下一轮要抓的箱子，可以让J1绕逆时针再转一点，也就是现在的'回观测位'\"; \"释放点沿皮带前移\"; \"释放位置可以不固定，在当前区域内就行\": approach from the observation start, contact, detach, loaded transfer straight to a region point, release, withdraw, empty return to the observation start",
+    "withdraw": "NONE",
+    "withdraw_basis": "USER_DECISION_2026_12_02: \"去掉退离6cm\" - the release rule needs two fresh pressure heartbeats spanning >= 1 s above the release threshold, so the released carton has dropped onto the belt before the arm moves; the empty return starts at the release pose and the released carton is not an obstacle of the return (field premise, not sensor evidence)",
+    "return_to": "OBSERVATION_START_KEEP_J1",
+    "return_to_basis": "USER_DECISION_2026_12_02: \"启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行\"; \"不止是J1,J2–J6我也搞不到那么准\" - every round ends at observation_start J2-J6 with that round's own J1 (the camera keeps the operator's view); a rough manual start matters for the first approach only, which may pass through that pose",
+    "loaded_motion": "DETACH_TRANSFER_ONE_SEGMENT",
+    "loaded_motion_basis": "USER_DECISION_2026_12_02: \"真机运行了两次，都成功了，但我感觉持箱转运还是分了两段\" -> \"合成一段\": the straight detach and the direct loaded transfer as one sent segment; the pull stays straight past the carton's largest extent and turns into the direct line to the release point without stopping (turn 2/1/0.5 cm before the pull end, implementer's values pending user review); audited in two parts (detach rules on the straight part, transfer rules from the turn)"
+  },
+  "observation_start": {
+    "q_deg": [
+      92.4,
+      60.0,
+      -110.0,
+      30.0,
+      90.0,
+      -87.3
+    ],
+    "basis": "OFFLINE_2026_12_02 (docs/evidence/20261202_direct_segments_root_cause/results/observation-pose-search.json): J1 as the field start (the link_1 camera sees the stack), arm leaned back; direct lines to the grasp configurations of four field records and from the forward release points clear, still clear with both side panels moved 2 cm inward; approach about 19 s"
+  },
+  "observation_mode": "CONTINUOUS_STANDING",
+  "standing_observation": {
+    "refresh_s": 30,
+    "basis": "User decision 2026-11-25 standing observation (refresh 30 s as the 2026-11-25 field variant); the task 2026-12-03 assumes CONTINUOUS_STANDING - the 12-02 field variant runs OPERATOR_BUTTON: pending user confirmation",
+    "after_cycle": {
+      "mode": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+      "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - Q (as proposed)"
+    }
+  },
+  "live_inference_during_cycle": {
+    "mode": "PAUSED",
+    "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - step 4a"
+  },
+  "record_only_audits": {
+    "mode": "AFTER_PLAN_READY_ASYNC",
+    "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - M (as proposed)",
+    "worker": {
+      "mode": "DEDICATED_PROCESS",
+      "basis": "Round 2 task section 2.4 option (b), user decision D6 2026-12-05: record-only audits on one nice+10 process, never the planning pool"
+    }
+  },
+  "rejected_contact_evidence": {
+    "mode": "AFTER_PLAN_READY_FILE",
+    "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - step 4e"
+  },
+  "detach_end_precheck": {
+    "mode": "BEFORE_RELEASE_REGION",
+    "basis": "Task eco65_software_gap_4s_prompt.md step 5f (detach end judged before the release region screen; same rules as its audit)"
+  },
+  "payload_layout_implementation": "NATIVE_LIBRARY",
+  "prepare_implementation": "NATIVE_LIBRARY",
+  "topp_implementation": "NATIVE_LIBRARY",
+  "reach_over_implementation": "NATIVE_LIBRARY",
+  "fast_planning": {
+    "mode": "OFF",
+    "basis": "User decision D5 2026-12-05 (5.5): fast tier off for batch head and in-batch"
+  },
+  "multi_target_planning": {
+    "mode": "OFF",
+    "basis": "Round 2 task section 2.9: 5c measured slower (CPU contention), kept off"
+  },
+  "detach_outward_rise": {
+    "mode": "ALONG_NEAR_VERTICAL_EDGE",
+    "basis": "User decision D5 2026-12-05 \"5.5–5.9 按你的意见来\" (5.7)"
+  },
+  "plan_digest_implementation": "OPTIMIZED",
+  "release_region_screen_order": {
+    "mode": "LINE_FIRST",
+    "basis": "Round 2 task section 3.3: result-identical earlier rejection of release region points"
+  },
+  "preplan_pool_handback": {
+    "mode": "WAIT_FOR_RETURN",
+    "timeout_s": 30
+  },
+  "box_recovery_processes": 4,
+  "box_recovery_processes_basis": "User decision D8 2026-12-05 \"二是箱体恢复并行，开关要打开\"; 25 field frames byte-identical to the serial recovery (docs/evidence/20261205_round2/3_2_box_recovery)",
+  "batch_preplan_process": {
+    "mode": "SEPARATE_PROCESS",
+    "nice": 5,
+    "basis": "User decision 2026-12-05 \"改成独立进程规划\" after field job eb2f57f6 (the UI-process cycle check stalled 0.39 s during an in-process preplan); nice 5: user decision D10 2026-12-06 \"独立规划进程的优先级按 nice 5\""
+  },
+  "tcp_fk_implementation": "NATIVE_LIBRARY",
+  "candidate_generation_implementation": {
+    "mode": "PYTHON_BATCHED",
+    "kd_workers": 4,
+    "basis": "Round 4 task (user decision D12 2026-12-06), measurement only: 3.3 candidate generation, k-d queries of all placements in one call"
+  },
+  "cpu_affinity": {
+    "mode": "P_LANES_E_AUDITS",
+    "lane_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "audit_cpus": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "keep_free_cpus": [
+      6,
+      7
+    ],
+    "basis": "Round 3 task 4.2 setting (scheduling only)"
+  }
+}

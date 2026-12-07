@@ -1,0 +1,73 @@
+{
+ "0f-plan_cpu": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "2": 22,
+   "1": 3
+  },
+  "stops": {
+   "QUEUE_DONE": 25
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 5.358,
+    "p95": 7.589,
+    "max": 7.629
+   },
+   "2": {
+    "n": 22,
+    "median": 5.984,
+    "p95": 6.958,
+    "max": 7.848
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 5.358,
+    "p95": 7.589,
+    "max": 7.629
+   },
+   "2": {
+    "n": 22,
+    "median": 5.984,
+    "p95": 6.958,
+    "max": 7.848
+   }
+  },
+  "failures": {},
+  "carton1_skipped_first_targets": [
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 6.324
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 6.782
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 7.537
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 49,
+   "REJECTED": 6
+  },
+  "job_cache": null
+ }
+}

@@ -314,6 +314,12 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
         if reserved >= len(workers):
             raise ValueError(f'PIPELINED_AUDIT_WORKERS_EXCEED_POOL: {reserved} of {len(workers)}')
         planning, auditing = workers[:len(workers)-reserved], workers[len(workers)-reserved:]
+        # cpu_affinity P_LANES_E_AUDITS (round 3 task 4.2, scheduling only): lane workers on the
+        # performance cores, reserved audit workers on the efficiency cores.
+        from .cpu_roles import policy as cpu_policy, assign as cpu_assign
+        setting = cpu_policy(planner.site)
+        if setting is not None:
+            planner.cpu_roles_record = cpu_assign(setting, planning, auditing)
     count = max(1, min(int(planner.site.get('parallel_candidate_lanes', 1)), len(planning)//group))
     lanes = [planning[k*group:(k+1)*group] for k in range(count)]
     stop = threading.Event()

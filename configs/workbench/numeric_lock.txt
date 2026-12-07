@@ -1,0 +1,12 @@
+# ECO65 field environment: numeric libraries pinned (round 3 task 4.3 step 3, 2026-12-06).
+# The C++ slices and the C++ box recovery are compared with the Python reference to rounding (D9);
+# their start-up self-tests refuse a start beyond tolerance. Install into .venv-workbench with
+#   .venv-workbench/bin/pip install -c configs/workbench/numeric_lock.txt numpy scipy
+# and do not upgrade them without re-running the native checks and the 0a comparison.
+# Bundled OpenBLAS (inside the wheels, not installed separately), as measured on the field PC
+# (i5-12500H, DYNAMIC_ARCH dispatch selects the Haswell kernels):
+#   numpy 2.2.6 -> numpy.libs/libscipy_openblas64_-56d6093b.so  OpenBLAS 0.3.29 USE64BITINT DYNAMIC_ARCH Haswell
+#   scipy 1.15.3 -> scipy.libs/libscipy_openblas-68440149.so    OpenBLAS 0.3.28 DYNAMIC_ARCH Haswell
+# Every plan record carries the versions in use (complete-plan.json "numeric_libraries").
+numpy==2.2.6
+scipy==1.15.3
