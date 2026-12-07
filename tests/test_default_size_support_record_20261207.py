@@ -33,6 +33,20 @@ def test_missing_boundary_policy_is_explicit_and_validated():
     assert any('missing_boundary_policy' in e for e in issues(dict(c, geometry=dict(c['geometry'], missing_boundary_policy=dict(DEFAULT, basis='')))))
 
 
+def test_length_width_face_toward_the_robot_keeps_the_height_as_the_thickness():
+    # user 2026-12-07: 175 x 133 x 113 mm, "最近的测试都是长宽这一面面向机械臂"
+    size, facing = [.175, .133, .113], 'LENGTH_WIDTH_FACE_TOWARD_ROBOT'
+    assert default_axis_extents(size, [.173, .131, .001], facing)[0] == [.175, .133, .113]
+    assert default_axis_extents(size, [.130, .173, .001], facing)[0] == [.133, .175, .113]
+    # a partly hidden face (spans 0.11 x 0.13): the closest-span rule would make the thickness 0.175
+    assert default_axis_extents(size, [.11, .13, .001])[0][2] == .175
+    assert default_axis_extents(size, [.11, .13, .001], facing)[0][2] == .113
+    g = dict(max_carton_extent_m=.2, max_carton_extent_basis='X')
+    assert missing_boundary_policy(dict(g, missing_boundary_policy=dict(DEFAULT, size_m=size, facing=facing)))['facing'] == facing
+    with pytest.raises(ValueError):
+        missing_boundary_policy(dict(g, missing_boundary_policy=dict(DEFAULT, facing='X')))
+
+
 def test_default_dimensions_follow_the_visible_face_and_the_thickness_takes_the_third():
     # field frame be8ad081: the left carton's face 0.173 x 0.131, the right one's 0.130 x 0.173
     assert default_axis_extents([.17, .128, .101], [.173, .131, .001])[0] == [.17, .128, .101]

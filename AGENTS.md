@@ -6,14 +6,16 @@ the maximum extent, so every loaded transfer swept side panel layout_part_072; t
 rejected by SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION at the detach end). Everything of the earlier
 sections stays in force unless named here.
 
-- "缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸" (default size chosen: 170x128x101 mm,
-  `geometry.prior_size_m`, the field carton of RGB-D task 7ccdb15e, tape check pending):
-  `geometry.missing_boundary_policy {mode: DEFAULT_SIZE, size_m, basis}`. A measured box's edge with
-  no boundary evidence (MISSING_BOUNDARY_MAXIMUM_EXTENT, the visible face's edges and the unobserved
-  back) ends at the opposite measured edge plus that axis's default dimension, never inside the
-  measured span plus its pixel pad; the face axes take the two default dimensions closest to their
-  measured spans, the thickness the third; free-ray, shadow, seam and colour bounds replace it only
-  when tighter; own returns still grow it. This supersedes, under this switch, "the true carton must
+- "缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸"; the default size the same day "长175mm×宽
+  133mm×高113mm" with "最近的测试都是长宽这一面面向机械臂" (first chosen 170x128x101):
+  `geometry.missing_boundary_policy {mode: DEFAULT_SIZE, size_m: [length, width, height], facing,
+  basis}`. A measured box's edge with no boundary evidence (MISSING_BOUNDARY_MAXIMUM_EXTENT, the
+  visible face's edges and the unobserved back) ends at the opposite measured edge plus that axis's
+  default dimension, never inside the measured span plus its pixel pad; facing
+  LENGTH_WIDTH_FACE_TOWARD_ROBOT (default): the thickness is the height, the face axes take length and
+  width in the order closest to their measured spans (CLOSEST_SPANS: any dimension may be the
+  thickness); free-ray, shadow, seam and colour bounds replace it only when tighter; own returns
+  still grow it. This supersedes, under this switch, "the true carton must
   stay inside the envelope" (November 19) and the maximum extent for missing edges (November 23): a
   carton larger than the default may exceed its envelope. Rejected detections, unresolved neighbour
   extrusion and `max_carton_extent_m` checks are unchanged.

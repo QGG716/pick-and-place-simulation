@@ -42,6 +42,9 @@ def max_carton_extent(geometry=None):
 
 
 MISSING_DEFAULT_SIZE_RULE='MISSING_BOUNDARY_DEFAULT_SIZE_NOT_MAXIMUM_EXTENT'
+# User statement 2026-12-07 "最近的测试都是长宽这一面面向机械臂": size_m = [length, width, height],
+# the visible face is length x width, the thickness along the face normal is the height.
+LENGTH_WIDTH_FACING='LENGTH_WIDTH_FACE_TOWARD_ROBOT'
 
 
 def missing_boundary_policy(geometry=None):
@@ -53,23 +56,29 @@ def missing_boundary_policy(geometry=None):
     mode MAXIMUM_EXTENT keeps the maximum extent."""
     value=(geometry or {}).get('missing_boundary_policy')
     if value is None or (isinstance(value,dict) and value.get('mode')=='MAXIMUM_EXTENT'):return None
-    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or set(value)-{'mode','size_m','basis'} or
-            not isinstance(value.get('basis'),str) or not value['basis'].strip()):
+    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or set(value)-{'mode','size_m','basis','facing'} or
+            not isinstance(value.get('basis'),str) or not value['basis'].strip() or
+            value.get('facing',LENGTH_WIDTH_FACING) not in (LENGTH_WIDTH_FACING,'CLOSEST_SPANS')):
         raise ValueError('MISSING_BOUNDARY_POLICY_INVALID')
     size=value.get('size_m')
     if (not isinstance(size,list) or len(size)!=3 or any(type(v) not in (int,float) or not np.isfinite(v) or v<=0 for v in size)
             or max(size)>max_carton_extent(geometry)):
         raise ValueError('MISSING_BOUNDARY_DEFAULT_SIZE_INVALID')
-    return dict(mode='DEFAULT_SIZE',size_m=[float(v) for v in size],basis=value['basis'])
+    out=dict(mode='DEFAULT_SIZE',size_m=[float(v) for v in size],basis=value['basis'])
+    if 'facing' in value:out['facing']=value['facing']
+    return out
 
 
-def default_axis_extents(size_m,span):
-    """Default dimension per measured-box axis: axes 0 and 1 (the visible face) take the two
-    default dimensions closest to their measured spans (least total |span - default|, ties in
-    the configured order), axis 2 (the face normal, the thickness) the remaining one."""
+def default_axis_extents(size_m,span,facing=None):
+    """Default dimension per measured-box axis. LENGTH_WIDTH_FACE_TOWARD_ROBOT: axis 2 (the face
+    normal, the thickness) is size_m[2] (the height); axes 0 and 1 take length and width in the
+    order closest to their measured spans. CLOSEST_SPANS (absent facing): axes 0 and 1 take the
+    two default dimensions closest to their measured spans (least total |span - default|, ties in
+    the configured order), axis 2 the remaining one."""
     import itertools
     best=None
-    for order in itertools.permutations(range(3)):
+    orders=[o for o in itertools.permutations(range(3)) if facing!=LENGTH_WIDTH_FACING or o[2]==2]
+    for order in orders:
         score=abs(float(span[0])-size_m[order[0]])+abs(float(span[1])-size_m[order[1]])
         if best is None or score<best[0]-1e-12:best=(score,order)
     return [float(size_m[k]) for k in best[1]],list(best[1])
@@ -395,7 +404,7 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
     if missing_policy is not None:
         # missing_boundary_policy DEFAULT_SIZE (user decision 2026-12-07): per-axis default
         # dimensions matched to the measured face spans; the thickness takes the third.
-        defaults,default_order=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float))
+        defaults,default_order=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),missing_policy.get('facing'))
     # A direct boundary needs a valid target return immediately adjacent to
     # valid, farther background. A hole between it and the mask edge is unknown.
     boundary=mask&~cv2.erode(mask.astype('uint8'),np.ones((3,3),'uint8')).astype(bool)

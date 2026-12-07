@@ -113,11 +113,12 @@
     "missing_boundary_policy": {
       "mode": "DEFAULT_SIZE",
       "size_m": [
-        0.17,
-        0.128,
-        0.101
+        0.175,
+        0.133,
+        0.113
       ],
-      "basis": "User decision 2026-12-07 \"缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸\" (default size chosen: 170x128x101 mm, the field carton of RGB-D task 7ccdb15e 2026-11-11, geometry.prior_size_m, tape check pending); field job d1845009 frame be8ad081: the left carton envelope 198x207x206 mm -> 187x151x107 mm; a missing edge ends at the default dimension (never inside the measured span plus pad), tighter evidence bounds still win; the true carton may exceed the envelope (user decision)"
+      "facing": "LENGTH_WIDTH_FACE_TOWARD_ROBOT",
+      "basis": "User decision 2026-12-07 \"缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸\"; default size changed the same day to \"长175mm×宽133mm×高113mm\", with \"最近的测试都是长宽这一面面向机械臂\" (facing LENGTH_WIDTH_FACE_TOWARD_ROBOT: thickness = height 113 mm, length/width matched to the measured face spans); a missing edge ends at the default dimension (never inside the measured span plus pad), tighter evidence bounds still win; the true carton may exceed the envelope (user decision)"
     }
   },
   "execution_lock": {
