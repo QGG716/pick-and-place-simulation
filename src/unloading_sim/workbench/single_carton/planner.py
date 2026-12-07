@@ -2060,6 +2060,75 @@ class SinglePlanner(EmptyPlanner):
             out=dict(policy=dict(self.mast_contact_setting()),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
         self.write_evidence(folder/(record+'-mast-contact.json'),out,'mast-contact.json')
         return out
+    PAYLOAD_SUPPORT_MODE='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY'
+    def payload_support_setting(self):
+        """payload_support_contact (user decision 2026-12-07 "与支撑体的碰撞，只记录，不否决", scope
+        "只限被抓的箱子"): the policy when on, else None. In every loaded stage the carried carton may
+        touch or pass through the support bodies (payload_support_ids): those pairs are allowed and
+        their support-plane rule is left out of the request; record_payload_support_contacts checks
+        each loaded sent path again with the unchanged rules. Robot, tool and cups keep every rule."""
+        setting=(getattr(self,'site',{}) or {}).get('payload_support_contact')
+        return setting if isinstance(setting,dict) and setting.get('mode')==self.PAYLOAD_SUPPORT_MODE else None
+    def payload_support_ids(self,world,box):
+        """Support bodies under payload_support_contact: every confirmed stack support and observed
+        support body, the unresolved rest-overlap pieces, and the target's own detach supports except
+        a measured touching neighbour's adjacent-contact plane (a neighbour carton, not a support)."""
+        key=(id(world),len(world),box['id'],tuple(np.asarray(box['pose'],float).ravel()),tuple(box['size_m']))
+        cache=getattr(self,'_payload_support_cache',None)
+        if cache is not None and cache[0]==key:return cache[1]
+        from .rest_overlap import RULE as REST_OVERLAP_RULE
+        ids=[o['id'] for o in world if o['id']!=box['id'] and
+             (o.get('category') in ('confirmed_stack_support','observed_support') or o.get('rule')==REST_OVERLAP_RULE)]
+        try:own=self.detach_supports(world,box)
+        except ValueError:own=[]
+        by_id={o['id']:o for o in world}
+        for s in own:
+            if s.get('kind')=='ADJACENT_CONTACT' and by_id.get(s['id'],{}).get('rule')!=REST_OVERLAP_RULE:continue
+            if s['id'] not in ids:ids.append(s['id'])
+        self._payload_support_cache=(key,ids)
+        return ids
+    @staticmethod
+    def without_payload_support_permission(context):
+        """The same request with the unchanged support rules (record re-check)."""
+        r=(context or {}).get('payload_support_record_only')
+        if r is None:return context
+        added={tuple(p) for p in r['added_pairs']}
+        spec=dict(context['single_carton_contact'],supports=list(context['single_carton_contact']['supports'])+list(r['removed_supports']))
+        out=dict(context,allowed_pairs=[p for p in context['allowed_pairs'] if tuple(p) not in added],single_carton_contact=spec)
+        out.pop('payload_support_record_only',None)
+        return out
+    def record_payload_support_contacts(self,segment,folder,cancelled=None):
+        """A loaded segment's sent path checked again WITH the unchanged support rules (pair
+        clearance and support plane), in parallel chunks: each chunk reports its first state that
+        the unchanged rules reject, or PASS. A record only: it never changes the plan or its decision."""
+        context=segment.get('context') or segment['evidence']['context']
+        parts=segment.get('audit_parts')
+        if 'payload_support_record_only' not in context and not any('payload_support_record_only' in (x.get('context') or {}) for x in parts or []):
+            return None
+        record=segment.get('record') or segment['stage']
+        strip=self.without_payload_support_permission
+        started=time.monotonic()
+        try:
+            parts=None if not parts else [dict(x,context=strip(x['context'])) for x in parts]
+            audit,chunks=self.sent_check_chunks(dict(segment,context=strip(context),record=record+'-payload-support-record',audit_parts=parts),folder,
+                                                max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
+            parts=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
+            rows=[]
+            for a,b,r in parts:
+                f=r.get('path_failure') or r.get('failure')
+                rows.append(dict(states=[a,b],result='PASS' if f is None and r.get('native_valid') and r.get('legacy_intersection_valid') else 'CONTACT_OR_CLEARANCE_SHORTFALL',
+                                 first=None if f is None else dict(pair=f.get('pair'),support=f.get('support'),surface_distance_m=f.get('surface_distance_m'),
+                                     reason=f.get('reason'),state=a+int(f.get('edge',0)),fraction=f.get('fraction'),q_rad=f.get('q_rad'))))
+            out=dict(policy=dict(self.payload_support_setting() or {}),status='RECORD_ONLY_NOT_A_DECISION',audit=audit,
+                     scope='FIRST_STATE_PER_CHUNK_REJECTED_BY_THE_UNCHANGED_SUPPORT_RULES',chunks=rows,
+                     any_contact=any(r['first'] is not None for r in rows),wall_s=time.monotonic()-started)
+        except Exception as e:
+            out=dict(policy=dict(self.payload_support_setting() or {}),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
+        self.write_evidence(folder/(record+'-payload-support-contact.json'),out,'payload-support-contact.json')
+        return out
+    def record_runner(self,kind):
+        return {'target_cup_approach_contact':self.record_target_cup_contacts,'mast_contact':self.record_mast_contacts,
+                'payload_support_contact':self.record_payload_support_contacts}[kind]
     TARGET_CUP_MODE='CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY'
     def target_cup_setting(self):
         setting=(getattr(self,'site',{}) or {}).get('target_cup_approach_contact')
@@ -2116,6 +2185,17 @@ class SinglePlanner(EmptyPlanner):
         pairs=[['base_link','robot_mount_plate']]
         if contact or loaded:pairs += [[box['id'],lip] for lip in lips]
         pairs += [[box['id'],s['id']] for s in supports]
+        support_record=None
+        if loaded and self.payload_support_setting() is not None:
+            # payload_support_contact RECORD_ONLY (user decision 2026-12-07): the carried carton
+            # vs every support body is allowed and has no support-plane rule in this request;
+            # what was added / left out is kept so that the record re-check restores it.
+            ids=self.payload_support_ids(world,box);idset=set(ids);have={tuple(p) for p in pairs}
+            added=[[box['id'],i] for i in ids if (box['id'],i) not in have]
+            removed=[dict(s) for s in supports if s['id'] in idset]
+            pairs += added
+            supports=[s for s in supports if s['id'] not in idset]
+            support_record=dict(basis=self.payload_support_setting()['basis'],added_pairs=added,removed_supports=removed)
         neighbor_lips=self.neighbor_lip_objects(world,box)
         if neighbor_lips is not None:
             connected=self.contact_geometry['connected_cup_ids']
@@ -2166,6 +2246,7 @@ class SinglePlanner(EmptyPlanner):
         # workspace_pair_cache (2026-11-23): the worker may reuse this task's filtered
         # pair list for an identical scene / allowed pairs / attachment / policy.
         if self.site.get('workspace_pair_cache'):context['workspace_pair_cache']=True
+        if support_record is not None:context['payload_support_record_only']=support_record
         return context
     # -- step 4: evidence writer and scene handles --------------------------------------
     def write_evidence(self,path,value,name,**options):
@@ -5513,6 +5594,17 @@ class SinglePlanner(EmptyPlanner):
                         else:
                             with timing.span('plan_cycle.mast_record',stage=segment['stage']):
                                 segment['evidence']['mast_contact']=self.record_mast_contacts(segment,folder)
+                # payload_support_contact: record (never decide) where a loaded segment's carried
+                # carton breaks the unchanged support rules.
+                if self.payload_support_setting():
+                    for segment in segments:
+                        ctx=segment.get('context') or segment['evidence'].get('context') or {}
+                        if not ('payload_support_record_only' in ctx or any('payload_support_record_only' in (x.get('context') or {})
+                                                                         for x in segment.get('audit_parts') or [])):continue
+                        if deferred:record_jobs.append(('payload_support_contact',segment))
+                        else:
+                            with timing.span('plan_cycle.payload_support_record',stage=segment['stage']):
+                                segment['evidence']['payload_support_contact']=self.record_payload_support_contacts(segment,folder)
                 record_jobs=[(kind,dict(stage=s['stage'],record=s.get('record'),context=s.get('context'),audit_parts=s.get('audit_parts'),
                                          prepared=s['prepared'],evidence=s['evidence'])) for kind,s in record_jobs]
                 for segment in segments:
@@ -5670,7 +5762,7 @@ class SinglePlanner(EmptyPlanner):
                     for kind,segment in jobs:
                         with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
                             try:
-                                out=(rec.record_target_cup_contacts if kind=='target_cup_approach_contact' else rec.record_mast_contacts)(segment,folder)
+                                out=rec.record_runner(kind)(segment,folder)
                             except Exception as e:
                                 out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
                         results.append(dict(kind=kind,stage=segment['stage'],result=out))
@@ -5737,7 +5829,7 @@ class SinglePlanner(EmptyPlanner):
                 for kind,segment in jobs:
                     with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage']):
                         try:
-                            out=(self.record_target_cup_contacts if kind=='target_cup_approach_contact' else self.record_mast_contacts)(segment,folder)
+                            out=self.record_runner(kind)(segment,folder)
                         except Exception as e:
                             out=dict(status='RECORD_FAILED_NOT_A_DECISION',error=f'{type(e).__name__}: {e}'[:500])
                     results.append(dict(kind=kind,stage=segment['stage'],result=out))

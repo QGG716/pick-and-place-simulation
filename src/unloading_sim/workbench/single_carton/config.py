@@ -495,6 +495,15 @@ def issues(c):
         errors.append('target_cup_approach_contact：mode 为 DISABLED 或 CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY，后者需非空 basis')
     if isinstance(tc,dict) and tc.get('mode')=='CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('target_cup_approach_contact 仅 PYTHON 规划流程支持')
+    ps=c.get('payload_support_contact')
+    # User decision 2026-12-07 ("与支撑体的碰撞，只记录，不否决", scope "只限被抓的箱子"): the
+    # carried carton may touch its support bodies in loaded stages; recorded, not rejected.
+    if ps is not None and (not isinstance(ps,dict) or set(ps)-{'mode','basis'}
+                           or ps.get('mode') not in ('DISABLED','PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY')
+                           or (ps.get('mode')!='DISABLED' and not str(ps.get('basis','')).strip())):
+        errors.append('payload_support_contact：mode 为 DISABLED 或 PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY，后者需非空 basis')
+    if isinstance(ps,dict) and ps.get('mode')=='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
+        errors.append('payload_support_contact 仅 PYTHON 规划流程支持')
     mc=c.get('mast_contact')
     # User decision 2026-11-25 ("所有与视觉桅杆的碰撞都只记录，不否决"; asked about a
     # depth bound, chose "全部只记录，不设上限"): every moving robot link, the tool
@@ -666,7 +675,7 @@ def issues(c):
     from .debug_obstacles import policy as debug_obstacles_policy
     try:debug_obstacles_policy(c)
     except ValueError as e:errors.append('debug_near_target_obstacles: '+str(e))
-    from .measured_envelope import single_face_policy,continuation_policy
+    from .measured_envelope import single_face_policy,continuation_policy,missing_boundary_policy
     from .non_interpenetration import policy as ni_policy
     from .stack_support import resting_policy
     from .site_scene import own_mask_claim_policy
@@ -675,7 +684,7 @@ def issues(c):
     for name,check in (('single_face_depth_policy',single_face_policy),('coplanar_continuation_policy',continuation_policy),
                        ('non_interpenetration_policy',ni_policy),('resting_contact_policy',resting_policy),
                        ('own_mask_claim_policy',own_mask_claim_policy),('adjacent_contact_policy',adjacent_policy),
-                       ('edge_mixed_pixel_policy',mixed_policy)):
+                       ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy)):
         try:check(geometry)
         except ValueError as e:errors.append(f'geometry.{name}: '+str(e))
     from .size_policy import size_policy

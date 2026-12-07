@@ -376,7 +376,7 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             min_points=120, residual_m=.002, dimension_tolerance_m=.008,
             conservative_measured=False,max_carton_extent_m=.40,envelope_mask=None,
             seam_policy=None,bbox=None,shadow_policy=None,neighbors=None,colour_policy=None,single_face=None,
-            continuation_policy=None,own_mask_first=False):
+            continuation_policy=None,own_mask_first=False,missing_policy=None):
     if envelope_mask is not None:
         outer=np.asarray(envelope_mask,bool);inner=np.asarray(mask,bool)
         if (prior is not None or not conservative_measured or outer.shape!=inner.shape or
@@ -390,7 +390,8 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             from .measured_envelope import conservative_envelope
             return conservative_envelope(box,points,mask if envelope_mask is None else envelope_mask,
                 world_camera,max_carton_extent_m,rgb=rgb,seam_policy=seam_policy,bbox=bbox,
-                shadow_policy=shadow_policy,neighbors=neighbors,colour_policy=colour_policy,own_mask_first=own_mask_first)
+                shadow_policy=shadow_policy,neighbors=neighbors,colour_policy=colour_policy,own_mask_first=own_mask_first,
+                missing_policy=missing_policy)
         return box
     # Explicit known-size callers remain compatible; the physical entry never supplies a prior.
     points = np.asarray(points, float)

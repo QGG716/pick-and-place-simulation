@@ -1,3 +1,33 @@
+# December 7 field decisions: missing boundary at the default size, carried carton vs supports record-only (current active override)
+
+User decisions 2026-12-07 after field job d1845009 (tree 20261207-c3051ff, variant `_ui_sweep`, frame
+be8ad081: no complete plan; the left carton's left edge had no boundary evidence and grew 7.2 cm by
+the maximum extent, so every loaded transfer swept side panel layout_part_072; the right carton was
+rejected by SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION at the detach end). Everything of the earlier
+sections stays in force unless named here.
+
+- "缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸" (default size chosen: 170x128x101 mm,
+  `geometry.prior_size_m`, the field carton of RGB-D task 7ccdb15e, tape check pending):
+  `geometry.missing_boundary_policy {mode: DEFAULT_SIZE, size_m, basis}`. A measured box's edge with
+  no boundary evidence (MISSING_BOUNDARY_MAXIMUM_EXTENT, the visible face's edges and the unobserved
+  back) ends at the opposite measured edge plus that axis's default dimension, never inside the
+  measured span plus its pixel pad; the face axes take the two default dimensions closest to their
+  measured spans, the thickness the third; free-ray, shadow, seam and colour bounds replace it only
+  when tighter; own returns still grow it. This supersedes, under this switch, "the true carton must
+  stay inside the envelope" (November 19) and the maximum extent for missing edges (November 23): a
+  carton larger than the default may exceed its envelope. Rejected detections, unresolved neighbour
+  extrusion and `max_carton_extent_m` checks are unchanged.
+- "与支撑体的碰撞，只记录，不否决" (scope chosen: "只限被抓的箱子"): `payload_support_contact {mode:
+  PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY, basis}`. In every loaded stage the carried carton vs every support
+  body (confirmed stack supports, observed supports, unresolved rest-overlap pieces, the target's own
+  detach supports except a measured touching neighbour's adjacent-contact plane) is an allowed pair and
+  its support-plane rule (0.4 mm) is left out of the request; each loaded sent path is checked again
+  with the unchanged rules after PLAN_READY (`record_only_audits`, file `*-payload-support-contact.json`),
+  never a decision. Robot, tool and cups keep every rule; unloaded stages are unchanged.
+- Both are explicit switches, default off, PYTHON planning flow only, on in the dated variant
+  `single_carton.field_obsR_20261207_default_size_support_record.json` (`_ui_sweep` + both). No
+  native change. The active field configuration is unchanged. Physical acceptance NOT_RUN.
+
 # December 6 software gap round 4 (current active override)
 
 User decision 2026-12-06 with the task file `task_eco65_software_gap_round4_20261206.md`
