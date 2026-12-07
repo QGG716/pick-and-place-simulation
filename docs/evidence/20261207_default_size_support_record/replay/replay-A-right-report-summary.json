@@ -1,0 +1,498 @@
+{
+ "scope": "OFFLINE_REPLAY_OF_SAVED_RECORD_NOT_EXECUTABLE",
+ "record": "/home/jd/eco65-field/20261207-c3051ff/outputs/single_carton/8160fb01127d4fadb5f3b5d3fd6b374e",
+ "task_id": "8160fb01127d4fadb5f3b5d3fd6b374e",
+ "hardware_execution": "NOT_RUN",
+ "physical_result": "NOT_RUN",
+ "size_policy": "MEASURED_PER_INSTANCE",
+ "prior_size_m": null,
+ "perception_and_scene_s": 11.93,
+ "q_start": [
+  1.5570954921667413,
+  0.7356737330081299,
+  -2.210529310820898,
+  1.363800277508369,
+  1.5275470679304772,
+  -1.5262031644064415
+ ],
+ "planning_policy": {
+  "wrist_branch_limits": {
+   "keep_j5_sign": false,
+   "j5_min_abs_deg": 0.0,
+   "max_j4_travel_deg": null,
+   "max_j6_travel_deg": null,
+   "basis": "USER_REQUEST_2026_11_18_REMOVE_J5_FLIP_ZERO_BAND_AND_CONFIRMED_J4_RELATIVE_TRAVEL_GATE; USER_REQUEST_2026_11_21_REMOVE_WRIST_ROTATION_LIMITS_J6_TRAVEL_GATE_NULL; OFFICIAL_JOINT_BOUNDS_RETAINED; USER_DECISION_2026_11_25: \"一是候选几乎重复，二是IK 分支名额被浪费，三是预检只查终态，不查路径，四是要跨轮继承，五是偏好姿态是大臂竖直、小臂水平、J4->J5沿-Z（近似即可，不要写死成固定的值），六是取消不翻腕优先，腕部可自由旋转\" (item 6): no flip-avoidance ordering, wrist limits stay removed"
+  },
+  "posture_preference": {
+   "mode": "SOFT_LINK_DIRECTIONS",
+   "upper_up_weight": 4.0,
+   "forearm_horizontal_weight": 2.0,
+   "joint_travel_weight": 0.05,
+   "basis": "USER_REQUEST_2026_11_18_UPPER_ARM_UP_FOREARM_HORIZONTAL_SOFT_PREFERENCE; USER_REQUEST_2026_11_21_J4_TO_J5_TOWARD_MINUS_Z_SOFT_PREFERENCE; USER_DECISION_2026_11_25: \"一是候选几乎重复，二是IK 分支名额被浪费，三是预检只查终态，不查路径，四是要跨轮继承，五是偏好姿态是大臂竖直、小臂水平、J4->J5沿-Z（近似即可，不要写死成固定的值），六是取消不翻腕优先，腕部可自由旋转\" (item 5): tolerance_deg 20 deg per direction is the implementer's choice pending user review",
+   "wrist_down_weight": 2.0,
+   "tolerance_deg": {
+    "upper_up": 20.0,
+    "forearm_horizontal": 20.0,
+    "wrist_down": 20.0
+   },
+   "wrist_down_priority": "SECONDARY",
+   "wrist_down_secondary_band": 0.05,
+   "arm_facing": "FRONT_ONLY",
+   "upper_arm_max_from_vertical_deg": 45.0,
+   "wrist_flip": "NO_FLIP_FIRST"
+  },
+  "contact_search": {
+   "reference_face_roll_deg": 90,
+   "j6_rotation_deg": 180,
+   "lift_offsets_m": [
+    0.0
+   ],
+   "max_candidates": 1,
+   "precontact_m": 0.06,
+   "basis": "USER_REQUEST_2026_11_18_ROTATE_VIEWED_CANDIDATE_3_J6_180_AND_ALLOW_UPWARD_PARTIAL_PASSIVE_SEALS_REFERENCE_FACE_ROLL_90; USER_DECISION_2026_11_25: \"吸盘就只要一种选项（对准箱子待吸面的中心，吸箱子的时候吸盘长边平行于Y轴，吸盘短边平行于Z轴）就行，二是取消32个候选就是吸盘组合（6 盘、3 盘、2 盘）乘以上移量 0-0.06 m（每档 1 cm）\"",
+   "seal_contour": {
+    "mode": "CENTRE_OPENING",
+    "opening_radius_m": 0.003,
+    "basis": "User decision 2026-12-01 \"让吸盘中间真正通气的地方能附着到箱面，吸盘唇边可超出箱面\": the seal rules judge the CAD central air opening (FG42S-G2M fitting through-hole, radius 3 mm) in the lip contact plane; lips may overhang the face; the 3 mm edge band applies to the opening"
+   },
+   "single_contact": {
+    "mode": "FACE_CENTER_LONG_SIDE_ALONG_BASE_Z",
+    "long_side_toward": "+Z",
+    "max_normal_from_x_deg": 45.0,
+    "basis": "CODE_DEFAULT_USER_DECISION_2026_11_28: \"把吸具竖起来吸一箱（即吸具的长边平行于z轴）\" (the array is wider than one carton front and the common valve has no zones: \"要么一次吸两箱\"); one contact, no lift or search variants (2026-11-25 \"吸盘就只要一种选项\", \"不用再搜32个点了\")",
+    "vertical_placement": "MOST_CUPS_ON_FACE",
+    "vertical_placement_basis": "CODE_DEFAULT_USER_DECISION_2026_12_01: \"把摆放规则从'只用下两排'改成'让尽量多的吸盘完整落在箱面上'\" (carton 177 x 134 x 113 mm on its 177 x 134 face): the window of cup rows centred on the face that seals the most cups, the higher array among equals (was 2026-11-25 \"用下两排吸盘来吸，最上面一排吸盘空着\")",
+    "in_face_shift": "LATERAL_TOWARD_ROBOT_MAX",
+    "in_face_shift_basis": "CODE_DEFAULT_USER_DECISION_2026_11_28: \"在吸某一箱时 ... 会尝试很多个吸取点，我觉得这样很耗时\"; \"吸取点太靠右，可以适当往左挪一点\" (one sideways placement: most anticipated seals, then the TCP nearest the J1 axis, checked every 1 mm; the cup-column grid alone left C5 22.5 mm over and link_3 hit the side panel)"
+   }
+  },
+  "tool_robot_clearance": {
+   "clearance_m": 0.005,
+   "exempt_robot_links": [
+    "link_6"
+   ],
+   "exempt_pairs": [
+    [
+     "part_041_region_1",
+     "link_5"
+    ],
+    [
+     "part_041_region_2",
+     "link_5"
+    ]
+   ],
+   "basis": "USER_REQUEST_2026_11_19_CHANGE_TOOL_ROBOT_CLEARANCE_FROM_40_MM_TO_5_MM",
+   "previous_basis": "INCIDENT_2026_11_14_UNMODELLED_SENSOR_CABLE_AND_VACUUM_HOSE_40_MM_UNTIL_MODELLED_link_6_IS_THE_FIXED_MOUNT_part_041_IS_J6_COAXIAL_CONSTANT_28_9_AND_36_9_MM_TO_link_5"
+  },
+  "execution_lock": {
+   "locked": false,
+   "basis": "USER_CONFIRMATION_2026_11_19_TOOL_AND_CONNECTOR_REPAIRED_TOOL_GEOMETRY_AND_TCP_REVIEW_COMPLETED",
+   "previous_incident_basis": "INCIDENT_2026_11_14_TASK_d99b1a8f5d71445395c158b3c353ca42_TOOL_STRUCK_J6_DURING_APPROACH_TCP_CONNECTOR_BROKE_LOCKED_UNTIL_TOOL_MODEL_AND_REPAIR_VERIFIED",
+   "verification_source": "USER_FIELD_CONFIRMATION_NOT_AUTOMATED_PHYSICAL_ACCEPTANCE"
+  },
+  "native_solver_budget_s": 25.0
+ },
+ "source_commit": "9a7d81585f8aee6089b07321155747f4568c80cd",
+ "plan_cycle_entry_error": null,
+ "plan_cycle_entry": {
+  "scope": "OFFLINE_MEASUREMENT_SYNTHETIC_IN_PROCESS_LIVE_STAMP_NOT_EXECUTABLE",
+  "entry_to_plan_ready_s": 17.434782748983707,
+  "entry_to_return_s": 17.43561955197947,
+  "outcome": "PLAN_READY",
+  "permits_registered_in_process": 4,
+  "permits_invalidated_before_return": true,
+  "candidate_index": 0,
+  "segments": [
+   {
+    "stage": "approach",
+    "points": 4138,
+    "send_duration_s": 20.685,
+    "planner": {
+     "pipeline_id": "pilz_industrial_motion_planner",
+     "planner_id": "PTP",
+     "velocity_scale": 1.0,
+     "acceleration_scale": 1.0,
+     "goal": "JOINT",
+     "configured_time_scale": 1.0,
+     "send_time_scale": 1.25,
+     "native_output_check": "DEFERRED_TO_SENT_PATH_CHECK",
+     "solution_path_check": "DEFERRED_TO_SENT_PATH_AUDIT"
+    },
+    "probe_states": 18887,
+    "sent_path_audit": {
+     "audit_method": "ADAPTIVE",
+     "probe_states": 18887,
+     "checked_states": 94,
+     "maximum_pair_displacement_between_probe_states_m": 0.001,
+     "sampled_states": 37778,
+     "skipped_states": 37684,
+     "anchor_dynamic_pair_distance_lower_bound_m": 0.002552124652554444,
+     "anchor_workspace_margin_m": 0.14999988000000428,
+     "margin_cap_m": 0.05,
+     "proof_epsilon_m": 1e-06,
+     "skip_rule": "PER_BODY_PAIR_LEVER_BOUND_FROM_LAST_EXACT_SAMPLE",
+     "distance_evidence_scope": "EXACT_ANCHORS_DYNAMIC_CONSTRAINTS_ONLY_EXCLUDES_SKIPPED_STATES_AND_FIXED_PAIRS",
+     "whole_path_minimum_distance_status": "NOT_COMPUTED",
+     "continuous_swept_proof": "BOUNDED_DISPLACEMENT_1_4_MM"
+    },
+    "first_q": [
+     1.5570954921667413,
+     0.7356737330081299,
+     -2.210529310820898,
+     1.363800277508369,
+     1.5275470679304772,
+     -1.5262031644064415
+    ],
+    "last_q": [
+     -0.04750100948026211,
+     -0.38391141804467677,
+     -1.6303171217234378,
+     1.979360734039708,
+     1.5952486418714285,
+     -1.5695229414953518
+    ]
+   },
+   {
+    "stage": "contact",
+    "points": 996,
+    "send_duration_s": 4.9750000000000005,
+    "planner": {
+     "pipeline_id": "pilz_industrial_motion_planner",
+     "planner_id": "LIN",
+     "velocity_scale": 0.1,
+     "acceleration_scale": 0.1,
+     "goal": "POSE",
+     "configured_time_scale": 1.0,
+     "send_time_scale": 1.25,
+     "native_output_check": "DEFERRED_TO_SENT_PATH_CHECK",
+     "solution_path_check": "DEFERRED_TO_SENT_PATH_AUDIT",
+     "lin_time_parametrization": {
+      "method": "PATH_TOPP_CUBIC_SPLINE_IN_TCP_DISTANCE",
+      "grid_points": 2641,
+      "knots": 300,
+      "duration_s": 3.9787573080826855,
+      "path_length_m": 0.060000542235333944,
+      "joint_limit_fraction": 0.95,
+      "cartesian_limits": {
+       "velocity_m_s": 0.1,
+       "acceleration_m_s2": 0.2,
+       "rotation_rad_s": 0.3
+      },
+      "knot_max_line_deviation_m": 6.588903879794701e-07,
+      "applied": true
+     }
+    },
+    "probe_states": 3267,
+    "sent_path_audit": {
+     "audit_method": "ADAPTIVE_CONTACT",
+     "probe_states": 3267,
+     "checked_states": 80,
+     "maximum_pair_displacement_between_probe_states_m": 0.001,
+     "sampled_states": 6535,
+     "skipped_states": 6455,
+     "anchor_dynamic_pair_distance_lower_bound_m": 0.0025057208436951584,
+     "anchor_workspace_margin_m": 0.14999988000000428,
+     "margin_cap_m": 0.05,
+     "proof_epsilon_m": 1e-06,
+     "skip_rule": "PER_BODY_PAIR_LEVER_BOUND_FROM_LAST_EXACT_SAMPLE_PLUS_EXACT_SINGLE_CARTON_RULES_EVERY_SAMPLE",
+     "distance_evidence_scope": "EXACT_ANCHORS_DYNAMIC_CONSTRAINTS_ONLY_EXCLUDES_SKIPPED_STATES_AND_FIXED_PAIRS",
+     "whole_path_minimum_distance_status": "NOT_COMPUTED",
+     "continuous_swept_proof": "BOUNDED_DISPLACEMENT_1_4_MM"
+    },
+    "first_q": [
+     -0.04750100948026201,
+     -0.38391141804467566,
+     -1.630317121723447,
+     1.9793607340397033,
+     1.595248641871423,
+     -1.569522941495348
+    ],
+    "last_q": [
+     -0.04434036104414362,
+     -0.6027376628298272,
+     -1.299828719938027,
+     1.8677011001808739,
+     1.5920899144111844,
+     -1.5694127456273086
+    ]
+   },
+   {
+    "stage": "detach_transfer",
+    "points": 6865,
+    "send_duration_s": 34.32,
+    "planner": {
+     "pipeline_id": "DETACH_LIN_THEN_DIRECT_JOINT_LINE_ONE_SEGMENT",
+     "planner_id": "PATH_TOPP_JOINT_ARC_LENGTH_CARTESIAN_LIMITS_ON_STRAIGHT_PART",
+     "velocity_scale": 0.95,
+     "acceleration_scale": 0.7041891891892222,
+     "goal": "JOINT",
+     "configured_time_scale": 1.0,
+     "send_time_scale": 1.0,
+     "native_output_check": "DEFERRED_TO_SENT_PATH_CHECK",
+     "loaded_motion": {
+      "mode": "DETACH_TRANSFER_ONE_SEGMENT",
+      "basis": "USER_DECISION_2026_12_02: \"真机运行了两次，都成功了，但我感觉持箱转运还是分了两段\" -> \"合成一段\": the straight detach and the direct loaded transfer as one sent segment; the pull stays straight past the carton's largest extent and turns into the direct line to the release point without stopping (turn 2/1/0.5 cm before the pull end, implementer's values pending user review); audited in two parts (detach rules on the straight part, transfer rules from the turn)",
+      "turn": {
+       "back_m": 0.02,
+       "straight_m": 0.22745014014573625,
+       "pull_m": 0.24745014014573624,
+       "joint_turn_rad": 0.12149797766822268,
+       "corner_offset_deg": 2.096447236051753,
+       "turn_angle_deg": 79.04840332991715,
+       "screen": "PASS",
+       "screen_states": 28,
+       "failure": null,
+       "conclusion": "USED"
+      },
+      "joined_at_rest": false,
+      "tries": [
+       {
+        "back_m": 0.02,
+        "straight_m": 0.22745014014573625,
+        "pull_m": 0.24745014014573624,
+        "joint_turn_rad": 0.12149797766822268,
+        "corner_offset_deg": 2.096447236051753,
+        "turn_angle_deg": 79.04840332991715,
+        "screen": "PASS",
+        "screen_states": 28,
+        "failure": null,
+        "conclusion": "USED"
+       }
+      ],
+      "timing": {
+       "duration_s": 34.31705404639946,
+       "split_knot": 243,
+       "split_time_s": 11.436194829066206,
+       "speed_at_turn_rad_s": 0.11797369334573142,
+       "knots": 688,
+       "method": "PATH_TOPP_JOINT_ARC_LENGTH_CARTESIAN_LIMITS_ON_STRAIGHT_PART",
+       "grid_points": 2566,
+       "joint_limit_fraction": 0.95,
+       "velocity_fraction": 0.95,
+       "acceleration_fraction": 0.7041891891892222,
+       "fraction_tries": [
+        {
+         "velocity_fraction": 0.95,
+         "acceleration_fraction": 0.95,
+         "duration_s": 34.14157050212197,
+         "interpolated_peak_velocity_ratio": 0.9529841903561673,
+         "interpolated_peak_acceleration_ratio": 1.3018518518517908
+        },
+        {
+         "velocity_fraction": 0.95,
+         "acceleration_fraction": 0.7041891891892222,
+         "duration_s": 34.31705404639946,
+         "interpolated_peak_velocity_ratio": 0.9506378480600922,
+         "interpolated_peak_acceleration_ratio": 0.965000000000036
+        }
+       ],
+       "cartesian_limits": {
+        "velocity_m_s": 0.1,
+        "acceleration_m_s2": 0.2,
+        "rotation_rad_s": 0.3
+       },
+       "straight_knot_max_line_deviation_m": 6.681735747489871e-07,
+       "joint_path_length_rad": 3.8606601867469674
+      },
+      "straight_part_probe_states": [
+       0,
+       12533
+      ],
+      "transfer_part_probe_states": [
+       12533,
+       36017
+      ],
+      "detach_record": "detach",
+      "q_release": [
+       1.0617636011257283,
+       0.49413862230001293,
+       -1.936029724681499,
+       -0.12890522442724198,
+       1.5707926536038301,
+       -1.6848226281874794
+      ],
+      "rule": "STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT"
+     },
+     "loaded_payload_layout_clearance": {
+      "min_lower_bound_m": 0.04091709313950753,
+      "nearest": {
+       "id": "site_layout_layout_part_072",
+       "name": "侧边1^外部挡板框架"
+      },
+      "at_state": 3487,
+      "checked": 741,
+      "states": 4577,
+      "step_m": 0.001,
+      "layout_objects": 30,
+      "method": "GJK_BOX_BOX_EVERY_1_MM_CORNER_DISPLACEMENT",
+      "implementation": {
+       "name": "NATIVE_LIBRARY",
+       "library": {
+        "name": "m710_kernels",
+        "abi_version": 6,
+        "caller_abi_version": 3,
+        "path": "/home/jd/下载/code/eco65 pick and place/install/moveit-dev19/lib/libm710_kernels.so",
+        "sha256": "37b3e3e096d6185dc1f9180004a5d8a757f3ad7f77baf83a2f3df050b23e78e5"
+       }
+      },
+      "judged_box_m": [
+       0.134,
+       0.177,
+       0.113
+      ],
+      "judged_box_source": "USER_REAL_CARTON_SIZE_FRONT_FACE_ON_MEASURED_FACE",
+      "status": "PREFERRED",
+      "preferred_m": 0.02,
+      "minimum_m": 0.01,
+      "basis": "User request 2026-12-01 \"加入携箱段箱子离挡板至少2cm，如果轨迹规划不出来，再减少至1cm\" and decision \"离障检查按真实箱子尺寸 177×134×113 来算\": the real carton (front face on the measured face) against every STEP layout object over the loaded return sent states; the planning envelope keeps every collision rule",
+      "judged_states": "FROM_THE_TURN"
+     },
+     "release_region": {
+      "point": [
+       -0.1,
+       -0.3
+      ],
+      "order": 0,
+      "screened": 1
+     }
+    },
+    "probe_states": 36018,
+    "sent_path_audit": {
+     "audit_method": "ADAPTIVE_CONTACT",
+     "probe_states": 36018,
+     "checked_states": 177,
+     "maximum_pair_displacement_between_probe_states_m": 0.001,
+     "sampled_states": 72042,
+     "skipped_states": 71865,
+     "anchor_dynamic_pair_distance_lower_bound_m": 0.002532920852245657,
+     "anchor_workspace_margin_m": 0.14999988000000428,
+     "margin_cap_m": 0.05,
+     "proof_epsilon_m": 1e-06,
+     "skip_rule": "PER_BODY_PAIR_LEVER_BOUND_FROM_LAST_EXACT_SAMPLE_PLUS_EXACT_SINGLE_CARTON_RULES_EVERY_SAMPLE",
+     "distance_evidence_scope": "EXACT_ANCHORS_DYNAMIC_CONSTRAINTS_ONLY_EXCLUDES_SKIPPED_STATES_AND_FIXED_PAIRS",
+     "whole_path_minimum_distance_status": "NOT_COMPUTED",
+     "continuous_swept_proof": "BOUNDED_DISPLACEMENT_1_4_MM"
+    },
+    "first_q": [
+     -0.04434036104414362,
+     -0.6027376628298272,
+     -1.299828719938027,
+     1.8677011001808739,
+     1.5920899144111844,
+     -1.5694127456273086
+    ],
+    "last_q": [
+     1.0617636011257299,
+     0.4941386223000141,
+     -1.936029724681497,
+     -0.12890522442724223,
+     1.5707926536038157,
+     -1.684822628187475
+    ]
+   },
+   {
+    "stage": "return_empty",
+    "points": 1758,
+    "send_duration_s": 8.785,
+    "planner": {
+     "pipeline_id": "pilz_industrial_motion_planner",
+     "planner_id": "PTP",
+     "velocity_scale": 1.0,
+     "acceleration_scale": 1.0,
+     "goal": "JOINT",
+     "configured_time_scale": 1.0,
+     "send_time_scale": 1.25,
+     "native_output_check": "DEFERRED_TO_SENT_PATH_CHECK",
+     "solution_path_check": "DEFERRED_TO_SENT_PATH_AUDIT"
+    },
+    "probe_states": 8875,
+    "sent_path_audit": {
+     "audit_method": "ADAPTIVE",
+     "probe_states": 8875,
+     "checked_states": 28,
+     "maximum_pair_displacement_between_probe_states_m": 0.001,
+     "sampled_states": 17751,
+     "skipped_states": 17723,
+     "anchor_dynamic_pair_distance_lower_bound_m": 0.005360768878910266,
+     "anchor_workspace_margin_m": 0.14999988000000428,
+     "margin_cap_m": 0.05,
+     "proof_epsilon_m": 1e-06,
+     "skip_rule": "PER_BODY_PAIR_LEVER_BOUND_FROM_LAST_EXACT_SAMPLE",
+     "distance_evidence_scope": "EXACT_ANCHORS_DYNAMIC_CONSTRAINTS_ONLY_EXCLUDES_SKIPPED_STATES_AND_FIXED_PAIRS",
+     "whole_path_minimum_distance_status": "NOT_COMPUTED",
+     "continuous_swept_proof": "BOUNDED_DISPLACEMENT_1_4_MM"
+    },
+    "first_q": [
+     1.0617636011257283,
+     0.49413862230001293,
+     -1.936029724681499,
+     -0.12890522442724198,
+     1.5707926536038301,
+     -1.6848226281874794
+    ],
+    "last_q": [
+     1.5570954921667344,
+     1.0471975511965912,
+     -1.919862177193764,
+     0.5235987755982969,
+     1.5707963267949012,
+     -1.5236724369910493
+    ]
+   }
+  ]
+ },
+ "loaded_file_sha256": {
+  "/home/jd/下载/code/eco65 pick and place/outputs/field-20261207-default-size-support/variant_default_size_only.json": "10fb46f63f88ad6627c36d08b80820f26e37636bac59b8244478d5e800746fe5",
+  "/home/jd/eco65-field/20261207-9a7d815/configs/workbench/controlled.mast_pole_at_bar_end_20261125.json": "722529d1cf6e01712f29821d3233e41e96a9c4ea9bfbc6cbfd9bc2a1022ec403",
+  "/home/jd/eco65-field/20261207-9a7d815/outputs/workbench/real_site.field_xmin1p0_20261126.json": "e850ca8a0e87edfba8b36c0840336839cbdd7be022a466d2e006c980fc9287ad",
+  "/home/jd/eco65-field/20261207-9a7d815/outputs/single_carton/calibration/20261130-141615-ab3b62-rz180-offline/extrinsics.user_accepted_20261130.json": "635964bdbde258396820e8ed45aabfa5cf44340383d5ce70e7ab3c51f9cbb0bc",
+  "/home/jd/eco65-field/20261207-9a7d815/outputs/workbench/installation.local.json": "db6e58385582e704571f53d726b9823e121a966f1d2aff5dbb60cfa0857bfd2e",
+  "/home/jd/eco65-field/20261207-9a7d815/configs/workbench/joint_mapping.json": "5de53a6070552b2f717ad04bb99009e94548a72409d9df3eab710a5c8cc94d3f",
+  "/home/jd/eco65-field/20261207-9a7d815/outputs/workbench/stage1.local.json": "b4d8683be1c6e6311ffbdd2f0cd5f744ef02d0a3da34c1c2374e4debcf7da515",
+  "/home/jd/eco65-field/20261207-9a7d815/configs/workbench/field/upper_carton_artifacts_20261119_d6d985f1.json": "588996a70e92832ff5559f7b0152cf066713ebfa91a7e786e00480dcbcbdc509"
+ },
+ "replay_tool_sha256": "310cf452c15ac41c8a0c2e949e18974d1a73fb988a227f08c72b048b811e3995",
+ "boxes": [
+  {
+   "id": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+   "size_m": [
+    0.1853953000554741,
+    0.15098165425440666,
+    0.10689008030063359
+   ],
+   "measured_size_m": [
+    0.16701033630754375,
+    0.1297672559517004,
+    0.001
+   ]
+  },
+  {
+   "id": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+   "size_m": [
+    0.14906933105534984,
+    0.18744631160903288,
+    0.1069238559886907
+   ],
+   "measured_size_m": [
+    0.13034314504674843,
+    0.17331478851858667,
+    0.001
+   ]
+  }
+ ],
+ "rejected": [
+  {
+   "detection_index": 0,
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 1,
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 4,
+   "reason": "OUTSIDE_WORKSPACE_IGNORED"
+  }
+ ],
+ "note": "TRIMMED_COPY_OF_REPLAY_REPORT_FULL_FILE_IN_outputs/field-20261207-default-size-support"
+}

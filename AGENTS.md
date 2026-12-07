@@ -24,9 +24,13 @@ sections stays in force unless named here.
   its support-plane rule (0.4 mm) is left out of the request; each loaded sent path is checked again
   with the unchanged rules after PLAN_READY (`record_only_audits`, file `*-payload-support-contact.json`),
   never a decision. Robot, tool and cups keep every rule; unloaded stages are unchanged.
-- Both are explicit switches, default off, PYTHON planning flow only, on in the dated variant
-  `single_carton.field_obsR_20261207_default_size_support_record.json` (`_ui_sweep` + both). No
-  native change. The active field configuration is unchanged. Physical acceptance NOT_RUN.
+- Both are explicit switches, default off, PYTHON planning flow only. The worker binds every allowed
+  pair, so `payload_support_contact` needs the native capability `payload_support_record_only_v1`
+  (pairs from `single_carton_contact.payload_support_record_only.object_ids`, appended after the
+  supports); without it the planner refuses at worker start. Until that native change, the field
+  tree `20261207-9a7d815` runs `single_carton.field_obsR_20261207_default_size.json` (`_ui_sweep` +
+  the default size only; offline replay of be8ad081: both cartons PLAN_READY alone). The active
+  field configuration is unchanged. Physical acceptance NOT_RUN.
 
 # December 6 software gap round 4 (current active override)
 

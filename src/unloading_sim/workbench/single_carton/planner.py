@@ -2092,9 +2092,11 @@ class SinglePlanner(EmptyPlanner):
         """The same request with the unchanged support rules (record re-check)."""
         r=(context or {}).get('payload_support_record_only')
         if r is None:return context
-        added={tuple(p) for p in r['added_pairs']}
-        spec=dict(context['single_carton_contact'],supports=list(context['single_carton_contact']['supports'])+list(r['removed_supports']))
-        out=dict(context,allowed_pairs=[p for p in context['allowed_pairs'] if tuple(p) not in added],single_carton_contact=spec)
+        spec={k:v for k,v in context['single_carton_contact'].items() if k!='payload_support_record_only'}
+        spec['supports']=[dict(s) for s in r['original_supports']]
+        s0,n=r['pairs_start'],r['kept']+len(r['object_ids']);pairs=context['allowed_pairs']
+        out=dict(context,allowed_pairs=pairs[:s0]+[[spec['target_id'],s['id']] for s in r['original_supports']]+pairs[s0+n:],
+                 single_carton_contact=spec)
         out.pop('payload_support_record_only',None)
         return out
     def record_payload_support_contacts(self,segment,folder,cancelled=None):
@@ -2184,18 +2186,21 @@ class SinglePlanner(EmptyPlanner):
         lips=[self.contact_geometry['terminal_band_by_contour'][i] for i in contact_ids]
         pairs=[['base_link','robot_mount_plate']]
         if contact or loaded:pairs += [[box['id'],lip] for lip in lips]
-        pairs += [[box['id'],s['id']] for s in supports]
         support_record=None
         if loaded and self.payload_support_setting() is not None:
             # payload_support_contact RECORD_ONLY (user decision 2026-12-07): the carried carton
-            # vs every support body is allowed and has no support-plane rule in this request;
-            # what was added / left out is kept so that the record re-check restores it.
-            ids=self.payload_support_ids(world,box);idset=set(ids);have={tuple(p) for p in pairs}
-            added=[[box['id'],i] for i in ids if (box['id'],i) not in have]
-            removed=[dict(s) for s in supports if s['id'] in idset]
-            pairs += added
-            supports=[s for s in supports if s['id'] not in idset]
-            support_record=dict(basis=self.payload_support_setting()['basis'],added_pairs=added,removed_supports=removed)
+            # vs every support body is allowed (the worker adds these pairs after the supports,
+            # native capability payload_support_record_only_v1) and has no support-plane rule in
+            # this request; the original supports and pair position are kept for the record re-check.
+            ids=self.payload_support_ids(world,box);idset=set(ids)
+            kept=[s for s in supports if s['id'] not in idset]
+            first=[s['id'] for s in supports if s['id'] in idset]
+            object_ids=first+[i for i in ids if i not in set(first)]
+            support_record=dict(basis=self.payload_support_setting()['basis'],object_ids=object_ids,
+                                original_supports=[dict(s) for s in supports],pairs_start=len(pairs),kept=len(kept))
+            pairs += [[box['id'],s['id']] for s in kept]+[[box['id'],i] for i in object_ids]
+            supports=kept
+        else:pairs += [[box['id'],s['id']] for s in supports]
         neighbor_lips=self.neighbor_lip_objects(world,box)
         if neighbor_lips is not None:
             connected=self.contact_geometry['connected_cup_ids']
@@ -2218,6 +2223,8 @@ class SinglePlanner(EmptyPlanner):
         spec=dict(**geometry,target_id=box['id'],size_m=box['size_m'],target_pose=box['pose'],
                   face=face,active_ids=candidate['active_ids'],target_lip_contact_ids=contact_ids,
                   allow_contact=contact,supports=list(supports))
+        if support_record is not None:
+            spec['payload_support_record_only']=dict(basis=support_record['basis'],object_ids=list(support_record['object_ids']))
         if box.get('uncertainty'):spec['geometry_uncertainty']=box['uncertainty']
         if neighbor_lips is not None:
             spec['neighbor_lip_contact']=dict(object_ids=neighbor_lips,basis=self.site['neighbor_lip_contact']['basis'])
@@ -2526,6 +2533,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_NEIGHBOR_LIP_SUPPORT')
         if (getattr(self,'site',{}).get('neighbor_lip_contact') or {}).get('cup_body_basis') and not capabilities.get('neighbor_lip_contact_v3'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_NEIGHBOR_CUP_BODY')
+        if self.payload_support_setting() and not capabilities.get('payload_support_record_only_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY')
         if self.target_cup_setting() and not capabilities.get('target_cup_approach_contact_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):

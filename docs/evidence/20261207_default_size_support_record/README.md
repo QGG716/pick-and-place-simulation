@@ -46,7 +46,22 @@
     HEAD 的 `perception.py` 就这样调用，测试桩 `_SyncPool.submit` 在第三轮 5.4（`977909b`）加 `options` 参数时没跟着改；
     这个测试文件现在有另一会话未提交的改动，本次不动。
 
-## 未运行 / 未验证
+## 今天这一帧的离线重放（现场界面关闭后，2026-12-07 10:32–10:36，新树 `20261207-9a7d815`，dev19）
 
-- 今天这一帧的离线重放（新变体能不能出计划、只记录复查记下了什么）：见下一节，要等现场界面关闭后再跑。
+`tools/replay_single_carton_record.py <be8ad081 记录> --plan-cycle-entry`（重新做箱体恢复、场景和生产 plan_cycle），摘要副本在 `replay/`（完整报告在 `outputs/field-20261207-default-size-support/`）。
+
+| 变体 | 目标 | 结果 |
+|---|---|---|
+| 两个开关都开 | 2,3 | `loaded-release:SINGLE_CARTON_EXTRA_COLLISION_PERMISSION`：原生规划进程逐条核对允许对，Python 加的支撑体对被拒（13 s） |
+| 只开缺边按默认尺寸 | 2（左箱，先试） | **PLAN_READY 16.9 s**，释放点 (−0.10, −0.28)（第 4 个点），带箱离左侧挡板最近 26 mm |
+| 只开缺边按默认尺寸 | 3（右箱单独） | **PLAN_READY 17.4 s**（厚度 206 → 107 mm 后外拉终点变了，不再压到那块接触面） |
+
+- 结论：开关 B（支撑体只记录）要改原生规划进程才能生效：加原生能力 `payload_support_record_only_v1`，
+  按 `single_carton_contact.payload_support_record_only.object_ids` 在支撑体之后追加允许对。
+  Python 侧已按这个顺序生成请求；没有这个能力时，`worker_ready` 在启动时就报
+  `NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY`，不会等到每次规划才失败。
+- 现场树 `20261207-9a7d815` 的启动脚本改用只开开关 A 的变体 `single_carton.field_obsR_20261207_default_size.json`（本目录有副本）。
+- 两箱同帧批量（第二箱在预测场景上）没有重放：`tools/batch_feasibility.py` 用保存的几何，不重做箱体恢复。
+
+## 未运行 / 未验证
 - 真机未运行，物理验收 NOT_RUN。默认尺寸 170×128×101 mm 待卷尺核对；比默认尺寸大的箱子可能超出包络。

@@ -100,12 +100,16 @@ def test_loaded_requests_allow_every_support_body_for_the_carried_carton_only(ca
     # a measured touching neighbour keeps its plane rule; the support pieces have none
     assert [s['id'] for s in ctx['single_carton_contact']['supports']] == ['neighbour_adj']
     record = ctx['payload_support_record_only']
-    assert record['basis'] == 'SYNTHETIC' and [s['id'] for s in record['removed_supports']] == ['rest_piece']
-    assert sorted(x[1] for x in record['added_pairs']) == ['obs_sup', 'stack_sup']
-    # the record re-check restores exactly the unchanged request
+    assert record['basis'] == 'SYNTHETIC' and record['object_ids'][0] == 'rest_piece'
+    assert sorted(record['object_ids']) == ['obs_sup', 'rest_piece', 'stack_sup']
+    assert ctx['single_carton_contact']['payload_support_record_only'] == dict(basis='SYNTHETIC', object_ids=record['object_ids'])
+    # pair order as the worker derives it: lips, the kept supports, then the record-only support bodies
+    s0 = record['pairs_start']
+    assert ctx['allowed_pairs'][s0:s0+4] == [[box['id'], x] for x in ['neighbour_adj'] + record['object_ids']]
+    # the record re-check restores exactly the unchanged request (same pairs in the same order)
     restored = SinglePlanner.without_payload_support_permission(ctx)
-    assert sorted(map(tuple, restored['allowed_pairs'])) == sorted(map(tuple, before['allowed_pairs']))
-    assert sorted(s['id'] for s in restored['single_carton_contact']['supports']) == ['neighbour_adj', 'rest_piece']
+    assert restored['allowed_pairs'] == before['allowed_pairs']
+    assert restored['single_carton_contact'] == before['single_carton_contact']
     assert 'payload_support_record_only' not in restored
     # unloaded stages (robot, tool and cups) are unchanged
     for stage in ('approach', 'contact'):
@@ -113,3 +117,6 @@ def test_loaded_requests_allow_every_support_body_for_the_carried_carton_only(ca
         assert 'payload_support_record_only' not in a
         assert not any(x[0] == box['id'] and x[1] in ('stack_sup', 'obs_sup') for x in a['allowed_pairs'])
     assert p.record_runner('payload_support_contact') == p.record_payload_support_contacts
+    ready = dict(capabilities=dict(bounded_single_carton_planning=True))
+    with pytest.raises(ValueError, match='NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY'):
+        p.worker_ready(ready)
