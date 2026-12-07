@@ -8,13 +8,18 @@ and names the library or kernel that differs.
                            version, tcp_fk (4096 states), the lane slices (LIN retime, merged turn, joined at rest; D9
                            tolerances), libm710_perception (RANSAC kernel, bitwise)
   save-reference --run DIR --records ID... --dest DIR --manifest FILE
-                           from a deterministic-mode 0a run on the reference machine: copies each record's replay inputs
-                           (field frames: kept out of git under outputs/, only their SHA-256 go into the manifest) and the
-                           reference plans (decisions, segment send points, durations, audit conclusions)
+                           from a deterministic-mode run on the reference machine: copies each record's replay inputs
+                           (field frames: kept out of git under outputs/, only their SHA-256 go into the manifest; kept
+                           in place when the run replayed them from DEST) and the reference plans (decisions, segment
+                           send points, durations, audit conclusions). Every record must have been replayed alone
+                           (cross-cycle inheritance NO_STORE): IK seeds inherited from the record replayed before it
+                           move the IK solutions within their tolerance (queue G 2026-12-07: 2 of 5 records, up to
+                           2.3e-6 rad, from a reference taken out of queue A's 25-record pass)
   compare --reference DIR --run DIR
                            a deterministic-mode replay of the same records on this machine against the reference: target,
                            candidate index, segment structure, release point and audit conclusions identical, send points
-                           |dq| <= 1e-12 rad, segment durations within 1e-9 s (round 3 D9)
+                           |dq| <= 1e-12 rad, segment durations within 1e-9 s (round 3 D9); each replay alone
+                           (INHERITANCE_NOT_ISOLATED otherwise)
 No device, motion or valve.
 """
 import argparse
@@ -31,6 +36,12 @@ sys.path.insert(0, str(ROOT / 'src'))
 INPUTS = ('observation.json', 'observation.npz', 'segmentation.npz', 'detections.json', 'geometry.json', 'site-scene.json')
 POINT_TOL_RAD = 1e-12
 TIME_TOL_S = 1e-9
+
+
+def inheritance_status(folder):
+    """Cross-cycle inheritance of one replay: NO_STORE (replayed alone) or what it found (seeds of earlier records)."""
+    f = Path(folder) / 'cross-cycle-inheritance-input.json'
+    return json.loads(f.read_text()).get('status') if f.is_file() else 'NO_STORE'
 
 
 def sha256(path):
@@ -173,14 +184,27 @@ def cmd_save_reference(a):
     manifest = dict(schema='eco65_machine_reference_v1', created_from=str(a.run), config=a.config, prefix=a.prefix,
                     commit=a.commit, machine=machine(), numeric_libraries=identity(), records=[],
                     note='Field frames stay out of git (outputs/machine_reference); carry that folder to the new machine.')
+    previous = {}
+    if Path(a.manifest).is_file():
+        previous = {r['record']: r for r in json.loads(Path(a.manifest).read_text()).get('records') or []}
     for rid in a.records:
-        run = next((d for d in sorted(Path(a.run).glob('rep*/' + rid + '*')) if d.is_dir()), None)
+        run = next((d for d in [Path(a.run) / rid] + sorted(Path(a.run).glob('rep*/' + rid + '*')) if d.is_dir()), None)
         if run is None:
             raise SystemExit(f'REFERENCE_RUN_MISSING:{rid}')
+        if inheritance_status(run) != 'NO_STORE':
+            raise SystemExit(f'REFERENCE_RUN_NOT_ISOLATED:{rid}:{inheritance_status(run)}')
         source = Path(json.loads((run / 'replay-report.json').read_text())['record'])
         out = dest / rid; out.mkdir(exist_ok=True); files = {}
+        in_place = source.resolve() == out.resolve()
+        if in_place and rid in previous:   # replayed from the saved inputs: keep the original field record as the source
+            source = Path(previous[rid]['source'])
         for name in INPUTS:
-            if (source / name).is_file():
+            if in_place:
+                if (out / name).is_file():
+                    files[name] = sha256(out / name)
+                    if rid in previous and previous[rid]['inputs_sha256'].get(name) != files[name]:
+                        raise SystemExit(f'REFERENCE_INPUT_CHANGED:{rid}:{name}')
+            elif (source / name).is_file():
                 shutil.copyfile(source / name, out / name); files[name] = sha256(out / name)
         ref, arrays = plan_reference(run)
         (out / 'reference-plan.json').write_text(json.dumps(ref, indent=1, ensure_ascii=False))
@@ -211,6 +235,8 @@ def cmd_compare(a):
             ref_arrays = {k: z[k] for k in z.files}
         got, arrays = plan_reference(run)
         row = dict(record=rid, differences=[])
+        if inheritance_status(run) != 'NO_STORE':
+            row['differences'].append(f'INHERITANCE_NOT_ISOLATED: {inheritance_status(run)}')
         rp, gp = ref['plan'], got['plan']
         if (rp is None) != (gp is None):
             row['differences'].append('PLAN_PRESENCE')

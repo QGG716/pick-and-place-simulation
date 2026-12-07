@@ -8,7 +8,11 @@
 #  3 native checks: m710_clearance_test optimized / reference, tools/check_eco65_single_carton_native.py
 #  4 the reference records (configs/workbench/machine_reference_manifest.json; their inputs in outputs/machine_reference,
 #    carried from the reference machine, never in git) replayed in deterministic mode and compared with the saved
-#    reference plans: decisions identical, send points |dq| <= 1e-12 rad, times within 1e-9 s
+#    reference plans: decisions identical, send points |dq| <= 1e-12 rad, times within 1e-9 s. Every record is replayed
+#    alone (the cross-cycle inheritance store is removed before each one): seeds inherited from the record before it
+#    move the IK solutions within their tolerance (queue G 2026-12-07)
+# SAVE_REFERENCE=<commit>: on the reference machine, steps 1-4 the same, then the replays become the reference plans
+#    (inputs kept in place) and the manifest instead of being compared (ends with REFERENCE_SAVED)
 # No device, motion or valve; refuses to run while a field workbench UI runs.
 # Settings (environment): PREFIX (install prefix, default install/moveit-dev19), BUILD (its build dir), PY, ROS_PY
 # (interpreters; default: this checkout's, else the main checkout's .venv-workbench / .venv), CFG
@@ -56,9 +60,16 @@ while read -r rid start; do
   args=(); [ -n "$start" ] && args=(--start-arm-deg $start)
   [ -d "$REF/$rid" ] || fail "4 reference: inputs of $rid missing under $REF (copy outputs/machine_reference from the reference machine)"
   rm -rf -- "$OUT/replay/$rid"; mkdir -p "$OUT/replay"
+  rm -f -- "$OUT/replay/cross-cycle-inheritance.json"   # each record alone: no IK seeds of the record replayed before it
   ECO65_TIMING=1 timeout 1800 "$PY" tools/replay_single_carton_record.py "$REF/$rid" --config "$CFG" --frozen-scene --plan-cycle-entry \
     --prewarm-workers "${args[@]}" --output "$OUT/replay/$rid" > "$OUT/replay/$rid.log" 2>&1 || fail "4 replay of $rid failed (see $OUT/replay/$rid.log)"
 done < "$OUT/records.txt"
+if [ -n "${SAVE_REFERENCE:-}" ]; then
+  "$PY" tools/machine_equivalence_check.py save-reference --run "$OUT/replay" --records $(cut -d' ' -f1 "$OUT/records.txt") \
+    --dest "$REF" --manifest "$MANIFEST" --config "${CFG#"$ROOT"/}" --prefix "install/$(basename "$PREFIX")" --commit "$SAVE_REFERENCE" \
+    > "$OUT/save-reference.log" 2>&1 || fail "5 save reference: $(last "$OUT/save-reference.log")"
+  echo "REFERENCE_SAVED" | tee -a "$OUT/verdict.txt"; exit 0
+fi
 "$PY" tools/machine_equivalence_check.py compare --reference "$REF" --manifest "$MANIFEST" --run "$OUT/replay" --output "$OUT/compare.json" \
   > "$OUT/compare.log" 2>&1 || fail "4 deterministic replays differ from the reference: $(last "$OUT/compare.log")"
 echo "MACHINE_EQUIVALENT" | tee -a "$OUT/verdict.txt"
