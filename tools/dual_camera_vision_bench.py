@@ -1,0 +1,481 @@
+"""双 Gemini 335L 视觉试验台（临时架子，不接机械臂）。
+
+User request 2026-12-07: "我自己搭了个架子，先用真实纸箱跑一次双相机视觉，然后再确认布局".
+
+Nothing here connects the robot or the vacuum, and nothing sends a motion or valve command: only the
+two cameras and the remote GPU detector are used.
+
+World frame: a calibration board laid FLAT where both cameras see it (board face up). One image of it
+per camera gives each camera's pose by planar PnP (both cameras with the same corner order), so the
+world +Z (the box recovery's vertical) is the board normal and both cameras share one frame. Then
+every "运行双相机视觉" takes the newest frame of each camera and runs exactly the production steps of
+``cameras.perception: PER_CAMERA_OVERLAP_FUSION``: remote detection + segmentation per frame, the
+unchanged ``recover_boxes`` per camera with the configuration's ``geometry``, and
+``dual_vision.fuse`` (the higher camera is "upper" and first in the camera order).
+
+Records: <record root>/<session>/calibration-NN.json and run-NNN/ (frames, detections, masks,
+per-camera and fused geometry, overlays, summary.txt).
+"""
+import argparse
+import json
+import queue
+import sys
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+
+from unloading_sim.workbench import orbbec  # noqa: E402
+from unloading_sim.workbench.single_carton import dual_vision as DV  # noqa: E402
+from unloading_sim.workbench.single_carton import tcp_calibration as tc  # noqa: E402
+
+DEFAULT_CONFIG = ROOT / 'docs/evidence/20261207_dual_camera_vision/single_carton.field_dual_gemini335l_vision_20261207.json'
+EXTRINSICS_SETTINGS = ROOT / 'configs/workbench/reference/active_extrinsics.json'
+BOARD_FLAT_NOTE = 'BOARD_LAID_FLAT_FACE_UP_ASSUMED_HORIZONTAL_NOT_MEASURED'
+LABELS = {'upper': '上相机', 'lower': '下相机'}
+TAGS = {'upper': 'U', 'lower': 'L'}   # image labels (OpenCV fonts are ASCII only)
+PNP_WARN_PX = 1.0
+
+
+# ------------------------------------------------------------------ helpers
+def boards():
+    out = {}
+    settings = json.loads(EXTRINSICS_SETTINGS.read_text()).get('settings') or {}
+    if settings.get('board_type') == 'aprilgrid':
+        out['field'] = tc.Board.from_extrinsics_settings(settings)
+    out['a3'] = tc.Board.grid(3, 5, .06, .015, border_bits=1, name='A3 打印板 5×3 · AprilTag 36h11 · 60 mm')
+    out['a4'] = tc.Board.grid(3, 4, .045, .01, border_bits=1, name='A4 打印板 4×3 · AprilTag 36h11 · 45 mm')
+    return out
+
+
+def connected_serials(log_dir):
+    import pyorbbecsdk as ob
+    devices = orbbec._shared_context(ob, log_dir).query_devices()
+    return sorted(devices.get_device_serial_number_by_index(i) for i in range(devices.get_count())
+                  if orbbec.NAME_PATTERN.search(devices.get_device_name_by_index(i)))
+
+
+def make_detector(config):
+    from unloading_sim.workbench.single_carton.remote_detector import RemoteGroundingSAM
+    d = config['detector']
+    if d.get('backend') != 'remote_ssh':
+        from unloading_sim.workbench.single_carton.perception import make_detector as local
+        return local(**{**d, 'dino_directory': str(ROOT / d['dino_directory']), 'sam_directory': str(ROOT / d['sam_directory'])})
+    remote = dict(d['remote'], **json.loads((ROOT / d['remote_config']).read_text()))
+    return RemoteGroundingSAM(str(ROOT / d['dino_directory']), str(ROOT / d['sam_directory']), d['prompt'],
+                              d['box_threshold'], d['text_threshold'], remote=remote,
+                              reuse_encoded_frame=d.get('reuse_encoded_frame', False),
+                              single_round_trip=d.get('single_round_trip', False))
+
+
+def jsonable(value):
+    if isinstance(value, dict):
+        return {str(k): jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [jsonable(v) for v in value]
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, (np.floating, np.integer, np.bool_)):
+        return value.item()
+    from enum import Enum
+    if isinstance(value, Enum):
+        return value.value
+    if hasattr(value, '__dataclass_fields__'):
+        from dataclasses import asdict
+        return jsonable(asdict(value))
+    return value
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(jsonable(value), ensure_ascii=False, indent=1))
+
+
+def frame_metadata(f):
+    return dict(observation_id=f.observation_id, serial=f.device_id, rgb_number=f.rgb_number, depth_number=f.depth_number,
+                rgb_device_time=f.rgb_device_time, depth_device_time=f.depth_device_time, stamp=f.stamp,
+                intrinsics=f.intrinsics, depth_scale_m=f.depth_scale_m, stream=f.stream)
+
+
+# ------------------------------------------------------------------ cameras
+class Camera:
+    """One Gemini 335L: connect, start, keep the newest frame (no motion, no valve)."""
+    def __init__(self, serial, device, log_dir):
+        self.serial = serial; self.device = device
+        self.observer = orbbec.Gemini335LObserver(align=device.get('align', 'SOFTWARE'), undistort=device['undistort'], log_dir=log_dir)
+        self.frame = None; self.error = ''; self.state = '连接中'; self.lock = threading.Lock(); self.stopped = threading.Event()
+
+    def open(self):
+        self.observer.connect(self.serial)
+        want = (self.device['width'], self.device['height'], self.device['fps'])
+        profile = next((p for p in self.observer.profiles if (p.width, p.height, p.fps) == want), None)
+        if profile is None:
+            raise RuntimeError(f'{self.serial} 没有 {want[0]}×{want[1]}@{want[2]} 的彩色/深度配对')
+        self.observer.start(profile)
+        self.state = f'{self.observer.usb_type} · 固件 {self.observer.firmware}'
+
+    def run(self):
+        while not self.stopped.is_set():
+            try:
+                frame = self.observer.read()
+            except Exception as error:   # the adapter disconnects on a capture failure
+                self.error = str(error); self.state = '采集失败'; return
+            with self.lock:
+                self.frame = frame
+
+    def latest(self):
+        with self.lock:
+            return self.frame
+
+    def close(self):
+        self.stopped.set()
+        try: self.observer.disconnect()
+        except Exception: pass
+
+
+# ------------------------------------------------------------------ calibration
+def calibrate(frames, board):
+    """{serial: T_world_camera} from one image of a flat board per camera, plus the record."""
+    samples = {}
+    for serial, f in frames.items():
+        found = tc.detect(f.rgb, board)
+        if len(found) < 2:
+            raise ValueError(f'相机 {serial} 只识别到 {len(found)} 个标签（至少 2 个）：让标定板完整出现在两台相机的画面里')
+        samples[serial] = dict(found=found, K=tc.camera_matrix(f.intrinsics), dist=tc.distortion(f.intrinsics),
+                               depth=f.depth, depth_scale_m=f.depth_scale_m)
+    scores = []
+    for order in tc.CORNER_ORDERS:
+        rms = []
+        for s in samples.values():
+            obj, img, _ = tc.correspondences(s['found'], board, order)
+            try: rms.append(tc.pnp(obj, img, s['K'], s['dist'])[1])
+            except Exception: rms.append(1e9)
+        scores.append((max(rms), order))
+    scores.sort(key=lambda x: x[0])
+    order = scores[0][1]
+    record = dict(board=board.name, rule='ONE_FLAT_BOARD_IMAGE_PER_CAMERA_SAME_CORNER_ORDER_PLANAR_PNP',
+                  premise=BOARD_FLAT_NOTE, corner_order=dict(shift=order[0], reversed=order[1]),
+                  worst_camera_rms_px_best_order=scores[0][0], worst_camera_rms_px_second_order=scores[1][0], cameras={})
+    poses = {}
+    for serial, s in samples.items():
+        obj, img, _ = tc.correspondences(s['found'], board, order)
+        T_cam_board, rms, ratio = tc.pnp(obj, img, s['K'], s['dist'])
+        poses[serial] = tc.inv(T_cam_board)
+        record['cameras'][serial] = dict(tags=len(s['found']), pnp_rms_px=rms, ambiguity_ratio=ratio,
+                                         depth_check=tc.depth_check(s, T_cam_board, board))
+    # World +Z: the side of the board both cameras are on (board face up on the floor or a carton).
+    sides = {serial: float(T[2, 3]) for serial, T in poses.items()}
+    if len({np.sign(v) for v in sides.values()}) != 1:
+        raise ValueError('两台相机在标定板两侧：标定板要平放、正面朝上，两台相机都从上方看它')
+    if next(iter(sides.values())) < 0:
+        flip = np.diag([1., -1., -1., 1.]); poses = {k: flip @ T for k, T in poses.items()}
+        record['flipped_about_board_x'] = True
+    for serial, T in poses.items():
+        record['cameras'][serial].update(T_world_camera=T, height_m=float(T[2, 3]),
+                                         optical_axis_down_deg=float(np.degrees(np.arcsin(np.clip(-T[2, 2], -1, 1)))))
+    a, b = list(poses)
+    record.update(camera_distance_m=float(np.linalg.norm(poses[a][:3, 3] - poses[b][:3, 3])),
+                  optical_axes_angle_deg=float(np.degrees(np.arccos(np.clip(poses[a][:3, 2] @ poses[b][:3, 2], -1, 1)))))
+    return poses, record
+
+
+# ------------------------------------------------------------------ vision run
+def draw_box(pixels, box, T_world_camera, intrinsics, colour, text):
+    T = np.linalg.inv(np.asarray(T_world_camera, float)); m = DV.measured(box)
+    from unloading_sim.workbench.single_carton.geometry import corners
+    p = corners(m['pose'], m['size_m']) @ T[:3, :3].T + T[:3, 3]
+    if np.any(p[:, 2] <= .05):
+        return
+    K = tc.camera_matrix(intrinsics)
+    uv = np.round(tc.project(K, np.eye(4), p)).astype(int)
+    for i in range(8):
+        for j in range(i + 1, 8):
+            if (i ^ j) in (1, 2, 4):
+                cv2.line(pixels, tuple(uv[i]), tuple(uv[j]), colour, 2)
+    x, y = uv.min(0)
+    cv2.putText(pixels, text, (int(x), int(max(14, y - 4))), cv2.FONT_HERSHEY_SIMPLEX, .55, colour, 2)
+
+
+def run_vision(frames, results, poses, roles, geometry):
+    """frames/results keyed by camera id; returns (per_camera, fused, rejected, record)."""
+    from unloading_sim.workbench.single_carton.perception import recover_boxes
+    per_camera, timing = {}, {}
+    for cid in roles:
+        f, r = frames[cid], results[cid]
+        started = time.monotonic()
+        per_camera[cid] = recover_boxes(f, poses[cid], r.detections, r.masks, geometry, None)
+        timing[cid] = time.monotonic() - started
+    fused, rejected, record = DV.fuse(per_camera, roles)
+    record['recovery_s'] = timing
+    return per_camera, fused, rejected, record
+
+
+def summary_lines(per_camera, fused, rejected, record, inference_s):
+    from unloading_sim.workbench.single_carton.measured_envelope import edge_summary
+    lines = ['融合：' + DV.summary(record, LABELS)]
+    lines.append('推理（检测+分割）：' + '，'.join(f'{LABELS[c]} {inference_s[c]:.2f} s' for c in record['cameras'])
+                 + '；箱体恢复：' + '，'.join(f'{LABELS[c]} {record["recovery_s"][c]:.2f} s' for c in record['cameras']))
+    for b in fused:
+        size = (np.asarray(DV.measured(b)['size_m']) * 1000).round(1).tolist()
+        check = b.get('cross_camera')
+        lines.append(f"  目标 {LABELS[b['camera_id']]} #{b['detection_index']}：实测 {size} mm，缺边 {DV.missing_edges(b)}"
+                     + (f"；{LABELS[check['other_camera_id']]} #{check['other_detection_index']} 核对通过"
+                        f"（中心差 {check['centre_distance_m']*1000:.1f} mm）" if check else '；只有这台测出'))
+        text = edge_summary(b)
+        if text: lines.append('     ' + text)
+    for p in record['pairs']:
+        if p['status'] != 'PASS':
+            lines.append(f"  冲突：{LABELS[p['chosen']['camera_id']]} #{p['chosen']['detection_index']} 与 "
+                         f"{LABELS[p['other']['camera_id']]} #{p['other']['detection_index']}，另一台实测超出 "
+                         f"{p['other_measured_corner_outside_chosen_envelope_m']*1000:.1f} mm（容差 {p['tolerance_m']*1000:.0f} mm）")
+    for s in record['superseded']:
+        lines.append(f"  补测：{LABELS[s['camera_id']]} #{s['detection_index']}（{s['reason']}）由 "
+                     f"{LABELS[s['measured_by']['camera_id']]} #{s['measured_by']['detection_index']} 测出")
+    for r in rejected:
+        if r.get('reason') != 'CROSS_CAMERA_MEASUREMENT_CONFLICT':
+            lines.append(f"  未恢复：{LABELS[r['camera_id']]} #{r['detection_index']}：{r.get('reason')}")
+    return lines
+
+
+# ------------------------------------------------------------------ UI
+class Bench:
+    def __init__(self, args):
+        import tkinter as tk
+        from tkinter import ttk, scrolledtext
+        self.tk = tk
+        self.config = json.loads(Path(args.config).read_text(encoding='utf-8'))
+        devices = (self.config.get('cameras') or {}).get('devices') or []
+        if len(devices) != 2:
+            raise SystemExit('配置里没有两台相机的 cameras.devices（848×480@30、align、undistort）')
+        self.device = dict(devices[0])
+        self.geometry = self.config['geometry']
+        self.board = boards()[args.board]
+        stamp = datetime.now().strftime('%Y%m%dT%H%M%S')
+        self.folder = Path(args.record_root) / stamp; self.folder.mkdir(parents=True, exist_ok=True)
+        self.log_dir = Path(args.record_root) / 'orbbec_sdk_log'
+        self.cameras = {}; self.poses = None; self.roles = None; self.calibrations = 0; self.runs = 0
+        self.detector = None; self.detector_state = '正在连接 GPU 服务器'; self.busy = False
+        self.serials = args.serials; self.camera_state = '相机连接中'
+        self.events = queue.Queue(); self.result_pixels = {}; self.photos = {}
+
+        root = self.root = tk.Tk(); root.title('双 Gemini 335L 视觉试验台（不接机械臂）'); root.geometry('1500x950')
+        top = ttk.Frame(root, padding=6); top.pack(fill='x')
+        self.status = tk.StringVar(value='')
+        ttk.Label(top, textvariable=self.status, width=1).pack(side='left', fill='x', expand=True)
+        self.run_button = ttk.Button(top, text='运行双相机视觉', command=self.start_run); self.run_button.pack(side='right', padx=4)
+        ttk.Button(top, text='标定（板平放、两台都看得到）', command=self.do_calibrate).pack(side='right', padx=4)
+        ttk.Button(top, text='重新连接相机', command=self.reconnect).pack(side='right', padx=4)
+        grid = ttk.Frame(root, padding=4); grid.pack(fill='both', expand=True)
+        self.panes = {}
+        for row in range(2):
+            grid.rowconfigure(row, weight=1, uniform='r')
+            for col, title in enumerate(('实时 RGB', '实时深度（0–3 m）', '最近一次结果')):
+                grid.columnconfigure(col, weight=1, uniform='c')
+                frame = ttk.LabelFrame(grid, text=title, padding=2); frame.grid(row=row, column=col, sticky='nsew', padx=2, pady=2)
+                frame.pack_propagate(False)
+                label = ttk.Label(frame, text='—', anchor='center'); label.pack(fill='both', expand=True)
+                self.panes[(row, col)] = (frame, label)
+        self.text = scrolledtext.ScrolledText(root, height=14, font=('Noto Sans Mono CJK SC', 10)); self.text.pack(fill='x', padx=6, pady=4)
+        self.say(f'记录目录：{self.folder}')
+        if args.board != 'field':
+            self.say('⚠ 打印小板标签小：合成测试里 1.3 m 外两台相机的相对位置误差约 16 mm，超过融合容差 15 mm；'
+                     '确认布局请用现场 80 mm AprilGrid 板（--board field，默认）。')
+        self.say(f'标定板：{self.board.name}。步骤：① 把标定板正面朝上平放在两台相机都能完整看到的地方，点"标定"；'
+                 '② 拿走标定板（相机和架子不能再动），摆好纸箱，点"运行双相机视觉"。本工具不连机械臂、不发任何运动或阀门指令。')
+        root.protocol('WM_DELETE_WINDOW', self.close)
+        threading.Thread(target=self.open_devices, args=(args.serials,), daemon=True).start()
+        threading.Thread(target=self.open_detector, daemon=True).start()
+        root.after(100, self.tick)
+
+    # -- background
+    def reconnect(self):
+        """Close both cameras and open them again (e.g. plugged in after start). Calibration is kept
+        only if the same two serials come back; move nothing in between."""
+        if self.busy:
+            self.say('运行中，稍后再重连'); return
+        for camera in self.cameras.values(): camera.close()
+        self.cameras = {}; self.camera_state = '相机连接中'
+        threading.Thread(target=self.open_devices, args=(self.serials,), daemon=True).start()
+
+    def open_devices(self, serials):
+        try:
+            serials = serials or connected_serials(self.log_dir)
+            if len(serials) != 2:
+                raise RuntimeError(f'需要恰好两台 Gemini 335L，当前识别到 {len(serials)} 台：{serials}')
+            for serial in serials:
+                camera = Camera(serial, self.device, self.log_dir); camera.open(); self.cameras[serial] = camera
+            for camera in self.cameras.values():
+                threading.Thread(target=camera.run, daemon=True, name='camera-' + camera.serial).start()
+            self.camera_state = ''
+            if self.roles and set(self.roles.values()) != set(self.cameras):
+                self.poses = None; self.roles = None
+                self.events.put(('say', '接上的相机和标定时不同，已作废标定，请重新标定'))
+            self.events.put(('say', '两台相机已开始取流：' + '，'.join(f'{s}（{c.state}）' for s, c in self.cameras.items())))
+        except Exception as error:
+            for camera in self.cameras.values(): camera.close()
+            self.cameras = {}; self.camera_state = '相机未连接（点"重新连接相机"）'
+            self.events.put(('say', f'相机连接失败：{type(error).__name__}: {error}'))
+
+    def open_detector(self):
+        try:
+            self.detector = make_detector(self.config)
+            self.detector_state = getattr(self.detector, 'description', '检测器就绪')
+        except Exception as error:
+            self.detector_state = '检测器连接失败'
+            self.events.put(('say', f'检测器连接失败：{type(error).__name__}: {error}'))
+
+    # -- UI helpers
+    def say(self, line):
+        self.text.insert('end', datetime.now().strftime('%H:%M:%S  ') + line + '\n'); self.text.see('end')
+
+    def show(self, key, pixels):
+        frame, label = self.panes[key]
+        w, h = max(frame.winfo_width() - 8, 64), max(frame.winfo_height() - 24, 48)
+        from PIL import Image, ImageTk
+        im = Image.fromarray(pixels); scale = min(w / im.width, h / im.height)
+        im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.BILINEAR)
+        self.photos[key] = ImageTk.PhotoImage(im); label.configure(image=self.photos[key], text='')
+
+    def row_of(self):
+        """Camera serials in display order: upper first once calibrated, else by serial."""
+        if self.roles:
+            return [self.roles[c] for c in ('upper', 'lower')]
+        return sorted(self.cameras)
+
+    def name(self, serial):
+        if self.roles:
+            role = next(c for c, s in self.roles.items() if s == serial)
+            return f'{LABELS[role]} {serial}'
+        return serial
+
+    def tick(self):
+        try:
+            while True:
+                kind, value = self.events.get_nowait()
+                if kind == 'say': self.say(value)
+                elif kind == 'run_done': self.finish_run(*value)
+        except queue.Empty:
+            pass
+        rows = self.row_of()
+        for row, serial in enumerate(rows[:2]):
+            camera = self.cameras.get(serial); f = camera.latest() if camera else None
+            self.panes[(row, 0)][0].configure(text=f'{self.name(serial)} · 实时 RGB' + (f' #{f.rgb_number}' if f else ''))
+            if f is not None:
+                self.show((row, 0), f.rgb)
+                d = np.uint8(np.clip(f.depth * f.depth_scale_m / 3.0, 0, 1) * 255)
+                self.show((row, 1), cv2.applyColorMap(d, cv2.COLORMAP_TURBO)[:, :, ::-1])
+            if serial in self.result_pixels:
+                self.show((row, 2), self.result_pixels[serial])
+        cams = '；'.join(f'{self.name(s)}：{c.state}{"（" + c.error[:80] + "）" if c.error else ""}' for s, c in self.cameras.items()) or self.camera_state
+        calib = '已标定' if self.poses else '未标定'
+        self.status.set(f'{cams} | 检测：{self.detector_state} | {calib}' + (' | 运行中…' if self.busy else ''))
+        self.run_button.configure(state='disabled' if self.busy else 'normal')
+        self.root.after(150, self.tick)
+
+    # -- actions
+    def frames(self):
+        if len(self.cameras) != 2:
+            raise ValueError('两台相机还没有都连上')
+        out = {s: c.latest() for s, c in self.cameras.items()}
+        if any(f is None for f in out.values()):
+            raise ValueError('还没有收到两台相机的图像')
+        return out
+
+    def do_calibrate(self):
+        try:
+            frames = self.frames()
+            poses, record = calibrate(frames, self.board)
+        except Exception as error:
+            self.say(f'标定失败：{error}'); return
+        upper, lower = sorted(poses, key=lambda s: -poses[s][2, 3])
+        self.poses = {'upper': poses[upper], 'lower': poses[lower]}; self.roles = {'upper': upper, 'lower': lower}
+        self.calibrations += 1
+        record.update(roles=self.roles, frames={s: frame_metadata(f) for s, f in frames.items()})
+        write_json(self.folder / f'calibration-{self.calibrations:02d}.json', record)
+        for s, f in frames.items():
+            np.savez_compressed(self.folder / f'calibration-{self.calibrations:02d}-{s}.npz', rgb=f.rgb, depth=f.depth)
+        self.say(f'标定完成（第 {self.calibrations} 次）：两台相机相距 {record["camera_distance_m"]*1000:.0f} mm，光轴夹角 {record["optical_axes_angle_deg"]:.1f}°')
+        for role in ('upper', 'lower'):
+            s = self.roles[role]; c = record['cameras'][s]; depth = c.get('depth_check') or {}
+            warn = '  ⚠ 重投影偏大，检查板是否平整、是否完整可见' if c['pnp_rms_px'] > PNP_WARN_PX else ''
+            self.say(f'  {LABELS[role]} {s}：离板面高 {c["height_m"]*1000:.0f} mm，光轴下倾 {c["optical_axis_down_deg"]:.1f}°，'
+                     f'{c["tags"]} 个标签，重投影 {c["pnp_rms_px"]:.2f} px，深度与板面差 '
+                     + (f'{depth["median_error_m"]*1000:+.1f} mm' if depth.get('median_error_m') is not None else '—') + warn)
+        self.say('标定后相机和架子不能再动；动过就重新标定。现在可以拿走标定板、摆纸箱。')
+
+    def start_run(self):
+        if self.busy: return
+        try:
+            if not self.poses: raise ValueError('请先标定')
+            if self.detector is None: raise ValueError('检测器尚未就绪：' + self.detector_state)
+            frames = self.frames()
+        except Exception as error:
+            self.say(f'不能运行：{error}'); return
+        self.busy = True; self.runs += 1
+        threading.Thread(target=self.run_worker, args=(self.runs, frames), daemon=True).start()
+
+    def run_worker(self, number, frames_by_serial):
+        try:
+            frames = {role: frames_by_serial[s] for role, s in self.roles.items()}
+            results, inference_s = {}, {}
+            for role in ('upper', 'lower'):
+                started = time.monotonic(); results[role] = self.detector.detect(frames[role]); inference_s[role] = time.monotonic() - started
+            per_camera, fused, rejected, record = run_vision(frames, results, self.poses, ['upper', 'lower'], self.geometry)
+            folder = self.folder / f'run-{number:03d}'; folder.mkdir()
+            for role in ('upper', 'lower'):
+                f, r = frames[role], results[role]
+                np.savez_compressed(folder / f'frame-{role}.npz', rgb=f.rgb, depth=f.depth)
+                write_json(folder / f'frame-{role}.json', dict(frame_metadata(f), role=role, T_world_camera=self.poses[role]))
+                write_json(folder / f'detections-{role}.json', dict(observation_id=f.observation_id, detections=r.detections))
+                np.savez_compressed(folder / f'segmentation-{role}.npz', **{f'mask_{i}': m for i, m in enumerate(r.masks)})
+            write_json(folder / 'geometry.json', dict(boxes=fused, rejected=rejected, camera_fusion=record, inference_s=inference_s,
+                       per_camera_geometry={c: dict(boxes=b, rejected=x) for c, (b, x) in per_camera.items()},
+                       geometry_config=self.geometry, calibration=f'calibration-{self.calibrations:02d}.json'))
+            lines = summary_lines(per_camera, fused, rejected, record, inference_s)
+            (folder / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            pixels = {}
+            from unloading_sim.workbench.single_carton.live import combined_overlay
+            for role in ('upper', 'lower'):
+                f = frames[role]; image = combined_overlay(f, results[role]).copy()
+                for b in fused:
+                    draw_box(image, b, self.poses[role], f.intrinsics, (60, 255, 120), f"{TAGS[b['camera_id']]}{b['detection_index']}")
+                for r in rejected:
+                    own = (r.get('evidence') or {}).get('own_box')
+                    if own is not None:
+                        draw_box(image, own, self.poses[role], f.intrinsics, (255, 120, 40), f"X {TAGS[r['camera_id']]}{r['detection_index']}")
+                cv2.imwrite(str(folder / f'overlay-{role}.png'), image[:, :, ::-1]); pixels[self.roles[role]] = image
+            self.events.put(('run_done', (number, folder, lines, pixels)))
+        except Exception as error:
+            import traceback
+            self.events.put(('say', f'第 {number} 次运行失败：{type(error).__name__}: {error}'))
+            (self.folder / f'run-{number:03d}-error.txt').write_text(traceback.format_exc(), encoding='utf-8')
+            self.busy = False
+
+    def finish_run(self, number, folder, lines, pixels):
+        self.busy = False; self.result_pixels.update(pixels)
+        self.say(f'第 {number} 次双相机视觉（记录 {folder.name}）：')
+        for line in lines: self.say(line)
+
+    def close(self):
+        for camera in self.cameras.values(): camera.close()
+        if self.detector is not None and hasattr(self.detector, 'close'):
+            threading.Thread(target=self.detector.close, daemon=True).start()
+        self.root.destroy()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--config', default=str(DEFAULT_CONFIG), help='含 cameras / detector / geometry 的配置（默认双相机视觉模板）')
+    p.add_argument('--board', default='field', choices=sorted(boards()), help='field=现场 AprilGrid 5×5·80 mm；a3/a4=打印板')
+    p.add_argument('--serials', nargs=2, metavar='SERIAL', help='两台相机的序列号（默认用当前接着的两台）')
+    p.add_argument('--record-root', default=str(ROOT / 'outputs/dual_camera_bench'))
+    Bench(p.parse_args()).root.mainloop()
+
+
+if __name__ == '__main__':
+    main()

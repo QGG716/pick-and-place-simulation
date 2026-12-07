@@ -109,7 +109,17 @@
       "max_height_spread_basis": "USER_DECISION_2026_11_23_RELAX_STACK_HEIGHT_SPREAD_FIELD_TASK_7d34bd14_LOWER_VISIBLE_TOP_17MM_BELOW_UNDER_34MM_UPPER_OVERHANG"
     },
     "max_carton_extent_m": 0.2,
-    "max_carton_extent_basis": "USER_DECISION_2026_11_23_SITE_CARTON_EXTENT_UPPER_BOUND_0_20_M_REPLACES_0_40"
+    "max_carton_extent_basis": "USER_DECISION_2026_11_23_SITE_CARTON_EXTENT_UPPER_BOUND_0_20_M_REPLACES_0_40",
+    "missing_boundary_policy": {
+      "mode": "DEFAULT_SIZE",
+      "size_m": [
+        0.175,
+        0.133,
+        0.113
+      ],
+      "facing": "LENGTH_WIDTH_FACE_TOWARD_ROBOT",
+      "basis": "User decision 2026-12-07 \"缺失边界、取最大尺寸这条要取消掉，缺失边界，按默认尺寸\"; default size changed the same day to \"长175mm×宽133mm×高113mm\", with \"最近的测试都是长宽这一面面向机械臂\" (facing LENGTH_WIDTH_FACE_TOWARD_ROBOT: thickness = height 113 mm, length/width matched to the measured face spans); a missing edge ends at the default dimension (never inside the measured span plus pad), tighter evidence bounds still win; the true carton may exceed the envelope (user decision)"
+    }
   },
   "execution_lock": {
     "locked": false,
@@ -260,7 +270,7 @@
       "basis": "USER_DECISION_2026_12_02: \"释放位置可以不固定，在当前区域内就行\" - grid of the belt section in front of the robot where the offline direct transfers passed (x -0.16 .. -0.04, y -0.32 .. -0.28; 2 cm grid, 21 points; implementer's bounds pending field check of the drop)"
     }
   },
-  "field_variant_basis": "2026-12-07 双相机视觉（第二步的视觉部分）：由 single_carton.field_dual_gemini335l_20261206.json 只改 cameras.perception=PER_CAMERA_OVERLAP_FUSION。每台相机检测、分割、恢复箱体，视场重叠处择优一台、另一台核对；场景与碰撞模型尚未包含两台相机，观测停在 VISION_READY_SCENE_PENDING，不能规划。序列号与两份外参仍待现场填写。",
+  "field_variant_basis": "2026-12-07 双相机视觉（第二步的视觉部分）：由 single_carton.field_dual_gemini335l_20261206.json 只改 cameras.perception=PER_CAMERA_OVERLAP_FUSION。每台相机检测、分割、恢复箱体，视场重叠处择优一台、另一台核对；场景与碰撞模型尚未包含两台相机，观测停在 VISION_READY_SCENE_PENDING，不能规划。序列号与两份外参仍待现场填写。 2026-12-07 补入现场 single_carton.field_obsR_20261207_default_size.json 的 geometry.missing_boundary_policy（缺边按默认尺寸 175×133×113 mm，长宽面朝外），真实纸箱试验与现场一致。",
   "site_layout": {
     "manifest": "assets/layout/derived/0b5be70827083977/site-layout.json",
     "roles": "configs/workcells/eco65_site_layout_roles_20261127.yaml",
