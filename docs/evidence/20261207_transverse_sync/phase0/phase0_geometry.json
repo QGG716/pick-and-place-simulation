@@ -1,0 +1,4348 @@
+{
+ "schema": "eco65_transverse_sync_phase0_v1",
+ "scope": "READ_ONLY_GEOMETRY_NO_PLANNING_NO_DEVICE",
+ "inputs": {
+  "manifest": "assets/layout/derived/0b5be70827083977/site-layout.json",
+  "manifest_source_sha256": "0b5be708270839778d12ec01b6f17eb9fc5d33f43d057886a190836e3b95b65c",
+  "roles": "configs/workcells/eco65_site_layout_roles_20261127.yaml",
+  "roles_sha256": "9f7167978812126b3dec669809df4a111df0105f75cede98637a5206a7f4946c",
+  "replays": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207sfp-1a9d172/V3/rep1",
+  "tasks": [
+   "0289b141",
+   "16729295",
+   "21610fb9",
+   "351f1175",
+   "3709759c",
+   "3ce03836",
+   "3d6ec7b8",
+   "420ff275",
+   "4503c9b9",
+   "605c05c3",
+   "8e3bee4a",
+   "98dc1d9d",
+   "a4fd78b6",
+   "bf0ab8b6",
+   "c2d4e64c",
+   "c3752a7c",
+   "ca7a7716",
+   "ca7aee32",
+   "cbf75e19",
+   "cd9da9ce",
+   "ee697260",
+   "f11ee239",
+   "f2482243",
+   "f3af28e1",
+   "ffbc8032"
+  ]
+ },
+ "lift_premise": {
+  "ground": "CAD_Y_0",
+  "ground_base_z_m": -0.678,
+  "top_plate_upper_cad_y_at_h0_m": 0.37680491853657627,
+  "top_plate_above_ground_mm": [
+   400.0,
+   1000.0
+  ],
+  "h_range_m": [
+   0.02319508146342375,
+   0.6231950814634237
+  ],
+  "field_config_h_m": -0.046,
+  "field_config_top_plate_above_ground_mm": 330.8049185365763,
+  "basis": "Task 2026-12-07 section 2 U1 (user decisions 1, 6, 10); ground = CAD Y 0 is the task file premise, not measured"
+ },
+ "receiver": {
+  "transverse": {
+   "part_id": "layout_part_356",
+   "body_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-FZ-FX_整体模型",
+   "frame_part": "layout_part_155",
+   "x_m": [
+    -0.4416267848240697,
+    -0.24157020410352537
+   ],
+   "y_m": [
+    -0.16052622959877277,
+    0.18151342211375418
+   ],
+   "belt_top_z_at_h0_m": -0.220065645653178,
+   "belt_top_z_rule": "z(h) = -0.2201 + h",
+   "belt_top_above_plate_mm": 81.12943581024578,
+   "run_axis": "base Y (length 342 mm), width along base X 200 mm",
+   "frame_top_z_at_h0_m": -0.22113972716327174,
+   "side_guard": "NONE_IN_STEP: the frame (kj) top is 1 mm below the belt (pdd) top; no part of the assembly rises above the belt surface",
+   "direction": "-Y (user decision 4)",
+   "exit_y_m": -0.16052622959877277
+  },
+  "turning": {
+   "part_id": "layout_part_387",
+   "body_name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型",
+   "x_m": [
+    -0.4875668576335498,
+    -0.1955330088648355
+   ],
+   "y_m": [
+    -0.3930335839008744,
+    -0.1929792057542333
+   ],
+   "belt_top_z_at_h0_m": -0.2201317966288825,
+   "gap_to_transverse_exit_m": 0.03245297615546053
+  },
+  "inclined_lower_end": {
+   "part_id": "layout_part_404",
+   "x_min_m": -0.1971774656294547,
+   "y_m": [
+    -0.3979866735533101,
+    -0.18784919885251686
+   ]
+  },
+  "effective_rect_m": {
+   "x": [
+    -0.4316267848240697,
+    -0.2515702041035254
+   ],
+   "y": [
+    -0.15052622959877276,
+    0.17151342211375417
+   ],
+   "edge_reserve_m": 0.01
+  },
+  "belt_top_z_range_m": [
+   -0.19687056418975424,
+   0.40312943581024574
+  ]
+ },
+ "mechanism": {
+  "summary": {
+   "lower_hinge_m": [
+    -0.10099997213179637,
+    0.4445377261012977,
+    -0.8017984200423536
+   ],
+   "upper_hinge_m": [
+    -0.10099995590206386,
+    0.7027670825271393,
+    0.14667751513016053
+   ],
+   "hinge_length_m": 0.9830000000617901,
+   "belt_angle0_deg": 15.230044550329072,
+   "base_plate_top_y_m": 0.04080492103776795,
+   "top_plate_underside_y_m": 0.3668047987388157,
+   "rail_z_m": [
+    -0.3200062542111861,
+    0.1800062471209221
+   ],
+   "slider_z_m": [
+    0.105142190243337,
+    0.2046157809100952
+   ],
+   "interior_parts": 407,
+   "overall_height_cad_m": 0.3460001116860051,
+   "machine_range_h_m": [
+    -0.18600011168600508,
+    -0.046000111686005096
+   ],
+   "machine_range_basis": "USER_2026_11_21: lift travel is the largest top-to-base plate distance, 160-300 mm (replaces the earlier 150-500 mm); CAD pose is 346 mm, above the range"
+  },
+  "states": [
+   {
+    "h_m": -0.046,
+    "top_plate_above_ground_mm": 330.8049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": 18.02854029343855,
+    "slider_overhang_past_rail_end_mm": 10.87072680307999,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.02319508146342375,
+    "top_plate_above_ground_mm": 400.0,
+    "chain_valid": true,
+    "belt_angle_deg": 13.833366201505548,
+    "slider_overhang_past_rail_end_mm": 30.62188545645561,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.0232,
+    "top_plate_above_ground_mm": 400.00491853657627,
+    "chain_valid": true,
+    "belt_angle_deg": 13.833070953033364,
+    "slider_overhang_past_rail_end_mm": 30.623096589022293,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.0732,
+    "top_plate_above_ground_mm": 450.00491853657627,
+    "chain_valid": true,
+    "belt_angle_deg": 10.849463475042475,
+    "slider_overhang_past_rail_end_mm": 41.56258998894957,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.1232,
+    "top_plate_above_ground_mm": 500.00491853657627,
+    "chain_valid": true,
+    "belt_angle_deg": 7.895372896256911,
+    "slider_overhang_past_rail_end_mm": 49.81530894334607,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.1732,
+    "top_plate_above_ground_mm": 550.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": 4.962277874824664,
+    "slider_overhang_past_rail_end_mm": 55.44918037122626,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.2232,
+    "top_plate_above_ground_mm": 600.0049185365764,
+    "chain_valid": true,
+    "belt_angle_deg": 2.0421762989658068,
+    "slider_overhang_past_rail_end_mm": 58.50926215371488,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.2732,
+    "top_plate_above_ground_mm": 650.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": -0.8726224360174113,
+    "slider_overhang_past_rail_end_mm": 59.01959401615342,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.3232,
+    "top_plate_above_ground_mm": 700.0049185365762,
+    "chain_valid": true,
+    "belt_angle_deg": -3.7896839279398113,
+    "slider_overhang_past_rail_end_mm": 56.98415583474969,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.3732,
+    "top_plate_above_ground_mm": 750.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": -6.716626966247189,
+    "slider_overhang_past_rail_end_mm": 52.387024340545096,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.4232,
+    "top_plate_above_ground_mm": 800.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": -9.661305247878545,
+    "slider_overhang_past_rail_end_mm": 45.19174283722505,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.4732,
+    "top_plate_above_ground_mm": 850.0049185365764,
+    "chain_valid": true,
+    "belt_angle_deg": -12.63200489372693,
+    "slider_overhang_past_rail_end_mm": 35.339844698695,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.5232,
+    "top_plate_above_ground_mm": 900.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": -15.63767218319163,
+    "slider_overhang_past_rail_end_mm": 22.748387306005256,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.5732,
+    "top_plate_above_ground_mm": 950.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": -18.68819021988912,
+    "slider_overhang_past_rail_end_mm": 7.306243085964614,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": true
+   },
+   {
+    "h_m": 0.6231950814634237,
+    "top_plate_above_ground_mm": 1000.0,
+    "chain_valid": true,
+    "belt_angle_deg": -21.794421998245546,
+    "slider_overhang_past_rail_end_mm": 0.0,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": false
+   },
+   {
+    "h_m": 0.6232,
+    "top_plate_above_ground_mm": 1000.0049185365763,
+    "chain_valid": true,
+    "belt_angle_deg": -21.794730752748688,
+    "slider_overhang_past_rail_end_mm": 0.0,
+    "slider_short_of_rail_start_mm": 0.0,
+    "slider_derails": false
+   }
+  ],
+  "upper_hinge_base_z_m": 0.02475514451783028,
+  "lower_hinge_base_z_at_h0_m": -0.2335159541338948
+ },
+ "robot_solids": 711,
+ "records": [
+  {
+   "task": "0289b141",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/0289b1410b024b00b03c95a0b7dbb6ec",
+   "target_id": "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+   "envelope_size_m": [
+    0.18941399768605222,
+    0.1419002018183616,
+    0.11897577498987075
+   ],
+   "measured_size_m": [
+    0.16812292828982506,
+    0.1325698527982093,
+    0.07977763763351625
+   ],
+   "face_normal": [
+    0.999082532151221,
+    -0.03806779274264881,
+    -0.01961981411755493
+   ],
+   "thickness_along_pull_m": 0.1189757749898708,
+   "z_b_contact_m": 0.2602717938120811,
+   "z_b_release_m": 0.26674503385614157,
+   "H_sync_belt_top_z_m": 0.21674503385614158,
+   "h_sync_m": 0.43681067950931957,
+   "top_plate_above_ground_mm": 813.6155980458959,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.12774190773741867,
+    "y": 0.15605573264371386,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1789757749898708,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5814881867249091,
+     -0.4537462789874904
+    ],
+    "y_m": [
+     -0.22587026732405677,
+     -0.0698145346803429
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1498614019008394,
+     "x_plus": 0.0,
+     "y_minus": 0.075344037725284,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.14999902118012048,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.075344037725284,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379502,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.05267415846332115,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0023618378512631193,
+     "link": "link_2",
+     "lift_part": "layout_part_558",
+     "lift_part_name": "轴承座（剪叉机端）"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07581919274916063,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.06658143327348348,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12698217182689933,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12032431221235484,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.21318527981215207,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2924984819360147,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.24766428434874974,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "c3b479a1-418f-4958-baf7-f8ce0ffe24be",
+    "camera_position_m": [
+     -0.1518,
+     -0.0362,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 35,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8302786632185694,
+   "clearing_through_turning_s_assumed_0p2": 1.9928154347290774
+  },
+  {
+   "task": "16729295",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/16729295f41b487c81d3cb8cb61f7e0c",
+   "target_id": "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+   "envelope_size_m": [
+    0.19083567956877706,
+    0.14450102287615024,
+    0.11856452007197427
+   ],
+   "measured_size_m": [
+    0.1658397480872253,
+    0.12989911568759593,
+    0.07099320100913391
+   ],
+   "face_normal": [
+    0.9982190364221516,
+    -0.05433067659392777,
+    -0.024636008306491822
+   ],
+   "thickness_along_pull_m": 0.11856452007197435,
+   "z_b_contact_m": 0.2621995254857754,
+   "z_b_release_m": 0.26778145656509245,
+   "H_sync_belt_top_z_m": 0.21778145656509246,
+   "h_sync_m": 0.43784710221827045,
+   "top_plate_above_ground_mm": 814.6520207548467,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13049657326641717,
+    "y": 0.16149224430834183,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17856452007197438,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5847353150615513,
+     -0.4542387417951341
+    ],
+    "y_m": [
+     -0.09301690869263422,
+     0.06847533561570761
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1531085302374816,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.15338169745415603,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379505,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.048936303197450716,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.02441595277185742,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07308552768739023,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07547472185297845,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12691093559924377,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12057813982205713,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.21158050661368727,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2908235453433915,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.24672942674160458,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "7af5ecd3-e072-4483-ac4b-4e12159fe78b",
+    "camera_position_m": [
+     -0.1538,
+     -0.0266,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 48,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.145007826072402,
+   "clearing_through_turning_s_assumed_0p2": 2.30754459758291
+  },
+  {
+   "task": "21610fb9",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/21610fb93f5f4d9f90102f57751c6498",
+   "target_id": "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+   "envelope_size_m": [
+    0.12394437523944915,
+    0.14818807919735744,
+    0.18185214904452654
+   ],
+   "measured_size_m": [
+    0.10551737192357186,
+    0.13029396533633533,
+    0.15393870237087584
+   ],
+   "face_normal": [
+    0.9974604820704133,
+    -0.05160446029337867,
+    -0.0490873342695247
+   ],
+   "thickness_along_pull_m": 0.18185214904452668,
+   "z_b_contact_m": 0.31380143433304575,
+   "z_b_release_m": 0.311916397073362,
+   "H_sync_belt_top_z_m": 0.261916397073362,
+   "h_sync_m": 0.48198204272654,
+   "top_plate_above_ground_mm": 858.7869612631163,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.19513398280201044,
+    "y": 0.15950795026080508,
+    "fits_belt_width_with_reserve": false,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.2418521490445267,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5576636916998814,
+     -0.36252970889787095
+    ],
+    "y_m": [
+     -0.040669965746709766,
+     0.11883798451409532
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1260369068758117,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.1263577947611507,
+   "x_outside_after_extra_pull_m": 0.015077402081466101,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379506,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04002320024358074,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.01345858363041978,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.06079634493066526,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.048194495209513424,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645869425536793,
+     "link": "eco65_mast_mast_part_001__convex_055",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12027347729732996,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.24434224264852264,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3226799668802569,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.28231851891120296,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "e94dded9-666c-4c9e-855d-44b9b64b3e64",
+    "camera_position_m": [
+     -0.1542,
+     -0.0245,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 92,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 283,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.3968210705643405,
+   "clearing_through_turning_s_assumed_0p2": 2.5593578420748484
+  },
+  {
+   "task": "351f1175",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/351f1175b306418f889c4694e825c66e",
+   "target_id": "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+   "envelope_size_m": [
+    0.1861517741799773,
+    0.1449419201690824,
+    0.11826300291719151
+   ],
+   "measured_size_m": [
+    0.16524989022699316,
+    0.1294836142705249,
+    0.057788636634194035
+   ],
+   "face_normal": [
+    0.9981372656026156,
+    -0.057435683360312254,
+    -0.02057039844698309
+   ],
+   "thickness_along_pull_m": 0.11826300291719151,
+   "z_b_contact_m": 0.2672218299141989,
+   "z_b_release_m": 0.2735414417921627,
+   "H_sync_belt_top_z_m": 0.22354144179216273,
+   "h_sync_m": 0.4436070874453407,
+   "top_plate_above_ground_mm": 820.412005981917,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.12981110982076327,
+    "y": 0.160388198863417,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1782630029171915,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5861722779811246,
+     -0.4563611681603613
+    ],
+    "y_m": [
+     -0.09197470398892921,
+     0.06841349487448778
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1545454931570549,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.15483390760262775,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379511,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04691347420745411,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.021581643500849294,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.06903610023860476,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07446263880995625,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12660279812374,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12058140365657902,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2131669321832821,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.29253397493700706,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.24782636943449216,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "a0b0dbab-0762-42f0-9eb2-05532c3f0def",
+    "camera_position_m": [
+     -0.1539,
+     -0.026,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 56,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.1446986223663027,
+   "clearing_through_turning_s_assumed_0p2": 2.3072353938768106
+  },
+  {
+   "task": "3709759c",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/3709759ca53d420fbf38c517d464c538",
+   "target_id": "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+   "envelope_size_m": [
+    0.1880224847731741,
+    0.1417071796532713,
+    0.11897917066759486
+   ],
+   "measured_size_m": [
+    0.17366615056729792,
+    0.13281596284775063,
+    0.05478166857608693
+   ],
+   "face_normal": [
+    0.998932352587396,
+    -0.041839586911010744,
+    0.019585809182332617
+   ],
+   "thickness_along_pull_m": 0.11897917066759493,
+   "z_b_contact_m": 0.3063897327804853,
+   "z_b_release_m": 0.3198930909701517,
+   "H_sync_belt_top_z_m": 0.2698930909701517,
+   "h_sync_m": 0.48995873662332967,
+   "top_plate_above_ground_mm": 866.763655159906,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1284916172351187,
+    "y": 0.14751822474770543,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17897917066759497,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6106577449216924,
+     -0.48216612768657374
+    ],
+    "y_m": [
+     -0.21244761932192274,
+     -0.06492939457421733
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.17903096009762276,
+     "x_plus": 0.0,
+     "y_minus": 0.06192138972314998,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.17922230632925612,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.06192138972314998,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379505,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04457614155094373,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07405361747535992,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.08609629073902844,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12646565419677694,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12036297052919914,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26388863447977684,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34327522239450153,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29354670821874373,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "ea46f015-0e3a-4881-9632-72895f981e5f",
+    "camera_position_m": [
+     -0.1527,
+     -0.0322,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 51,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 291,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "ea46f015-0e3a-4881-9632-72895f981e5f-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.7875911237385271,
+   "clearing_through_turning_s_assumed_0p2": 1.950127895249035
+  },
+  {
+   "task": "3ce03836",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/3ce0383683b1411992d8b0f020797513",
+   "target_id": "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+   "envelope_size_m": [
+    0.18791210859349594,
+    0.15052718240247503,
+    0.11891883167319361
+   ],
+   "measured_size_m": [
+    0.16929021360459728,
+    0.13205040725425204,
+    0.06566047469572439
+   ],
+   "face_normal": [
+    0.9993299012500487,
+    -0.03580188572613064,
+    0.0076140295521469874
+   ],
+   "thickness_along_pull_m": 0.11891883167319366,
+   "z_b_contact_m": 0.2636499707641103,
+   "z_b_release_m": 0.2750098510547915,
+   "H_sync_belt_top_z_m": 0.2250098510547915,
+   "h_sync_m": 0.4450754967079695,
+   "top_plate_above_ground_mm": 821.8804152445458,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.12577188961406321,
+    "y": 0.15847543706031736,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17891883167319367,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5922709559093239,
+     -0.46649906629526067
+    ],
+    "y_m": [
+     -0.23228303126307814,
+     -0.07380759420276078
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1606441710852542,
+     "x_plus": 0.0,
+     "y_minus": 0.08175680166430538,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.16075189072628218,
+   "x_outside_after_extra_pull_m": 5.551115123125783e-17,
+   "lateral_shift_y_m": 0.08175680166430538,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379511,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.049658418285758024,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_321",
+     "lift_part_name": "支架（剪叉机端）"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07164781641842216,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.06836847140663685,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.1265430327327427,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12029167110853503,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.21685180452519298,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2964620099111878,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2479125929361003,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "06dd7c4e-8da0-433a-a73d-1e1946730d2f",
+    "camera_position_m": [
+     -0.1522,
+     -0.0346,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 42,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 282,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8423771853015868,
+   "clearing_through_turning_s_assumed_0p2": 2.0049139568120946
+  },
+  {
+   "task": "3d6ec7b8",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/3d6ec7b8d6cc42038118622f053da9c8",
+   "target_id": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+   "envelope_size_m": [
+    0.19284184468097315,
+    0.14469082679683432,
+    0.11895261009136122
+   ],
+   "measured_size_m": [
+    0.1750790254683241,
+    0.1362866970039941,
+    0.054170009781379105
+   ],
+   "face_normal": [
+    0.9965789024416318,
+    -0.08129566508796267,
+    0.014883079188738532
+   ],
+   "thickness_along_pull_m": 0.11895261009136132,
+   "z_b_contact_m": 0.29902450012031023,
+   "z_b_release_m": 0.31166413356889944,
+   "H_sync_belt_top_z_m": 0.26166413356889945,
+   "h_sync_m": 0.48172977922207744,
+   "top_plate_above_ground_mm": 858.5346977586537,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13404703461488743,
+    "y": 0.16625727741897955,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17895261009136135,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6164100717543464,
+     -0.48236303713945894
+    ],
+    "y_m": [
+     -0.22952204671236784,
+     -0.06326476929338828
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.18478328693027668,
+     "x_plus": 0.0,
+     "y_minus": 0.07899581711359507,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.18541761869286527,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.07899581711359507,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379509,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04490461895434687,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0019867233122290912,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.08058717336983554,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.0882527830992358,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.1264534877648064,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12030512326518963,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26210971795727495,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34164096489911333,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2923827980848418,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "4f569d3d-11d0-411f-9980-ef6eb12d0c50",
+    "camera_position_m": [
+     -0.1527,
+     -0.0322,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 40,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8812863870948978,
+   "clearing_through_turning_s_assumed_0p2": 2.043823158605406
+  },
+  {
+   "task": "420ff275",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/420ff27571444fb7b2c1ad009b338c75",
+   "target_id": "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+   "envelope_size_m": [
+    0.19301886669406743,
+    0.14039360149807012,
+    0.11895243014690511
+   ],
+   "measured_size_m": [
+    0.17261138880818228,
+    0.13522863851142847,
+    0.05412746467480497
+   ],
+   "face_normal": [
+    0.9994809731396088,
+    -0.031808826760737006,
+    0.005097339698909186
+   ],
+   "thickness_along_pull_m": 0.11895243014690521,
+   "z_b_contact_m": 0.2580164542162358,
+   "z_b_release_m": 0.2689044798550318,
+   "H_sync_belt_top_z_m": 0.2189044798550318,
+   "h_sync_m": 0.4389701255082098,
+   "top_plate_above_ground_mm": 815.7750440447861,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1247025964060604,
+    "y": 0.1571047077800709,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1789524301469052,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5916362614906531,
+     -0.46693366508459266
+    ],
+    "y_m": [
+     -0.22773642593819654,
+     -0.07063171815812563
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.16000947666658338,
+     "x_plus": 0.0,
+     "y_minus": 0.07721019633942378,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.16009256901004862,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.07721019633942378,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.05172888171571805,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0007728550712846774,
+     "link": "link_2",
+     "lift_part": "layout_part_321",
+     "lift_part_name": "支架（剪叉机端）"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07717379812478081,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07143529701256306,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.1268326639797822,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12028973838597097,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2162289588205562,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2959232323047598,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.24762131067362222,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "d1507f2e-3658-43a8-b8bc-bc207517b010",
+    "camera_position_m": [
+     -0.1522,
+     -0.0346,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 37,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8355235389003546,
+   "clearing_through_turning_s_assumed_0p2": 1.9980603104108625
+  },
+  {
+   "task": "4503c9b9",
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/4503c9b936c34d35b3068364a915a0fd",
+   "target_id": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+   "envelope_size_m": [
+    0.15310064469989432,
+    0.18793864336276253,
+    0.11893285364612831
+   ],
+   "measured_size_m": [
+    0.13169001473489605,
+    0.17270401324735826,
+    0.001
+   ],
+   "face_normal": [
+    0.9988662162064783,
+    -0.03650165203223562,
+    0.030559965972995973
+   ],
+   "thickness_along_pull_m": 0.11893285364612836,
+   "z_b_contact_m": 0.30620747423229056,
+   "z_b_release_m": 0.3216701786295838,
+   "H_sync_belt_top_z_m": 0.2716701786295838,
+   "h_sync_m": 0.4917358242827618,
+   "top_plate_above_ground_mm": 868.5407428193381,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1301554965376026,
+    "y": 0.15950622685361449,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1789328536461284,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6263785875565571,
+     -0.49622309101895445
+    ],
+    "y_m": [
+     -0.22313599795332123,
+     -0.06362977109970676
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.19475180273248738,
+     "x_plus": 0.0,
+     "y_minus": 0.07260976835454847,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.19497285980110646,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.07260976835454847,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.1163343863337951,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04443599094727656,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.0764233984292587,
+     "link": "link_5",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "tool": {
+     "distance_m": 0.09777793696062823,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645722790357264,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12028292940921789,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26783117320940913,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3468713775948002,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29606678048840196,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5",
+    "camera_position_m": [
+     -0.1526,
+     -0.0327,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 53,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 289,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8475311342680725,
+   "clearing_through_turning_s_assumed_0p2": 2.0100679057785804
+  },
+  {
+   "task": "605c05c3",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/605c05c377d3403a8ce95087a474159e",
+   "target_id": "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+   "envelope_size_m": [
+    0.18765222347728988,
+    0.14451197295029355,
+    0.11890218501707037
+   ],
+   "measured_size_m": [
+    0.16470803098474276,
+    0.12982414014656274,
+    0.07403565565622644
+   ],
+   "face_normal": [
+    0.9983829449813622,
+    -0.049126047542346875,
+    -0.02860291284484474
+   ],
+   "thickness_along_pull_m": 0.11890218501707044,
+   "z_b_contact_m": 0.2650938596780317,
+   "z_b_release_m": 0.26995582359710596,
+   "H_sync_belt_top_z_m": 0.21995582359710597,
+   "h_sync_m": 0.44002146925028396,
+   "top_plate_above_ground_mm": 816.8263877868602,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13085667083417807,
+    "y": 0.16105586344976294,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17890218501707048,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5843096046416725,
+     -0.4534529338074944
+    ],
+    "y_m": [
+     -0.0923202143738963,
+     0.06873564907586664
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1526828198176028,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.15293011622955266,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.0480913145301091,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.022875298823297755,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.06971924423412527,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07496945359270961,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12677488548363097,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12055889906320671,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2105123721842965,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2896316673366234,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.24613690968480295,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "cd057726-1f9a-4fb8-8265-168a9e6ce721",
+    "camera_position_m": [
+     -0.1538,
+     -0.0266,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 50,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.1463093933731971,
+   "clearing_through_turning_s_assumed_0p2": 2.308846164883705
+  },
+  {
+   "task": "8e3bee4a",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/8e3bee4a7b404fa0b0022ddee5eee2ae",
+   "target_id": "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1",
+   "envelope_size_m": [
+    0.15059974288995157,
+    0.1872250794998352,
+    0.11887871581265642
+   ],
+   "measured_size_m": [
+    0.13083697961779855,
+    0.16940783505842277,
+    0.001
+   ],
+   "face_normal": [
+    0.9994966691631751,
+    -0.030986550879696838,
+    0.006800146785054903
+   ],
+   "thickness_along_pull_m": 0.11887871581265647,
+   "z_b_contact_m": 0.265608811103653,
+   "z_b_release_m": 0.27682396795624864,
+   "H_sync_belt_top_z_m": 0.22682396795624865,
+   "h_sync_m": 0.44688961360942664,
+   "top_plate_above_ground_mm": 823.694532146003,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1248255228538202,
+    "y": 0.1568210158526932,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17887871581265646,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5915385042143794,
+     -0.46671298136055916
+    ],
+    "y_m": [
+     -0.23127792286116358,
+     -0.07445690700847038
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.15991171939030968,
+     "x_plus": 0.0,
+     "y_minus": 0.08075169326239082,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.1599922484225937,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.08075169326239082,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.116334386333795,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.049073697289965024,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_321",
+     "lift_part_name": "支架（剪叉机端）"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07275662798314544,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.06961150810621723,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12649574494273863,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12030441636422148,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.21979062257716903,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2994031509766502,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.250933195149897,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "776ac737-0f0a-415e-87ad-4d19290cdc75",
+    "camera_position_m": [
+     -0.1539,
+     -0.026,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 59,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 240,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.834105079263466,
+   "clearing_through_turning_s_assumed_0p2": 1.9966418507739738
+  },
+  {
+   "task": "98dc1d9d",
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/98dc1d9d8ca64b7a8a42c14da98b782b",
+   "target_id": "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+   "envelope_size_m": [
+    0.15018315750114825,
+    0.1884851330249251,
+    0.11891993184413094
+   ],
+   "measured_size_m": [
+    0.13128984796007181,
+    0.172965040629955,
+    0.001
+   ],
+   "face_normal": [
+    0.9980423601924365,
+    -0.049312720598779454,
+    0.03846690588879816
+   ],
+   "thickness_along_pull_m": 0.118919931844131,
+   "z_b_contact_m": 0.3053566244298864,
+   "z_b_release_m": 0.32223090257989717,
+   "H_sync_belt_top_z_m": 0.2722309025798972,
+   "h_sync_m": 0.49229654823307517,
+   "top_plate_above_ground_mm": 869.1014667696516,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1333841158323077,
+    "y": 0.15790499228155852,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.178919931844131,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6142075163150137,
+     -0.480823400482706
+    ],
+    "y_m": [
+     -0.22878544513620197,
+     -0.07088045285464346
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.182580731490944,
+     "x_plus": 0.0,
+     "y_minus": 0.0782592155374292,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.18293885988540595,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0782592155374292,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04490052245220538,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07843876392293404,
+     "link": "link_5",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "tool": {
+     "distance_m": 0.08209102845399328,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645454515978052,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12037345898600393,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2707428672218506,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34952223293915824,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29795914689708525,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "62e5646f-96e4-48a6-b9d3-27e37b442690",
+    "camera_position_m": [
+     -0.1525,
+     -0.0333,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 52,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 285,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8395249614077926,
+   "clearing_through_turning_s_assumed_0p2": 2.0020617329183006
+  },
+  {
+   "task": "a4fd78b6",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/a4fd78b6fad1409183fd32f84ca0442c",
+   "target_id": "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+   "envelope_size_m": [
+    0.12358090199904155,
+    0.14674172599946056,
+    0.18140474549039495
+   ],
+   "measured_size_m": [
+    0.10460125869314696,
+    0.13070216741499924,
+    0.15177165898138414
+   ],
+   "face_normal": [
+    0.9979709642656251,
+    -0.05084917239611068,
+    -0.03831861361491699
+   ],
+   "thickness_along_pull_m": 0.18140474549039504,
+   "z_b_contact_m": 0.31440748421026965,
+   "z_b_release_m": 0.31514820456328685,
+   "H_sync_belt_top_z_m": 0.26514820456328686,
+   "h_sync_m": 0.48521385021646485,
+   "top_plate_above_ground_mm": 862.0187687530412,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1932189676630795,
+    "y": 0.15822369937148978,
+    "fits_belt_width_with_reserve": false,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.2414047454903951,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5532143739747997,
+     -0.35999540631172017
+    ],
+    "y_m": [
+     -0.04058597598477574,
+     0.11763772338671404
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.12158758915072998,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.12183479630612538,
+   "x_outside_after_extra_pull_m": 0.013162386942535187,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.116334386333795,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04003805273639705,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.014353393488297223,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.06091347923880327,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.04328841945651629,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645077742699518,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12027961018646297,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.24735367232239744,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3260298894544289,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.28403085189633076,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "d8cf5424-0878-40a3-b748-85f0d3fc386d",
+    "camera_position_m": [
+     -0.1502,
+     -0.0248,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 96,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.3908197649274339,
+   "clearing_through_turning_s_assumed_0p2": 2.553356536437942
+  },
+  {
+   "task": "bf0ab8b6",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/bf0ab8b693a3446b933b45d163034cfe",
+   "target_id": "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+   "envelope_size_m": [
+    0.12316501242549777,
+    0.14602164419921992,
+    0.18099863401603472
+   ],
+   "measured_size_m": [
+    0.1043175917435076,
+    0.13023577871575767,
+    0.15559014337380822
+   ],
+   "face_normal": [
+    0.9974908043051904,
+    -0.0613350052753734,
+    -0.035356929369707885
+   ],
+   "thickness_along_pull_m": 0.18099863401603475,
+   "z_b_contact_m": 0.3152518597987469,
+   "z_b_release_m": 0.31672300722229557,
+   "H_sync_belt_top_z_m": 0.2667230072222956,
+   "h_sync_m": 0.48678865287547357,
+   "top_plate_above_ground_mm": 863.5935714120499,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1938072437076695,
+    "y": 0.15930479048771276,
+    "fits_belt_width_with_reserve": false,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.2409986340160348,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5584897209220547,
+     -0.36468247721438524
+    ],
+    "y_m": [
+     -0.04375087708720823,
+     0.11555391340050453
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.12686293609798505,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.12718206077734456,
+   "x_outside_after_extra_pull_m": 0.01375066298712524,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.040023765405749374,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.013111702215734327,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.0603914149418599,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.04669782084630735,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.1264541075082162,
+     "link": "eco65_mast_mast_part_001__convex_055",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12027396672152696,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.24832935324854627,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3270812098666148,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.284625038192879,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "938de9a3-1a2c-402b-bf33-560a9fbdc26d",
+    "camera_position_m": [
+     -0.1542,
+     -0.0245,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 94,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 289,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.3804007149963864,
+   "clearing_through_turning_s_assumed_0p2": 2.5429374865068946
+  },
+  {
+   "task": "c2d4e64c",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/c2d4e64c99b741c198fcca6ca386aea8",
+   "target_id": "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+   "envelope_size_m": [
+    0.19022273034579676,
+    0.14252863580519873,
+    0.11875244920711948
+   ],
+   "measured_size_m": [
+    0.17495269049496595,
+    0.13240497605591287,
+    0.041375745875275455
+   ],
+   "face_normal": [
+    0.9992953927378498,
+    -0.03244315995629049,
+    0.01887218654414301
+   ],
+   "thickness_along_pull_m": 0.11875244920711955,
+   "z_b_contact_m": 0.3034983795946275,
+   "z_b_release_m": 0.31686402669291647,
+   "H_sync_belt_top_z_m": 0.2668640266929165,
+   "h_sync_m": 0.48692967234609447,
+   "top_plate_above_ground_mm": 863.7345908826708,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1269976624753768,
+    "y": 0.15270452914070065,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17875244920711955,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5978563433115177,
+     -0.4708586808361409
+    ],
+    "y_m": [
+     -0.21510885190360368,
+     -0.06240432276290302
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.16622955848744803,
+     "x_plus": 0.0,
+     "y_minus": 0.06458262230483092,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.1663467676279539,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.06458262230483092,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379502,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04464448860352999,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_321",
+     "lift_part_name": "支架（剪叉机端）"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07774898648646483,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07813800027724324,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12647061647258198,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12053323299712664,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26480886487117133,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3442018389411269,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29454229945217053,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "e10907cb-0e2f-4902-b604-b3206f7793a2",
+    "camera_position_m": [
+     -0.1527,
+     -0.0323,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 47,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8135226457035033,
+   "clearing_through_turning_s_assumed_0p2": 1.9760594172140111
+  },
+  {
+   "task": "c3752a7c",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/c3752a7c20414a58ada953c8ad4f0ab7",
+   "target_id": "ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+   "envelope_size_m": [
+    0.15340338966870223,
+    0.1889339958058892,
+    0.11887157802320736
+   ],
+   "measured_size_m": [
+    0.13175261789844564,
+    0.17481747333935066,
+    0.001
+   ],
+   "face_normal": [
+    0.9963938992693059,
+    -0.08232986532743082,
+    0.020518059705427118
+   ],
+   "thickness_along_pull_m": 0.11887157802320741,
+   "z_b_contact_m": 0.3062560532157658,
+   "z_b_release_m": 0.31992356923909604,
+   "H_sync_belt_top_z_m": 0.26992356923909605,
+   "h_sync_m": 0.48998921489227404,
+   "top_plate_above_ground_mm": 866.7941334288503,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13505913463279984,
+    "y": 0.16418345200644507,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1788715780232074,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6166496071585453,
+     -0.4815904725257455
+    ],
+    "y_m": [
+     -0.2315713989395896,
+     -0.06738794693314455
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.18502282233447565,
+     "x_plus": 0.0,
+     "y_minus": 0.08104516934081685,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.18569244800691778,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.08104516934081685,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379506,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.044950062880981384,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07567194305111681,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.08474418384983616,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645199693181283,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12031873716463018,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26544682144891885,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3447991646085936,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2949916679929837,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "ddc89e14-0833-472b-91d2-89522d106696",
+    "camera_position_m": [
+     -0.1527,
+     -0.0323,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 52,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 282,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "ddc89e14-0833-472b-91d2-89522d106696-carton-3",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8709172600322254,
+   "clearing_through_turning_s_assumed_0p2": 2.033454031542733
+  },
+  {
+   "task": "ca7a7716",
+   "record": "/home/jd/eco65-field/20261202-2dceba8/outputs/single_carton/ca7a7716186b4464bd87e4e631fcec4b",
+   "target_id": "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+   "envelope_size_m": [
+    0.1907192770010731,
+    0.14156367317910268,
+    0.11865964234936852
+   ],
+   "measured_size_m": [
+    0.17305746488518062,
+    0.12888664153768056,
+    0.047051386585448315
+   ],
+   "face_normal": [
+    0.9959193273905775,
+    -0.08975256269881027,
+    0.009443030175524223
+   ],
+   "thickness_along_pull_m": 0.11865964234936856,
+   "z_b_contact_m": 0.30540652166093973,
+   "z_b_release_m": 0.31708306475967196,
+   "H_sync_belt_top_z_m": 0.267083064759672,
+   "h_sync_m": 0.48714871041284996,
+   "top_plate_above_ground_mm": 863.9536289494263,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1333701042202664,
+    "y": 0.1598787583167023,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17865964234936854,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6030702102991194,
+     -0.46970010607885304
+    ],
+    "y_m": [
+     -0.08797083111293529,
+     0.07190792720376703
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.17144342547504976,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.17214589651980258,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379502,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04152404535239987,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0064745519249443505,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07550689504325235,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.08588832061486702,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645203900832339,
+     "link": "eco65_mast_mast_part_001__convex_055",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12048782037000205,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2626148391418791,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34233655139343916,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29359754829517837,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "34e749f0-1804-449d-83dc-db2f257a3d28",
+    "camera_position_m": [
+     -0.1525,
+     -0.0333,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 43,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "34e749f0-1804-449d-83dc-db2f257a3d28-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.162170784012699,
+   "clearing_through_turning_s_assumed_0p2": 2.324707555523207
+  },
+  {
+   "task": "ca7aee32",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/ca7aee3244fa4f22ad8ec3f8df959864",
+   "target_id": "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+   "envelope_size_m": [
+    0.12353967850009945,
+    0.14656947483305696,
+    0.18306502260246765
+   ],
+   "measured_size_m": [
+    0.10605908163427005,
+    0.13036633227698502,
+    0.1528437503944125
+   ],
+   "face_normal": [
+    0.9975312670921448,
+    -0.048061584840515495,
+    -0.05120014879039078
+   ],
+   "thickness_along_pull_m": 0.18306502260246765,
+   "z_b_contact_m": 0.312566408741986,
+   "z_b_release_m": 0.31010700951957304,
+   "H_sync_belt_top_z_m": 0.26010700951957305,
+   "h_sync_m": 0.48017265517275104,
+   "top_plate_above_ground_mm": 856.9775737093272,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.19600804039843533,
+    "y": 0.1574819199452052,
+    "fits_belt_width_with_reserve": false,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.24306502260246768,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5575310672754422,
+     -0.3615230268770069
+    ],
+    "y_m": [
+     -0.03992657744079829,
+     0.1175553425044069
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.12590428245137253,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.12621587573729895,
+   "x_outside_after_extra_pull_m": 0.015951459677891022,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.040040303212297096,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.013023249056786331,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.06182476184855588,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.049038796443675634,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12644988629003448,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12027441297182707,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.24363575927717301,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3219000938777329,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2818668025751764,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "059a23c8-23c4-4b2f-8197-ff24677ef8e0",
+    "camera_position_m": [
+     -0.1542,
+     -0.0245,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 92,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 278,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.3904078605158983,
+   "clearing_through_turning_s_assumed_0p2": 2.5529446320264064
+  },
+  {
+   "task": "cbf75e19",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/cbf75e1991d348939c7332ae723f83b2",
+   "target_id": "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+   "envelope_size_m": [
+    0.18573978288279275,
+    0.14148364256741924,
+    0.11830799864598607
+   ],
+   "measured_size_m": [
+    0.16706885073036037,
+    0.13037367736920738,
+    0.053270364519103
+   ],
+   "face_normal": [
+    0.9968915053178401,
+    -0.07634979329805856,
+    0.019443139882087263
+   ],
+   "thickness_along_pull_m": 0.11830799864598614,
+   "z_b_contact_m": 0.30964094203099,
+   "z_b_release_m": 0.32310450748176006,
+   "H_sync_belt_top_z_m": 0.2731045074817601,
+   "h_sync_m": 0.49317015313493806,
+   "top_plate_above_ground_mm": 869.9750716715143,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13253555825114693,
+    "y": 0.15292306196100441,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1783079986459861,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6041312120006515,
+     -0.4715956537495045
+    ],
+    "y_m": [
+     -0.21949380789459716,
+     -0.06657074593359276
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.17250442717658176,
+     "x_plus": 0.0,
+     "y_minus": 0.0689675782958244,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.17304232833399655,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0689675782958244,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.116334386333795,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.044852879070916084,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.07277701422808992,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07651335567646299,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.12645730154211204,
+     "link": "eco65_mast_mast_part_001__convex_055",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12046828033998008,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26600745488572564,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34537865413361335,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29567377179077386,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "d5ca1d32-741b-48a7-b783-92f25b4af22d",
+    "camera_position_m": [
+     -0.1542,
+     -0.0245,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 67,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 258,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8146153098050221,
+   "clearing_through_turning_s_assumed_0p2": 1.97715208131553
+  },
+  {
+   "task": "cd9da9ce",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/cd9da9ced29d437ea7e7bebe06ed154f",
+   "target_id": "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+   "envelope_size_m": [
+    0.18705371340045246,
+    0.14699299990303144,
+    0.11853944830049723
+   ],
+   "measured_size_m": [
+    0.16502126851735438,
+    0.12884036867471504,
+    0.07239479036596899
+   ],
+   "face_normal": [
+    0.9982884218724145,
+    -0.053549817080291905,
+    -0.023508378211855203
+   ],
+   "thickness_along_pull_m": 0.1185394483004973,
+   "z_b_contact_m": 0.2670231432878725,
+   "z_b_release_m": 0.2728167165908011,
+   "H_sync_belt_top_z_m": 0.2228167165908011,
+   "h_sync_m": 0.4428823622439791,
+   "top_plate_above_ground_mm": 819.6872807805553,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13035657786467336,
+    "y": 0.15999257341127132,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1785394483004973,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5860439128543949,
+     -0.4556873349897216
+    ],
+    "y_m": [
+     -0.08986970283346363,
+     0.0701228705778077
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.15441712803032526,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.15468187814970014,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379503,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04715001408648482,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.021673038042900366,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.0690398102631401,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.07518231910157964,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.1266316281576061,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12056652452742737,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.21253671668149923,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.29181293019203114,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2475485659991122,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "d65d4cff-e799-4fe2-8e77-f893fcdc169e",
+    "camera_position_m": [
+     -0.1539,
+     -0.026,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 53,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-3",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.1532455008829023,
+   "clearing_through_turning_s_assumed_0p2": 2.3157822723934105
+  },
+  {
+   "task": "ee697260",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/ee69726043094ebb91da4e0f81009c8e",
+   "target_id": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+   "envelope_size_m": [
+    0.19149208408100032,
+    0.14324758300839702,
+    0.11855845829849454
+   ],
+   "measured_size_m": [
+    0.17720217236171187,
+    0.13434212679748714,
+    0.05685180773362291
+   ],
+   "face_normal": [
+    0.9963316044509444,
+    -0.08350287409338517,
+    0.018724422296860162
+   ],
+   "thickness_along_pull_m": 0.11855845829849458,
+   "z_b_contact_m": 0.30032779474384086,
+   "z_b_release_m": 0.31365455572984,
+   "H_sync_belt_top_z_m": 0.26365455572984003,
+   "h_sync_m": 0.483720201383018,
+   "top_plate_above_ground_mm": 860.5251199195942,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1343638148027566,
+    "y": 0.16255810303947188,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1785584582984946,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6167612048537348,
+     -0.48239739005097815
+    ],
+    "y_m": [
+     -0.22763872111033445,
+     -0.06508061807086259
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.18513442002966507,
+     "x_plus": 0.0,
+     "y_minus": 0.07711249151156169,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.1858160668622857,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.07711249151156169,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379505,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04492350342508126,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.002574885138185174,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.08122768530487086,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.08783594703865047,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.1264527158150479,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12031287603609819,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2647279925503319,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34413803172404844,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2945053680670534,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "51f4489b-3402-4713-9a02-f88e92e2da4b",
+    "camera_position_m": [
+     -0.1527,
+     -0.0323,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 41,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8627905151973594,
+   "clearing_through_turning_s_assumed_0p2": 2.025327286707867
+  },
+  {
+   "task": "f11ee239",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/f11ee2398b624241a7f79bbcb639e0bc",
+   "target_id": "157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+   "envelope_size_m": [
+    0.18489718128803648,
+    0.14213563901551152,
+    0.11841644492787984
+   ],
+   "measured_size_m": [
+    0.16417400907905216,
+    0.1295977970377543,
+    0.07981958767023302
+   ],
+   "face_normal": [
+    0.9974584860665429,
+    -0.058398258819876266,
+    -0.04081925943285947
+   ],
+   "thickness_along_pull_m": 0.11841644492787987,
+   "z_b_contact_m": 0.26731857369870027,
+   "z_b_release_m": 0.27001269569005415,
+   "H_sync_belt_top_z_m": 0.22001269569005416,
+   "h_sync_m": 0.44007834134323215,
+   "top_plate_above_ground_mm": 816.8832598798084,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13366194511258217,
+    "y": 0.15903541441684949,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.1784164449278799,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.57632791434133,
+     -0.44266596922874785
+    ],
+    "y_m": [
+     -0.09079192337751596,
+     0.06824349103933353
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.14470112951726033,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.145069826502641,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.116334386333795,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.048002559264426946,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.024954690829922382,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.06739702300961106,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.06652765196030735,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12677445828697703,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.1206531912023657,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2086419857875136,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.2873667861204375,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2457225233810667,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "157a996f-d526-4e8a-897c-152434a5d54e",
+    "camera_position_m": [
+     -0.1518,
+     -0.0362,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 37,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "157a996f-d526-4e8a-897c-152434a5d54e-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.1438486031905315,
+   "clearing_through_turning_s_assumed_0p2": 2.3063853747010397
+  },
+  {
+   "task": "f2482243",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/f2482243e28044e282790bf08459205e",
+   "target_id": "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+   "envelope_size_m": [
+    0.12332140696964684,
+    0.14643422378546211,
+    0.18100165919132832
+   ],
+   "measured_size_m": [
+    0.10458647234386743,
+    0.13025090423698646,
+    0.15696254418880073
+   ],
+   "face_normal": [
+    0.9975615984713206,
+    -0.06000110192462133,
+    -0.03564723023146153
+   ],
+   "thickness_along_pull_m": 0.18100165919132835,
+   "z_b_contact_m": 0.31536514764811396,
+   "z_b_release_m": 0.31676677990311064,
+   "H_sync_belt_top_z_m": 0.26676677990311065,
+   "h_sync_m": 0.48683242555628864,
+   "top_plate_above_ground_mm": 863.6373440928649,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.1937083940538043,
+    "y": 0.15899119458397046,
+    "fits_belt_width_with_reserve": false,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.24100165919132835,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.5585996821012033,
+     -0.36489128804739895
+    ],
+    "y_m": [
+     -0.04314986803636827,
+     0.11584132654760218
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.12697289727713357,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.1272832649850484,
+   "x_outside_after_extra_pull_m": 0.013651813333259988,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.040023035805856935,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.012788908598840163,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.060129772939245575,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.04678113130832852,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.1264568434907539,
+     "link": "eco65_mast_mast_part_001__convex_055",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12027367360725014,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.24812118039533626,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3268635777053251,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.2844524975783905,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "7b6c6130-1eda-4f82-95da-96bdea7a8bba",
+    "camera_position_m": [
+     -0.1542,
+     -0.0245,
+     0.5138
+    ],
+    "belt_at_h_sync_samples_in_image": 94,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 289,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.381837780731875,
+   "clearing_through_turning_s_assumed_0p2": 2.544374552242383
+  },
+  {
+   "task": "f3af28e1",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/f3af28e11693437aa0943a712fadf17d",
+   "target_id": "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+   "envelope_size_m": [
+    0.19145293046024742,
+    0.14367782913048172,
+    0.11893088023392218
+   ],
+   "measured_size_m": [
+    0.17092247725865284,
+    0.13348124409420342,
+    0.07824330042551897
+   ],
+   "face_normal": [
+    0.9929406342245582,
+    -0.11759567277376115,
+    -0.015496923908267431
+   ],
+   "thickness_along_pull_m": 0.11893088023392226,
+   "z_b_contact_m": 0.3032798989660272,
+   "z_b_release_m": 0.3104952664283016,
+   "H_sync_belt_top_z_m": 0.2604952664283016,
+   "h_sync_m": 0.4805609120814796,
+   "top_plate_above_ground_mm": 857.3658306180558,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.13884731566610703,
+    "y": 0.16491226215299098,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.17893088023392228,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.6033355793630294,
+     -0.46448826369692237
+    ],
+    "y_m": [
+     -0.09393867878121304,
+     0.07097358337177795
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.1717087945389597,
+     "x_plus": 0.0,
+     "y_minus": 0.0,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.17292956761010844,
+   "x_outside_after_extra_pull_m": 5.551115123125783e-17,
+   "lateral_shift_y_m": 0.0,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379506,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04189090287502102,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.008219588246281688,
+     "link": "link_2",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.0737847758210854,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.08636032299021087,
+     "link": "part_026",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "mast_camera": {
+     "distance_m": 0.12644521589633312,
+     "link": "eco65_mast_mast_part_001__convex_055",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12057237142384075,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.2547136422428238,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.3342344551594748,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.28876236748950723,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "4384a34e-b2cc-429e-8549-2369785ccc6f",
+    "camera_position_m": [
+     -0.1527,
+     -0.0323,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 38,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 294,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 1.1574990648527534,
+   "clearing_through_turning_s_assumed_0p2": 2.320035836363261
+  },
+  {
+   "task": "ffbc8032",
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/ffbc8032a0ab45ecaffae8ffa41b369f",
+   "target_id": "e860144f-d9e0-4666-84c6-72427906743d-carton-1",
+   "envelope_size_m": [
+    0.19221019502876854,
+    0.14316724280767426,
+    0.11896277632383294
+   ],
+   "measured_size_m": [
+    0.17636604417104607,
+    0.13485307003441838,
+    0.05408205051167127
+   ],
+   "face_normal": [
+    0.9989432254027719,
+    -0.04316195251971264,
+    0.01579488134152681
+   ],
+   "thickness_along_pull_m": 0.11896277632383302,
+   "z_b_contact_m": 0.30021460144809003,
+   "z_b_release_m": 0.313023643137966,
+   "H_sync_belt_top_z_m": 0.263023643137966,
+   "h_sync_m": 0.483089288791144,
+   "top_plate_above_ground_mm": 859.8942073277202,
+   "h_in_range": true,
+   "footprint_m": {
+    "x": 0.12838095159298635,
+    "y": 0.15880477567544954,
+    "fits_belt_width_with_reserve": true,
+    "fits_belt_length_with_reserve": true
+   },
+   "after_pull": {
+    "pull_m": 0.178962776323833,
+    "rise_m": 0.01,
+    "x_m": [
+     -0.615000833043242,
+     -0.4866198814502557
+    ],
+    "y_m": [
+     -0.22085001084171066,
+     -0.06204523516626112
+    ],
+    "inside": false,
+    "shortfall_m": {
+     "x_minus": 0.18337404821917236,
+     "x_plus": 0.0,
+     "y_minus": 0.0703237812429379,
+     "y_plus": 0.0
+    }
+   },
+   "extra_pull_to_enter_x_m": 0.18356803825886733,
+   "x_outside_after_extra_pull_m": 0.0,
+   "lateral_shift_y_m": 0.0703237812429379,
+   "contact_clearance_m": {
+    "other_base_link": {
+     "distance_m": 0.11633438633379507,
+     "link": "base_link",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_1": {
+     "distance_m": 0.04459958850533964,
+     "link": "link_1",
+     "lift_part": "lift_interior_envelope",
+     "lift_part_name": "scissor interior envelope"
+    },
+    "other_link_2": {
+     "distance_m": 0.0,
+     "link": "link_2",
+     "lift_part": "layout_part_189",
+     "lift_part_name": "转轴"
+    },
+    "forearm_link3_link4": {
+     "distance_m": 0.0019344684881812755,
+     "link": "link_3",
+     "lift_part": "layout_part_155",
+     "lift_part_name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-F"
+    },
+    "wrist_link5_link6": {
+     "distance_m": 0.08058382956143577,
+     "link": "link_5",
+     "lift_part": "layout_part_356",
+     "lift_part_name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2"
+    },
+    "tool": {
+     "distance_m": 0.09187502349600753,
+     "link": "part_026",
+     "lift_part": "layout_part_187",
+     "lift_part_name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ"
+    },
+    "mast_camera": {
+     "distance_m": 0.1264668724681352,
+     "link": "eco65_mast_mast_part_001__convex_054",
+     "lift_part": "layout_part_191",
+     "lift_part_name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整"
+    }
+   },
+   "contact_lowest_z_m": {
+    "other_base_link": {
+     "z_m": -1.2e-07,
+     "link": "base_link"
+    },
+    "other_link_1": {
+     "z_m": 0.0983000458494713,
+     "link": "link_1"
+    },
+    "other_link_2": {
+     "z_m": 0.12031644553479093,
+     "link": "link_2"
+    },
+    "forearm_link3_link4": {
+     "z_m": 0.26346114105616114,
+     "link": "link_3"
+    },
+    "wrist_link5_link6": {
+     "z_m": 0.34297301139065,
+     "link": "link_5"
+    },
+    "tool": {
+     "z_m": 0.29361704612944994,
+     "link": "part_026"
+    },
+    "mast_camera": {
+     "z_m": 0.18363510668277738,
+     "link": "eco65_mast_mounting_seat__convex_123"
+    }
+   },
+   "lift_vs_scene_objects": [],
+   "camera": {
+    "observation_id": "e860144f-d9e0-4666-84c6-72427906743d",
+    "camera_position_m": [
+     -0.1527,
+     -0.0322,
+     0.5558
+    ],
+    "belt_at_h_sync_samples_in_image": 40,
+    "belt_samples": 294,
+    "carton_on_belt_samples_in_image": 287,
+    "carton_samples": 294,
+    "lower_layer_front_occlusion_at_h_sync": [],
+    "same_layer_front_occlusion_at_h_sync": [
+     {
+      "box": "e860144f-d9e0-4666-84c6-72427906743d-carton-2",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "target_front_occlusion_at_home": [
+     {
+      "box": "e860144f-d9e0-4666-84c6-72427906743d-carton-1",
+      "front_samples": 81,
+      "in_image": 81,
+      "occluded_by_lift": 0
+     }
+    ],
+    "lower_layer_front_occlusion_at_home": []
+   },
+   "clearing_to_exit_s": 0.8440238783772477,
+   "clearing_through_turning_s_assumed_0p2": 2.0065606498877555
+  }
+ ]
+}

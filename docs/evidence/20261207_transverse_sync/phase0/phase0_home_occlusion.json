@@ -1,0 +1,3043 @@
+{
+ "schema": "eco65_transverse_sync_phase0_home_occlusion_v1",
+ "home_h_m": -0.046,
+ "records": [
+  {
+   "task": "0289b141",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.320303937613463
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2290511509868461
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.260225864812083
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2602888830530212
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2601396539236661
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2606609494852363
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26068724026486895
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27178824885620273
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2711458784834856
+    },
+    {
+     "id": "rgbd_resting_support_2_for_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2708627523979582
+    },
+    {
+     "id": "rgbd_support_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2602717938120811
+    },
+    {
+     "id": "rgbd_support_c3b479a1-418f-4958-baf7-f8ce0ffe24be-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2620420101007646
+    }
+   ]
+  },
+  {
+   "task": "16729295",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.32140269666771404
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 5,
+     "top_z_m": 0.2200997490473948
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27248377287426107
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27203672238728416
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27198097476425787
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2718137072556473
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2719403367707729
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2715936674705076
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2716432630992269
+    },
+    {
+     "id": "rgbd_resting_support_0_for_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2712504674488897
+    },
+    {
+     "id": "rgbd_support_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2621995254857754
+    },
+    {
+     "id": "rgbd_support_7af5ecd3-e072-4483-ac4b-4e12159fe78b-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26413541504947735
+    }
+   ]
+  },
+  {
+   "task": "21610fb9",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.346958204816949
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.3021760017416022
+    },
+    {
+     "id": "rgbd_resting_support_5_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.34695879419331593
+    },
+    {
+     "id": "rgbd_resting_support_5_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.3021760017416022
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3145333282507936
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31447146796662756
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31445404920113457
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31450301427022026
+    },
+    {
+     "id": "rgbd_resting_support_5_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3145062640079778
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3183973905821684
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31811025517305563
+    },
+    {
+     "id": "rgbd_resting_support_2_for_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31758882823432
+    },
+    {
+     "id": "rgbd_support_e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31380143433304575
+    }
+   ]
+  },
+  {
+   "task": "351f1175",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3171232399898953
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 6,
+     "top_z_m": 0.23168984394163603
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2691471479913345
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2698410761131407
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26940480612871837
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_interface_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26988199533039015
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_interface_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2710022262584075
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2651487389118178
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26518973320818795
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2661109910111659
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2662809956807016
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26706866269303925
+    },
+    {
+     "id": "rgbd_resting_support_0_for_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26742383422795685
+    },
+    {
+     "id": "rgbd_support_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26722182991419885
+    },
+    {
+     "id": "rgbd_support_a0b0dbab-0762-42f0-9eb2-05532c3f0def-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26470298528318226
+    }
+   ]
+  },
+  {
+   "task": "3709759c",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2666684216583986
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3145887103699406
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2977610836490545
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3017819392905398
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3018963072105205
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3017529754857502
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30189107507103474
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30170712323171456
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30184009139447265
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30167008040147075
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30175574896388246
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30160565384112203
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30175370344830105
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3015502490060741
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30154958700840984
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_12",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30149144952333334
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_13",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3014585488459052
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_14",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3015890561163451
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_15",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.29561903688252283
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_16",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30140569656218125
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_17",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30159786765887664
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_18",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3013485924582566
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-2_beside_19",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3015121074931203
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3086072260781113
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3086837380838521
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3087142342127863
+    },
+    {
+     "id": "rgbd_support_ea46f015-0e3a-4881-9632-72895f981e5f-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3063897327804853
+    }
+   ]
+  },
+  {
+   "task": "3ce03836",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.28560806485751516
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 7,
+     "top_z_m": 0.24945191543006326
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27051442531232567
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27068104927638154
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27111872104807927
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27050793861795275
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2707095304856549
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2709154580108864
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2711092357267419
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27233699314114906
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_interface_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2724124102034678
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2743900444667779
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2741794975487315
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2739875660214331
+    },
+    {
+     "id": "rgbd_resting_support_0_for_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27369161565933314
+    },
+    {
+     "id": "rgbd_support_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26364997076411034
+    },
+    {
+     "id": "rgbd_support_06dd7c4e-8da0-433a-a73d-1e1946730d2f-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2698674640088257
+    }
+   ]
+  },
+  {
+   "task": "3d6ec7b8",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3683153447290184
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2527283801268365
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3120367773579014
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3118808653731715
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31192805622534653
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3116632608469662
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3117129712049005
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3114739922917758
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3115611147406169
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31128495525612826
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31133328300707436
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3110343412048077
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3110367617038896
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31086557623395
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_12",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3108741474620169
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-2_beside_13",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31058669621234797
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30013312665555614
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2997407863480481
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30043744041732956
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3009765244551726
+    },
+    {
+     "id": "rgbd_support_4f569d3d-11d0-411f-9980-ef6eb12d0c50-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.29902450012031023
+    }
+   ]
+  },
+  {
+   "task": "420ff275",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3286744815905923
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.21481417536011138
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2738667378638931
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27385766931798533
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27364692556898446
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2728781786957152
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27281243613926237
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27239761167201193
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27270383602474746
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27255954492610474
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27217397169805474
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27242375894498116
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27198378376378857
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.272083548962896
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_12",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2717031304365189
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_13",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2719539598150535
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2_beside_14",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2720115665872151
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.25808148608472287
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2581837937227321
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2588014802183822
+    },
+    {
+     "id": "rgbd_support_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2580164542162358
+    },
+    {
+     "id": "rgbd_support_d1507f2e-3658-43a8-b8bc-bc207517b010-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26662684012836313
+    }
+   ]
+  },
+  {
+   "task": "4503c9b9",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_body",
+     "in_image": 21,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2735866735259001
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3226042496539827
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 7,
+     "top_z_m": 0.29134826756333176
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3144521450387479
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31457595700294
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3146322318132368
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3147057726107962
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3148000727974541
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3147974468879869
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3147806959766271
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.309651529583365
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30985069653909236
+    },
+    {
+     "id": "rgbd_support_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30620747423229056
+    },
+    {
+     "id": "rgbd_support_ecee84ff-bcb7-463b-8185-f4c55b69f9b5-carton-3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3077909509364305
+    }
+   ]
+  },
+  {
+   "task": "605c05c3",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.32716453173615223
+    },
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 6,
+     "top_z_m": 0.22192513243865508
+    },
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27147877944628923
+    },
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2719165808033999
+    },
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27219252024562907
+    },
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26626977374217825
+    },
+    {
+     "id": "rgbd_resting_support_0_for_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27024159113415624
+    },
+    {
+     "id": "rgbd_support_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2650938596780317
+    },
+    {
+     "id": "rgbd_support_cd057726-1f9a-4fb8-8265-168a9e6ce721-carton-3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2655162831875763
+    }
+   ]
+  },
+  {
+   "task": "8e3bee4a",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 6,
+     "top_z_m": 0.23387256277096286
+    },
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.28096919357186434
+    },
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-1_body",
+     "in_image": 19,
+     "occluded_home": 0,
+     "occluded_h_sync": 6,
+     "top_z_m": 0.25545670739683385
+    },
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26991617706715254
+    },
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2713198102780406
+    },
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2717745423482158
+    },
+    {
+     "id": "rgbd_resting_support_0_for_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2_interface_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27197550044905655
+    },
+    {
+     "id": "rgbd_support_776ac737-0f0a-415e-87ad-4d19290cdc75-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2678324173244755
+    }
+   ]
+  },
+  {
+   "task": "98dc1d9d",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.27506890509820403
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.32276124742649703
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2875174072573528
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31530991917272316
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3155024119786763
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31544692433515875
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3155916354174892
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3156135381890829
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31560629473684476
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31574373857429133
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.315822712463055
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31576842007706507
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31565449604407736
+    },
+    {
+     "id": "rgbd_resting_support_0_for_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30976995183017025
+    },
+    {
+     "id": "rgbd_support_62e5646f-96e4-48a6-b9d3-27e37b442690-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3053566244298864
+    }
+   ]
+  },
+  {
+   "task": "a4fd78b6",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.34580648253813456
+    },
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 9,
+     "top_z_m": 0.30017675450519105
+    },
+    {
+     "id": "rgbd_resting_support_5_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.34580615015646887
+    },
+    {
+     "id": "rgbd_resting_support_5_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 9,
+     "top_z_m": 0.30017675450519105
+    },
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3189680818476572
+    },
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3184882483432882
+    },
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3151898637481062
+    },
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3152441819202715
+    },
+    {
+     "id": "rgbd_resting_support_2_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31527386702466786
+    },
+    {
+     "id": "rgbd_resting_support_5_for_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3151774172473622
+    },
+    {
+     "id": "rgbd_support_d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31440748421026965
+    }
+   ]
+  },
+  {
+   "task": "bf0ab8b6",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.345452607248359
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 9,
+     "top_z_m": 0.3010174949389219
+    },
+    {
+     "id": "rgbd_resting_support_4_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.34545318351100546
+    },
+    {
+     "id": "rgbd_resting_support_4_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 9,
+     "top_z_m": 0.3010174949389219
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31977901228860367
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31961617312937274
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31901810490376825
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3191353469209243
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3188197435310697
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31484161404025685
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3151705932115106
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31532782194669
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3135266375291734
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31352193050318267
+    },
+    {
+     "id": "rgbd_resting_support_3_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31363497720145866
+    },
+    {
+     "id": "rgbd_resting_support_4_for_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3133969680071624
+    },
+    {
+     "id": "rgbd_support_938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3152518597987469
+    }
+   ]
+  },
+  {
+   "task": "c2d4e64c",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.26850913912549895
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3404927483646448
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_body",
+     "in_image": 19,
+     "occluded_home": 0,
+     "occluded_h_sync": 7,
+     "top_z_m": 0.2774648763314052
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31438975578745304
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3144062023644232
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31404099229698385
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31434825546774076
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31403775737717693
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31426689352886317
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31391167654983926
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3142060769134451
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31387628781162225
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31412316440935384
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31375903366148516
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31386210454525104
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2_beside_18",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3062080133022377
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3050538213514642
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3052965302175826
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30510868451103473
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3054751725744591
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3056896013721979
+    },
+    {
+     "id": "rgbd_support_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3034983795946275
+    },
+    {
+     "id": "rgbd_support_e10907cb-0e2f-4902-b604-b3206f7793a2-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30601725634303184
+    }
+   ]
+  },
+  {
+   "task": "c3752a7c",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31853315696071605
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_body",
+     "in_image": 19,
+     "occluded_home": 0,
+     "occluded_h_sync": 7,
+     "top_z_m": 0.29432026206041634
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3099941401401407
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30989256080988997
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3097455894504488
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3097305138029076
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30952125933793456
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3095155961872993
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3093080137574407
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.309326425485917
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30921101012620655
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30915572856214557
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30903581192926394
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3089724912186286
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_12",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3088340475960872
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_13",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3087544597813971
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_14",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30865959181972846
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_15",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30857588834062155
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_16",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3084655221176265
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_17",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30846399297479715
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_18",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30837568952819266
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_19",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30831288806344875
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_20",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3082691703461791
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-3_beside_21",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30817183010817467
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3086496090922037
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3086549735315356
+    },
+    {
+     "id": "rgbd_resting_support_0_for_ddc89e14-0833-472b-91d2-89522d106696-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3086891156311821
+    },
+    {
+     "id": "rgbd_support_ddc89e14-0833-472b-91d2-89522d106696-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3062560532157658
+    }
+   ]
+  },
+  {
+   "task": "ca7a7716",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3453078033634818
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.26821558845834603
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3127669397179231
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3129310485759429
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3127043366920756
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31302648062934363
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3128739160575456
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3131084723343662
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3129673096177404
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3132417537722754
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3130925386630897
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31332286278050303
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3042615072329192
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3047509597082514
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_12",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30516915872247175
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_13",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.305651020836533
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_14",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30606579890559676
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_15",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30654316340678245
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_16",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3066223932882314
+    },
+    {
+     "id": "rgbd_resting_support_0_for_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2_beside_17",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3129557924860414
+    },
+    {
+     "id": "rgbd_support_34e749f0-1804-449d-83dc-db2f257a3d28-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30528197316923034
+    },
+    {
+     "id": "rgbd_support_34e749f0-1804-449d-83dc-db2f257a3d28-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30540652166093973
+    }
+   ]
+  },
+  {
+   "task": "ca7aee32",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3476172116385987
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.29988685345366556
+    },
+    {
+     "id": "rgbd_resting_support_5_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.347617385769896
+    },
+    {
+     "id": "rgbd_resting_support_5_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.29988685345366556
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3140544023416563
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31406118191753096
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3140877274152475
+    },
+    {
+     "id": "rgbd_resting_support_5_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31398421616994404
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31787648104142785
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3175148078883346
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31690480525815734
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3169840599427052
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3165360268743141
+    },
+    {
+     "id": "rgbd_resting_support_2_for_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31648884371768643
+    },
+    {
+     "id": "rgbd_support_059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31256640874198605
+    }
+   ]
+  },
+  {
+   "task": "cbf75e19",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.32873841221414424
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 6,
+     "top_z_m": 0.2934134990497898
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3128199807851173
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3128889995505051
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.313128292055185
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31154510951348524
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31156417341269366
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3116787449048307
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3118914781098543
+    },
+    {
+     "id": "rgbd_support_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30964094203099
+    },
+    {
+     "id": "rgbd_support_d5ca1d32-741b-48a7-b783-92f25b4af22d-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.309277540058738
+    }
+   ]
+  },
+  {
+   "task": "cd9da9ce",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30793880961315034
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 5,
+     "top_z_m": 0.24024394391067483
+    },
+    {
+     "id": "rgbd_resting_support_0_for_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-3_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2662854717722763
+    },
+    {
+     "id": "rgbd_support_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2670231432878726
+    },
+    {
+     "id": "rgbd_support_d65d4cff-e799-4fe2-8e77-f893fcdc169e-carton-3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2653408894063672
+    }
+   ]
+  },
+  {
+   "task": "ee697260",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3572783049052818
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2607997806280381
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31191944523529624
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31196793381750804
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3117434682050793
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31179632985185385
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3115410815413746
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31162257631965834
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31134177221506437
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31142427148507495
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31112694963485965
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3111401995095382
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31093900295248816
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-2_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31096275245672955
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3012387021163482
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30170624004620505
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3019043540395196
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30192810941245957
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3024384417784337
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.302646436228345
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3019479332180438
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3024901757937191
+    },
+    {
+     "id": "rgbd_resting_support_0_for_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30267138302866115
+    },
+    {
+     "id": "rgbd_support_51f4489b-3402-4713-9a02-f88e92e2da4b-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30032779474384086
+    }
+   ]
+  },
+  {
+   "task": "f11ee239",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.33150487506843584
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.22663720925347078
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2707913007279039
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2713636991677598
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2716634692947363
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_interface_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27242860316743883
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_interface_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2727272672492275
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2659824533583141
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2665069155050542
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2666587364601808
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26761272703703454
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2677642712724909
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_interface_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.27046996523704997
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_interface_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2708052337981443
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_interface_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2711293438982337
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_interface_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2713378436072243
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2679709578965255
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.268020283875032
+    },
+    {
+     "id": "rgbd_resting_support_0_for_157a996f-d526-4e8a-897c-152434a5d54e-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26818023855062184
+    },
+    {
+     "id": "rgbd_support_157a996f-d526-4e8a-897c-152434a5d54e-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.26731857369870027
+    },
+    {
+     "id": "rgbd_support_157a996f-d526-4e8a-897c-152434a5d54e-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.2678520058511104
+    }
+   ]
+  },
+  {
+   "task": "f2482243",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.34224627105375593
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.3044199538055332
+    },
+    {
+     "id": "rgbd_resting_support_5_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3422457624234231
+    },
+    {
+     "id": "rgbd_resting_support_5_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.3044199538055332
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 9,
+     "top_z_m": 0.29874736928023304
+    },
+    {
+     "id": "rgbd_resting_support_5_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_body",
+     "in_image": 18,
+     "occluded_home": 0,
+     "occluded_h_sync": 9,
+     "top_z_m": 0.29874736928023304
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3190820072990748
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31861714847628886
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3183554842254834
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31268205121988035
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31272912823379595
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3126665080092401
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3128753114777356
+    },
+    {
+     "id": "rgbd_resting_support_2_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3128704123760875
+    },
+    {
+     "id": "rgbd_resting_support_5_for_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3125877339583021
+    },
+    {
+     "id": "rgbd_support_7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31536514764811396
+    }
+   ]
+  },
+  {
+   "task": "f3af28e1",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.35165661585982083
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 7,
+     "top_z_m": 0.2696187281183953
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3090863214836658
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3091241328895401
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30437886764644984
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3041661139940024
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3039042408723939
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3041354539340476
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.303779048793522
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3040334824851433
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30357543600656006
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30381993390164064
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30387156370861473
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_9",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.303416844646013
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_10",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3037651377458445
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_11",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3036942757908138
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_12",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3032383014825853
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_13",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.303661853503085
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_14",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3034864342203988
+    },
+    {
+     "id": "rgbd_resting_support_0_for_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1_beside_15",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3036841448289224
+    },
+    {
+     "id": "rgbd_support_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30327989896602725
+    },
+    {
+     "id": "rgbd_support_4384a34e-b2cc-429e-8549-2369785ccc6f-carton-2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3066402279381766
+    }
+   ]
+  },
+  {
+   "task": "ffbc8032",
+   "supports": [
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1_top",
+     "in_image": 27,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3595626077326067
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1_body",
+     "in_image": 20,
+     "occluded_home": 0,
+     "occluded_h_sync": 8,
+     "top_z_m": 0.2611188011362291
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.313793150559151
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3138688345781963
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3137534638109483
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3138887756477193
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_4",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31372279584555623
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_5",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3137615229188452
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_6",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.313664456320416
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_7",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3137438004213376
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-2_beside_8",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.31349647722707663
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1_beside_0",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30117241666115135
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1_beside_1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30142207105450924
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1_beside_2",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.301992490680318
+    },
+    {
+     "id": "rgbd_resting_support_0_for_e860144f-d9e0-4666-84c6-72427906743d-carton-1_beside_3",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.30221362895517595
+    },
+    {
+     "id": "rgbd_support_e860144f-d9e0-4666-84c6-72427906743d-carton-1",
+     "in_image": 81,
+     "occluded_home": 0,
+     "occluded_h_sync": 0,
+     "top_z_m": 0.3002146014480901
+    }
+   ]
+  }
+ ]
+}

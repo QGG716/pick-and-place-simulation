@@ -1,0 +1,355 @@
+"""Release onto the transverse belt with the lift synchronised and the grasp attitude kept (plan A), the
+longitudinal belt at the home lift height as fallback (plan B). Task 2026-12-07 "放箱改到横带（升降同步 +
+保持抓取姿态），纵带作后备", user decisions 2026-12-07:
+
+1. "剪叉机构的放置高度是400mm，升降范围是0-600mm"; 6. "400 mm是离地面，0–600 mm是在400mm的基础上再往上";
+   10. "400 mm是剪叉顶板上表面" -> the top plate's upper surface 400-1000 mm above the ground.
+2. "升降同步（带面 = 箱底 − 5 cm）".
+3. "首选吸具水平（保持抓取姿态）放到横带，不行的话再把横带和纵带降到现有高度后，再放到纵带".
+4. "横带运行方向是+Y到-Y". 5. "下层箱的接近被带上的箱子挡住时：等清空后再规划". 9. "横带速度是0.2m/s".
+
+This module is pure geometry and configuration: no planning, no device. Every threshold comes from the
+configuration with its basis; a missing value or basis is a configuration error (no default).
+
+``release_strategy`` (absent = the current release rule, unchanged):
+
+    {order: [{mode: TRANSVERSE_SYNC_KEEP_GRASP, basis}, {mode: LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT, basis}],
+     transverse: {receiver_part_pattern, receiver_basis, direction_base: [0, -1, 0], direction_basis,
+                  exit_y_m, exit_basis, edge_reserve_m, edge_reserve_basis, sync_drop_m, sync_drop_basis,
+                  belt_speed_m_s, belt_speed_basis, turning_part_pattern, turning_speed_m_s, turning_speed_basis,
+                  clearing_margin_s, clearing_margin_basis,
+                  lift_range: {measure: TOP_PLATE_UPPER_SURFACE_ABOVE_GROUND_MM, top_plate_above_ground_mm: [lo, hi],
+                               ground_cad_y_m, basis, ground_basis}},
+     home_lift: {h_m, basis},
+     lift_interface: {status: NOT_AVAILABLE | AVAILABLE, basis}}
+
+Plan B is the current release rule unchanged (tool down on the longitudinal belt region, the configured lift h).
+"""
+from __future__ import annotations
+
+import json
+import re
+
+import numpy as np
+
+PLAN_A = 'TRANSVERSE_SYNC_KEEP_GRASP'
+PLAN_B = 'LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT'
+MODES = (PLAN_A, PLAN_B)
+LIFT_MEASURE = 'TOP_PLATE_UPPER_SURFACE_ABOVE_GROUND_MM'
+LIFT_INTERFACE = ('NOT_AVAILABLE', 'AVAILABLE')
+
+# Reason codes (task section 4.3). PLAN_A_NO_SEGMENT carries (stage, cause); RAISED_TRANSVERSE_BELT is the cause
+# when the failing pair names a part of the raised lift (counted separately, task 4.3).
+LIFT_OUT_OF_RANGE = 'LIFT_OUT_OF_RANGE'
+RECEIVER_FIT_FAILED = 'RECEIVER_FIT_FAILED'
+PLAN_A_NO_SEGMENT = 'PLAN_A_NO_SEGMENT'
+RECEIVER_SUPPORT_MISMATCH = 'RECEIVER_SUPPORT_MISMATCH'
+LIFT_INTERFACE_NOT_AVAILABLE = 'LIFT_INTERFACE_NOT_AVAILABLE'
+WAIT_CLEARING = 'WAIT_CLEARING'
+RAISED_TRANSVERSE_BELT = 'RAISED_TRANSVERSE_BELT'
+OUTFEED_CORRIDOR = 'outfeed_corridor'
+# Numerical slack of "pulled until it just enters": the extra pull / shift is rounded up by this much so the
+# projected corners lie inside after floating-point composition (far below every physical tolerance).
+ENTER_SLACK_M = 1e-6
+
+
+def _basis(value, key):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError('RELEASE_STRATEGY_BASIS_REQUIRED:' + key)
+    return value
+
+
+def _number(value, key, lo=None, hi=None, positive=False):
+    if type(value) not in (int, float) or not np.isfinite(value) or (positive and value <= 0):
+        raise ValueError('RELEASE_STRATEGY_VALUE_INVALID:' + key)
+    if (lo is not None and value < lo) or (hi is not None and value > hi):
+        raise ValueError(f'RELEASE_STRATEGY_VALUE_OUT_OF_BOUNDS:{key}: {lo} .. {hi}')
+    return float(value)
+
+
+def settings(c):
+    """Validated ``release_strategy`` or None (the current release rule)."""
+    value = (c or {}).get('release_strategy') if isinstance(c, dict) else None
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError('RELEASE_STRATEGY_OBJECT_REQUIRED')
+    extra = sorted(set(value) - {'order', 'transverse', 'home_lift', 'lift_interface', 'basis'})
+    if extra:
+        raise ValueError('RELEASE_STRATEGY_UNKNOWN_FIELDS:' + ','.join(extra))
+    order = value.get('order')
+    if (not isinstance(order, list) or [o.get('mode') if isinstance(o, dict) else None for o in order] != [PLAN_A, PLAN_B]):
+        raise ValueError('RELEASE_STRATEGY_ORDER: [TRANSVERSE_SYNC_KEEP_GRASP, LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT]')
+    for o in order:
+        if set(o) != {'mode', 'basis'}:
+            raise ValueError('RELEASE_STRATEGY_ORDER_ITEM_FIELDS: mode, basis')
+        _basis(o['basis'], 'order.' + o['mode'])
+    t = value.get('transverse')
+    if not isinstance(t, dict):
+        raise ValueError('RELEASE_STRATEGY_TRANSVERSE_REQUIRED')
+    keys = {'receiver_part_pattern', 'receiver_basis', 'direction_base', 'direction_basis', 'exit_y_m', 'exit_basis',
+            'edge_reserve_m', 'edge_reserve_basis', 'sync_drop_m', 'sync_drop_basis', 'belt_speed_m_s', 'belt_speed_basis',
+            'turning_part_pattern', 'turning_speed_m_s', 'turning_speed_basis', 'clearing_margin_s', 'clearing_margin_basis',
+            'lift_range'}
+    missing = sorted(keys - set(t)); unknown = sorted(set(t) - keys)
+    if missing:
+        raise ValueError('RELEASE_STRATEGY_TRANSVERSE_MISSING:' + ','.join(missing))
+    if unknown:
+        raise ValueError('RELEASE_STRATEGY_TRANSVERSE_UNKNOWN_FIELDS:' + ','.join(unknown))
+    for key in ('receiver_part_pattern', 'turning_part_pattern'):
+        if not isinstance(t[key], str) or not t[key].strip():
+            raise ValueError('RELEASE_STRATEGY_VALUE_INVALID:' + key)
+        re.compile(t[key])
+    for key in ('receiver', 'direction', 'exit', 'edge_reserve', 'sync_drop', 'belt_speed', 'turning_speed', 'clearing_margin'):
+        _basis(t[key + '_basis'], 'transverse.' + key + '_basis')
+    if t['direction_base'] != [0, -1, 0] and t['direction_base'] != [0.0, -1.0, 0.0]:
+        raise ValueError('RELEASE_STRATEGY_DIRECTION: only base -Y (user decision 4 "横带运行方向是+Y到-Y")')
+    out = dict(order=[dict(o) for o in order], transverse=dict(
+        receiver_part_pattern=t['receiver_part_pattern'], turning_part_pattern=t['turning_part_pattern'],
+        direction_base=[0., -1., 0.], exit_y_m=_number(t['exit_y_m'], 'exit_y_m'),
+        edge_reserve_m=_number(t['edge_reserve_m'], 'edge_reserve_m', 0., 0.05),
+        sync_drop_m=_number(t['sync_drop_m'], 'sync_drop_m', 0., 0.5, positive=True),
+        belt_speed_m_s=_number(t['belt_speed_m_s'], 'belt_speed_m_s', 0., 5., positive=True),
+        turning_speed_m_s=_number(t['turning_speed_m_s'], 'turning_speed_m_s', 0., 5., positive=True),
+        clearing_margin_s=_number(t['clearing_margin_s'], 'clearing_margin_s', 0., 30.),
+        bases={k: t[k + '_basis'] for k in ('receiver', 'direction', 'exit', 'edge_reserve', 'sync_drop', 'belt_speed',
+                                             'turning_speed', 'clearing_margin')}))
+    r = t['lift_range']
+    if not isinstance(r, dict) or r.get('measure') != LIFT_MEASURE:
+        raise ValueError('RELEASE_STRATEGY_LIFT_RANGE_MEASURE: ' + LIFT_MEASURE)
+    mm = r.get('top_plate_above_ground_mm')
+    if not isinstance(mm, list) or len(mm) != 2:
+        raise ValueError('RELEASE_STRATEGY_LIFT_RANGE_INVALID')
+    lo, hi = (_number(v, 'top_plate_above_ground_mm', 0., 3000.) for v in mm)
+    if not lo < hi:
+        raise ValueError('RELEASE_STRATEGY_LIFT_RANGE_INVALID')
+    out['transverse']['lift_range'] = dict(measure=LIFT_MEASURE, top_plate_above_ground_mm=[lo, hi],
+                                           ground_cad_y_m=_number(r.get('ground_cad_y_m'), 'ground_cad_y_m'),
+                                           basis=_basis(r.get('basis'), 'lift_range.basis'),
+                                           ground_basis=_basis(r.get('ground_basis'), 'lift_range.ground_basis'))
+    home = value.get('home_lift')
+    if not isinstance(home, dict) or set(home) != {'h_m', 'basis'}:
+        raise ValueError('RELEASE_STRATEGY_HOME_LIFT: {h_m, basis}')
+    out['home_lift'] = dict(h_m=_number(home['h_m'], 'home_lift.h_m'), basis=_basis(home['basis'], 'home_lift.basis'))
+    li = value.get('lift_interface')
+    if not isinstance(li, dict) or li.get('status') not in LIFT_INTERFACE or set(li) != {'status', 'basis'}:
+        raise ValueError('RELEASE_STRATEGY_LIFT_INTERFACE: {status: NOT_AVAILABLE|AVAILABLE, basis}')
+    out['lift_interface'] = dict(status=li['status'], basis=_basis(li['basis'], 'lift_interface.basis'))
+    if 'basis' in value:
+        out['basis'] = _basis(value['basis'], 'basis')
+    return out
+
+
+def check_layout_consistency(policy, layout_identity_mechanism, site_layout_h_m):
+    """The home lift must equal the site layout's configured h (plan B = the current scene, unchanged)."""
+    if layout_identity_mechanism is None:
+        raise ValueError('RELEASE_STRATEGY_NEEDS_SITE_LAYOUT_ROLES_AND_LIFT')
+    if abs(policy['home_lift']['h_m'] - float(site_layout_h_m)) > 1e-12:
+        raise ValueError('RELEASE_STRATEGY_HOME_LIFT_DIFFERS_FROM_SITE_LAYOUT_LIFT_H')
+
+
+def h_range(policy, top_plate_upper_cad_y_at_h0_m):
+    """Lift h range of plan A: top plate upper surface above the ground (ground at CAD Y ground_cad_y_m)."""
+    r = policy['transverse']['lift_range']
+    base = float(top_plate_upper_cad_y_at_h0_m) - r['ground_cad_y_m']
+    return [r['top_plate_above_ground_mm'][0] / 1000. - base, r['top_plate_above_ground_mm'][1] / 1000. - base]
+
+
+def corners(pose, size):
+    T = np.asarray(pose, float); h = np.asarray(size, float) / 2
+    s = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float)
+    return (T[:3, :3] @ (s * h).T).T + T[:3, 3]
+
+
+def receiver_frame(obj):
+    """Belt surface of a receiver part box (world object with pose/size): top z, in-plane axes and half extents.
+
+    The box axis closest to world Z is the surface normal; the other two span the rectangle. The axis whose
+    world direction is closest to base X is ``x`` (belt width), the other ``y`` (belt length, the run axis)."""
+    T = np.asarray(obj['pose'], float); R = T[:3, :3]; half = np.asarray(obj['size'], float) / 2
+    k = int(np.argmax(np.abs(R[2])))
+    a, b = [i for i in range(3) if i != k]
+    if abs(R[0, a]) < abs(R[0, b]):
+        a, b = b, a
+    top = float(corners(T, obj['size'])[:, 2].max())
+    return dict(center=T[:3, 3], ax=R[:, a] * np.sign(R[0, a]), ay=R[:, b] * np.sign(R[1, b]),
+                half_x=float(half[a]), half_y=float(half[b]), top_z=top, id=obj.get('id'))
+
+
+def containment(points, frame, reserve_m):
+    """Horizontal projection of ``points`` against the receiver rectangle shrunk by reserve_m on every side.
+    Shortfalls are positive distances outside, per side (x_minus = towards -ax, ...), along the receiver axes."""
+    P = np.asarray(points, float) - frame['center']
+    u = P @ frame['ax']; v = P @ frame['ay']
+    hx, hy = frame['half_x'] - reserve_m, frame['half_y'] - reserve_m
+    short = dict(x_minus=max(0., -hx - float(u.min())), x_plus=max(0., float(u.max()) - hx),
+                 y_minus=max(0., -hy - float(v.min())), y_plus=max(0., float(v.max()) - hy))
+    return dict(inside=all(s == 0. for s in short.values()), shortfall_m=short,
+                extent_m=dict(x=float(u.max() - u.min()), y=float(v.max() - v.min())),
+                usable_m=dict(x=2 * hx, y=2 * hy))
+
+
+def sync_height(z_b, policy, belt_top_z_at_h0, h_lo_hi):
+    """(h, H) with the belt surface H = z_b - sync_drop; outside the range raises LIFT_OUT_OF_RANGE, never clamped."""
+    H = float(z_b) - policy['transverse']['sync_drop_m']
+    h = H - float(belt_top_z_at_h0)
+    lo, hi = h_lo_hi
+    if not lo - 1e-9 <= h <= hi + 1e-9:
+        raise ValueError(LIFT_OUT_OF_RANGE + ':' + json.dumps(dict(h_m=h, range_m=[lo, hi], belt_top_z_m=H, z_b_m=float(z_b))))
+    return h, H
+
+
+def fit_release(carton_pose, size, normal, frame, reserve_m):
+    """Where plan A releases: at the straight pull end, or further along the same normal until the carton just
+    enters across the belt (x), then shifted along the belt (y) at the same height and attitude to the nearest
+    position inside (task 4.2.4; v0.5 "就近内边界优先"). No other belt, junction or turning area is borrowed.
+
+    Returns dict(extra_pull_m, shift_y_m, pose, containment) or raises RECEIVER_FIT_FAILED."""
+    P = np.asarray(carton_pose, float); n = np.asarray(normal, float); n = n / np.linalg.norm(n)
+    first = containment(corners(P, size), frame, reserve_m)
+    if first['extent_m']['x'] > first['usable_m']['x'] + 1e-12 or first['extent_m']['y'] > first['usable_m']['y'] + 1e-12:
+        raise ValueError(RECEIVER_FIT_FAILED + ':FOOTPRINT_WIDER_THAN_USABLE_BELT:' + json.dumps(
+            dict(extent_m=first['extent_m'], usable_m=first['usable_m'])))
+    extra = 0.
+    s = first['shortfall_m']
+    if s['x_minus'] > 0 or s['x_plus'] > 0:
+        rate = float(n @ frame['ax'])
+        need = s['x_minus'] if s['x_minus'] > 0 else -s['x_plus']
+        if rate * need <= 0 or abs(rate) < 1e-6:
+            raise ValueError(RECEIVER_FIT_FAILED + ':PULL_DIRECTION_DOES_NOT_ENTER_ACROSS_THE_BELT:' + json.dumps(
+                dict(shortfall_m=s, normal_along_width=rate)))
+        extra = need / rate + ENTER_SLACK_M
+    Q = P.copy(); Q[:3, 3] += n * extra
+    after = containment(corners(Q, size), frame, reserve_m); s2 = after['shortfall_m']
+    if s2['x_minus'] > 1e-9 or s2['x_plus'] > 1e-9:
+        raise ValueError(RECEIVER_FIT_FAILED + ':X_NOT_INSIDE_AFTER_THE_EXTRA_PULL:' + json.dumps(s2))
+    shift = 0.
+    if s2['y_minus'] > 0 or s2['y_plus'] > 0:
+        shift = (s2['y_minus'] + ENTER_SLACK_M) if s2['y_minus'] > 0 else -(s2['y_plus'] + ENTER_SLACK_M)
+    R = Q.copy(); R[:3, 3] += frame['ay'] * shift
+    final = containment(corners(R, size), frame, reserve_m)
+    if not final['inside']:
+        raise ValueError(RECEIVER_FIT_FAILED + ':NOT_INSIDE_AFTER_SHIFT:' + json.dumps(final['shortfall_m']))
+    return dict(extra_pull_m=float(extra), shift_y_m=float(shift), pose=R, first=first, containment=final,
+                kind='AT_PULL_END' if extra == 0 and shift == 0 else ('EXTRA_PULL' if shift == 0 else
+                                                                     ('SHIFT_ALONG_BELT' if extra == 0 else 'EXTRA_PULL_THEN_SHIFT')))
+
+
+def release_record(release_pose, size, frame, landing_evidence, receiver_ids, attitude_before, attitude_after,
+                   policy, measured_size=None):
+    """Release check for the evidence (task 4.2.6). Raises RECEIVER_SUPPORT_MISMATCH when the landing support is
+    not the receiver; the attitude must be unchanged (rotation difference <= 1e-9 rad)."""
+    if landing_evidence.get('support_id') not in set(receiver_ids):
+        raise ValueError(RECEIVER_SUPPORT_MISMATCH + ':' + json.dumps(dict(support_id=landing_evidence.get('support_id'),
+                                                                          receiver_ids=sorted(receiver_ids))))
+    dR = np.asarray(attitude_before, float)[:3, :3].T @ np.asarray(attitude_after, float)[:3, :3]
+    angle = float(np.arccos(np.clip((np.trace(dR) - 1) / 2, -1, 1)))
+    if angle > 1e-9:
+        raise ValueError(PLAN_A_NO_SEGMENT + ':(release,ATTITUDE_CHANGED):' + str(angle))
+    inside = containment(corners(release_pose, size), frame, policy['transverse']['edge_reserve_m'])
+    if not inside['inside']:
+        raise ValueError(RECEIVER_FIT_FAILED + ':RELEASE_NOT_INSIDE:' + json.dumps(inside['shortfall_m']))
+    out = dict(projection_inside=True, containment=inside, drop_envelope_m=float(landing_evidence['drop_m']),
+               sync_drop_m=policy['transverse']['sync_drop_m'], attitude_change_rad=angle,
+               support_id=landing_evidence['support_id'], rule='PLAN_A_RELEASE_AT_SYNC_HEIGHT_KEEP_ATTITUDE')
+    if measured_size is not None:
+        # The real carton (measured box) inside the envelope sits higher: its own drop.
+        T = np.asarray(release_pose, float)
+        out['drop_measured_m'] = float(corners(T, measured_size)[:, 2].min() - landing_evidence['landing_top_z_m'])
+    return out
+
+
+def clearing_time(landing_pose, size, policy, turning_frame):
+    """Seconds after the release until the carton has left the transverse belt and the turning belt (task 4.5):
+    (landing +Y edge - exit y) / belt speed, then across the junction gap and the turning belt's width at the
+    turning speed and along its length at the turning speed (assumed equal to the belt speed, recorded), plus the
+    configured margin. Per carton, never a fixed value."""
+    t = policy['transverse']; C = corners(landing_pose, size)
+    to_exit = max(0., float(C[:, 1].max()) - t['exit_y_m']) / t['belt_speed_m_s']
+    gap = max(0., t['exit_y_m'] - (float(turning_frame['center'][1]) + turning_frame['half_y'] * abs(turning_frame['ay'][1])
+                                   + turning_frame['half_x'] * abs(turning_frame['ax'][1])))
+    turning_width = 2 * turning_frame['half_y'] * abs(turning_frame['ay'][1]) + 2 * turning_frame['half_x'] * abs(turning_frame['ax'][1])
+    turning_length = 2 * turning_frame['half_x'] * abs(turning_frame['ax'][0]) + 2 * turning_frame['half_y'] * abs(turning_frame['ay'][0])
+    through = (gap + turning_width + turning_length) / t['turning_speed_m_s']
+    total = to_exit + through + t['clearing_margin_s']
+    return dict(clearing_time_s=float(total), to_exit_s=float(to_exit), turning_s=float(through), margin_s=t['clearing_margin_s'],
+                exit_y_m=t['exit_y_m'], belt_speed_m_s=t['belt_speed_m_s'], turning_speed_m_s=t['turning_speed_m_s'],
+                turning_speed_basis=t['bases']['turning_speed'], rule='PER_CARTON_LANDING_PLUS_Y_EDGE_TO_EXIT_THEN_TURNING_BELT')
+
+
+def outfeed_corridor(landing_pose, size, policy, receiver_frame_, turning_frame, released_at_s, clearing):
+    """Obstacles of the previous carton's outfeed (task 4.5): its landing envelope swept along -Y to the transverse
+    exit, and the whole turning belt up to the carton's height. Axis-aligned in base (the receiver is aligned with
+    base to 1.6e-4 rad; the boxes are grown to contain the rotated corners)."""
+    C = corners(landing_pose, size); lo, hi = C.min(0), C.max(0)
+    t = policy['transverse']; height = float(hi[2] - lo[2])
+    y_end = t['exit_y_m'] - float(hi[1] - lo[1])          # the +Y edge has passed the exit
+    a_lo = np.array([lo[0], min(lo[1], y_end), lo[2]]); a_hi = hi.copy()
+    T1 = np.eye(4); T1[:3, 3] = (a_lo + a_hi) / 2
+    tc = corners(dict_pose(turning_frame), [2 * turning_frame['half_x'], 2 * turning_frame['half_y'], 1e-6])
+    b_lo = np.array([tc[:, 0].min(), tc[:, 1].min(), turning_frame['top_z']])
+    b_hi = np.array([tc[:, 0].max(), max(tc[:, 1].max(), t['exit_y_m']), turning_frame['top_z'] + height])
+    T2 = np.eye(4); T2[:3, 3] = (b_lo + b_hi) / 2
+    until = float(released_at_s) + clearing['clearing_time_s']
+    basis = ('USER_DECISION_2026_12_07_5 "下层箱的接近被带上的箱子挡住时：等清空后再规划": the released carton swept along -Y '
+             '(user decision 4) to the transverse exit and through the turning belt, an obstacle until the clearing time')
+    return [dict(id='outfeed_corridor_transverse', pose=T1.tolist(), size=(a_hi - a_lo).tolist(), category=OUTFEED_CORRIDOR,
+                 valid_until_s=until, basis=basis),
+            dict(id='outfeed_corridor_turning', pose=T2.tolist(), size=(b_hi - b_lo).tolist(), category=OUTFEED_CORRIDOR,
+                 valid_until_s=until, basis=basis)]
+
+
+def dict_pose(frame):
+    """Pose matrix of a receiver frame's rectangle (axes ax, ay, z = ax x ay) centred on the rectangle."""
+    T = np.eye(4); z = np.cross(frame['ax'], frame['ay'])
+    T[:3, 0], T[:3, 1], T[:3, 2] = frame['ax'], frame['ay'], z / np.linalg.norm(z)
+    T[:3, 3] = [frame['center'][0], frame['center'][1], frame['top_z']]
+    return T
+
+
+def blocked_only_by_corridor(failure_pairs):
+    """True when every failing pair names an outfeed corridor object (task 4.5: wait, not a target failure)."""
+    pairs = [list(p) for p in failure_pairs if p]
+    return bool(pairs) and all(any(str(x).startswith('outfeed_corridor') for x in p) for p in pairs)
+
+
+def failure_cause(pair, raised_ids):
+    """PLAN_A_NO_SEGMENT cause: RAISED_TRANSVERSE_BELT when the pair names a part of the raised lift."""
+    names = set(pair or [])
+    if names & set(raised_ids):
+        return RAISED_TRANSVERSE_BELT
+    if any(str(x).startswith('outfeed_corridor') for x in names):
+        return 'OUTFEED_CORRIDOR'
+    return 'OTHER'
+
+
+def lift_part_ids(world):
+    """Ids of the site layout objects that move with the lift (LIFT_TOP, BELT_INCLINED, BELT_SLIDER, interior)."""
+    return sorted(o['id'] for o in world if o.get('category') == 'site_layout_cad'
+                  and o.get('role') in ('LIFT_TOP', 'BELT_INCLINED', 'BELT_SLIDER', 'LIFT_INTERIOR'))
+
+
+def world_at_lift(world, mechanism, T_base_layout, h, excluded_part_ids=(), source_sha256=None, workspace_bounds=None):
+    """The task world with the moving lift parts replaced by mechanism.boxes(h) (task 4.2.3); every other object
+    unchanged and in order. h enters every moved object's lift_h_m (and so the scene fingerprint).
+
+    Every moving part is re-placed at h and pruned again by the site layout's own workspace rule (wholly outside
+    the bounds = beyond the boundary walls), so a part that a raised lift brings into the workspace is kept."""
+    moving = set(lift_part_ids(world))
+    kept = [o for o in world if o['id'] not in moving]
+    T = np.asarray(T_base_layout, float); moved = []; excluded = set(excluded_part_ids)
+    lo = hi = None
+    if workspace_bounds is not None:
+        lo, hi = np.asarray(workspace_bounds, float)
+    for box in mechanism.boxes(float(h)):
+        if box['role'] == 'FIXED' or (box['role'] != 'LIFT_INTERIOR' and box['part_ids'][0] in excluded):
+            continue
+        P = T @ np.asarray(box['pose'], float)
+        if lo is not None:
+            half = abs(P[:3, :3]) @ (np.asarray(box['size'], float) / 2)
+            if not (np.all(P[:3, 3] + half >= lo) and np.all(P[:3, 3] - half <= hi)):
+                continue
+        moved.append(dict(id='site_layout_' + box['id'], pose=P.tolist(), size=box['size'], category='site_layout_cad',
+                          basis='CAD_DESIGN_GEOMETRY_NOT_FIELD_MEASUREMENT', source_sha256=source_sha256, part_id=box['id'],
+                          name=box['name'], role=box['role'], part_ids=box['part_ids'], lift_h_m=float(h)))
+    return kept + moved
