@@ -1,3 +1,41 @@
+# December 7 release onto the transverse belt with the lift synchronised, grasp attitude kept; longitudinal belt as fallback (current active override)
+
+User decisions 2026-12-07 with the task file `任务书_放箱改到横带_升降同步_20261207.md` (copy in
+docs/evidence/20261207_transverse_sync/): (1) "剪叉机构的放置高度是400mm，升降范围是0-600mm", (6) "400 mm是离地面，
+0–600 mm是在400mm的基础上再往上", (10) "400 mm是剪叉顶板上表面"; (2) "升降同步（带面 = 箱底 − 5 cm）"; (3) "首选吸具水平
+（保持抓取姿态）放到横带，不行的话再把横带和纵带降到现有高度后，再放到纵带"; (4) "横带运行方向是+Y到-Y"; (5) "下层箱的接近被带上的
+箱子挡住时：等清空后再规划"; (7) "升降和传送带都是用485接口"; (8) "位置反馈用拉线传感器"; (9) "横带速度是0.2m/s"; (12) "升降、输送带、
+拉线传感器都在同一条总线上，是当前工程的上位机在控制". On the phase 0 report (2026-12-07): "保持原时序" (the lift reaches H_sync
+before the approach, task 4.4.2 unchanged) and "确认 4.6". Everything of the earlier sections stays in force.
+
+- `release_strategy` (transverse_sync.py; absent = unchanged; PYTHON flow, OBSERVATION_RELEASE_SEPARATE with a release region,
+  site layout roles and lift; config.issues checks each): order [TRANSVERSE_SYNC_KEEP_GRASP, LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT],
+  every threshold with its basis, no defaults. Plan A (transverse_plan.py) runs the unchanged search, checks and audits on the world
+  with the lift at H_sync = release-point envelope bottom - 0.05 m (`mechanism.boxes(h)`, h in every moved object and the scene
+  fingerprint; out of the 400-1000 mm top-plate range -> LIFT_OUT_OF_RANGE, never clamped): the straight OUTWARD pull continued along
+  the same normal until the carton enters across the transverse belt (STEP layout_part_356, 10 mm edge reserve), a straight transfer
+  along the belt at the kept attitude, release (landing support must be the belt part, attitude within 2e-4 rad), the withdraw LIN
+  along the face normal, the empty return; segments approach, contact, detach, transfer, withdraw, return_empty. Failing that, plan B
+  = the current release rule and scene unchanged, the whole target planned again. Reason codes LIFT_OUT_OF_RANGE,
+  RECEIVER_FIT_FAILED, PLAN_A_NO_SEGMENT(stage, cause) with cause RAISED_TRANSVERSE_BELT counted separately.
+- November 16 section 6 "Still excluded: conveyor or lift commands" is superseded for the lift only (decision 2); conveyor commands
+  stay excluded. No lift command reaches a device: `lift_interface` NOT_AVAILABLE (field variant: plan A not searched,
+  LIFT_INTERFACE_NOT_AVAILABLE, plan B = current behaviour) or OFFLINE_PLAN_A_NOT_EXECUTABLE (offline only; Cycle.ready refuses a
+  plan A result); AVAILABLE is refused by the configuration check until the field adapter (task section 6) is reviewed.
+  rs485_bus.py: the one exclusive bus owner (Modbus RTU, serialised), station / baud checks, the draw-wire reader refusing without the
+  manufacturer's register table (U2 pending), Kinco frames only from configured object addresses with commands enabled - not wired
+  to any cycle.
+- Task 4.6 (confirmed): `release_strategy.receiver_vision` - detections whose centre lies in the transverse / turning belt volume
+  (belt surface + 0.20 m at the observation's lift height) are RECEIVER_OCCUPANT, never targets, still obstacles; the
+  debug_near_target_obstacles front corridor (still on) does not remove RGB-D objects touching that volume (the near rule unchanged).
+- Variants: `single_carton.field_obsR_transverse_sync_20261208.json` (= `_20261208_support_front_pull` + release_strategy
+  NOT_AVAILABLE + receiver_vision) and offline `single_carton.offline_transverse_sync_plan_a_20261208.json`. The active field
+  configuration is unchanged. Offline replay of the 25 0a records (docs/evidence/20261207_transverse_sync): plan A 5/25 (another
+  wrist configuration, +41-46 s per carton), fallback causes raised belt 15, belt too narrow for the 5 short cartons 5; plan B
+  deterministic 5/5 identical to the current behaviour. Not done: the outfeed corridor / WAIT_CLEARING in the batch flow (pure functions only), per-candidate
+  lift height in the C++ candidate loop, 4.7 order timing, the lift adapter in the cycle. STEP mechanism inconsistent with the field
+  (upper slider beyond its HG30 rail end 7-59 mm over 400-950 mm). Physical acceptance NOT_RUN.
+
 # December 7 own support front vertical and aligned, pull by the extent along the pull, thickness check (current active override)
 
 User decisions 2026-12-07 (after the 0a analysis: 96 of 125 rejected release points were the five

@@ -3540,3 +3540,21 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   和 20 个单测；**未接入规划器，没有新现场变体，现场配置未改**。
 - 未运行 / 未验证：任何规划、原生 worker 请求、25 条方案 A/B 重放、升降 / 拉线 / 总线接口；距离是源 URDF 凸体对 STEP 解析盒的 GJK，
   拉出终点以后的位形是数值 IK 连续延伸（不是可达性证明）；现场几何和 STEP 不一致（机构、69 mm 高度差）。真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-07 放箱改到横带：阶段 1（方案 A / B 接入、4.6、25 条离线重放）
+
+用户 2026-12-07 对阶段 0 报告的回答："保持原时序"（approach 前升到 H_sync）、"确认 4.6"。报告第 10–11 节：`docs/evidence/20261207_transverse_sync/README.md`。
+
+- `release_strategy`（`single_carton/transverse_sync.py`、`transverse_plan.py`；缺省 = 现规则不变，只 PYTHON 流程）：方案 A 在"升降停在 H_sync"的场景里
+  走原来的整套搜索和审计（段 approach / contact / detach / transfer / withdraw / return_empty，拉出沿法向续拉到刚好进带、保持姿态沿带横移、
+  释放核对支撑零件和姿态、沿法向退出）；不成就用原场景重规划（方案 B = 现规则）。执行层拒绝方案 A 计划（`LIFT_INTERFACE_NOT_AVAILABLE`）。
+- 4.6：横带 / 转向带体积里的检测不当目标（`RECEIVER_OCCUPANT`）、仍是障碍；debug 正面走廊不删该体积内的 RGB-D。
+- 变体：现场 `single_carton.field_obsR_transverse_sync_20261208.json`（只跑 B + 4.6）、离线 `single_carton.offline_transverse_sync_plan_a_20261208.json`。
+  现场生效的配置没改。
+- 25 条离线重放：方案 A 计划就绪（不可执行）5 条，转 B 20 条（被升高的横带挡住 15、矮箱放不下 5），无计划 0；A 成功的都换了腕部构型，
+  带载段短 8–12 s、总时长多 41–46 s；落差包络 50.0 mm、真实箱 59.5–61.3 mm。方案 B 确定性 5/5 与现配置逐位相同；4.6 在这 25 条里无影响。
+- 阶段 3 骨架 `single_carton/rs485_bus.py`（独占总线所有者、Modbus RTU、拉线没有寄存器表就拒绝、Kinco 帧只用手册明列地址），没接到循环、没连设备。
+- 验证：新单测 33 个通过；定向回归 439 通过 / 3 失败（与 161aae9 对照树相同的 3 个老失败）；`m710_clearance_test optimized/reference`、
+  `check_eco65_single_carton_native.py` 通过。
+- 未运行 / 未验证：出料走廊和 `WAIT_CLEARING` 没接进批量流程、4.4 升降时序、4.7、阶段 2 缓存、升降 / 拉线 / 总线设备；现场机构与 STEP 不一致。
+  真机未运行，物理验收 NOT_RUN。

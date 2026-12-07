@@ -1,0 +1,4 @@
+m710_clearance_test optimized exit 0
+m710_clearance_test reference exit 0
+check_eco65_single_carton_native exit 0
+ALL_DONE_NATIVE

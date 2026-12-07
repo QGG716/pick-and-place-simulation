@@ -1,0 +1,22 @@
+{
+ "records": 25,
+ "plan_a": 5,
+ "plan_b": 20,
+ "no_plan": 0,
+ "first_cause_of_fallback": {
+  "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN": 9,
+  "RECEIVER_FIT_FAILED": 5,
+  "RAISED_TRANSVERSE_BELT": 6
+ },
+ "stage_cause_counts": {
+  "approach|RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN": 6,
+  "release|RECEIVER_FIT_FAILED": 5,
+  "contact|RAISED_TRANSVERSE_BELT": 6,
+  "contact|RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN": 1,
+  "detach|RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN": 2
+ },
+ "plan_b_identity": {
+  "records": 5,
+  "identical": 5
+ }
+}

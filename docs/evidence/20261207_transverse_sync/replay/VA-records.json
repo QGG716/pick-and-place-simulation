@@ -1,0 +1,1369 @@
+[
+ {
+  "record": "0289b141",
+  "outcome": "PLAN_READY_PLAN_A_NOT_EXECUTABLE",
+  "plan": "TRANSVERSE_SYNC_KEEP_GRASP",
+  "entry_to_return_s": 5.653676639019977,
+  "plan_a_status": "PLANNED",
+  "plan_a_search_s": 4.67339297698345,
+  "plan_b_search_s": null,
+  "groups": [
+   {
+    "h_m": 0.4373889612015233,
+    "top_plate_above_ground_mm": 814.1938797380997
+   }
+  ],
+  "reasons": [],
+  "duration_s": 112.49000000000001,
+  "segments": {
+   "approach": 39.265,
+   "contact": 5.445,
+   "detach": 16.955000000000002,
+   "transfer": 7.42,
+   "withdraw": 4.215,
+   "return_empty": 39.19
+  },
+  "loaded_s": 24.375,
+  "release": {
+   "kind": "EXTRA_PULL_THEN_SHIFT",
+   "extra_pull_m": 0.14998041045175048,
+   "shift_y_m": 0.08113645908723757,
+   "drop_envelope_m": 0.05003576041084601,
+   "drop_measured_m": 0.06129061658379281,
+   "attitude_change_rad": 5.915592086696475e-07,
+   "support_id": "site_layout_layout_part_356",
+   "h_m": 0.4373889612015233
+  },
+  "contact_q_deg": [
+   11.94,
+   -28.48,
+   -43.75,
+   -106.61,
+   -75.88,
+   89.84
+  ],
+  "v3": {
+   "duration_s": 71.355,
+   "loaded_s": 34.925000000000004,
+   "contact_q_deg": [
+    11.94,
+    -36.28,
+    -85.9,
+    123.33,
+    75.88,
+    -90.16
+   ]
+  }
+ },
+ {
+  "record": "16729295",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 5.6921851389925,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.170177947031334,
+  "plan_b_search_s": 3.5807871319702826,
+  "groups": [
+   {
+    "h_m": 0.43846096323316003,
+    "top_plate_above_ground_mm": 815.2658817697362
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "approach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [-0.10109491824927466, -2.19882803912982, 1.9328885662219895, 0.2906048753531387, 1.61750685636862, -1.567518049194454], \"upper_from_up_deg\": 125.98356651688466}"
+   }
+  ],
+  "duration_s": 71.80499999999999,
+  "segments": {
+   "approach": 23.325,
+   "contact": 4.615,
+   "detach_transfer": 35.08,
+   "return_empty": 8.785
+  },
+  "loaded_s": 35.08,
+  "v3": {
+   "duration_s": 71.80499999999999,
+   "loaded_s": 35.08,
+   "contact_q_deg": [
+    -5.41,
+    -32.22,
+    -93.37,
+    127.01,
+    92.29,
+    -89.82
+   ]
+  }
+ },
+ {
+  "record": "21610fb9",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 4.887691455020104,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 0.13304649700876325,
+  "plan_b_search_s": 3.765294427983463,
+  "groups": [],
+  "reasons": [
+   {
+    "code": "RECEIVER_FIT_FAILED",
+    "stage": "release",
+    "cause": "RECEIVER_FIT_FAILED",
+    "pair": null,
+    "reason": "RECEIVER_FIT_FAILED:FOOTPRINT_WIDER_THAN_USABLE_BELT:{\"extent_m\": {\"x\": 0.19516096029120306, \"y\": 0.15951618090251962}, \"usable_m\": {\"x\": 0.18000001031786764, \"y\": 0.32200000019999964}}"
+   }
+  ],
+  "duration_s": 71.76,
+  "segments": {
+   "approach": 23.71,
+   "contact": 4.42,
+   "detach_transfer": 34.845,
+   "return_empty": 8.785
+  },
+  "loaded_s": 34.845,
+  "v3": {
+   "duration_s": 71.76,
+   "loaded_s": 34.845,
+   "contact_q_deg": [
+    -14.23,
+    -23.66,
+    -97.79,
+    124.31,
+    101.25,
+    -89.32
+   ]
+  }
+ },
+ {
+  "record": "351f1175",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 5.5512821360025555,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.1932295369915664,
+  "plan_b_search_s": 3.4843248040415347,
+  "groups": [
+   {
+    "h_m": 0.44408499641422344,
+    "top_plate_above_ground_mm": 820.8899149507997
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "approach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [-0.0993041320543494, -1.3331933611306013, 1.2615265233388115, -3.0493435892173992, -1.6126157335367086, 1.5737762714202206], \"upper_from_up_deg\": 76.38635286773767}"
+   }
+  ],
+  "duration_s": 71.485,
+  "segments": {
+   "approach": 23.16,
+   "contact": 4.62,
+   "detach_transfer": 34.92,
+   "return_empty": 8.785
+  },
+  "loaded_s": 34.92,
+  "v3": {
+   "duration_s": 71.485,
+   "loaded_s": 34.92,
+   "contact_q_deg": [
+    -5.35,
+    -32.18,
+    -92.97,
+    126.33,
+    92.05,
+    -89.84
+   ]
+  }
+ },
+ {
+  "record": "3709759c",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 7.44023978500627,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.5823880229727365,
+  "plan_b_search_s": 4.924255843972787,
+  "groups": [
+   {
+    "h_m": 0.4899761159359097,
+    "top_plate_above_ground_mm": 866.781034472486
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT",
+    "pair": [
+     "link_3",
+     "site_layout_layout_part_155"
+    ],
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_321"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:{'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_3', 'site_layout_layout_part_155'], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'INTERSECTION_OR_CONTACT', 'required_pair_clearance_m': 0.0015, 'surface_distance_m': -1.0}"
+   }
+  ],
+  "duration_s": 63.955,
+  "segments": {
+   "approach": 19.09,
+   "contact": 4.795,
+   "detach_transfer": 31.465,
+   "return_empty": 8.605
+  },
+  "loaded_s": 31.465,
+  "v3": {
+   "duration_s": 63.955,
+   "loaded_s": 31.465,
+   "contact_q_deg": [
+    10.19,
+    -35.36,
+    -73.97,
+    108.18,
+    77.41,
+    -89.63
+   ]
+  }
+ },
+ {
+  "record": "3ce03836",
+  "outcome": "PLAN_READY_PLAN_A_NOT_EXECUTABLE",
+  "plan": "TRANSVERSE_SYNC_KEEP_GRASP",
+  "entry_to_return_s": 5.9017108519910835,
+  "plan_a_status": "PLANNED",
+  "plan_a_search_s": 4.887885870994069,
+  "plan_b_search_s": null,
+  "groups": [
+   {
+    "h_m": 0.4449536032844173,
+    "top_plate_above_ground_mm": 821.7585218209936
+   }
+  ],
+  "reasons": [],
+  "duration_s": 115.17500000000001,
+  "segments": {
+   "approach": 39.36,
+   "contact": 6.11,
+   "detach": 18.365000000000002,
+   "transfer": 8.155,
+   "withdraw": 3.805,
+   "return_empty": 39.38
+  },
+  "loaded_s": 26.520000000000003,
+  "release": {
+   "kind": "EXTRA_PULL_THEN_SHIFT",
+   "extra_pull_m": 0.16077791997344348,
+   "shift_y_m": 0.08738243685415056,
+   "drop_envelope_m": 0.05003525194404648,
+   "drop_measured_m": 0.05973705044326469,
+   "attitude_change_rad": 6.23003988276935e-07,
+   "support_id": "site_layout_layout_part_356",
+   "h_m": 0.4449536032844173
+  },
+  "contact_q_deg": [
+   11.79,
+   -33.57,
+   -34.73,
+   -112.15,
+   -76.16,
+   90.23
+  ],
+  "v3": {
+   "duration_s": 69.83500000000001,
+   "loaded_s": 34.35,
+   "contact_q_deg": [
+    11.79,
+    -37.38,
+    -82.94,
+    119.88,
+    76.16,
+    -89.77
+   ]
+  }
+ },
+ {
+  "record": "3d6ec7b8",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 6.559279012028128,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.314821949985344,
+  "plan_b_search_s": 4.422027247026563,
+  "groups": [
+   {
+    "h_m": 0.48184911453973994,
+    "top_plate_above_ground_mm": 858.6540330763162
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT",
+    "pair": [
+     "link_2",
+     "site_layout_layout_part_558"
+    ],
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_558"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_321"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:{'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'site_layout_layout_part_558'], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'CLEARANCE_INSUFFICIENT', 'required_pair_clearance_m': 0.0015, 'surface_distance_m': 0.0008285137701730306}"
+   }
+  ],
+  "duration_s": 65.50999999999999,
+  "segments": {
+   "approach": 19.255,
+   "contact": 4.8,
+   "detach_transfer": 32.12,
+   "return_empty": 9.335
+  },
+  "loaded_s": 32.12,
+  "v3": {
+   "duration_s": 65.50999999999999,
+   "loaded_s": 32.12,
+   "contact_q_deg": [
+    11.25,
+    -36.86,
+    -71.91,
+    107.88,
+    74.09,
+    -89.64
+   ]
+  }
+ },
+ {
+  "record": "420ff275",
+  "outcome": "PLAN_READY_PLAN_A_NOT_EXECUTABLE",
+  "plan": "TRANSVERSE_SYNC_KEEP_GRASP",
+  "entry_to_return_s": 5.871167038043495,
+  "plan_a_status": "PLANNED",
+  "plan_a_search_s": 4.866283526003826,
+  "plan_b_search_s": null,
+  "groups": [
+   {
+    "h_m": 0.43889129580765013,
+    "top_plate_above_ground_mm": 815.6962143442263
+   }
+  ],
+  "reasons": [],
+  "duration_s": 114.66500000000002,
+  "segments": {
+   "approach": 39.355000000000004,
+   "contact": 6.085,
+   "detach": 18.315,
+   "transfer": 7.605,
+   "withdraw": 3.935,
+   "return_empty": 39.37
+  },
+  "loaded_s": 25.92,
+  "release": {
+   "kind": "EXTRA_PULL_THEN_SHIFT",
+   "extra_pull_m": 0.16012261613487722,
+   "shift_y_m": 0.08213797137197815,
+   "drop_envelope_m": 0.05003546060587774,
+   "drop_measured_m": 0.06055865897126636,
+   "attitude_change_rad": 5.523488817468546e-07,
+   "support_id": "site_layout_layout_part_356",
+   "h_m": 0.43889129580765013
+  },
+  "contact_q_deg": [
+   11.69,
+   -33.31,
+   -35.31,
+   -111.68,
+   -76.49,
+   90.19
+  ],
+  "v3": {
+   "duration_s": 70.005,
+   "loaded_s": 34.435,
+   "contact_q_deg": [
+    11.69,
+    -37.47,
+    -82.96,
+    120.13,
+    76.49,
+    -89.81
+   ]
+  }
+ },
+ {
+  "record": "4503c9b9",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 6.516695118043572,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.1713093779981136,
+  "plan_b_search_s": 4.522620576026384,
+  "groups": [
+   {
+    "h_m": 0.492239333565861,
+    "top_plate_above_ground_mm": 869.0442521024373
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "approach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_189"
+      ]
+     }
+    ],
+    "reason": "approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [0.19932631402458653, -0.9128072385049195, 0.32154126217319595, -2.5817667636233614, -1.3350589858102897, -4.702925366229055], \"upper_from_up_deg\": 52.30000227562216}"
+   }
+  ],
+  "duration_s": 64.795,
+  "segments": {
+   "approach": 18.34,
+   "contact": 5.01,
+   "detach_transfer": 32.11,
+   "return_empty": 9.335
+  },
+  "loaded_s": 32.11,
+  "v3": {
+   "duration_s": 64.795,
+   "loaded_s": 32.11,
+   "contact_q_deg": [
+    9.75,
+    -37.83,
+    -68.83,
+    104.87,
+    78.17,
+    -89.51
+   ]
+  }
+ },
+ {
+  "record": "605c05c3",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 5.537312520958949,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.1247586690005846,
+  "plan_b_search_s": 3.472133006027434,
+  "groups": [
+   {
+    "h_m": 0.44075678973185495,
+    "top_plate_above_ground_mm": 817.5617082684312
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "approach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [-0.10222931522338473, -2.203531584630594, 1.932600037212487, 0.29957844758637436, 1.6238417066776756, -1.5671505456502075], \"upper_from_up_deg\": 126.25305982282397}"
+   }
+  ],
+  "duration_s": 72.07,
+  "segments": {
+   "approach": 23.43,
+   "contact": 4.63,
+   "detach_transfer": 35.225,
+   "return_empty": 8.785
+  },
+  "loaded_s": 35.225,
+  "v3": {
+   "duration_s": 72.07,
+   "loaded_s": 35.225,
+   "contact_q_deg": [
+    -5.42,
+    -32.44,
+    -93.31,
+    127.39,
+    92.6,
+    -89.8
+   ]
+  }
+ },
+ {
+  "record": "8e3bee4a",
+  "outcome": "PLAN_READY_PLAN_A_NOT_EXECUTABLE",
+  "plan": "TRANSVERSE_SYNC_KEEP_GRASP",
+  "entry_to_return_s": 5.8845800290000625,
+  "plan_a_status": "PLANNED",
+  "plan_a_search_s": 4.985831555968616,
+  "plan_b_search_s": null,
+  "groups": [
+   {
+    "h_m": 0.4467771041098815,
+    "top_plate_above_ground_mm": 823.5820226464577
+   }
+  ],
+  "reasons": [],
+  "duration_s": 115.13499999999999,
+  "segments": {
+   "approach": 39.36,
+   "contact": 6.18,
+   "detach": 18.425,
+   "transfer": 8.195,
+   "withdraw": 3.605,
+   "return_empty": 39.37
+  },
+  "loaded_s": 26.62,
+  "release": {
+   "kind": "EXTRA_PULL_THEN_SHIFT",
+   "extra_pull_m": 0.1600205939203724,
+   "shift_y_m": 0.08559009402661916,
+   "drop_envelope_m": 0.05003550927321862,
+   "drop_measured_m": 0.059484449807100076,
+   "attitude_change_rad": 8.245608408604451e-07,
+   "support_id": "site_layout_layout_part_356",
+   "h_m": 0.4467771041098815
+  },
+  "contact_q_deg": [
+   11.52,
+   -33.6,
+   -33.93,
+   -112.87,
+   -76.7,
+   90.21
+  ],
+  "v3": {
+   "duration_s": 69.605,
+   "loaded_s": 34.215,
+   "contact_q_deg": [
+    11.52,
+    -36.89,
+    -83.02,
+    119.5,
+    76.7,
+    -89.79
+   ]
+  }
+ },
+ {
+  "record": "98dc1d9d",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 6.837017958983779,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.544501903001219,
+  "plan_b_search_s": 4.476261453994084,
+  "groups": [
+   {
+    "h_m": 0.4924636380594432,
+    "top_plate_above_ground_mm": 869.2685565960194
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT",
+    "pair": [
+     "link_2",
+     "site_layout_layout_part_321"
+    ],
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_356"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_321"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:{'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'site_layout_layout_part_321'], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'INTERSECTION_OR_CONTACT', 'required_pair_clearance_m': 0.0015, 'surface_distance_m': -1.0}"
+   }
+  ],
+  "duration_s": 63.510000000000005,
+  "segments": {
+   "approach": 17.990000000000002,
+   "contact": 4.745,
+   "detach_transfer": 31.44,
+   "return_empty": 9.335
+  },
+  "loaded_s": 31.44,
+  "v3": {
+   "duration_s": 63.510000000000005,
+   "loaded_s": 31.44,
+   "contact_q_deg": [
+    11.24,
+    -35.15,
+    -72.59,
+    105.47,
+    75.95,
+    -89.33
+   ]
+  }
+ },
+ {
+  "record": "a4fd78b6",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 4.642899449041579,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 0.13033838098635897,
+  "plan_b_search_s": 3.6906309519545175,
+  "groups": [],
+  "reasons": [
+   {
+    "code": "RECEIVER_FIT_FAILED",
+    "stage": "release",
+    "cause": "RECEIVER_FIT_FAILED",
+    "pair": null,
+    "reason": "RECEIVER_FIT_FAILED:FOOTPRINT_WIDER_THAN_USABLE_BELT:{\"extent_m\": {\"x\": 0.19324578128182238, \"y\": 0.158231466325571}, \"usable_m\": {\"x\": 0.18000001031786764, \"y\": 0.32200000019999964}}"
+   }
+  ],
+  "duration_s": 71.425,
+  "segments": {
+   "approach": 23.915,
+   "contact": 4.36,
+   "detach_transfer": 34.365,
+   "return_empty": 8.785
+  },
+  "loaded_s": 34.365,
+  "v3": {
+   "duration_s": 71.425,
+   "loaded_s": 34.365,
+   "contact_q_deg": [
+    -15.0,
+    -22.46,
+    -98.74,
+    123.45,
+    102.07,
+    -89.41
+   ]
+  }
+ },
+ {
+  "record": "bf0ab8b6",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 4.5429675779887475,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 0.12636287900386378,
+  "plan_b_search_s": 3.6013395579648204,
+  "groups": [],
+  "reasons": [
+   {
+    "code": "RECEIVER_FIT_FAILED",
+    "stage": "release",
+    "cause": "RECEIVER_FIT_FAILED",
+    "pair": null,
+    "reason": "RECEIVER_FIT_FAILED:FOOTPRINT_WIDER_THAN_USABLE_BELT:{\"extent_m\": {\"x\": 0.19383363220661182, \"y\": 0.159312144770538}, \"usable_m\": {\"x\": 0.18000001031786764, \"y\": 0.32200000019999964}}"
+   }
+  ],
+  "duration_s": 71.14999999999999,
+  "segments": {
+   "approach": 23.61,
+   "contact": 4.3950000000000005,
+   "detach_transfer": 34.36,
+   "return_empty": 8.785
+  },
+  "loaded_s": 34.36,
+  "v3": {
+   "duration_s": 71.14999999999999,
+   "loaded_s": 34.36,
+   "contact_q_deg": [
+    -13.93,
+    -23.12,
+    -97.5,
+    122.68,
+    100.4,
+    -89.51
+   ]
+  }
+ },
+ {
+  "record": "c2d4e64c",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 6.8521387000218965,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.2586557299946435,
+  "plan_b_search_s": 4.744662071985658,
+  "groups": [
+   {
+    "h_m": 0.48671022146406756,
+    "top_plate_above_ground_mm": 863.5151400006438
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "approach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [0.2138796992883812, -1.9485364243649281, 1.6664352398591917, 0.2626407222301738, 1.3245103729102392, 4.71925937110195], \"upper_from_up_deg\": 111.64291334346936}"
+   }
+  ],
+  "duration_s": 63.685,
+  "segments": {
+   "approach": 19.295,
+   "contact": 4.63,
+   "detach_transfer": 31.155,
+   "return_empty": 8.605
+  },
+  "loaded_s": 31.155,
+  "v3": {
+   "duration_s": 63.685,
+   "loaded_s": 31.155,
+   "contact_q_deg": [
+    10.41,
+    -32.75,
+    -78.04,
+    109.68,
+    77.73,
+    -89.64
+   ]
+  }
+ },
+ {
+  "record": "c3752a7c",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 6.925115890975576,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.550631111022085,
+  "plan_b_search_s": 4.41552047902951,
+  "groups": [
+   {
+    "h_m": 0.49014675195043333,
+    "top_plate_above_ground_mm": 866.9516704870096
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT",
+    "pair": [
+     "link_2",
+     "site_layout_layout_part_321"
+    ],
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_558"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_321"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:{'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'site_layout_layout_part_321'], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'INTERSECTION_OR_CONTACT', 'required_pair_clearance_m': 0.0015, 'surface_distance_m': -1.0}"
+   }
+  ],
+  "duration_s": 65.11500000000001,
+  "segments": {
+   "approach": 19.150000000000002,
+   "contact": 4.775,
+   "detach_transfer": 31.855,
+   "return_empty": 9.335
+  },
+  "loaded_s": 31.855,
+  "v3": {
+   "duration_s": 65.11500000000001,
+   "loaded_s": 31.855,
+   "contact_q_deg": [
+    11.39,
+    -36.43,
+    -71.79,
+    106.99,
+    73.89,
+    -89.54
+   ]
+  }
+ },
+ {
+  "record": "ca7a7716",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 5.91824817599263,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.4676754219690338,
+  "plan_b_search_s": 3.3829063659650274,
+  "groups": [
+   {
+    "h_m": 0.48708888690293534,
+    "top_plate_above_ground_mm": 863.8938054395115
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+   }
+  ],
+  "duration_s": 67.225,
+  "segments": {
+   "approach": 22.075,
+   "contact": 4.65,
+   "detach_transfer": 31.715,
+   "return_empty": 8.785
+  },
+  "loaded_s": 31.715,
+  "v3": {
+   "duration_s": 67.225,
+   "loaded_s": 31.715,
+   "contact_q_deg": [
+    -5.4,
+    -29.24,
+    -84.22,
+    112.92,
+    90.25,
+    -89.88
+   ]
+  }
+ },
+ {
+  "record": "ca7aee32",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 4.5918128279736266,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 0.12545921897981316,
+  "plan_b_search_s": 3.6477905249921605,
+  "groups": [],
+  "reasons": [
+   {
+    "code": "RECEIVER_FIT_FAILED",
+    "stage": "release",
+    "cause": "RECEIVER_FIT_FAILED",
+    "pair": null,
+    "reason": "RECEIVER_FIT_FAILED:FOOTPRINT_WIDER_THAN_USABLE_BELT:{\"extent_m\": {\"x\": 0.19603480169615786, \"y\": 0.15749066881619272}, \"usable_m\": {\"x\": 0.18000001031786764, \"y\": 0.32200000019999964}}"
+   }
+  ],
+  "duration_s": 72.11,
+  "segments": {
+   "approach": 23.93,
+   "contact": 4.425,
+   "detach_transfer": 34.97,
+   "return_empty": 8.785
+  },
+  "loaded_s": 34.97,
+  "v3": {
+   "duration_s": 72.11,
+   "loaded_s": 34.97,
+   "contact_q_deg": [
+    -15.06,
+    -23.89,
+    -97.63,
+    124.53,
+    102.29,
+    -89.24
+   ]
+  }
+ },
+ {
+  "record": "cbf75e19",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 6.992528953007422,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.526194057019893,
+  "plan_b_search_s": 4.644825680006761,
+  "groups": [
+   {
+    "h_m": 0.4930831030887657,
+    "top_plate_above_ground_mm": 869.8880216253419
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT",
+    "pair": [
+     "link_2",
+     "site_layout_layout_part_558"
+    ],
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_558"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:{'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'site_layout_layout_part_558'], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'INTERSECTION_OR_CONTACT', 'required_pair_clearance_m': 0.0015, 'surface_distance_m': -1.0}"
+   }
+  ],
+  "duration_s": 63.265,
+  "segments": {
+   "approach": 19.11,
+   "contact": 4.6000000000000005,
+   "detach_transfer": 30.95,
+   "return_empty": 8.605
+  },
+  "loaded_s": 30.95,
+  "v3": {
+   "duration_s": 63.265,
+   "loaded_s": 30.95,
+   "contact_q_deg": [
+    11.09,
+    -33.6,
+    -76.35,
+    108.79,
+    74.54,
+    -89.57
+   ]
+  }
+ },
+ {
+  "record": "cd9da9ce",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 7.115099583985284,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 3.0292201840202324,
+  "plan_b_search_s": 3.2663015549769625,
+  "groups": [
+   {
+    "h_m": 0.44344094584208404,
+    "top_plate_above_ground_mm": 820.2458643786604
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "detach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"withdraw:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]"
+   }
+  ],
+  "duration_s": 71.655,
+  "segments": {
+   "approach": 23.225,
+   "contact": 4.625,
+   "detach_transfer": 35.02,
+   "return_empty": 8.785
+  },
+  "loaded_s": 35.02,
+  "v3": {
+   "duration_s": 71.655,
+   "loaded_s": 35.02,
+   "contact_q_deg": [
+    -5.31,
+    -32.35,
+    -92.87,
+    126.57,
+    92.24,
+    -89.83
+   ]
+  }
+ },
+ {
+  "record": "ee697260",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 7.456412048952188,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.3116599939530715,
+  "plan_b_search_s": 5.251072818995453,
+  "groups": [
+   {
+    "h_m": 0.48387767398907117,
+    "top_plate_above_ground_mm": 860.6825925256474
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "approach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_558"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_321"
+      ]
+     }
+    ],
+    "reason": "approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [0.23741047080842087, -0.981534334112988, 0.4763404687113271, -2.656137273626153, -1.2498328395913247, 1.5791422017435766], \"upper_from_up_deg\": 56.23777479211623}"
+   }
+  ],
+  "duration_s": 65.215,
+  "segments": {
+   "approach": 19.19,
+   "contact": 4.785,
+   "detach_transfer": 31.905,
+   "return_empty": 9.335
+  },
+  "loaded_s": 31.905,
+  "v3": {
+   "duration_s": 65.215,
+   "loaded_s": 31.905,
+   "contact_q_deg": [
+    11.31,
+    -36.61,
+    -71.67,
+    107.16,
+    73.91,
+    -89.57
+   ]
+  }
+ },
+ {
+  "record": "f11ee239",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 12.460561280022375,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 3.963313718966674,
+  "plan_b_search_s": 7.665600647043902,
+  "groups": [
+   {
+    "h_m": 0.4414330460248093,
+    "top_plate_above_ground_mm": 818.2379645613855
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "detach",
+    "cause": "RAISED_TRANSVERSE_BELT_AT_ENDPOINT_SCREEN",
+    "pair": null,
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_155"
+      ]
+     }
+    ],
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"withdraw:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]"
+   }
+  ],
+  "duration_s": 72.595,
+  "segments": {
+   "approach": 23.900000000000002,
+   "contact": 4.565,
+   "detach_transfer": 35.345,
+   "return_empty": 8.785
+  },
+  "loaded_s": 35.345,
+  "v3": {
+   "duration_s": 72.595,
+   "loaded_s": 35.345,
+   "contact_q_deg": [
+    -5.63,
+    -31.15,
+    -96.07,
+    129.56,
+    92.28,
+    -89.79
+   ]
+  }
+ },
+ {
+  "record": "f2482243",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 4.84989268600475,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 0.12511381501099095,
+  "plan_b_search_s": 3.819204674975481,
+  "groups": [],
+  "reasons": [
+   {
+    "code": "RECEIVER_FIT_FAILED",
+    "stage": "release",
+    "cause": "RECEIVER_FIT_FAILED",
+    "pair": null,
+    "reason": "RECEIVER_FIT_FAILED:FOOTPRINT_WIDER_THAN_USABLE_BELT:{\"extent_m\": {\"x\": 0.19373495047268646, \"y\": 0.158998465444469}, \"usable_m\": {\"x\": 0.18000001031786764, \"y\": 0.32200000019999964}}"
+   }
+  ],
+  "duration_s": 71.23,
+  "segments": {
+   "approach": 23.66,
+   "contact": 4.3950000000000005,
+   "detach_transfer": 34.39,
+   "return_empty": 8.785
+  },
+  "loaded_s": 34.39,
+  "v3": {
+   "duration_s": 71.23,
+   "loaded_s": 34.39,
+   "contact_q_deg": [
+    -14.11,
+    -23.2,
+    -97.44,
+    122.71,
+    100.66,
+    -89.49
+   ]
+  }
+ },
+ {
+  "record": "f3af28e1",
+  "outcome": "PLAN_READY_PLAN_A_NOT_EXECUTABLE",
+  "plan": "TRANSVERSE_SYNC_KEEP_GRASP",
+  "entry_to_return_s": 5.3186398659599945,
+  "plan_a_status": "PLANNED",
+  "plan_a_search_s": 4.294106082990766,
+  "plan_b_search_s": null,
+  "groups": [
+   {
+    "h_m": 0.4806512052891386,
+    "top_plate_above_ground_mm": 857.4561238257149
+   }
+  ],
+  "reasons": [],
+  "duration_s": 110.705,
+  "segments": {
+   "approach": 39.325,
+   "contact": 6.96,
+   "detach": 19.52,
+   "transfer": 1.315,
+   "withdraw": 4.3500000000000005,
+   "return_empty": 39.235
+  },
+  "loaded_s": 20.835,
+  "release": {
+   "kind": "EXTRA_PULL",
+   "extra_pull_m": 0.17289403492160607,
+   "shift_y_m": 0.0,
+   "drop_envelope_m": 0.050030257741880246,
+   "drop_measured_m": 0.06083282935306189,
+   "attitude_change_rad": 3.2646808475564034e-07,
+   "support_id": "site_layout_layout_part_356",
+   "h_m": 0.4806512052891386
+  },
+  "contact_q_deg": [
+   -4.4,
+   -32.6,
+   -26.19,
+   -120.32,
+   -87.64,
+   90.08
+  ],
+  "v3": {
+   "duration_s": 67.56,
+   "loaded_s": 32.42,
+   "contact_q_deg": [
+    -4.4,
+    -30.28,
+    -84.63,
+    115.81,
+    87.64,
+    -89.91
+   ]
+  }
+ },
+ {
+  "record": "ffbc8032",
+  "outcome": "PLAN_READY",
+  "plan": "LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT",
+  "entry_to_return_s": 7.074840772955213,
+  "plan_a_status": "NO_PLAN",
+  "plan_a_search_s": 1.5487934779957868,
+  "plan_b_search_s": 4.68623758101603,
+  "groups": [
+   {
+    "h_m": 0.4831809309824522,
+    "top_plate_above_ground_mm": 859.9858495190284
+   }
+  ],
+  "reasons": [
+   {
+    "code": "PLAN_A_NO_SEGMENT",
+    "stage": "contact",
+    "cause": "RAISED_TRANSVERSE_BELT",
+    "pair": [
+     "link_3",
+     "site_layout_layout_part_356"
+    ],
+    "screen_raised": [
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_3",
+       "site_layout_layout_part_356"
+      ]
+     },
+     {
+      "stage": "approach",
+      "conclusion": "NOT_CONCLUSIVE",
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_321"
+      ]
+     }
+    ],
+    "reason": "contact:NATIVE_REJECTED:{'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_3', 'site_layout_layout_part_356'], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'CLEARANCE_INSUFFICIENT', 'required_pair_clearance_m': 0.0015, 'surface_distance_m': 0.0014098971152695788}"
+   }
+  ],
+  "duration_s": 65.575,
+  "segments": {
+   "approach": 19.115000000000002,
+   "contact": 4.875,
+   "detach_transfer": 32.25,
+   "return_empty": 9.335
+  },
+  "loaded_s": 32.25,
+  "v3": {
+   "duration_s": 65.575,
+   "loaded_s": 32.25,
+   "contact_q_deg": [
+    10.26,
+    -36.5,
+    -72.17,
+    107.75,
+    77.27,
+    -89.67
+   ]
+  }
+ }
+]

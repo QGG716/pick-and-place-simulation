@@ -1,7 +1,7 @@
 # 2026-12-07 放箱改到横带（升降同步 + 保持抓取姿态）：阶段 0 几何报告
 
 任务书：`任务书_放箱改到横带_升降同步_20261207.md`（用户 2026-12-07 的决定 1–12 见其第 0 节）。
-本目录只有**阶段 0（只读几何）**的结果和阶段 1 的第一部分（纯几何模块，未接入规划器）。
+本目录有**阶段 0（只读几何）**、**阶段 1（方案 A / B 接入规划器、4.6 视觉、25 条离线重放）**和阶段 3 的总线骨架。
 没规划、没发任何 worker 请求、没连设备、没动机械臂、没改现场生效的配置。**物理验收 NOT_RUN。**
 
 - 分支：`feat/eco65-transverse-sync-20261207`（从 `feat/v0.6-eco65-ubuntu-real-integration` 的 HEAD `9f7e1d3` 拉出，
@@ -18,14 +18,17 @@
 
 ## 0. 结论（先看这里）
 
-1. **小臂会压进升起的横带——方案 A 按任务书 4.4.2 的时序走不通。** 横带升到"箱底 − 5 cm"后，25 条记录的接触位形：
+> **更正（阶段 1 重放后）**：下面第 1 条只查了现规则（V3）选中的那一个逆解分支。方案 A 接入规划器后，规划器在升起横带的场景里会排除
+> 撞横带的分支、换别的分支：25 条里 **5 条方案 A 完整规划成功**（换成另一组腕部构型），15 条因"被升高的横带挡住"转 B，5 条矮箱放不下转 B。
+> 所以"按 4.4.2 的时序 A 会全部转 B"不对；你选的"保持原时序"下 A 有 20 % 成功。详见第 11 节。
+
+1. **现规则选中的分支里，小臂会压进升起的横带。** 横带升到"箱底 − 5 cm"后，25 条记录（V3 计划）的接触位形：
    - 小臂 link_3 与横带框架（`layout_part_155`，BAS01-B200-L300 的型材框）**22 条相交，另 3 条 1.9–2.6 mm**（对间隙要求 2.4 mm）；
    - link_2 与同一框架或下铰点 `转轴` / `支架（剪叉机端）` 11 条相交；
    - 吸具 43–98 mm、腕部（link_5/6）60–81 mm，没问题。
    - 原因：正吸时小臂从横带正上方伸向箱堆，最低点约在箱底下 5 cm；带面在释放点箱底下 5 cm，而释放点因 1 cm 上抬比接触点高约 7 mm，
      所以带面约在接触时箱底下 4.3 cm。横带 x −0.442…−0.242 正好在机械臂和箱堆之间。
-   - 后果：approach / contact 在"升降停在 H_sync"的场景里都会被拒，A 在 25/25 条上都会转 B
-     （`PLAN_A_NO_SEGMENT(approach|contact, RAISED_TRANSVERSE_BELT)`）。
+   - 后果（阶段 0 时的推测，已被第 11 节更正）：这个分支在"升降停在 H_sync"的场景里会被拒；规划器会再找别的分支。
    - 拉到横带上方以后要好一些（下表）：续拉 + 横移后小臂 52–70 mm、吸具 41–51 mm；但直拉终点还有 6 条小臂 < 2.4 mm。
 2. **相机看得到横带和带上的箱子。** 横带在 H_sync 时，记录自己的观测位下横带表面 294 个采样点里 35–96 个入图，
    带上箱子 240–294 个入图。按 AGENTS"看得到就不能屏蔽"，**4.6 的视觉规则等你确认后再做**。
@@ -138,15 +141,102 @@ H_sync = 释放点箱底 − 0.05：带面 z 0.217–0.273 m，h 0.437–0.493 m
 - U2：拉线传感器寄存器表、有没有限位开关、输送带怎么接到 485，都还没有 → 现场变体只跑方案 B（`LIFT_INTERFACE_NOT_AVAILABLE`）。
 - U4：横带 BAS01-B200-L300 的铭牌（确认带宽 200 mm、有没有挡边）。
 
-## 10. 阶段 1 已做的部分（未接入规划器）
+## 10. 用户的回答（2026-12-07，阶段 0 报告之后）
 
-`src/unloading_sim/workbench/single_carton/transverse_sync.py` + `tests/test_transverse_sync_20261207.py`（20 个通过）：
+- 升降时序："保持原时序"（approach 前就升到 H_sync，任务书 4.4.2 不变）。
+- 4.6："确认 4.6"。
 
-- `release_strategy` 配置校验：顺序固定 `[TRANSVERSE_SYNC_KEEP_GRASP, LONGITUDINAL_TOOL_DOWN_AT_HOME_LIFT]`；所有阈值必须带 basis，缺值报错、无默认；
-  方向只认 −Y；升降范围按"顶板上表面离地 mm"口径，地面口径单独带 basis；`home_lift` 必须等于场景的 h（方案 B = 现场景）；
-  `lift_interface` NOT_AVAILABLE / AVAILABLE。
-- H_sync（超范围抛 `LIFT_OUT_OF_RANGE`，不夹边）；8 角点投影包含（含边缘裕量，任意偏航）；续拉到刚好进入、再沿带横移（`RECEIVER_FIT_FAILED` 分 X/Y 原因）；
-  释放核对（`support_id` 必须是横带零件、姿态不变、包络和真实箱的落差各一份）；逐箱清空时间；出料走廊（沿 −Y 扫到出口 + 整条转向带）；
-  "只被走廊挡住"判定；`RAISED_TRANSVERSE_BELT` 原因分类；`world_at_lift`（把场景里随升降移动的部件换成 `mechanism.boxes(h)`，按同一工作空间规则重裁，h 进 `lift_h_m`）。
-- **没做的**：规划器里按候选切换升降场景、A→B 切换、`WAIT_CLEARING`、批量里的走廊、C++ 候选循环的每候选 h、现场升降 / 拉线 / 总线适配器、
-  新现场变体、25 条离线重放。原因见第 0 节第 1 条：按现时序 A 在接触位形上全被小臂挡住，先要你定时序。
+## 11. 阶段 1：方案 A / 方案 B（离线）
+
+### 11.1 实现
+
+- `single_carton/transverse_sync.py`：`release_strategy` 配置校验（顺序固定 A→B，每个阈值带 basis，缺值报错、无默认）；H_sync（超范围
+  `LIFT_OUT_OF_RANGE`，不夹边）；8 角点投影包含（含 10 mm 边缘裕量）；续拉到刚好进入、再沿带横移（`RECEIVER_FIT_FAILED` 分原因）；
+  释放核对（落点支撑零件必须是横带 `layout_part_356`、姿态变化 ≤ 2e-4 rad、包络 / 真实箱落差各一份）；逐箱清空时间；出料走廊；
+  方案 A 的段结构；接收区体积（4.6）；`world_at_lift`（场景里随升降移动的零件换成 `mechanism.boxes(h)`，按同一工作空间规则重裁——
+  home 时横带在工作空间下界 z −0.15 之外被裁掉，升起后又进来）。
+- `single_carton/transverse_plan.py`：每个目标先跑方案 A：按候选算 H_sync 分组，每组在升降场景里以"A 模式"调用**原来的同一套**搜索
+  （终态预检、候选排序、分段规划、每段发送路径审计都不变）。A 模式只换：段结构 `approach, contact, detach, transfer, withdraw,
+  return_empty`；拉出只用 OUTWARD 档（厚度 + 6 cm + 原上抬），终点沿同一法向续拉到刚好进带；transfer = 保持姿态的直线（沿带横移；
+  不横移时是拉出直线的最后 2 cm）；释放核对；`withdraw_goal` 沿面法向退出（释放的箱子按现规则留在释放位姿、接触规则）；回观测位。
+  A 没有计划时，同一目标用原场景、原搜索重新规划（方案 B，不复用 A 的任何段）。原因码 `LIFT_OUT_OF_RANGE`、`RECEIVER_FIT_FAILED`、
+  `PLAN_A_NO_SEGMENT(stage, cause)`，cause 单列 `RAISED_TRANSVERSE_BELT`；每个目标写 `<目标>-release-strategy.json`。
+- `planner.py` 只加钩子：`search_box` 入口（有 `release_strategy` 时转交）、`allowed_detach_goals`（A 模式）、观测循环里选释放点处
+  （A 模式走横带释放）、计划组装（A 的段结构、升降场景、`release_strategy` 记录）、4.6。没有 `release_strategy` 时代码路径不变。
+- `cycle.py`：执行层见到方案 A 计划一律拒绝（`LIFT_INTERFACE_NOT_AVAILABLE`）；`config.py`：`release_strategy` 的前提校验
+  （PYTHON 流程、观测/释放分离、释放区、升降模型、home 等于场景 h；`OFFLINE_PLAN_A_NOT_EXECUTABLE` 只许离线；`AVAILABLE` 拒绝）。
+- 4.6（`release_strategy.receiver_vision`）：中心落在横带 / 转向带体积（带面往上 0.20 m）里的检测记 `RECEIVER_OCCUPANT`，不当目标、
+  仍是障碍；debug 正面走廊不删与该体积相交的 RGB-D（10 mm 近距规则不变）。
+- 变体：现场 `single_carton.field_obsR_transverse_sync_20261208.json`（= `_20261208_support_front_pull` + `release_strategy`
+  `lift_interface: NOT_AVAILABLE` + 4.6；只跑 B）；离线 `single_carton.offline_transverse_sync_plan_a_20261208.json`
+  （`OFFLINE_PLAN_A_NOT_EXECUTABLE`）；确定性比对用的两个在 `variants/`。现场生效的配置没改。
+- `tools/replay_single_carton_record.py`：方案 A 计划被执行层拒绝时记为 `PLAN_READY_PLAN_A_NOT_EXECUTABLE`。
+
+### 11.2 25 条离线重放（离线变体，生产模式，dev19，一条有序继承链，nice 19）
+
+队列 `scripts/queue_ts.sh`，汇总 `scripts/summarize_ts.py` → `replay/summary.json`、`replay/VA-records.json`、`replay/B-identity.json`。
+原始输出在 worktree 的 `outputs/transverse-sync-replays-20261207/`。
+
+| 结果 | 条数 |
+|---|---|
+| 方案 A 计划就绪（不可执行） | **5**（0289b141、3ce03836、420ff275、8e3bee4a、f3af28e1） |
+| 转方案 B 且 B 计划就绪 | 20 |
+| 无计划 | 0 |
+
+转 B 的首因（`scripts/summarize_ts.py` 从原因文本和每个候选的终态预检记录分类）：
+
+| 原因 | 条数 | 说明 |
+|---|---|---|
+| `PLAN_A_NO_SEGMENT(contact, RAISED_TRANSVERSE_BELT)` | 6 | 接触 LIN 中 link_3 撞横带框架 `layout_part_155` |
+| `RAISED_TRANSVERSE_BELT`（在终态预检） | 9 | 上臂门限（≤ 45°）后只剩的分支，在接近 / 接触 / 脱离终态撞升降部件，之后位姿目标被姿态门限拒绝 |
+| `RECEIVER_FIT_FAILED` | 5 | 5 条矮箱，包络 X 193–196 mm + 20 > 200 mm 带宽 |
+
+被升高的横带挡住占转 B 的 15/20（75 %）。没有 `LIFT_OUT_OF_RANGE`。
+
+方案 A 成功的 5 条：
+
+| 记录 | h m（顶板离地 mm） | 释放 | 续拉 / 横移 mm | 落差 包络 / 真实箱 mm | 带载段 s（V3） | 总时长 s（V3） |
+|---|---|---|---|---|---|---|
+| 0289b141 | 0.437（814） | 续拉 + 横移 | 150 / 81 | 50.0 / 61.3 | 24.4（34.9） | 112.5（71.4） |
+| 3ce03836 | 0.445（822） | 续拉 + 横移 | 161 / 87 | 50.0 / 59.7 | 26.5（34.4） | 115.2（69.8） |
+| 420ff275 | 0.439（816） | 续拉 + 横移 | 160 / 82 | 50.0 / 60.6 | 25.9（34.4） | 114.7（70.0） |
+| 8e3bee4a | 0.447（824） | 续拉 + 横移 | 160 / 86 | 50.0 / 59.5 | 26.6（34.2） | 115.1（69.6） |
+| f3af28e1 | 0.481（858） | 续拉 | 173 / 0 | 50.0 / 60.8 | 20.8（32.4） | 110.7（67.6） |
+
+- 落点支撑都是横带 `layout_part_356`，姿态变化 3–8×10⁻⁷ rad。
+- 5 条都换了腕部构型：接触时 J4 −107…−120°、J5 −76…−88°、J6 ≈ +90°，J3 −26…−44°（V3：J4 +116…123°、J5 +76…88°、J6 ≈ −90°、J3 ≈ −84°），
+  小臂抬高避开横带。代价：从观测位（J5 +90°）过去和回来都要翻腕，接近和空载回程各约 39 s；带载段比 V3 短 8–12 s，但总时长多 41–46 s。
+- 规划用时（参考，负载 4–8）：A 的搜索中位 1.5 s（最大 5.0 s）；A 不成再转 B 的记录，入口到返回中位 6.5 s；A 成功的 5.9 s。
+- 420ff275 第一次在队列里因为我在它运行时改了源码（只改分类正则）被输入绑定拒绝（`INPUT_CHANGED_REBUILD_PLAN`），已用它当时的继承状态单独重跑
+  （失败那份保留在 `outputs/transverse-sync-replays-20261207/VA-input-changed-420ff275`）。
+
+### 11.3 方案 B 与现在的行为一致
+
+- 确定性模式（`deterministic_search`，只离线）下，5 条记录（0289b141、21610fb9、3709759c、98dc1d9d、ffbc8032）分别用现配置 V3 和现场变体
+  （`release_strategy` NOT_AVAILABLE + 4.6）各跑一次：段结构、全部发送点和碰撞路径、目标、候选、释放构型、释放点 **5/5 逐位相同**；
+  现场变体记录 `plan_a: NOT_SEARCHED / LIFT_INTERFACE_NOT_AVAILABLE`。
+- 生产模式下转 B 的 20 条，计划总时长和 V3 回放逐条相同（小数点后三位）。
+- 4.6 在这 25 条里没有改变任何东西：home 时横带在 z −0.27 左右，接收区体积（到 −0.07）和目标正面走廊（箱子高度）不相交，也没有检测落在体积里。
+
+### 11.4 没做的（阶段 1 剩余、阶段 2、阶段 3）
+
+- 4.5 出料走廊 / `WAIT_CLEARING` 只有纯函数和单测，**没接进批量流程**（规划器的 `drop_obstacle` 仍是现在的落箱模型；批量层由 batch.py / job.py 设置，
+  主目录这两个文件有别的会话未提交的改动）。
+- 4.4 升降时序（只在横带空时动、approach 前到位确认、拍照前回 home、运动时机械臂在扫掠体外）：执行层没有升降，方案 A 计划一律不执行。
+- 4.7 两种每层顺序的等待时间对比：没做（要批量层的走廊）。
+- 阶段 2：`mechanism.boxes(h)` 按 h 缓存、C++ 候选循环每候选的升降高度：没做（A 的搜索中位 1.5 s，场景按 h 每目标建一次）。
+- 阶段 3：`single_carton/rs485_bus.py` 只有骨架——唯一的总线所有者（独占打开、Modbus RTU、所有读写排队串行）、站号冲突 / 波特率 / basis 校验、
+  拉线读取（没有厂家寄存器表就拒绝）、Kinco 帧（只用手册明列的 4 个地址，其余对象必须配置带 basis，命令默认不启用）。没接到任何循环，
+  没连设备。缺：拉线传感器寄存器表、限位开关、输送带怎么接到 485、站号和波特率的选定（U2）。
+
+### 11.5 测试
+
+- 新单测：`tests/test_transverse_sync_20261207.py` 27 个、`tests/test_rs485_bus_20261207.py` 6 个，全部通过。
+- 定向回归（`scripts/run_reg.sh`：12-07 任务的 10 个文件 + 执行循环 / debug 障碍 / 起止分离循环 / 拉线传感器 / 升降机构 + 新测试，nice 19）：
+  本树 **439 通过、3 失败**；对照树 `/home/jd/eco65-measure/20261207-161aae9-g2`（161aae9，规划代码同 HEAD）406 通过、**同样 3 个失败**
+  （`test_software_gap_round2_20261205.py` 的 `test_expired_plan_is_replanned_and_rechecked_before_promotion`、
+  `test_failed_recheck_of_the_replanned_plan_ends_the_batch`、`test_parallel_box_recovery_returns_the_serial_boxes_in_order`，
+  12-07 support_front_pull 报告里在 df5478b 上就已失败，与本任务无关）。多出的 33 个是新测试。输出 `replay/regression-*.txt`。
+- AGENTS §7 原生检查（原生代码没改，dev19，`scripts/native_checks.sh`）：`m710_clearance_test optimized`、`reference`、
+  `tools/check_eco65_single_carton_native.py` 都通过（`replay/native-checks-summary.log`）。
+- 未运行 / 未验证：真机、升降 / 拉线 / 总线设备、批量作业里的走廊和等待、4.7；距离和 IK 只按 STEP（现场机构和 STEP 不一致）。物理验收 NOT_RUN。

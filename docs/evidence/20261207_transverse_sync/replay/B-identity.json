@@ -1,0 +1,52 @@
+[
+ {
+  "record": "0289b141",
+  "identical": true,
+  "differing": [],
+  "variant_release_strategy": {
+   "status": "NOT_SEARCHED",
+   "reason": "LIFT_INTERFACE_NOT_AVAILABLE",
+   "basis": "Task 2026-12-07 sections 1 and 6: the draw-wire sensor register table and the lift calibration are pending (U2), so the field variant runs plan B only (LIFT_INTERFACE_NOT_AVAILABLE)"
+  }
+ },
+ {
+  "record": "21610fb9",
+  "identical": true,
+  "differing": [],
+  "variant_release_strategy": {
+   "status": "NOT_SEARCHED",
+   "reason": "LIFT_INTERFACE_NOT_AVAILABLE",
+   "basis": "Task 2026-12-07 sections 1 and 6: the draw-wire sensor register table and the lift calibration are pending (U2), so the field variant runs plan B only (LIFT_INTERFACE_NOT_AVAILABLE)"
+  }
+ },
+ {
+  "record": "3709759c",
+  "identical": true,
+  "differing": [],
+  "variant_release_strategy": {
+   "status": "NOT_SEARCHED",
+   "reason": "LIFT_INTERFACE_NOT_AVAILABLE",
+   "basis": "Task 2026-12-07 sections 1 and 6: the draw-wire sensor register table and the lift calibration are pending (U2), so the field variant runs plan B only (LIFT_INTERFACE_NOT_AVAILABLE)"
+  }
+ },
+ {
+  "record": "98dc1d9d",
+  "identical": true,
+  "differing": [],
+  "variant_release_strategy": {
+   "status": "NOT_SEARCHED",
+   "reason": "LIFT_INTERFACE_NOT_AVAILABLE",
+   "basis": "Task 2026-12-07 sections 1 and 6: the draw-wire sensor register table and the lift calibration are pending (U2), so the field variant runs plan B only (LIFT_INTERFACE_NOT_AVAILABLE)"
+  }
+ },
+ {
+  "record": "ffbc8032",
+  "identical": true,
+  "differing": [],
+  "variant_release_strategy": {
+   "status": "NOT_SEARCHED",
+   "reason": "LIFT_INTERFACE_NOT_AVAILABLE",
+   "basis": "Task 2026-12-07 sections 1 and 6: the draw-wire sensor register table and the lift calibration are pending (U2), so the field variant runs plan B only (LIFT_INTERFACE_NOT_AVAILABLE)"
+  }
+ }
+]
