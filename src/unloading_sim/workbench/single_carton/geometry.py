@@ -221,15 +221,36 @@ def _within_common_edges(points, main, adjacent, residual_m):
     return dict(main, support=points[keep], support_mask=keep), record
 
 
+SIDE_CUT_MARGIN_M = .005
+
+
+def _side_within_type_thickness(side_cut, size2, thickness, side_points, n, face_center):
+    """side_beyond_type_thickness_policy (user 2026-12-08 on frame d3568bd4 det 3 and 7: "其实是两个同尺寸的箱子沿x轴并排放，
+    把两个箱子识别为了一个"): when both measured face spans match one carton type's edges and the side measured deeper than
+    that type allows, the side samples beyond the type's thickness + SIDE_CUT_MARGIN_M are the coplanar top / side of the
+    carton behind, not this carton. Returns (thickness, side_points, record or None)."""
+    from .measured_envelope import checked_type_extents
+    policy, missing = side_cut
+    extents, _, rec = checked_type_extents(missing, [float(size2[0]), float(size2[1]), float(thickness)], [False, False], float(thickness))
+    if extents is None or not rec.get('measured_thickness_conflict'): return thickness, side_points, None
+    depth_cut = float(extents[2])+SIDE_CUT_MARGIN_M
+    if thickness <= depth_cut: return thickness, side_points, None
+    depth = (face_center-side_points)@n if len(side_points) else np.zeros(0)
+    keep = depth <= depth_cut
+    return depth_cut, side_points[keep], dict(policy=dict(policy), measured_thickness_m=float(thickness), cut_m=depth_cut,
+        carton_type=(rec.get('carton_type') or {}).get('name'), type_thickness_m=float(extents[2]), margin_m=SIDE_CUT_MARGIN_M,
+        side_points_beyond=int((~keep).sum()), rule='SIDE_BEYOND_THE_MATCHED_TYPE_THICKNESS_IS_THE_CARTON_BEHIND')
+
+
 def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, residual_m, bounded=False, single_face=None,
-                      continuation_policy=None, edge_policy=None, border_policy=None):
+                      continuation_policy=None, edge_policy=None, border_policy=None, side_cut=None):
     points = np.asarray(points, float); mask = np.asarray(mask, bool); W = rigid(world_camera)
     if points.shape != (*mask.shape, 3): raise ValueError('MASK_DEPTH_SHAPE_MISMATCH')
     candidates = []
     valid, planes = _visible_planes(points, mask, seed, min_points, residual_m, candidates)
     main = planes[0]; n = main['normal']
     side = next((p for p in planes[1:] if abs(p['normal']@n) <= np.sin(np.deg2rad(10))), None)
-    common_edge = None
+    common_edge = None; behind_pixels = np.zeros(mask.shape, bool)
     if edge_policy is not None and side is not None:
         main, common_edge = _within_common_edges(points, main, [p for p in planes[1:] if abs(p['normal']@n) <= np.sin(np.deg2rad(10))],
                                                  residual_m)
@@ -291,6 +312,13 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
                                   placeholder_thickness_m=thickness)
     else:
         thickness, side_points, thickness_evidence = connected_side_thickness(points, main, side, face_center)
+        if side_cut is not None and not clipped:
+            thickness, side_points, cut = _side_within_type_thickness(side_cut, size2, thickness, side_points, n, face_center)
+            if cut is not None:
+                thickness_evidence = dict(thickness_evidence, side_beyond_type_thickness=cut)
+                # the carton behind: side-plane pixels deeper than the cut leave the cuboid consistency check
+                with np.errstate(invalid='ignore'):
+                    behind_pixels = side['support_mask'] & (((face_center-points)@n) > cut['cut_m'])
     evidence['thickness_evidence'] = thickness_evidence
     if not single and thickness <= max(.008,4*residual_m):
         if not (single_face and single_face.get('thin_second_plane')=='AS_SINGLE_FACE'):
@@ -307,7 +335,7 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
         evidence['thickness_evidence'] = thickness_evidence
     y = np.cross(n,x); R = np.column_stack((x,y,n)); size = np.r_[size2,thickness]
     pose = np.eye(4); pose[:3,:3] = R; pose[:3,3] = face_center-n*thickness/2
-    all_points = points[valid]; local = (all_points-pose[:3,3])@R
+    all_points = points[valid & ~behind_pixels]; local = (all_points-pose[:3,3])@R
     surface_error = np.min(abs(abs(local)-size/2),axis=1)
     exterior = np.max(abs(local)-size/2,axis=1)
     if single:
@@ -410,7 +438,8 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             min_points=120, residual_m=.002, dimension_tolerance_m=.008,
             conservative_measured=False,max_carton_extent_m=.40,envelope_mask=None,
             seam_policy=None,bbox=None,shadow_policy=None,neighbors=None,colour_policy=None,single_face=None,
-            continuation_policy=None,own_mask_first=False,missing_policy=None,edge_policy=None,border_policy=None):
+            continuation_policy=None,own_mask_first=False,missing_policy=None,edge_policy=None,border_policy=None,
+            side_cut_policy=None):
     if envelope_mask is not None:
         outer=np.asarray(envelope_mask,bool);inner=np.asarray(mask,bool)
         if (prior is not None or not conservative_measured or outer.shape!=inner.shape or
@@ -421,7 +450,8 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             residual_m=residual_m,bounded=conservative_measured,single_face=single_face if conservative_measured else None,
             continuation_policy=continuation_policy if conservative_measured else None,
             edge_policy=edge_policy if conservative_measured else None,
-            border_policy=border_policy if conservative_measured else None)
+            border_policy=border_policy if conservative_measured else None,
+            side_cut=(side_cut_policy, missing_policy) if conservative_measured and side_cut_policy is not None and missing_policy else None)
         if conservative_measured:
             from .measured_envelope import conservative_envelope
             return conservative_envelope(box,points,mask if envelope_mask is None else envelope_mask,

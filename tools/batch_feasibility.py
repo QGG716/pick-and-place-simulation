@@ -96,8 +96,16 @@ def main():
     hidden_behind = B.hidden_behind_settings(((config.get('continuous_job') or {}).get('batch') or {}).get('hidden_behind_taken'))
     order_settings = dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', layer_tolerance_m=0.05, basis='B7 (offline 0f)',
                           facing_base_xy=list(a.facing), facing_basis='offline 0f: stack at base -X')
+    # The configuration's own job order when it has one (e.g. middle_tie RIGHT of the field variants, 2026-12-07); the
+    # batch queue reads it from the job settings (middle tie), so a settings stand-in replaces the job object.
+    try:
+        configured = (J.settings(config) or {}).get('target_order')
+    except Exception:
+        configured = None
+    if isinstance(configured, dict) and configured.get('mode') == 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT':
+        order_settings = dict(configured)
     order = J.target_order(boxes, rejected, order_settings, camera)
-    queue, membership = J.ContinuousJob._batch_queue(None, order, boxes, rejected, camera)
+    queue, membership = J.ContinuousJob._batch_queue(SimpleNamespace(settings=dict(target_order=order_settings)), order, boxes, rejected, camera)
     installation = Installation.load(config['execution']['installation'])
     model = CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
     planner = SinglePlanner(config, load_mapping(config['execution']['mapping']), Authority('eco65_single_carton_segment_v1'), model)

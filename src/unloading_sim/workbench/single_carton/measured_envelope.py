@@ -128,6 +128,24 @@ def image_border_policy(geometry=None):
     return dict(value)
 
 
+# side_beyond_type_thickness_policy (user 2026-12-08 on frame d3568bd4: det 3 and 7 "其实是两个同尺寸的箱子沿x轴并排放，
+# 把两个箱子识别为了一个"): with the span face match, a side measured deeper than the type matched by both face spans
+# continues into the carton behind; it is cut at the type thickness + 5 mm (geometry._side_within_type_thickness).
+SIDE_CUT_MODE='CARTON_BEHIND_BEYOND_THE_TYPE_THICKNESS'
+
+
+def side_cut_policy(geometry=None):
+    value=(geometry or {}).get('side_beyond_type_thickness_policy')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
+    if (not isinstance(value,dict) or value.get('mode')!=SIDE_CUT_MODE or set(value)-{'mode','basis'}
+            or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
+        raise ValueError('SIDE_BEYOND_TYPE_THICKNESS_POLICY_INVALID: {mode: '+SIDE_CUT_MODE+', basis}')
+    types=(missing_boundary_policy(geometry) or {}).get('carton_types') or {}
+    if types.get('face_match')!='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION':
+        raise ValueError('SIDE_BEYOND_TYPE_THICKNESS_POLICY_NEEDS_SPAN_FACE_MATCH')
+    return dict(value)
+
+
 def beyond_adjacent_faces(world,face_samples,valid,models,residual):
     """Pixels on the far side of an accepted adjacent face's plane (models[1:], world frame), seen from the
     face samples (the median side is the carton's), beyond max(ADJACENT_EDGE_BAND_M, 3 x residual)."""
@@ -634,6 +652,20 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         b['quality']['face_common_edge_envelope']=dict(policy=dict(edge_policy),tolerance_m=edge_tol,
             mask_samples_beyond_adjacent_face=int((use&beyond_edge).sum()))
         use&=~beyond_edge
+    side_cut=((box.get('quality') or {}).get('thickness_evidence') or {}).get('side_beyond_type_thickness')
+    if side_cut and len(edge_models)>1:
+        # side_beyond_type_thickness_policy: the adjacent faces' samples deeper than the cut are the carton behind
+        # (they stay scene returns) - out of the envelope samples and the own-surface extension.
+        world_all=transform(W,p.reshape(-1,3)).reshape(p.shape)
+        m0=edge_models[0]
+        with np.errstate(invalid='ignore'):
+            depth=-((world_all-np.asarray(m0['center_m']))@np.asarray(m0['normal']))
+            on_side=np.zeros(mask.shape,bool)
+            for plane in edge_models[1:]:
+                on_side|=abs((world_all-np.asarray(plane['center_m']))@np.asarray(plane['normal']))<=3*plane['residual_m']+1e-9
+            behind=valid&on_side&(depth>float(side_cut['cut_m']))
+        b['quality']['side_beyond_type_thickness_envelope']=dict(cut_m=float(side_cut['cut_m']),mask_samples_behind=int((use&behind).sum()))
+        use&=~behind;beyond_edge=beyond_edge|behind
     # A segmentation mask is not a guarantee of valid stereo correspondence.
     # The original reconstruction already fitted trustworthy visible planes;
     # use their accepted residual, not arbitrary far/background returns inside

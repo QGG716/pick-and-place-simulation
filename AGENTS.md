@@ -33,6 +33,15 @@ SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID): "一是要做多箱型，大箱�
   code default plus this option): for a lone face (1 mm placeholder thickness) the measured touching neighbour's
   returns are counted in the front face plane band (4 mm) instead of +/-0.5 mm; frame 75149a21: two large cartons
   standing 7.5 mm apart overlapped 8-17 mm at rest without it. Measured sides unchanged.
+- `geometry.side_beyond_type_thickness_policy {mode: CARTON_BEHIND_BEYOND_THE_TYPE_THICKNESS, basis}` (needs the span
+  face match; user 2026-12-08 on the 3D viewer, frame d3568bd4: "3号箱子，其实是两个同尺寸的箱子沿x轴并排放，把两个箱子
+  识别为了一个。旁边的7号箱也是同样的情况（8号箱子就是后排被挡住的箱子）"): when both face spans match one type and the
+  side measured deeper than that type, side samples beyond the type thickness + 5 mm are the carton behind (they stay
+  scene returns, out of the cuboid consistency check); measured box and envelope stop there (det 3: 130 -> 118 mm).
+- The 3D viewer shows the frame's RGB and, for 改后, the frame's batch planned offline (`tools/batch_feasibility.py`, the
+  first layer in the job's order, carton k on the predicted scene); a lower carton with a recognised carton resting on it
+  (RESTING_UNDER_RESOLVED_UPPER) is shown as "下层·被压（这轮不抓）", not as refused. The continuous job is unchanged: one
+  observation per batch (the first layer's measurable cartons), re-observation after the batch, layer by layer.
 - Variant `single_carton.field_obsR_20261208_multi_type.json` = field_merge + all of the above
   (`docs/evidence/20261208_multi_type/make_variant.py`); 3D comparison viewer `tools/view_multi_type_in_sim.py`.
   Physical acceptance NOT_RUN.

@@ -316,3 +316,52 @@ def test_a_span_cut_by_the_image_border_never_matches():
     cut = checked_type_extents(span_policy(), [.1135, .128, .001], [False, False], None, truncated=(True, False))
     assert free[2]['matched_face_axes'] == [0, 1] and free[0][2] in (.175, .213)
     assert cut[2]['matched_face_axes'] == [1] and 0 not in cut[2]['matched_face_axes']
+
+
+SIDE_CUT = dict(mode='CARTON_BEHIND_BEYOND_THE_TYPE_THICKNESS', basis='SYNTHETIC')
+
+
+def front_and_back(tilt_deg=35.):
+    """Two large cartons one behind the other (213 wide x 140 high front, 113 deep each), seen from above-front: the
+    mask covers the front carton's face and both coplanar tops (frame d3568bd4 det 3)."""
+    shape = (350, 400); f = 450.; y, x = np.indices(shape)
+    ray = np.stack(((x-200)/f, (y-175)/f, np.ones(shape)), -1)
+    t = np.deg2rad(tilt_deg); ex = np.array([1., 0, 0]); up = np.array([0, -np.cos(t), -np.sin(t)]); back = np.array([0, -np.sin(t), np.cos(t)])
+    R = np.column_stack((ex, up, back)); size = np.array([.213, .140, .113]); half = size/2
+    front = np.array([0., .04, .62]); behind = front+back*(size[2]+.001)
+    def cast(c):
+        o = -c@R; d = ray@R
+        with np.errstate(divide='ignore', invalid='ignore'):
+            a = (-half-o)/d; b = (half-o)/d
+            near = np.minimum(a, b).max(-1); far = np.maximum(a, b).min(-1)
+        return np.where((near < far) & (near > .1), near, np.inf)
+    da, db = cast(front), cast(behind)
+    depth = np.minimum(np.minimum(da, db), 1.4)
+    mask = np.isfinite(np.minimum(da, db))
+    return ray*depth[..., None], mask, size
+
+
+def test_side_beyond_the_type_thickness_is_the_carton_behind():
+    p, m, size = front_and_back()
+    single = dict(mode='BOUND_BY_MAX_CARTON_EXTENT', basis='SYNTHETIC')
+    field = dict(single_face=single, rgb=np.zeros((*m.shape, 3), np.uint8), missing_policy=span_policy(),
+                 continuation_policy=dict(mode='EXTEND_ENVELOPE_TO_NEXT_BOUNDARY', basis='SYNTHETIC'))
+    off = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.23, **field)
+    on = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.23, side_cut_policy=SIDE_CUT, **field)
+    assert off['quality']['measured_thickness_m'] > .113+.012                     # the top read through into the carton behind
+    cut = on['quality']['thickness_evidence']['side_beyond_type_thickness']
+    assert cut['carton_type'] == 'LARGE_213' and cut['cut_m'] == pytest.approx(.118)
+    assert on['quality']['measured_thickness_m'] == pytest.approx(.118)
+    assert on['size_m'][2] < off['size_m'][2] and on['size_m'][2] < .113+.02     # the envelope stops at the front carton
+    assert on['quality']['side_beyond_type_thickness_envelope']['mask_samples_behind'] > 0
+
+
+def test_side_cut_policy_needs_the_span_face_match():
+    from unloading_sim.workbench.single_carton.measured_envelope import side_cut_policy
+    g = dict(max_carton_extent_m=.23, max_carton_extent_basis='S', side_beyond_type_thickness_policy=SIDE_CUT,
+             missing_boundary_policy=dict(mode='DEFAULT_SIZE', size_m=SMALL, facing=LW, basis='S', thickness_check=CHECK,
+                                          carton_types=TYPES))
+    with pytest.raises(ValueError, match='NEEDS_SPAN_FACE_MATCH'):
+        side_cut_policy(g)
+    g['missing_boundary_policy']['carton_types'] = dict(TYPES, face_match='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION')
+    assert side_cut_policy(g)['mode'] == SIDE_CUT['mode']

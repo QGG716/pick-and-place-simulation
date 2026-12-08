@@ -67,6 +67,11 @@ g['image_border_policy'] = dict(mode='CLIPPED_EDGE_AT_CARTON_TYPE', basis=(
     'User decision 2026-12-08 on the bottom row cut by the image border (the camera on link_1 only turns with J1): "截断边按箱型补全". '
     'The clipped edges carry no boundary evidence and are completed as missing edges at the matched carton type; the space beyond '
     'the image is unobserved space the user confirmed clear (USER_CONFIRMED_CLEAR)'))
+g['side_beyond_type_thickness_policy'] = dict(mode='CARTON_BEHIND_BEYOND_THE_TYPE_THICKNESS', basis=(
+    'User 2026-12-08 on the 3D viewer, frame d3568bd4: "3号箱子，其实是两个同尺寸的箱子沿x轴并排放，把两个箱子识别为了一个。'
+    '旁边的7号箱也是同样的情况" - the top of the front carton continues into the coplanar top of the carton behind (det 3 '
+    'measured 130 mm deep on the 113 mm large type). With both face spans matched to one type, the side samples deeper than '
+    'that type thickness + 5 mm are the carton behind (they stay scene returns); the measured box and the envelope stop there'))
 v['own_support_binding'] = dict(mode='BOUND_SUPPORTS_ONLY', basis=(
     'User decision 2026-12-08 "\'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑\'，这个条件是不合理的" (field jobs 78431916 / '
     '7fddb62b: observed returns 14-21 cm beside the target, capped to a neighbour\'s stack plane, became its supports and the '
@@ -76,7 +81,8 @@ v['own_support_binding'] = dict(mode='BOUND_SUPPORTS_ONLY', basis=(
 v['variant_basis_20261208_multi_type'] = ('single_carton.field_obsR_20261208_field_merge.json + geometry.max_carton_extent_m 0.23 + '
                                           'missing_boundary_policy.carton_types SMALL_175 / LARGE_213 + own_support_binding '
                                           'BOUND_SUPPORTS_ONLY + face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION + '
-                                          'face_common_edge_policy + image_border_policy + adjacent_contact_policy.lone_face_depth '
+                                          'face_common_edge_policy + image_border_policy + adjacent_contact_policy.lone_face_depth + '
+                                          'side_beyond_type_thickness_policy '
                                           '(docs/evidence/20261208_multi_type/make_variant.py)')
 if a.extrinsics:
     v['camera_extrinsics'] = a.extrinsics
