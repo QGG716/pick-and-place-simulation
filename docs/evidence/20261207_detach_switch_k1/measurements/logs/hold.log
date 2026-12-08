@@ -1,0 +1,7 @@
+10:27:57 runner 3181371 stopped (field UI open; other session's pytest/replay announced)
+10:31:14 watcher restarted with a 1200 s quiet period (连续作业 3: 1-3 batch_feasibility replays of be8ad081 after the UI closes, it messages when all are done; gaps between replays may exceed 180 s)
+10:31:14 runner 3181371 held (resume after 1200 s quiet or resume.flag)
+10:37:54 runner 3181371 resumed (flag)
+12:11:12 runner 3245220 (run_0a_ordered.sh, 0a-base) SIGSTOPped at 12:10:5x after 4503c9b9 started (12:10:34): another session (仿真箱堆改成 175×133×113) runs face-unloading simulation groups from ~12:12 (dev19, tens of minutes each, one at a time); resume after 600 s quiet or its done message
+12:11:12 runner 3245220 held (resume after 600 s quiet or resume.flag)
+12:59:58 runner 3245220 resumed (flag)

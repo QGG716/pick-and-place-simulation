@@ -1,0 +1,2063 @@
+{
+ "schema": "eco65_detach_switch_k1_motion_v1",
+ "a": {
+  "0289b141": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     22.56,
+     4.535,
+     36.74,
+     8.605
+    ],
+    "total_s": 72.44
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     22.56,
+     4.535,
+     36.74,
+     8.605
+    ],
+    "total_s": 72.44
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     22.56,
+     4.535,
+     36.74,
+     8.605
+    ],
+    "total_s": 72.44
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "16729295": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.325,
+     4.615,
+     37.785000000000004,
+     8.785
+    ],
+    "total_s": 74.51
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.325,
+     4.615,
+     37.785000000000004,
+     8.785
+    ],
+    "total_s": 74.51
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.325,
+     4.615,
+     37.785000000000004,
+     8.785
+    ],
+    "total_s": 74.51
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "21610fb9": {
+   "0a-base": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.71,
+     4.42,
+     40.265,
+     8.785
+    ],
+    "total_s": 77.18
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.71,
+     4.42,
+     40.265,
+     8.785
+    ],
+    "total_s": 77.18
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.71,
+     4.42,
+     40.265,
+     8.785
+    ],
+    "total_s": 77.18
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "351f1175": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.16,
+     4.62,
+     37.475,
+     8.785
+    ],
+    "total_s": 74.04
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.16,
+     4.62,
+     37.475,
+     8.785
+    ],
+    "total_s": 74.04
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.16,
+     4.62,
+     37.475,
+     8.785
+    ],
+    "total_s": 74.04
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "3709759c": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.09,
+     4.795,
+     34.06,
+     8.605
+    ],
+    "total_s": 66.55
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.09,
+     4.795,
+     34.06,
+     8.605
+    ],
+    "total_s": 66.55
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.09,
+     4.795,
+     34.06,
+     8.605
+    ],
+    "total_s": 66.55
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "3ce03836": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     21.77,
+     4.605,
+     36.805,
+     9.11
+    ],
+    "total_s": 72.29
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     21.77,
+     4.605,
+     36.805,
+     9.11
+    ],
+    "total_s": 72.29
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     21.77,
+     4.605,
+     36.805,
+     9.11
+    ],
+    "total_s": 72.29
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "3d6ec7b8": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.775000000000002,
+     4.71,
+     35.050000000000004,
+     8.785
+    ],
+    "total_s": 70.32
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.775000000000002,
+     4.71,
+     35.050000000000004,
+     8.785
+    ],
+    "total_s": 70.32
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.775000000000002,
+     4.71,
+     35.050000000000004,
+     8.785
+    ],
+    "total_s": 70.32
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "420ff275": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.84,
+     4.62,
+     36.63,
+     8.605
+    ],
+    "total_s": 71.695
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.84,
+     4.62,
+     36.63,
+     8.605
+    ],
+    "total_s": 71.695
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.84,
+     4.62,
+     36.63,
+     8.605
+    ],
+    "total_s": 71.695
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "4503c9b9": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     18.34,
+     5.01,
+     34.87,
+     9.11
+    ],
+    "total_s": 67.33
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     18.34,
+     5.01,
+     34.87,
+     9.11
+    ],
+    "total_s": 67.33
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     18.34,
+     5.01,
+     34.87,
+     9.11
+    ],
+    "total_s": 67.33
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "605c05c3": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.43,
+     4.63,
+     37.83,
+     8.785
+    ],
+    "total_s": 74.675
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.43,
+     4.63,
+     37.83,
+     8.785
+    ],
+    "total_s": 74.675
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.43,
+     4.63,
+     37.83,
+     8.785
+    ],
+    "total_s": 74.675
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "8e3bee4a": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     21.67,
+     4.61,
+     37.18,
+     9.11
+    ],
+    "total_s": 72.57
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     21.67,
+     4.61,
+     37.18,
+     9.11
+    ],
+    "total_s": 72.57
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     6,
+     [
+      -0.12,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     21.67,
+     4.61,
+     37.18,
+     9.11
+    ],
+    "total_s": 72.57
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "98dc1d9d": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     17.990000000000002,
+     4.745,
+     34.15,
+     9.335
+    ],
+    "total_s": 66.22
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     17.990000000000002,
+     4.745,
+     34.15,
+     9.335
+    ],
+    "total_s": 66.22
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     17.990000000000002,
+     4.745,
+     34.15,
+     9.335
+    ],
+    "total_s": 66.22
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "a4fd78b6": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     20,
+     [
+      -0.04,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     23.915,
+     4.36,
+     35.755,
+     9.81
+    ],
+    "total_s": 73.84
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward_100mm",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     23.915,
+     4.36,
+     40.575,
+     9.335
+    ],
+    "total_s": 78.185
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward_100mm",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     23.915,
+     4.36,
+     40.575,
+     9.335
+    ],
+    "total_s": 78.185
+   },
+   "k1_minus_base_motion_s": 4.345
+  },
+  "bf0ab8b6": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     14,
+     [
+      -0.06,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     23.61,
+     4.3950000000000005,
+     35.665,
+     9.69
+    ],
+    "total_s": 73.36
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.61,
+     4.3950000000000005,
+     39.480000000000004,
+     8.785
+    ],
+    "total_s": 76.27
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.61,
+     4.3950000000000005,
+     39.480000000000004,
+     8.785
+    ],
+    "total_s": 76.27
+   },
+   "k1_minus_base_motion_s": 2.91
+  },
+  "c2d4e64c": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.295,
+     4.63,
+     33.59,
+     8.785
+    ],
+    "total_s": 66.3
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.295,
+     4.63,
+     33.59,
+     8.785
+    ],
+    "total_s": 66.3
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.295,
+     4.63,
+     33.59,
+     8.785
+    ],
+    "total_s": 66.3
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "c3752a7c": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     19.150000000000002,
+     4.775,
+     34.58,
+     9.335
+    ],
+    "total_s": 67.84
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     19.150000000000002,
+     4.775,
+     34.58,
+     9.335
+    ],
+    "total_s": 67.84
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     3,
+     [
+      -0.1,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     19.150000000000002,
+     4.775,
+     34.58,
+     9.335
+    ],
+    "total_s": 67.84
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "ca7a7716": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     22.075,
+     4.65,
+     34.095,
+     8.785
+    ],
+    "total_s": 69.605
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     22.075,
+     4.65,
+     34.095,
+     8.785
+    ],
+    "total_s": 69.605
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     22.075,
+     4.65,
+     34.095,
+     8.785
+    ],
+    "total_s": 69.605
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "ca7aee32": {
+   "0a-base": {
+    "chosen": [
+     "outward_100mm",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.93,
+     4.425,
+     40.26,
+     8.605
+    ],
+    "total_s": 77.22
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward_100mm",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.93,
+     4.425,
+     40.26,
+     8.605
+    ],
+    "total_s": 77.22
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward_100mm",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.93,
+     4.425,
+     40.26,
+     8.605
+    ],
+    "total_s": 77.22
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "cbf75e19": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.11,
+     4.6000000000000005,
+     33.06,
+     8.605
+    ],
+    "total_s": 65.375
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.11,
+     4.6000000000000005,
+     33.06,
+     8.605
+    ],
+    "total_s": 65.375
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     1,
+     [
+      -0.12,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.11,
+     4.6000000000000005,
+     33.06,
+     8.605
+    ],
+    "total_s": 65.375
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "cd9da9ce": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.225,
+     4.625,
+     37.605000000000004,
+     8.785
+    ],
+    "total_s": 74.24
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.225,
+     4.625,
+     37.605000000000004,
+     8.785
+    ],
+    "total_s": 74.24
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.225,
+     4.625,
+     37.605000000000004,
+     8.785
+    ],
+    "total_s": 74.24
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "ee697260": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.63,
+     4.705,
+     34.995,
+     8.785
+    ],
+    "total_s": 70.115
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.63,
+     4.705,
+     34.995,
+     8.785
+    ],
+    "total_s": 70.115
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.63,
+     4.705,
+     34.995,
+     8.785
+    ],
+    "total_s": 70.115
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "f11ee239": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.900000000000002,
+     4.565,
+     37.82,
+     8.785
+    ],
+    "total_s": 75.07
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.900000000000002,
+     4.565,
+     37.82,
+     8.785
+    ],
+    "total_s": 75.07
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.900000000000002,
+     4.565,
+     37.82,
+     8.785
+    ],
+    "total_s": 75.07
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "f2482243": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     20,
+     [
+      -0.04,
+      -0.28
+     ]
+    ],
+    "send_duration_s": [
+     23.66,
+     4.3950000000000005,
+     35.795,
+     9.81
+    ],
+    "total_s": 73.66
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.66,
+     4.3950000000000005,
+     39.585,
+     8.785
+    ],
+    "total_s": 76.425
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward_100mm",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     23.66,
+     4.3950000000000005,
+     39.585,
+     8.785
+    ],
+    "total_s": 76.425
+   },
+   "k1_minus_base_motion_s": 2.765
+  },
+  "f3af28e1": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.675,
+     4.68,
+     34.85,
+     8.785
+    ],
+    "total_s": 69.99
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.675,
+     4.68,
+     34.85,
+     8.785
+    ],
+    "total_s": 69.99
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     21.675,
+     4.68,
+     34.85,
+     8.785
+    ],
+    "total_s": 69.99
+   },
+   "k1_minus_base_motion_s": 0.0
+  },
+  "ffbc8032": {
+   "0a-base": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.115000000000002,
+     4.875,
+     34.255,
+     8.785
+    ],
+    "total_s": 67.03
+   },
+   "0a-k1": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.115000000000002,
+     4.875,
+     34.255,
+     8.785
+    ],
+    "total_s": 67.03
+   },
+   "0a-k5": {
+    "chosen": [
+     "outward",
+     0,
+     [
+      -0.1,
+      -0.3
+     ]
+    ],
+    "send_duration_s": [
+     19.115000000000002,
+     4.875,
+     34.255,
+     8.785
+    ],
+    "total_s": 67.03
+   },
+   "k1_minus_base_motion_s": 0.0
+  }
+ },
+ "f": {
+  "0289b141": {
+   "base": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       1,
+       [
+        -0.12,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       22.56,
+       4.535,
+       36.74,
+       8.605
+      ],
+      "total_s": 72.44,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       4,
+       [
+        -0.08,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       24.0,
+       4.57,
+       38.775,
+       8.94
+      ],
+      "total_s": 76.285,
+      "error": null
+     }
+    ]
+   },
+   "0f-k1": {
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       1,
+       [
+        -0.12,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       22.56,
+       4.535,
+       36.74,
+       8.605
+      ],
+      "total_s": 72.44,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "NO_PLAN",
+      "chosen": null,
+      "send_duration_s": null,
+      "total_s": null,
+      "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:DETACH_PROFILE_SWITCH_AFTER_1_OWN_SUPPORT_TRANSFER_LINE_REJECTS\"}, {\"profile\": \"OUTWARD_100MM\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_P"
+     }
+    ]
+   },
+   "0f-k5": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       1,
+       [
+        -0.12,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       22.56,
+       4.535,
+       36.74,
+       8.605
+      ],
+      "total_s": 72.44,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       4,
+       [
+        -0.08,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       24.0,
+       4.57,
+       38.775,
+       8.94
+      ],
+      "total_s": 76.285,
+      "error": null
+     }
+    ]
+   }
+  },
+  "a4fd78b6": {
+   "base": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       20,
+       [
+        -0.04,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       23.915,
+       4.36,
+       35.755,
+       9.81
+      ],
+      "total_s": 73.84,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.2,
+       4.29,
+       34.075,
+       8.785
+      ],
+      "total_s": 68.35,
+      "error": null
+     }
+    ]
+   },
+   "0f-k1": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       3,
+       [
+        -0.1,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       23.915,
+       4.36,
+       40.575,
+       9.335
+      ],
+      "total_s": 78.185,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.2,
+       4.29,
+       34.075,
+       8.785
+      ],
+      "total_s": 68.35,
+      "error": null
+     }
+    ]
+   },
+   "0f-k5": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       3,
+       [
+        -0.1,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       23.915,
+       4.36,
+       40.575,
+       9.335
+      ],
+      "total_s": 78.185,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.2,
+       4.29,
+       34.075,
+       8.785
+      ],
+      "total_s": 68.35,
+      "error": null
+     }
+    ]
+   }
+  },
+  "bf0ab8b6": {
+   "base": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       14,
+       [
+        -0.06,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       23.61,
+       4.3950000000000005,
+       35.665,
+       9.69
+      ],
+      "total_s": 73.36,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.1,
+       4.34,
+       34.265,
+       8.785
+      ],
+      "total_s": 68.49,
+      "error": null
+     }
+    ]
+   },
+   "0f-k1": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       23.61,
+       4.3950000000000005,
+       39.480000000000004,
+       8.785
+      ],
+      "total_s": 76.27,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.1,
+       4.34,
+       34.265,
+       8.785
+      ],
+      "total_s": 68.49,
+      "error": null
+     }
+    ]
+   },
+   "0f-k5": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       23.61,
+       4.3950000000000005,
+       39.480000000000004,
+       8.785
+      ],
+      "total_s": 76.27,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.1,
+       4.34,
+       34.265,
+       8.785
+      ],
+      "total_s": 68.49,
+      "error": null
+     }
+    ]
+   }
+  },
+  "cbf75e19": {
+   "base": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       3,
+       [
+        -0.1,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       21.47,
+       4.625,
+       35.17,
+       9.335
+      ],
+      "total_s": 70.6,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       1,
+       [
+        -0.12,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       19.11,
+       4.6000000000000005,
+       33.06,
+       8.605
+      ],
+      "total_s": 65.375,
+      "error": null
+     }
+    ]
+   },
+   "0f-k1": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.47,
+       4.625,
+       35.665,
+       8.785
+      ],
+      "total_s": 70.545,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       1,
+       [
+        -0.12,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       19.11,
+       4.6000000000000005,
+       33.06,
+       8.605
+      ],
+      "total_s": 65.375,
+      "error": null
+     }
+    ]
+   },
+   "0f-k5": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       3,
+       [
+        -0.1,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       21.47,
+       4.625,
+       35.17,
+       9.335
+      ],
+      "total_s": 70.6,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       1,
+       [
+        -0.12,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       19.11,
+       4.6000000000000005,
+       33.06,
+       8.605
+      ],
+      "total_s": 65.375,
+      "error": null
+     }
+    ]
+   }
+  },
+  "f2482243": {
+   "base": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       20,
+       [
+        -0.04,
+        -0.28
+       ]
+      ],
+      "send_duration_s": [
+       23.66,
+       4.3950000000000005,
+       35.795,
+       9.81
+      ],
+      "total_s": 73.66,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.005,
+       4.34,
+       34.18,
+       8.785
+      ],
+      "total_s": 68.31,
+      "error": null
+     }
+    ]
+   },
+   "0f-k1": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       23.66,
+       4.3950000000000005,
+       39.585,
+       8.785
+      ],
+      "total_s": 76.425,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.005,
+       4.34,
+       34.18,
+       8.785
+      ],
+      "total_s": 68.31,
+      "error": null
+     }
+    ]
+   },
+   "0f-k5": {
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward_100mm",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       23.66,
+       4.3950000000000005,
+       39.585,
+       8.785
+      ],
+      "total_s": 76.425,
+      "error": null
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "chosen": [
+       "outward",
+       0,
+       [
+        -0.1,
+        -0.3
+       ]
+      ],
+      "send_duration_s": [
+       21.005,
+       4.34,
+       34.18,
+       8.785
+      ],
+      "total_s": 68.31,
+      "error": null
+     }
+    ]
+   }
+  }
+ },
+ "support_front": {
+  "V0": {
+   "grids": 27,
+   "first_point_own_support": 5,
+   "files": [
+    "V0/rep1/21610fb9/e94dded9-666c-4c9e-855d-44b9b64b3e64-carton-0-0/release-region-outward.json",
+    "V0/rep1/a4fd78b6/d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0-0/release-region-outward.json",
+    "V0/rep1/bf0ab8b6/938de9a3-1a2c-402b-bf33-560a9fbdc26d-carton-0-0/release-region-outward.json",
+    "V0/rep1/ca7aee32/059a23c8-23c4-4b2f-8197-ff24677ef8e0-carton-0-0/release-region-outward.json",
+    "V0/rep1/f2482243/7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0-0/release-region-outward.json"
+   ]
+  },
+  "V3": {
+   "grids": 27,
+   "first_point_own_support": 0,
+   "files": []
+  }
+ }
+}

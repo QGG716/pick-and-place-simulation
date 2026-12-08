@@ -1,0 +1,1270 @@
+{
+ "schema": "eco65_round4_paired_0a_v1",
+ "queue": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261207k1-ee0889a",
+ "baseline": "0a-base",
+ "base_points": {
+  "0289b141": 2,
+  "16729295": 1,
+  "21610fb9": 22,
+  "351f1175": 1,
+  "3709759c": 2,
+  "3ce03836": 7,
+  "3d6ec7b8": 1,
+  "420ff275": 2,
+  "4503c9b9": 7,
+  "605c05c3": 1,
+  "8e3bee4a": 7,
+  "98dc1d9d": 4,
+  "a4fd78b6": 21,
+  "bf0ab8b6": 15,
+  "c2d4e64c": 1,
+  "c3752a7c": 4,
+  "ca7a7716": 1,
+  "ca7aee32": 23,
+  "cbf75e19": 2,
+  "cd9da9ce": 1,
+  "ee697260": 1,
+  "f11ee239": 1,
+  "f2482243": 21,
+  "f3af28e1": 1,
+  "ffbc8032": 1
+ },
+ "groups": {
+  "all": 25,
+  "first_point_passes": 11,
+  "several_points": 14
+ },
+ "baseline_absolute": {
+  "entry_to_plan_ready_s": {
+   "n": 25,
+   "median": 5.581,
+   "p95": 8.25,
+   "mean": 5.989,
+   "faster": 0
+  },
+  "search_box_s": {
+   "n": 25,
+   "median": 4.776,
+   "p95": 7.431,
+   "mean": 5.221,
+   "faster": 0
+  },
+  "before_search_s": {
+   "n": 25,
+   "median": 0.498,
+   "p95": 0.627,
+   "mean": 0.508,
+   "faster": 0
+  },
+  "contact_candidates_s": {
+   "n": 25,
+   "median": 0.233,
+   "p95": 0.472,
+   "mean": 0.239,
+   "faster": 0
+  },
+  "endpoint_screen_s": {
+   "n": 25,
+   "median": 0.577,
+   "p95": 1.154,
+   "mean": 0.646,
+   "faster": 0
+  },
+  "lane_plan_candidate_s": {
+   "n": 25,
+   "median": 3.259,
+   "p95": 5.726,
+   "mean": 3.624,
+   "faster": 0
+  },
+  "release_region_points_s": {
+   "n": 25,
+   "median": 1.472,
+   "p95": 7.676,
+   "mean": 2.595,
+   "faster": 0
+  },
+  "lin_retime_s": {
+   "n": 25,
+   "median": 0.115,
+   "p95": 0.274,
+   "mean": 0.13,
+   "faster": 0
+  },
+  "prepare_send_s": {
+   "n": 25,
+   "median": 0.205,
+   "p95": 0.32,
+   "mean": 0.214,
+   "faster": 0
+  },
+  "turn_screen_s": {
+   "n": 25,
+   "median": 0.113,
+   "p95": 0.211,
+   "mean": 0.126,
+   "faster": 0
+  },
+  "verify_candidate_s": {
+   "n": 25,
+   "median": 0.519,
+   "p95": 0.729,
+   "mean": 0.501,
+   "faster": 0
+  },
+  "wait_audits_s": {
+   "n": 25,
+   "median": 0.47,
+   "p95": 0.728,
+   "mean": 0.487,
+   "faster": 0
+  },
+  "audit_work_s": {
+   "n": 25,
+   "median": 12.141,
+   "p95": 21.36,
+   "mean": 13.784,
+   "faster": 0
+  }
+ },
+ "runs": {
+  "0a-k1": {
+   "absolute": {
+    "entry_to_plan_ready_s": {
+     "n": 25,
+     "median": 5.013,
+     "p95": 6.993,
+     "mean": 5.252,
+     "faster": 0
+    },
+    "search_box_s": {
+     "n": 25,
+     "median": 4.268,
+     "p95": 6.141,
+     "mean": 4.541,
+     "faster": 0
+    },
+    "before_search_s": {
+     "n": 25,
+     "median": 0.479,
+     "p95": 0.512,
+     "mean": 0.48,
+     "faster": 0
+    },
+    "contact_candidates_s": {
+     "n": 25,
+     "median": 0.194,
+     "p95": 0.337,
+     "mean": 0.211,
+     "faster": 0
+    },
+    "endpoint_screen_s": {
+     "n": 25,
+     "median": 0.571,
+     "p95": 1.099,
+     "mean": 0.609,
+     "faster": 0
+    },
+    "lane_plan_candidate_s": {
+     "n": 25,
+     "median": 2.931,
+     "p95": 4.376,
+     "mean": 3.071,
+     "faster": 0
+    },
+    "release_region_points_s": {
+     "n": 25,
+     "median": 1.23,
+     "p95": 2.651,
+     "mean": 1.425,
+     "faster": 0
+    },
+    "lin_retime_s": {
+     "n": 25,
+     "median": 0.112,
+     "p95": 0.206,
+     "mean": 0.121,
+     "faster": 0
+    },
+    "prepare_send_s": {
+     "n": 25,
+     "median": 0.189,
+     "p95": 0.334,
+     "mean": 0.2,
+     "faster": 0
+    },
+    "turn_screen_s": {
+     "n": 25,
+     "median": 0.114,
+     "p95": 0.203,
+     "mean": 0.129,
+     "faster": 0
+    },
+    "verify_candidate_s": {
+     "n": 25,
+     "median": 0.44,
+     "p95": 0.752,
+     "mean": 0.458,
+     "faster": 0
+    },
+    "wait_audits_s": {
+     "n": 25,
+     "median": 0.436,
+     "p95": 0.736,
+     "mean": 0.442,
+     "faster": 0
+    },
+    "audit_work_s": {
+     "n": 25,
+     "median": 11.578,
+     "p95": 23.472,
+     "mean": 13.359,
+     "faster": 0
+    }
+   },
+   "identity": {
+    "records": 25,
+    "identical": 22
+   },
+   "paired": {
+    "all": {
+     "entry_to_plan_ready_s": {
+      "n": 25,
+      "median": -0.677,
+      "p95": 0.723,
+      "mean": -0.737,
+      "faster": 20
+     },
+     "search_box_s": {
+      "n": 25,
+      "median": -0.707,
+      "p95": 0.691,
+      "mean": -0.68,
+      "faster": 20
+     },
+     "before_search_s": {
+      "n": 25,
+      "median": -0.024,
+      "p95": 0.038,
+      "mean": -0.028,
+      "faster": 16
+     },
+     "contact_candidates_s": {
+      "n": 25,
+      "median": -0.019,
+      "p95": 0.052,
+      "mean": -0.029,
+      "faster": 18
+     },
+     "endpoint_screen_s": {
+      "n": 25,
+      "median": -0.026,
+      "p95": 0.043,
+      "mean": -0.037,
+      "faster": 17
+     },
+     "lane_plan_candidate_s": {
+      "n": 25,
+      "median": -0.483,
+      "p95": 0.498,
+      "mean": -0.554,
+      "faster": 20
+     },
+     "release_region_points_s": {
+      "n": 25,
+      "median": -0.27,
+      "p95": 0.179,
+      "mean": -1.17,
+      "faster": 17
+     },
+     "lin_retime_s": {
+      "n": 25,
+      "median": 0.004,
+      "p95": 0.059,
+      "mean": -0.01,
+      "faster": 12
+     },
+     "prepare_send_s": {
+      "n": 25,
+      "median": -0.007,
+      "p95": 0.1,
+      "mean": -0.014,
+      "faster": 13
+     },
+     "turn_screen_s": {
+      "n": 25,
+      "median": -0.002,
+      "p95": 0.071,
+      "mean": 0.003,
+      "faster": 14
+     },
+     "verify_candidate_s": {
+      "n": 25,
+      "median": -0.044,
+      "p95": 0.233,
+      "mean": -0.044,
+      "faster": 15
+     },
+     "wait_audits_s": {
+      "n": 25,
+      "median": -0.047,
+      "p95": 0.232,
+      "mean": -0.045,
+      "faster": 16
+     },
+     "audit_work_s": {
+      "n": 25,
+      "median": -1.061,
+      "p95": 6.227,
+      "mean": -0.425,
+      "faster": 16
+     },
+     "cp.search_s": {
+      "n": 25,
+      "median": -0.717,
+      "p95": 0.696,
+      "mean": -0.686,
+      "faster": 20
+     },
+     "cp.candidates_wall_s": {
+      "n": 25,
+      "median": -0.02,
+      "p95": 0.06,
+      "mean": -0.025,
+      "faster": 17
+     },
+     "cp.screen_wall_s": {
+      "n": 25,
+      "median": -0.026,
+      "p95": 0.043,
+      "mean": -0.033,
+      "faster": 17
+     },
+     "cp.lane_wall_s": {
+      "n": 25,
+      "median": -0.483,
+      "p95": 0.498,
+      "mean": -0.528,
+      "faster": 20
+     },
+     "cp.lane_native_handled_s": {
+      "n": 25,
+      "median": -0.361,
+      "p95": 0.341,
+      "mean": -0.463,
+      "faster": 20
+     },
+     "cp.lane_ipc_overhead_s": {
+      "n": 25,
+      "median": -0.015,
+      "p95": 0.174,
+      "mean": 0.015,
+      "faster": 13
+     },
+     "cp.lane_python_s": {
+      "n": 25,
+      "median": -0.057,
+      "p95": 0.189,
+      "mean": -0.079,
+      "faster": 19
+     },
+     "cp.verify_wall_s": {
+      "n": 25,
+      "median": -0.072,
+      "p95": 0.241,
+      "mean": -0.049,
+      "faster": 15
+     },
+     "cp.handoff_s": {
+      "n": 25,
+      "median": -0.004,
+      "p95": 0.022,
+      "mean": -0.051,
+      "faster": 15
+     }
+    },
+    "first_point_passes": {
+     "entry_to_plan_ready_s": {
+      "n": 11,
+      "median": -0.764,
+      "p95": 1.041,
+      "mean": -0.385,
+      "faster": 7
+     },
+     "search_box_s": {
+      "n": 11,
+      "median": -0.707,
+      "p95": 0.948,
+      "mean": -0.337,
+      "faster": 7
+     },
+     "before_search_s": {
+      "n": 11,
+      "median": -0.04,
+      "p95": 0.044,
+      "mean": -0.018,
+      "faster": 7
+     },
+     "contact_candidates_s": {
+      "n": 11,
+      "median": -0.04,
+      "p95": 0.054,
+      "mean": -0.03,
+      "faster": 7
+     },
+     "endpoint_screen_s": {
+      "n": 11,
+      "median": -0.04,
+      "p95": 0.043,
+      "mean": -0.033,
+      "faster": 7
+     },
+     "lane_plan_candidate_s": {
+      "n": 11,
+      "median": -0.306,
+      "p95": 0.603,
+      "mean": -0.2,
+      "faster": 7
+     },
+     "release_region_points_s": {
+      "n": 11,
+      "median": -0.2,
+      "p95": 0.339,
+      "mean": -0.073,
+      "faster": 6
+     },
+     "lin_retime_s": {
+      "n": 11,
+      "median": 0.004,
+      "p95": 0.059,
+      "mean": -0.007,
+      "faster": 5
+     },
+     "prepare_send_s": {
+      "n": 11,
+      "median": -0.014,
+      "p95": 0.044,
+      "mean": -0.023,
+      "faster": 6
+     },
+     "turn_screen_s": {
+      "n": 11,
+      "median": 0.002,
+      "p95": 0.071,
+      "mean": 0.005,
+      "faster": 5
+     },
+     "verify_candidate_s": {
+      "n": 11,
+      "median": -0.09,
+      "p95": 0.233,
+      "mean": -0.049,
+      "faster": 6
+     },
+     "wait_audits_s": {
+      "n": 11,
+      "median": -0.091,
+      "p95": 0.232,
+      "mean": -0.052,
+      "faster": 6
+     },
+     "audit_work_s": {
+      "n": 11,
+      "median": -2.201,
+      "p95": 3.546,
+      "mean": -1.054,
+      "faster": 7
+     },
+     "cp.search_s": {
+      "n": 11,
+      "median": -0.717,
+      "p95": 0.956,
+      "mean": -0.34,
+      "faster": 7
+     },
+     "cp.candidates_wall_s": {
+      "n": 11,
+      "median": -0.049,
+      "p95": 0.074,
+      "mean": -0.015,
+      "faster": 7
+     },
+     "cp.screen_wall_s": {
+      "n": 11,
+      "median": -0.04,
+      "p95": 0.043,
+      "mean": -0.022,
+      "faster": 7
+     },
+     "cp.lane_wall_s": {
+      "n": 11,
+      "median": -0.306,
+      "p95": 0.603,
+      "mean": -0.142,
+      "faster": 7
+     },
+     "cp.lane_native_handled_s": {
+      "n": 11,
+      "median": -0.278,
+      "p95": 0.522,
+      "mean": -0.101,
+      "faster": 7
+     },
+     "cp.lane_ipc_overhead_s": {
+      "n": 11,
+      "median": -0.033,
+      "p95": 0.174,
+      "mean": -0.006,
+      "faster": 8
+     },
+     "cp.lane_python_s": {
+      "n": 11,
+      "median": -0.042,
+      "p95": 0.189,
+      "mean": -0.035,
+      "faster": 8
+     },
+     "cp.verify_wall_s": {
+      "n": 11,
+      "median": -0.104,
+      "p95": 0.241,
+      "mean": -0.052,
+      "faster": 6
+     },
+     "cp.handoff_s": {
+      "n": 11,
+      "median": -0.009,
+      "p95": 0.016,
+      "mean": -0.109,
+      "faster": 7
+     }
+    },
+    "several_points": {
+     "entry_to_plan_ready_s": {
+      "n": 14,
+      "median": -0.653,
+      "p95": 0.065,
+      "mean": -1.014,
+      "faster": 13
+     },
+     "search_box_s": {
+      "n": 14,
+      "median": -0.657,
+      "p95": 0.063,
+      "mean": -0.95,
+      "faster": 13
+     },
+     "before_search_s": {
+      "n": 14,
+      "median": -0.012,
+      "p95": 0.021,
+      "mean": -0.037,
+      "faster": 9
+     },
+     "contact_candidates_s": {
+      "n": 14,
+      "median": -0.011,
+      "p95": 0.03,
+      "mean": -0.028,
+      "faster": 11
+     },
+     "endpoint_screen_s": {
+      "n": 14,
+      "median": -0.023,
+      "p95": 0.129,
+      "mean": -0.04,
+      "faster": 10
+     },
+     "lane_plan_candidate_s": {
+      "n": 14,
+      "median": -0.537,
+      "p95": 0.011,
+      "mean": -0.832,
+      "faster": 13
+     },
+     "release_region_points_s": {
+      "n": 14,
+      "median": -1.025,
+      "p95": 0.112,
+      "mean": -2.032,
+      "faster": 11
+     },
+     "lin_retime_s": {
+      "n": 14,
+      "median": -0.009,
+      "p95": 0.144,
+      "mean": -0.013,
+      "faster": 7
+     },
+     "prepare_send_s": {
+      "n": 14,
+      "median": -0.004,
+      "p95": 0.163,
+      "mean": -0.007,
+      "faster": 7
+     },
+     "turn_screen_s": {
+      "n": 14,
+      "median": -0.002,
+      "p95": 0.087,
+      "mean": 0.002,
+      "faster": 9
+     },
+     "verify_candidate_s": {
+      "n": 14,
+      "median": -0.036,
+      "p95": 0.383,
+      "mean": -0.039,
+      "faster": 9
+     },
+     "wait_audits_s": {
+      "n": 14,
+      "median": -0.046,
+      "p95": 0.378,
+      "mean": -0.04,
+      "faster": 10
+     },
+     "audit_work_s": {
+      "n": 14,
+      "median": -0.856,
+      "p95": 7.445,
+      "mean": 0.069,
+      "faster": 9
+     },
+     "cp.search_s": {
+      "n": 14,
+      "median": -0.669,
+      "p95": 0.065,
+      "mean": -0.958,
+      "faster": 13
+     },
+     "cp.candidates_wall_s": {
+      "n": 14,
+      "median": -0.012,
+      "p95": 0.035,
+      "mean": -0.033,
+      "faster": 10
+     },
+     "cp.screen_wall_s": {
+      "n": 14,
+      "median": -0.023,
+      "p95": 0.129,
+      "mean": -0.04,
+      "faster": 10
+     },
+     "cp.lane_wall_s": {
+      "n": 14,
+      "median": -0.537,
+      "p95": 0.011,
+      "mean": -0.832,
+      "faster": 13
+     },
+     "cp.lane_native_handled_s": {
+      "n": 14,
+      "median": -0.596,
+      "p95": 0.034,
+      "mean": -0.748,
+      "faster": 13
+     },
+     "cp.lane_ipc_overhead_s": {
+      "n": 14,
+      "median": 0.014,
+      "p95": 0.445,
+      "mean": 0.03,
+      "faster": 5
+     },
+     "cp.lane_python_s": {
+      "n": 14,
+      "median": -0.108,
+      "p95": 0.31,
+      "mean": -0.114,
+      "faster": 11
+     },
+     "cp.verify_wall_s": {
+      "n": 14,
+      "median": -0.057,
+      "p95": 0.398,
+      "mean": -0.046,
+      "faster": 9
+     },
+     "cp.handoff_s": {
+      "n": 14,
+      "median": -0.003,
+      "p95": 0.023,
+      "mean": -0.006,
+      "faster": 8
+     }
+    }
+   }
+  },
+  "0a-k5": {
+   "absolute": {
+    "entry_to_plan_ready_s": {
+     "n": 25,
+     "median": 6.174,
+     "p95": 9.235,
+     "mean": 6.269,
+     "faster": 0
+    },
+    "search_box_s": {
+     "n": 25,
+     "median": 5.197,
+     "p95": 8.33,
+     "mean": 5.423,
+     "faster": 0
+    },
+    "before_search_s": {
+     "n": 25,
+     "median": 0.532,
+     "p95": 0.923,
+     "mean": 0.566,
+     "faster": 0
+    },
+    "contact_candidates_s": {
+     "n": 25,
+     "median": 0.236,
+     "p95": 0.398,
+     "mean": 0.256,
+     "faster": 0
+    },
+    "endpoint_screen_s": {
+     "n": 25,
+     "median": 0.614,
+     "p95": 1.098,
+     "mean": 0.673,
+     "faster": 0
+    },
+    "lane_plan_candidate_s": {
+     "n": 25,
+     "median": 3.471,
+     "p95": 5.529,
+     "mean": 3.706,
+     "faster": 0
+    },
+    "release_region_points_s": {
+     "n": 25,
+     "median": 2.209,
+     "p95": 4.658,
+     "mean": 2.106,
+     "faster": 0
+    },
+    "lin_retime_s": {
+     "n": 25,
+     "median": 0.13,
+     "p95": 0.313,
+     "mean": 0.143,
+     "faster": 0
+    },
+    "prepare_send_s": {
+     "n": 25,
+     "median": 0.191,
+     "p95": 0.342,
+     "mean": 0.202,
+     "faster": 0
+    },
+    "turn_screen_s": {
+     "n": 25,
+     "median": 0.132,
+     "p95": 0.248,
+     "mean": 0.144,
+     "faster": 0
+    },
+    "verify_candidate_s": {
+     "n": 25,
+     "median": 0.565,
+     "p95": 0.88,
+     "mean": 0.566,
+     "faster": 0
+    },
+    "wait_audits_s": {
+     "n": 25,
+     "median": 0.487,
+     "p95": 0.872,
+     "mean": 0.533,
+     "faster": 0
+    },
+    "audit_work_s": {
+     "n": 25,
+     "median": 13.467,
+     "p95": 24.178,
+     "mean": 15.457,
+     "faster": 0
+    }
+   },
+   "identity": {
+    "records": 25,
+    "identical": 22
+   },
+   "paired": {
+    "all": {
+     "entry_to_plan_ready_s": {
+      "n": 25,
+      "median": 0.118,
+      "p95": 2.553,
+      "mean": 0.28,
+      "faster": 11
+     },
+     "search_box_s": {
+      "n": 25,
+      "median": 0.09,
+      "p95": 1.984,
+      "mean": 0.202,
+      "faster": 11
+     },
+     "before_search_s": {
+      "n": 25,
+      "median": 0.023,
+      "p95": 0.411,
+      "mean": 0.058,
+      "faster": 7
+     },
+     "contact_candidates_s": {
+      "n": 25,
+      "median": 0.005,
+      "p95": 0.122,
+      "mean": 0.016,
+      "faster": 10
+     },
+     "endpoint_screen_s": {
+      "n": 25,
+      "median": 0.006,
+      "p95": 0.334,
+      "mean": 0.026,
+      "faster": 12
+     },
+     "lane_plan_candidate_s": {
+      "n": 25,
+      "median": -0.009,
+      "p95": 1.367,
+      "mean": 0.082,
+      "faster": 13
+     },
+     "release_region_points_s": {
+      "n": 25,
+      "median": -0.041,
+      "p95": 0.355,
+      "mean": -0.489,
+      "faster": 14
+     },
+     "lin_retime_s": {
+      "n": 25,
+      "median": 0.007,
+      "p95": 0.102,
+      "mean": 0.012,
+      "faster": 11
+     },
+     "prepare_send_s": {
+      "n": 25,
+      "median": -0.001,
+      "p95": 0.11,
+      "mean": -0.012,
+      "faster": 13
+     },
+     "turn_screen_s": {
+      "n": 25,
+      "median": 0.006,
+      "p95": 0.1,
+      "mean": 0.018,
+      "faster": 10
+     },
+     "verify_candidate_s": {
+      "n": 25,
+      "median": 0.068,
+      "p95": 0.347,
+      "mean": 0.064,
+      "faster": 7
+     },
+     "wait_audits_s": {
+      "n": 25,
+      "median": 0.053,
+      "p95": 0.259,
+      "mean": 0.046,
+      "faster": 9
+     },
+     "audit_work_s": {
+      "n": 25,
+      "median": 0.466,
+      "p95": 10.001,
+      "mean": 1.672,
+      "faster": 12
+     },
+     "cp.search_s": {
+      "n": 25,
+      "median": 0.095,
+      "p95": 2.01,
+      "mean": 0.206,
+      "faster": 11
+     },
+     "cp.candidates_wall_s": {
+      "n": 25,
+      "median": 0.018,
+      "p95": 0.234,
+      "mean": 0.027,
+      "faster": 9
+     },
+     "cp.screen_wall_s": {
+      "n": 25,
+      "median": 0.008,
+      "p95": 0.334,
+      "mean": 0.029,
+      "faster": 11
+     },
+     "cp.lane_wall_s": {
+      "n": 25,
+      "median": -0.009,
+      "p95": 1.367,
+      "mean": 0.08,
+      "faster": 13
+     },
+     "cp.lane_native_handled_s": {
+      "n": 25,
+      "median": -0.004,
+      "p95": 0.879,
+      "mean": -0.019,
+      "faster": 13
+     },
+     "cp.lane_ipc_overhead_s": {
+      "n": 25,
+      "median": 0.026,
+      "p95": 0.119,
+      "mean": 0.026,
+      "faster": 9
+     },
+     "cp.lane_python_s": {
+      "n": 25,
+      "median": 0.039,
+      "p95": 0.547,
+      "mean": 0.073,
+      "faster": 11
+     },
+     "cp.verify_wall_s": {
+      "n": 25,
+      "median": 0.068,
+      "p95": 0.38,
+      "mean": 0.067,
+      "faster": 7
+     },
+     "cp.handoff_s": {
+      "n": 25,
+      "median": 0.003,
+      "p95": 0.059,
+      "mean": 0.002,
+      "faster": 10
+     }
+    },
+    "first_point_passes": {
+     "entry_to_plan_ready_s": {
+      "n": 11,
+      "median": 0.118,
+      "p95": 2.553,
+      "mean": 0.356,
+      "faster": 4
+     },
+     "search_box_s": {
+      "n": 11,
+      "median": 0.09,
+      "p95": 1.984,
+      "mean": 0.284,
+      "faster": 4
+     },
+     "before_search_s": {
+      "n": 11,
+      "median": 0.02,
+      "p95": 0.411,
+      "mean": 0.054,
+      "faster": 4
+     },
+     "contact_candidates_s": {
+      "n": 11,
+      "median": 0.005,
+      "p95": 0.122,
+      "mean": 0.007,
+      "faster": 4
+     },
+     "endpoint_screen_s": {
+      "n": 11,
+      "median": 0.008,
+      "p95": 0.387,
+      "mean": 0.039,
+      "faster": 5
+     },
+     "lane_plan_candidate_s": {
+      "n": 11,
+      "median": 0.088,
+      "p95": 1.257,
+      "mean": 0.219,
+      "faster": 5
+     },
+     "release_region_points_s": {
+      "n": 11,
+      "median": 0.054,
+      "p95": 0.355,
+      "mean": 0.017,
+      "faster": 5
+     },
+     "lin_retime_s": {
+      "n": 11,
+      "median": -0.001,
+      "p95": 0.12,
+      "mean": -0.006,
+      "faster": 6
+     },
+     "prepare_send_s": {
+      "n": 11,
+      "median": 0.054,
+      "p95": 0.099,
+      "mean": 0.001,
+      "faster": 4
+     },
+     "turn_screen_s": {
+      "n": 11,
+      "median": 0.001,
+      "p95": 0.101,
+      "mean": 0.015,
+      "faster": 5
+     },
+     "verify_candidate_s": {
+      "n": 11,
+      "median": 0.009,
+      "p95": 0.256,
+      "mean": 0.007,
+      "faster": 4
+     },
+     "wait_audits_s": {
+      "n": 11,
+      "median": 0.016,
+      "p95": 0.248,
+      "mean": -0.006,
+      "faster": 5
+     },
+     "audit_work_s": {
+      "n": 11,
+      "median": -0.09,
+      "p95": 5.712,
+      "mean": 0.596,
+      "faster": 6
+     },
+     "cp.search_s": {
+      "n": 11,
+      "median": 0.095,
+      "p95": 2.01,
+      "mean": 0.288,
+      "faster": 4
+     },
+     "cp.candidates_wall_s": {
+      "n": 11,
+      "median": 0.021,
+      "p95": 0.234,
+      "mean": 0.02,
+      "faster": 4
+     },
+     "cp.screen_wall_s": {
+      "n": 11,
+      "median": 0.015,
+      "p95": 0.387,
+      "mean": 0.045,
+      "faster": 4
+     },
+     "cp.lane_wall_s": {
+      "n": 11,
+      "median": 0.088,
+      "p95": 1.257,
+      "mean": 0.215,
+      "faster": 5
+     },
+     "cp.lane_native_handled_s": {
+      "n": 11,
+      "median": 0.076,
+      "p95": 0.633,
+      "mean": 0.079,
+      "faster": 5
+     },
+     "cp.lane_ipc_overhead_s": {
+      "n": 11,
+      "median": 0.004,
+      "p95": 0.05,
+      "mean": -0.012,
+      "faster": 5
+     },
+     "cp.lane_python_s": {
+      "n": 11,
+      "median": 0.072,
+      "p95": 0.693,
+      "mean": 0.148,
+      "faster": 3
+     },
+     "cp.verify_wall_s": {
+      "n": 11,
+      "median": 0.014,
+      "p95": 0.263,
+      "mean": 0.009,
+      "faster": 4
+     },
+     "cp.handoff_s": {
+      "n": 11,
+      "median": 0.003,
+      "p95": 0.358,
+      "mean": -0.002,
+      "faster": 5
+     }
+    },
+    "several_points": {
+     "entry_to_plan_ready_s": {
+      "n": 14,
+      "median": 0.056,
+      "p95": 3.022,
+      "mean": 0.221,
+      "faster": 7
+     },
+     "search_box_s": {
+      "n": 14,
+      "median": 0.01,
+      "p95": 2.738,
+      "mean": 0.137,
+      "faster": 7
+     },
+     "before_search_s": {
+      "n": 14,
+      "median": 0.04,
+      "p95": 0.496,
+      "mean": 0.061,
+      "faster": 3
+     },
+     "contact_candidates_s": {
+      "n": 14,
+      "median": 0.004,
+      "p95": 0.159,
+      "mean": 0.024,
+      "faster": 6
+     },
+     "endpoint_screen_s": {
+      "n": 14,
+      "median": 0.002,
+      "p95": 0.334,
+      "mean": 0.016,
+      "faster": 7
+     },
+     "lane_plan_candidate_s": {
+      "n": 14,
+      "median": -0.06,
+      "p95": 1.813,
+      "mean": -0.026,
+      "faster": 8
+     },
+     "release_region_points_s": {
+      "n": 14,
+      "median": -0.386,
+      "p95": 1.172,
+      "mean": -0.887,
+      "faster": 9
+     },
+     "lin_retime_s": {
+      "n": 14,
+      "median": 0.014,
+      "p95": 0.102,
+      "mean": 0.027,
+      "faster": 5
+     },
+     "prepare_send_s": {
+      "n": 14,
+      "median": -0.019,
+      "p95": 0.173,
+      "mean": -0.022,
+      "faster": 9
+     },
+     "turn_screen_s": {
+      "n": 14,
+      "median": 0.009,
+      "p95": 0.1,
+      "mean": 0.02,
+      "faster": 5
+     },
+     "verify_candidate_s": {
+      "n": 14,
+      "median": 0.097,
+      "p95": 0.376,
+      "mean": 0.109,
+      "faster": 3
+     },
+     "wait_audits_s": {
+      "n": 14,
+      "median": 0.075,
+      "p95": 0.337,
+      "mean": 0.086,
+      "faster": 4
+     },
+     "audit_work_s": {
+      "n": 14,
+      "median": 0.514,
+      "p95": 12.614,
+      "mean": 2.518,
+      "faster": 6
+     },
+     "cp.search_s": {
+      "n": 14,
+      "median": 0.021,
+      "p95": 2.763,
+      "mean": 0.142,
+      "faster": 7
+     },
+     "cp.candidates_wall_s": {
+      "n": 14,
+      "median": 0.013,
+      "p95": 0.25,
+      "mean": 0.033,
+      "faster": 5
+     },
+     "cp.screen_wall_s": {
+      "n": 14,
+      "median": 0.002,
+      "p95": 0.334,
+      "mean": 0.016,
+      "faster": 7
+     },
+     "cp.lane_wall_s": {
+      "n": 14,
+      "median": -0.06,
+      "p95": 1.813,
+      "mean": -0.026,
+      "faster": 8
+     },
+     "cp.lane_native_handled_s": {
+      "n": 14,
+      "median": -0.053,
+      "p95": 1.25,
+      "mean": -0.095,
+      "faster": 8
+     },
+     "cp.lane_ipc_overhead_s": {
+      "n": 14,
+      "median": 0.076,
+      "p95": 0.128,
+      "mean": 0.056,
+      "faster": 4
+     },
+     "cp.lane_python_s": {
+      "n": 14,
+      "median": -0.062,
+      "p95": 0.547,
+      "mean": 0.013,
+      "faster": 8
+     },
+     "cp.verify_wall_s": {
+      "n": 14,
+      "median": 0.095,
+      "p95": 0.399,
+      "mean": 0.113,
+      "faster": 3
+     },
+     "cp.handoff_s": {
+      "n": 14,
+      "median": 0.004,
+      "p95": 0.049,
+      "mean": 0.006,
+      "faster": 5
+     }
+    }
+   }
+  }
+ }
+}

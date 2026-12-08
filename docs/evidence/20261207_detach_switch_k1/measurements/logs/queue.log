@@ -1,0 +1,19 @@
+2026-12-07 07:26:08 queue k1 waiting for round 4 queues
+2026-12-07 09:35:11 queue k1 start ee0889a (tree /home/jd/eco65-measure/20261206-ee0889a, moveit-dev19)
+09:35:11 0a-base start
+10:42:47 0a-base done
+10:43:57 0a-k1 start
+2026-12-07 10:46:45 queue k1 (second version) start ee0889a (tree /home/jd/eco65-measure/20261206-ee0889a, moveit-dev19)
+10:47:05 0a-base start
+13:15:51 0a-base done
+13:16:31 0a-k1 start
+13:42:43 0a-k1 done
+13:42:53 0a-k5 start
+18:21:26 0a-k5 done
+18:21:26 0f-k1 start
+{"frames": 25, "identical_frames": 20, "reference_batch2": 22, "candidate_batch2": 21, "differing": ["0289b141", "a4fd78b6", "bf0ab8b6", "cbf75e19", "f2482243"]}
+18:59:47 0f-k1 done
+18:59:47 0f-k5 start
+{"frames": 25, "identical_frames": 22, "reference_batch2": 22, "candidate_batch2": 22, "differing": ["a4fd78b6", "bf0ab8b6", "f2482243"]}
+19:27:19 0f-k5 done
+ALL_DONE_K1

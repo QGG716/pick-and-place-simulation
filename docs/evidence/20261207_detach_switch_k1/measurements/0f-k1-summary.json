@@ -1,0 +1,76 @@
+{
+ "0f-k1": {
+  "frames": 25,
+  "queue_sizes": {
+   "2": 25
+  },
+  "batch_sizes": {
+   "1": 4,
+   "2": 21
+  },
+  "stops": {
+   "NO_PLAN_FOR_REMAINING_QUEUE": 1,
+   "QUEUE_DONE": 24
+  },
+  "planning_s_plan_ready": {
+   "1": {
+    "n": 25,
+    "median": 4.485,
+    "p95": 6.691,
+    "max": 6.847
+   },
+   "2": {
+    "n": 21,
+    "median": 5.097,
+    "p95": 5.248,
+    "max": 5.332
+   }
+  },
+  "planning_s_all": {
+   "1": {
+    "n": 25,
+    "median": 4.485,
+    "p95": 6.691,
+    "max": 6.847
+   },
+   "2": {
+    "n": 22,
+    "median": 5.093,
+    "p95": 5.248,
+    "max": 5.332
+   }
+  },
+  "failures": {
+   "carton2:detach:ALL_PROFILES_REJECTED": 1
+  },
+  "carton1_skipped_first_targets": [
+   {
+    "record": "3d6ec7b8",
+    "skipped": [
+     1
+    ],
+    "planning_s": 6.447
+   },
+   {
+    "record": "4503c9b9",
+    "skipped": [
+     3
+    ],
+    "planning_s": 6.847
+   },
+   {
+    "record": "ee697260",
+    "skipped": [
+     1
+    ],
+    "planning_s": 6.691
+   }
+  ],
+  "fast_tier": {},
+  "detach_end_precheck": {
+   "PASS": 53,
+   "REJECTED": 6
+  },
+  "job_cache": null
+ }
+}
