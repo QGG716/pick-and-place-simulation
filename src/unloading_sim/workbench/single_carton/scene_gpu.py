@@ -197,6 +197,10 @@ class DisplayModel:
         self.model = spec.compile(); self.data = mujoco.MjData(self.model)
         m = self.model
         self.geom_ids = {name: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, name) for name in self.names}
+        # 2026-12-08: the task-pool boxes are compiled at the identity rotation, so MuJoCo marks them as sharing the
+        # world body's rotation (geom_sameframe BODYROT) and mj_kinematics never applies the geom_quat set_task writes:
+        # every rotated task object (tilted supports, measured cartons) was drawn axis-aligned. Display only.
+        m.geom_sameframe[[self.geom_ids[f'task{i}'] for i in range(TASK_POOL)]] = 0
         self.base_rgba = m.geom_rgba.copy(); self.base_pos = m.geom_pos.copy()
         self.mocap = {link: m.body_mocapid[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'body:' + link)] for link in ROBOT_LINKS}
         self.ghost_mocap = {link: m.body_mocapid[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'ghost:' + link)] for link in ROBOT_LINKS}
