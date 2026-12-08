@@ -50,3 +50,28 @@ taken_gone 的缺省：任务书原来是"不写 = REQUIRE_GONE"。用户 12-07 
     参数个数跟不上（12-07 已记为原有失败）；
   - `test_eco65_batch_task.py` 3 项：`CoupledTask.clear_stack_pose`、`BatchTask.sync_location`、`CoupledTask.release_candidates`
     已不存在（离线批量仿真测试与代码脱节）。
+
+## 原生检查（合并后，dev20）
+
+`m710_clearance_test` optimized / reference、`tools/check_eco65_single_carton_native.py` 均 exit 0（`native-checks-dev20/`）。
+
+## 现场树 `/home/jd/eco65-field/20261208-a86f6eb`
+
+- `make_field_tree.sh a86f6eb`：以 20261207-b3567f4 为参照（链接、`remote_detector` / `remote_vlm` 本地文件 = connect.westd:14706、标定副本），
+  变体由 `make_variant.py` 生成在树内，外参指向树内标定文件；`start-field.sh`（dev20）。
+- 树内只读配置检查 exit 0，`--ui-smoke`（xvfb，不连设备）exit 0。变体 sha256 `a9186089a9cbe878…`。
+
+## 离线回放（`run_replays.sh`，从主目录 a86f6eb 跑、配置用树内变体，每条记录单独目录，互不继承）
+
+| 回放 | 记录 | 结果 | 入口→PLAN_READY | 释放点（序号/筛过） | 直拉 | 对照 |
+|---|---|---|---|---|---|---|
+| A | 11d94875 第 3 轮，帧 6071ad08 | PLAN_READY | 5.57 s | 3 / 4 | 0.179 m | 现场无计划；`_support_skip_rebind` 18.8 s |
+| B-L | d1845009，be8ad081 左箱 | PLAN_READY | 5.22 s | 6 / 7 | 0.179 m | support_front_pull V3：6.09 s，序号 6 |
+| B-R | 同帧右箱 | PLAN_READY | 4.19 s | 0 / 1 | 0.179 m | V3：4.27 s，序号 0 |
+| C | 0a a4fd78b6（长边朝里） | PLAN_READY | 5.12 s | 0 / 1 | 0.242 m | V3：5.21 s，序号 0 |
+| D | 0a f2482243（长边朝里） | PLAN_READY | 4.79 s | 0 / 1 | 0.242 m | V3：5.28 s，序号 0 |
+
+- 两组开关叠在一起能用：支撑体拆成 `<body>_top` / `<body>_body` 后，"被抓箱碰支撑体只记录"的对象列表里就是这些拆分后的 id
+  （每条 2–6 个，加旁边的支撑件和观测支撑体），原生进程（能力 `payload_support_record_only_v1`）接受，没有在启动时拒绝。
+- 释放点和直拉与 support_front_pull V3 一致；规划用时只作参考（同机还有其他会话的查看器在跑）。
+- 未运行 / 未验证：0a 全部 25 条和 0f 的合并变体回放；同帧两箱批量的端到端假 IO；真机。物理验收 NOT_RUN。

@@ -13,7 +13,9 @@ User decision 2026-12-08, on the review of every session's changes: "除了'放�
   + the three support_front_pull switches (support front vertical and aligned, pull = extent along the pull + 0.06 m,
   thickness check) + `hidden_behind_taken: NOT_ADDED` (user decision 2026-12-06 "整块不加"); no
   `detach_profile_switch` ("K=1不打开"), no `taken_presence`. `install/moveit-dev20` (native source unchanged since
-  a824695). Generator and tree script `docs/evidence/20261208_field_merge/`.
+  a824695). Generator and tree script `docs/evidence/20261208_field_merge/`; field tree
+  `/home/jd/eco65-field/20261208-a86f6eb` (`start-field.sh`). Offline replays: 6071ad08, be8ad081 left/right,
+  0a a4fd78b6 / f2482243 all PLAN_READY; the record-only support list carries the split `_top` / `_body` ids.
 - No threshold, clearance or criterion changed by the merge; physical acceptance NOT_RUN.
 
 # December 7 own support front vertical and aligned, pull by the extent along the pull, thickness check (current active override)

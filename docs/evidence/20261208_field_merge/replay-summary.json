@@ -1,0 +1,97 @@
+{
+ "scope": "OFFLINE_REPLAY_NOT_EXECUTABLE",
+ "prefix": "install/moveit-dev20",
+ "config": "single_carton.field_obsR_20261208_field_merge.json (field tree 20261208-a86f6eb, sha256 a9186089...)",
+ "replays": {
+  "A": {
+   "record": "/home/jd/eco65-field/20261207-a96a611/outputs/single_carton/bdb368402baa448492357b08931d201b",
+   "source_commit": "a86f6eb6039ef9d33a8e3e9fcd98f75a7388afe6",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 5.57,
+   "target": "6071ad08-b659-4ead-9694-1a53671d4c61-carton-1",
+   "release_region": {
+    "point": [
+     -0.1,
+     -0.28
+    ],
+    "order": 3,
+    "screened": 4
+   },
+   "straight_pull_m": 0.179,
+   "payload_support_record_only_ids": 23,
+   "split_support_ids_in_record_only": 3
+  },
+  "B-L": {
+   "record": "/home/jd/eco65-field/20261207-c3051ff/outputs/single_carton/8160fb01127d4fadb5f3b5d3fd6b374e",
+   "source_commit": "a86f6eb6039ef9d33a8e3e9fcd98f75a7388afe6",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 5.22,
+   "target": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-2",
+   "release_region": {
+    "point": [
+     -0.12,
+     -0.28
+    ],
+    "order": 6,
+    "screened": 7
+   },
+   "straight_pull_m": 0.179,
+   "payload_support_record_only_ids": 11,
+   "split_support_ids_in_record_only": 2
+  },
+  "B-R": {
+   "record": "/home/jd/eco65-field/20261207-c3051ff/outputs/single_carton/8160fb01127d4fadb5f3b5d3fd6b374e",
+   "source_commit": "a86f6eb6039ef9d33a8e3e9fcd98f75a7388afe6",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 4.19,
+   "target": "be8ad081-57e0-44b2-b655-7ac1e799446b-carton-3",
+   "release_region": {
+    "point": [
+     -0.1,
+     -0.3
+    ],
+    "order": 0,
+    "screened": 1
+   },
+   "straight_pull_m": 0.179,
+   "payload_support_record_only_ids": 11,
+   "split_support_ids_in_record_only": 2
+  },
+  "C-a4fd78b6": {
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/a4fd78b6fad1409183fd32f84ca0442c",
+   "source_commit": "a86f6eb6039ef9d33a8e3e9fcd98f75a7388afe6",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 5.12,
+   "target": "d8cf5424-0878-40a3-b748-85f0d3fc386d-carton-0",
+   "release_region": {
+    "point": [
+     -0.1,
+     -0.3
+    ],
+    "order": 0,
+    "screened": 1
+   },
+   "straight_pull_m": 0.2422,
+   "payload_support_record_only_ids": 11,
+   "split_support_ids_in_record_only": 4
+  },
+  "D-f2482243": {
+   "record": "/home/jd/eco65-field/20261130-f931b41-wip/outputs/single_carton/f2482243e28044e282790bf08459205e",
+   "source_commit": "a86f6eb6039ef9d33a8e3e9fcd98f75a7388afe6",
+   "outcome": "PLAN_READY",
+   "entry_to_plan_ready_s": 4.79,
+   "target": "7b6c6130-1eda-4f82-95da-96bdea7a8bba-carton-0",
+   "release_region": {
+    "point": [
+     -0.1,
+     -0.3
+    ],
+    "order": 0,
+    "screened": 1
+   },
+   "straight_pull_m": 0.2417,
+   "payload_support_record_only_ids": 16,
+   "split_support_ids_in_record_only": 6
+  }
+ }
+}

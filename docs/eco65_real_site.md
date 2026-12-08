@@ -3577,3 +3577,16 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - 0f 25 帧：调试模式（11-24）开着时开关不改变任何计划（25/25 相同，成批 2 箱 22/25）；调试模式关掉时第 2 箱 7/25 → 12/25，
   因背后空间失败的 6 帧里有 5 帧能规划，没有帧变差。其余少的第 2 箱都是目标附近的 RGB-D 观测点造成的，与开关无关。
 - 定向 pytest 157 passed。未运行 / 未验证：箱间复核看不到背后空间（用户决定先不做）；分支 2026-12-08 合入主干（开关缺省不变）；真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-08 合并主干、建现场树 20261208-a86f6eb
+
+- 用户决定："除了'放箱改到横带'和'双相机视觉重叠区融合'这俩外，其余都合并并建树，K=1不打开，你提到的可清理的东西都可以清掉"。
+- 合进主干：现场分支 `feat/eco65-field-20261207b`（支撑体碰撞只记录 dev20、吸附失败跳过、先右后左、观测起点放宽）、远程检测 / VLM 短读修复、
+  已取箱背后不加（`hidden_behind_taken`）、support_front_pull 查看器和 scene_gpu 旋转修复（只影响显示）、外拉 k=1 证据；
+  taken_gone 做成开关 `continuous_job.batch.taken_presence`，不写 = 关（"已取箱不再做复核"不变）。没合：横带放箱、双相机。
+- 现场变体 `single_carton.field_obsR_20261208_field_merge.json` = `_support_skip_rebind` + 支撑体正面竖直对齐 + 外拉 = 厚度 + 6 cm + 厚度核对
+  + 已取箱背后不加；不含 `detach_profile_switch`、`taken_presence`。现场树 `/home/jd/eco65-field/20261208-a86f6eb`（`start-field.sh`，dev20）。
+- 验证：原生检查 3 项通过；定向 pytest 573 + 界面 12 通过，4 个失败在合并前 936dbb0 上原样存在；树内配置检查、`--ui-smoke` 通过；
+  回放 6071ad08、be8ad081 左右、0a a4fd78b6 / f2482243 都 PLAN_READY（6071ad08 在现场无计划）。
+- 清理：`/home/jd/eco65-measure` 下 32 棵测量树、两个已合并的 worktree（约 122 GB）。
+- 证据：`docs/evidence/20261208_field_merge/README.md`。未推送。未运行 / 未验证：真机，物理验收 NOT_RUN。
