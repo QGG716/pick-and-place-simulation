@@ -305,7 +305,7 @@ def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options
                     if box is None:raise GeometryRejected('HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence)
                 if early is None:
                   try:
-                      from .measured_envelope import max_carton_extent,single_face_policy,continuation_policy,missing_boundary_policy
+                      from .measured_envelope import max_carton_extent,single_face_policy,continuation_policy,missing_boundary_policy,common_edge_policy,image_border_policy
                       from .site_scene import own_mask_claim_policy
                       from .instance_fit import measured_instance
                       from .coplanar_seam import policy as seam_policy
@@ -317,7 +317,8 @@ def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options
                           colour_policy=colour_policy(geometry),single_face=single_face_policy(geometry),
                           continuation_policy=continuation_policy(geometry),
                           own_mask_first=own_mask_claim_policy(geometry) is not None,
-                          missing_policy=missing_boundary_policy(geometry))
+                          missing_policy=missing_boundary_policy(geometry),edge_policy=common_edge_policy(geometry),
+                          border_policy=image_border_policy(geometry))
                   except ValueError as failure:
                       from .observed_surface import observed_surface
                       from .geometry import GeometryRejected

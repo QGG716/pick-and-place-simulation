@@ -205,14 +205,36 @@ def _measured_face(points, plane, x, world_camera):
     return f, face_center, size, coverage
 
 
+def _within_common_edges(points, main, adjacent, residual_m):
+    """face_common_edge_policy (measured_envelope.common_edge_policy): the main plane's samples on the far side of an
+    accepted adjacent face's plane (the side of their median is the carton's) beyond max(ADJACENT_EDGE_BAND_M,
+    3 x residual) are not this carton's face. Returns (main restricted, record)."""
+    tol = max(ADJACENT_EDGE_BAND_M, 3*residual_m); keep = main['support_mask'].copy(); cut = 0
+    for plane in adjacent:
+        s_all = (points-plane['center'])@plane['normal']
+        sign = 1. if float(np.median(s_all[main['support_mask']])) >= 0 else -1.
+        with np.errstate(invalid='ignore'): far = keep & (s_all*sign < -tol)
+        cut += int(far.sum()); keep &= ~far
+    record = dict(tolerance_m=tol, face_samples=int(main['support_mask'].sum()), samples_beyond_adjacent_face=cut,
+                  adjacent_faces=len(adjacent))
+    if not cut: return main, record
+    return dict(main, support=points[keep], support_mask=keep), record
+
+
 def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, residual_m, bounded=False, single_face=None,
-                      continuation_policy=None):
+                      continuation_policy=None, edge_policy=None, border_policy=None):
     points = np.asarray(points, float); mask = np.asarray(mask, bool); W = rigid(world_camera)
     if points.shape != (*mask.shape, 3): raise ValueError('MASK_DEPTH_SHAPE_MISMATCH')
     candidates = []
     valid, planes = _visible_planes(points, mask, seed, min_points, residual_m, candidates)
     main = planes[0]; n = main['normal']
     side = next((p for p in planes[1:] if abs(p['normal']@n) <= np.sin(np.deg2rad(10))), None)
+    common_edge = None
+    if edge_policy is not None and side is not None:
+        main, common_edge = _within_common_edges(points, main, [p for p in planes[1:] if abs(p['normal']@n) <= np.sin(np.deg2rad(10))],
+                                                 residual_m)
+        common_edge['policy'] = dict(edge_policy)
+        planes = [main]+planes[1:]
     if side is None:
         _, _, vh = np.linalg.svd(main['support']-main['center'], full_matrices=False)
         u = vh[0]; v = np.cross(n,u)
@@ -233,8 +255,16 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
     # unobserved thickness by the configured maximum carton extent.
     single = side is None
     if single and single_face is None: raise GeometryRejected('BOX_THICKNESS_UNOBSERVED_SHOW_SIDE', evidence)
-    if mask[:2].any() or mask[-2:].any() or mask[:,:2].any() or mask[:,-2:].any():
-        raise GeometryRejected('BOX_ENVELOPE_CLIPPED_BY_IMAGE', evidence)
+    clipped = [name for name, edge in (('top', mask[:2]), ('bottom', mask[-2:]), ('left', mask[:, :2]), ('right', mask[:, -2:]))
+               if edge.any()]
+    image_border = None
+    if clipped:
+        if border_policy is None: raise GeometryRejected('BOX_ENVELOPE_CLIPPED_BY_IMAGE', evidence)
+        # image_border_policy (user decision 2026-12-08, the bottom row cut by the image border): the clipped
+        # edges carry no boundary evidence; the envelope completes them as missing edges at the matched carton
+        # type (missing_boundary_policy carton_types). Recorded; every other check is unchanged.
+        image_border = dict(policy=dict(border_policy), clipped_image_sides=clipped,
+                            rule='CLIPPED_EDGES_ARE_MISSING_BOUNDARIES_AT_THE_CARTON_TYPE')
     # A foreground occluder at the silhouette can hide the far edge. Merely
     # having a few side points is insufficient to call that edge measured.
     outside = cv2.dilate(mask.astype('uint8'),np.ones((5,5),'uint8')).astype(bool)&~mask
@@ -317,6 +347,8 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
         box = _single_face_box(W, pose, size, main, face, size2, coverage, all_points, residual_m,
                                consistent, occluded, thickness_evidence, single_face)
         if coplanar_continuation:box['quality']['coplanar_continuation'] = coplanar_continuation
+        if common_edge:box['quality']['face_common_edge'] = common_edge
+        if image_border:box['quality']['image_border'] = image_border
         return box
     front_dimensions=size.copy()
     side_x=(side_points-pose[:3,3])@x
@@ -347,7 +379,9 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
             observed_side_envelope_source='ALL_ACCEPTED_SIDE_PLANE_SAMPLES_NO_SIZE_PRIOR',
             observed_side_envelope_points=len(side_points),thickness_evidence=thickness_evidence,
             ambiguity='180_DEGREE_FACE_SYMMETRY',all_dimensions_source='RGBD_VISIBLE_BOUNDARIES',
-            **(dict(coplanar_continuation=coplanar_continuation) if coplanar_continuation else {})))
+            **(dict(coplanar_continuation=coplanar_continuation) if coplanar_continuation else {}),
+            **(dict(face_common_edge=common_edge) if common_edge else {}),
+            **(dict(image_border=image_border) if image_border else {})))
 
 
 SINGLE_FACE_PLACEHOLDER_THICKNESS_M = .001
@@ -376,7 +410,7 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             min_points=120, residual_m=.002, dimension_tolerance_m=.008,
             conservative_measured=False,max_carton_extent_m=.40,envelope_mask=None,
             seam_policy=None,bbox=None,shadow_policy=None,neighbors=None,colour_policy=None,single_face=None,
-            continuation_policy=None,own_mask_first=False,missing_policy=None):
+            continuation_policy=None,own_mask_first=False,missing_policy=None,edge_policy=None,border_policy=None):
     if envelope_mask is not None:
         outer=np.asarray(envelope_mask,bool);inner=np.asarray(mask,bool)
         if (prior is not None or not conservative_measured or outer.shape!=inner.shape or
@@ -385,13 +419,15 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
     if prior is None:
         box=_recover_measured(points,mask,world_camera,rgb=rgb,seed=seed,min_points=min_points,
             residual_m=residual_m,bounded=conservative_measured,single_face=single_face if conservative_measured else None,
-            continuation_policy=continuation_policy if conservative_measured else None)
+            continuation_policy=continuation_policy if conservative_measured else None,
+            edge_policy=edge_policy if conservative_measured else None,
+            border_policy=border_policy if conservative_measured else None)
         if conservative_measured:
             from .measured_envelope import conservative_envelope
             return conservative_envelope(box,points,mask if envelope_mask is None else envelope_mask,
                 world_camera,max_carton_extent_m,rgb=rgb,seam_policy=seam_policy,bbox=bbox,
                 shadow_policy=shadow_policy,neighbors=neighbors,colour_policy=colour_policy,own_mask_first=own_mask_first,
-                missing_policy=missing_policy)
+                missing_policy=missing_policy,edge_policy=edge_policy)
         return box
     # Explicit known-size callers remain compatible; the physical entry never supplies a prior.
     points = np.asarray(points, float)

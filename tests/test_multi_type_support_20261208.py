@@ -194,3 +194,89 @@ def test_own_support_binding_is_validated():
     assert any('own_support_binding' in e for e in issues(c))
     c['own_support_binding'] = dict(mode='SOMETHING', basis='x')
     assert any('own_support_binding' in e for e in issues(c))
+
+
+# -- 3. face beyond the common edge, image border ----------------------------------------------------
+EDGE = dict(mode='SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_CARTON', basis='SYNTHETIC')
+BORDER = dict(mode='CLIPPED_EDGE_AT_CARTON_TYPE', basis='SYNTHETIC')
+
+
+def stacked_with_leak(tilt_deg=30., size=(.20, .12, .15)):
+    """Two equal cartons stacked with aligned fronts, seen from above-front; the lower mask leaks onto
+    the upper front at its left end (field frame d3568bd4 det 3)."""
+    shape = (350, 400); f = 450.; y, x = np.indices(shape)
+    ray = np.stack(((x-200)/f, (y-175)/f, np.ones(shape)), -1)
+    t = np.deg2rad(tilt_deg); ex = np.array([1., 0, 0]); up = np.array([0, -np.cos(t), -np.sin(t)]); back = np.array([0, -np.sin(t), np.cos(t)])
+    R = np.column_stack((ex, up, back)); half = np.asarray(size)/2
+    lower = np.array([0., .07, .75]); upper = lower+up*size[1]+ex*.04
+    upper_half = half*np.array([.6, 1., 1.])                           # narrower upper, shifted right: lower top seen on the left
+    def cast(c, h=half):
+        o = -c@R; d = ray@R
+        with np.errstate(divide='ignore', invalid='ignore'):
+            a = (-h-o)/d; b = (h-o)/d
+            near = np.minimum(a, b).max(-1); far = np.maximum(a, b).min(-1)
+        return np.where((near < far) & (near > .1), near, np.inf)
+    da, db = cast(lower), cast(upper, upper_half)
+    depth = np.minimum(np.minimum(da, db), 1.4)
+    a_mask = da <= db
+    a_mask &= np.isfinite(da)
+    b_pix = (db < da) & np.isfinite(db)
+    rows = np.nonzero(a_mask.any(1))[0]; ucols = np.nonzero(b_pix.any(0))[0]
+    leak = b_pix & (y >= rows.min()-24) & (x <= ucols.min()+12)        # a strip of the upper front, its left end
+    return ray*depth[..., None], a_mask | leak, size
+
+
+def test_common_edge_cuts_the_coplanar_leak_from_the_face():
+    p, m, size = stacked_with_leak()
+    single = dict(mode='BOUND_BY_MAX_CARTON_EXTENT', basis='SYNTHETIC')
+    # as in the field: the aligned upper front continues the plane past the mask (no RGB edge in a flat image)
+    field = dict(single_face=single, rgb=np.zeros((*m.shape, 3), np.uint8),
+                 continuation_policy=dict(mode='EXTEND_ENVELOPE_TO_NEXT_BOUNDARY', basis='SYNTHETIC'))
+    try:                                                                # without the rule: refused or a stretched front
+        off = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.3, **field)
+        assert sorted(off['measured_size_m'][:2])[0] > size[1]+.01
+    except ValueError as e:
+        assert 'COVERAGE' in str(e)
+    on = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.3, edge_policy=EDGE, **field)
+    tall_on = sorted(on['measured_size_m'][:2])
+    np.testing.assert_allclose(tall_on, sorted(size[:2]), atol=.006)
+    np.testing.assert_allclose(on['quality']['measured_thickness_m'], size[2], atol=.006)
+    assert on['quality']['face_common_edge']['samples_beyond_adjacent_face'] > 0
+    assert on['quality']['face_common_edge_envelope']['mask_samples_beyond_adjacent_face'] > 0
+    # the envelope does not take the leaked strip back
+    assert sorted(on['size_m'][:2])[0] < size[1]+.03
+
+
+def test_without_leak_the_common_edge_rule_changes_nothing():
+    p, m, c, R = measured_box((.24, .18, .12))
+    a = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.3)
+    b = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.3, edge_policy=EDGE)
+    assert np.allclose(a['size_m'], b['size_m']) and np.allclose(a['pose'], b['pose'])
+    assert b['quality']['face_common_edge']['samples_beyond_adjacent_face'] == 0
+
+
+def test_image_border_carton_is_completed_at_its_type():
+    p, m, c, R = measured_box((.175, .133, .113), angles=(0, 25, 0))
+    rows = np.nonzero(m.any(1))[0]; cut = (rows.min()+rows.max())//2+20
+    p, m = p[:cut], m[:cut]                                              # the lower part outside the image
+    assert m[-2:].any()
+    single = dict(mode='BOUND_BY_MAX_CARTON_EXTENT', basis='SYNTHETIC')
+    with pytest.raises(Exception, match='CLIPPED_BY_IMAGE'):
+        recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.23, single_face=single, missing_policy=span_policy())
+    b = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.23, single_face=single,
+                missing_policy=span_policy(), border_policy=BORDER)
+    assert b['quality']['image_border']['clipped_image_sides'] == ['bottom']
+    assert b['uncertainty']['thickness_check']['carton_type']['name'] in ('SMALL_175', 'LARGE_213')
+    # the clipped extent is completed at least to the matched type's edge, never left at the visible part
+    visible = max(b['measured_size_m'][:2])
+    assert max(b['size_m']) >= visible
+
+
+def test_border_policy_needs_carton_types():
+    from unloading_sim.workbench.single_carton.measured_envelope import image_border_policy
+    g = dict(max_carton_extent_m=.23, max_carton_extent_basis='S', image_border_policy=BORDER,
+             missing_boundary_policy=dict(mode='DEFAULT_SIZE', size_m=SMALL, facing=LW, basis='S', thickness_check=CHECK))
+    with pytest.raises(ValueError, match='NEEDS_MISSING_BOUNDARY_CARTON_TYPES'):
+        image_border_policy(g)
+    g['missing_boundary_policy']['carton_types'] = TYPES
+    assert image_border_policy(g)['mode'] == 'CLIPPED_EDGE_AT_CARTON_TYPE'

@@ -92,6 +92,57 @@ TYPE_TIE_M=.005
 FACE_MATCH_MODES=('EVIDENCED_EDGES','SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION')
 
 
+# face_common_edge_policy (user 2026-12-08 on field frame d3568bd4 det 3, the front and top of a lying carton recovered
+# as one 221 x 209 mm face: "正面和顶面被分割成了一块，这是明显的错误，要去解决"): the mask had leaked onto the upper
+# carton's front face, coplanar with this front (fronts aligned, user premise 2026-12-07), above this carton's own
+# accepted top face. A cuboid's face ends at its common edge with an adjacent face: samples of the face plane on the far
+# side of an accepted adjacent face's plane (beyond COMMON_EDGE_TOLERANCE) are not this carton - they leave the measured
+# face, the envelope's samples and its own-surface extension (they stay scene returns). Absent / DISABLED = unchanged.
+COMMON_EDGE_MODE='SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_CARTON'
+
+
+def common_edge_policy(geometry=None):
+    value=(geometry or {}).get('face_common_edge_policy')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
+    if (not isinstance(value,dict) or value.get('mode')!=COMMON_EDGE_MODE or set(value)-{'mode','basis'}
+            or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
+        raise ValueError('FACE_COMMON_EDGE_POLICY_INVALID: {mode: '+COMMON_EDGE_MODE+', basis}')
+    return dict(value)
+
+
+# image_border_policy (user decision 2026-12-08 on the question about the bottom row cut by the image border - the
+# camera on link_1 only turns with J1 and cannot look lower: "截断边按箱型补全"): a carton whose mask reaches the
+# image border is not rejected BOX_ENVELOPE_CLIPPED_BY_IMAGE; its clipped edges are missing boundaries completed at the
+# matched carton type (needs missing_boundary_policy DEFAULT_SIZE with carton_types). Absent / DISABLED = unchanged.
+IMAGE_BORDER_MODE='CLIPPED_EDGE_AT_CARTON_TYPE'
+
+
+def image_border_policy(geometry=None):
+    value=(geometry or {}).get('image_border_policy')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
+    if (not isinstance(value,dict) or value.get('mode')!=IMAGE_BORDER_MODE or set(value)-{'mode','basis'}
+            or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
+        raise ValueError('IMAGE_BORDER_POLICY_INVALID: {mode: '+IMAGE_BORDER_MODE+', basis}')
+    if not (missing_boundary_policy(geometry) or {}).get('carton_types'):
+        raise ValueError('IMAGE_BORDER_POLICY_NEEDS_MISSING_BOUNDARY_CARTON_TYPES')
+    return dict(value)
+
+
+def beyond_adjacent_faces(world,face_samples,valid,models,residual):
+    """Pixels on the far side of an accepted adjacent face's plane (models[1:], world frame), seen from the
+    face samples (the median side is the carton's), beyond max(ADJACENT_EDGE_BAND_M, 3 x residual)."""
+    from .geometry import ADJACENT_EDGE_BAND_M
+    tol=max(ADJACENT_EDGE_BAND_M,3*float(residual));beyond=np.zeros(valid.shape,bool)
+    for plane in models[1:]:
+        with np.errstate(invalid='ignore'):
+            s=(world-np.asarray(plane['center_m'],float))@np.asarray(plane['normal'],float)
+        inside=s[face_samples]
+        if not len(inside):continue
+        sign=1. if float(np.median(inside))>=0 else -1.
+        with np.errstate(invalid='ignore'):beyond|=valid&(s*sign<-tol)
+    return beyond,tol
+
+
 def carton_types_policy(value,size_m,geometry):
     """missing_boundary_policy.carton_types {types: [{name, size_m}, ...], face_match?, basis}; absent -> None.
     At least two types, unique names, the first type's size equal to size_m. face_match (absent =
@@ -133,13 +184,23 @@ def span_matched_extents(policy,span,evidenced,measured_thickness):
             ext=[size[i] for i in o]
             if any(evidenced[a] and abs(s[a]-ext[a])>tol+1e-12 for a in (0,1)):continue
             if any(not evidenced[a] and ext[a]<s[a]-tol-1e-12 for a in (0,1)):continue
-            if measured_thickness is not None and ext[2]<float(measured_thickness)-tol-1e-12:continue
             matched=[a for a in (0,1) if abs(s[a]-ext[a])<=tol+1e-12]
             rows.append(dict(index=k,name=t['name'],order=list(o),extents=ext,matched_axes=matched,
-                             error_m=float(sum(abs(s[a]-ext[a]) for a in matched))))
+                             error_m=float(sum(abs(s[a]-ext[a]) for a in matched)),
+                             thickness_consistent=measured_thickness is None or ext[2]>=float(measured_thickness)-tol-1e-12))
     record=dict(mode=THICKNESS_CHECK_MODE,face_match='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION',tolerance_m=tol,face_spans_m=s[:2],
                 face_edges_evidenced=[bool(e) for e in evidenced],
                 measured_thickness_m=None if measured_thickness is None else float(measured_thickness))
+    # The own measured thickness is a lower bound, except against a face whose two spans both match one type's edges:
+    # a side face seen continuing into the coplanar side of the carton behind (field frame d3568bd4 det 3: the top
+    # measured 130 mm deep on a 140 x 213 face of the 113 mm deep large type) does not overrule that face. The
+    # envelope still grows over every own return (own-surface extension), so it is never shallower than observed.
+    consistent=[r for r in rows if r['thickness_consistent']]
+    if not consistent:
+        consistent=[r for r in rows if len(r['matched_axes'])==2]
+        if consistent:record['measured_thickness_conflict']=dict(rule='BOTH_FACE_SPANS_MATCH_A_TYPE_THICKNESS_LOWER_BOUND_NOT_DECIDING',
+                                                                   measured_thickness_m=float(measured_thickness))
+    rows=consistent
     if not rows:
         return None,None,dict(record,result='CARTON_SIZE_MISMATCH',reason='NO_CARTON_TYPE_MATCHES')
     most=max(len(r['matched_axes']) for r in rows)
@@ -534,7 +595,8 @@ def support_clip(T,lo,hi,plane):
 
 
 def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,seam_policy=None,bbox=None,
-                          shadow_policy=None,neighbors=None,colour_policy=None,own_mask_first=False,missing_policy=None):
+                          shadow_policy=None,neighbors=None,colour_policy=None,own_mask_first=False,missing_policy=None,
+                          edge_policy=None):
     b=deepcopy(box);p=np.asarray(points,float);mask=np.asarray(mask,bool)
     W=np.asarray(world_camera,float);T=np.asarray(box['pose'],float)
     depth_unmeasured=(box.get('quality') or {}).get('depth_measured') is False
@@ -542,6 +604,18 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
     valid=np.isfinite(p).all(-1)&(p[...,2]>.1)&(p[...,2]<3.)
     use=valid&mask
     raw_count=int(use.sum())
+    beyond_edge=np.zeros(mask.shape,bool)
+    edge_models=box.get('observed_plane_models',[])
+    if edge_policy is not None and len(edge_models)>1:
+        # face_common_edge_policy: own-mask samples beyond an accepted adjacent face are not this carton.
+        world_all=transform(W,p.reshape(-1,3)).reshape(p.shape)
+        m0=edge_models[0]
+        with np.errstate(invalid='ignore'):
+            face_samples=use&(abs((world_all-np.asarray(m0['center_m']))@np.asarray(m0['normal']))<=m0['residual_m']+1e-9)
+        beyond_edge,edge_tol=beyond_adjacent_faces(world_all,face_samples,valid,edge_models,m0['residual_m'])
+        b['quality']['face_common_edge_envelope']=dict(policy=dict(edge_policy),tolerance_m=edge_tol,
+            mask_samples_beyond_adjacent_face=int((use&beyond_edge).sum()))
+        use&=~beyond_edge
     # A segmentation mask is not a guarantee of valid stereo correspondence.
     # The original reconstruction already fitted trustworthy visible planes;
     # use their accepted residual, not arbitrary far/background returns inside
@@ -727,7 +801,7 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
     # silhouette) count when depth-continuous, within the scene's pixel band.
     from .site_scene import TARGET_PIXEL_BAND_PX
     band=cv2.dilate(mask.astype(np.uint8),np.ones((2*TARGET_PIXEL_BAND_PX+1,)*2,np.uint8)).astype(bool)
-    region=band&valid&~depth_jump(p[...,2],valid)
+    region=band&valid&~depth_jump(p[...,2],valid)&~beyond_edge
     if neighbors is not None:
         # own_mask_claim_policy (2026-11-23): an overlapping instance does not
         # take pixels of this carton's own mask away from it.
@@ -743,7 +817,7 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         from .site_scene import SILHOUETTE_ARTIFACT_PX,TARGET_PLANE_BAND_M
         near_mask=cv2.distanceTransform((~mask).astype(np.uint8),cv2.DIST_L2,5)<=SILHOUETTE_ARTIFACT_PX
         with np.errstate(invalid='ignore'):on_front=abs(local[...,2]-measured_hi[2])<=TARGET_PLANE_BAND_M
-        face_fat=valid&near_mask&on_front&~depth_jump(p[...,2],valid)&~mask
+        face_fat=valid&near_mask&on_front&~depth_jump(p[...,2],valid)&~mask&~beyond_edge
         b['quality']['face_band_fattening_points_contained']=int((face_fat&~own).sum())
         own|=face_fat
     else:own=own_connected_surface(region,use)

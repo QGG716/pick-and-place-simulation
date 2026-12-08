@@ -8,6 +8,10 @@ Base: single_carton.field_obsR_20261208_field_merge.json (field tree 20261208-a8
                                           rounded up; implementer's value - every larger carton face measured 204-217 mm)
   geometry.missing_boundary_policy.carton_types  SMALL_175 [0.175, 0.133, 0.113] (= size_m) and LARGE_213 [0.213, 0.140, 0.113]
   own_support_binding                     BOUND_SUPPORTS_ONLY
+  carton_types.face_match                 SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION (user 2026-12-08 "按测得的面匹配")
+  geometry.face_common_edge_policy        SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_CARTON (user 2026-12-08 "正面和顶面被分割成了一块，
+                                          这是明显的错误，要去解决")
+  geometry.image_border_policy            CLIPPED_EDGE_AT_CARTON_TYPE (user 2026-12-08 "截断边按箱型补全")
 Unchanged: everything else, including loaded_payload_layout_clearance.carton_size_m 177x134x113 (the small type's measured real
 size, user decision 2026-12-01); a carton matched to LARGE_213 is judged with 213x140x113 there.
 Usage: make_variant.py BASE OUT [--extrinsics PATH]
@@ -36,7 +40,22 @@ mb['carton_types'] = dict(types=[dict(name='SMALL_175', size_m=[0.175, 0.133, 0.
                           basis=DECISION + '; same facing as size_m (length x width toward the robot, thickness = height 113 mm); the '
                           'thickness check matches the measured face to each type: closest evidenced face edges win, types within '
                           '5 mm of the closest take the largest type (an unevidenced span is a lower bound), none fitting = '
-                          'CARTON_SIZE_MISMATCH as before')
+                          'CARTON_SIZE_MISMATCH as before',
+                          face_match='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION')
+mb['carton_types']['basis'] += ('. face_match: user decision 2026-12-08 "按测得的面匹配" (no face edge of any carton had a direct depth '
+    'boundary on the field frames and the lower row showed its 113 mm high face): a face span within 12 mm of a type edge counts as '
+    'that edge in any orientation; most matched spans, then the smallest error; within 5 mm the larger type and thickness; an '
+    'unmatched span stays a lower bound; a measured side depth above the type does not overrule two matched face spans (the '
+    'envelope still covers every own return)')
+g['face_common_edge_policy'] = dict(mode='SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_CARTON', basis=(
+    'User decision 2026-12-08 on field frame d3568bd4 det 3 (a lying large carton recovered as one 221 x 209 mm face: its mask had '
+    'leaked onto the upper carton\'s front, coplanar with it): "正面和顶面被分割成了一块，这是明显的错误，要去解决". A cuboid\'s face '
+    'ends at its common edge with an accepted adjacent face; face-plane samples beyond it (more than max(4 mm, 3 x residual)) are '
+    'not this carton: they leave the measured face, the envelope samples and the own-surface extension, and stay scene returns'))
+g['image_border_policy'] = dict(mode='CLIPPED_EDGE_AT_CARTON_TYPE', basis=(
+    'User decision 2026-12-08 on the bottom row cut by the image border (the camera on link_1 only turns with J1): "截断边按箱型补全". '
+    'The clipped edges carry no boundary evidence and are completed as missing edges at the matched carton type; the space beyond '
+    'the image is unobserved space the user confirmed clear (USER_CONFIRMED_CLEAR)'))
 v['own_support_binding'] = dict(mode='BOUND_SUPPORTS_ONLY', basis=(
     'User decision 2026-12-08 "\'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑\'，这个条件是不合理的" (field jobs 78431916 / '
     '7fddb62b: observed returns 14-21 cm beside the target, capped to a neighbour\'s stack plane, became its supports and the '
@@ -45,7 +64,8 @@ v['own_support_binding'] = dict(mode='BOUND_SUPPORTS_ONLY', basis=(
     'target\'s own or lies within 0.06 m of its footprint, its top at the bottom (0.4 mm unchanged)'))
 v['variant_basis_20261208_multi_type'] = ('single_carton.field_obsR_20261208_field_merge.json + geometry.max_carton_extent_m 0.23 + '
                                           'missing_boundary_policy.carton_types SMALL_175 / LARGE_213 + own_support_binding '
-                                          'BOUND_SUPPORTS_ONLY (docs/evidence/20261208_multi_type/make_variant.py)')
+                                          'BOUND_SUPPORTS_ONLY + face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION + '
+                                          'face_common_edge_policy + image_border_policy (docs/evidence/20261208_multi_type/make_variant.py)')
 if a.extrinsics:
     v['camera_extrinsics'] = a.extrinsics
 a.out.write_text(json.dumps(v, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
