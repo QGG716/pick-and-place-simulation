@@ -24,6 +24,8 @@ import time
 
 import numpy as np
 
+from . import transverse_view as _transverse_view
+
 STAGE_NAMES = {'approach': '接近', 'contact': '接触', 'detach': '脱离', 'return': '带载返回', 'transfer': '带载转运',
                'detach_transfer': '脱垛并带载转运', 'withdraw': '空载退离', 'return_empty': '空载返回'}
 STAGE_COLOURS = {'approach': '#ffbf69', 'contact': '#66dce6', 'detach': '#9be564', 'return': '#ff7080', 'transfer': '#ff7080',
@@ -122,6 +124,9 @@ class PlanTimeline:
     def __init__(self, plan, model, kind='cycle'):
         self.plan, self.model, self.kind = plan, model, kind
         self.carton = plan_carton(plan) if kind == 'cycle' else None
+        # Plan A of the task 2026-12-07: the released carton lands on the transverse belt (the plan's own landing pose).
+        self.landing = _transverse_view.landing_pose(plan) if kind == 'cycle' else None
+        self.strategy_lines = _transverse_view.strategy_lines(plan) if kind == 'cycle' else []
         self.entries = []; self.traces = []; self.error = None
         stages = [s['stage'] for s in plan['segments']]
         release_after = max((k for k, s in enumerate(stages) if s in LOADED_STAGES), default=None)
@@ -177,6 +182,7 @@ class PlanTimeline:
         state = self.carton_state(t)
         if state is None: return None, None
         if state == 'rest': return state, self.carton['rest']
+        if state == 'released' and self.landing is not None: return state, self.landing
         joints = self.q_release if state == 'released' else (self.q(t) if q is None else q)
         return state, _flange(self.model, joints) @ self.carton['attachment']
 
@@ -376,6 +382,10 @@ class MotionDisplay:
                 lines.append(('复位 / 移动路径' if tl.kind == 'reset' else '计划路径') + f"已显示：{len(tl.traces)} 段 · 运动 {tl.motion_s:.1f} s · 点“▶ 回放计划”查看")
             if carton is not None:
                 lines.append({'carried': '箱子按计划附着变换随吸具显示（非实测箱位）', 'released': '箱子显示在释放时的位置（之后去向未建模）'}[carton[0]])
+        if tl is not None:
+            lines += tl.strategy_lines
+            if tl.landing is not None and carton is not None and carton[0] == 'released':
+                lines.append('◎ 已释放的箱 = 方案 A 的落点：释放位竖直落到横带面（按包络），之后随横带出料未建模')
         if tl is not None and current is not None and progress is not None and len(tl.traces[current]['xyz']):
             trace = tl.traces[current]; f = trace['fractions']
             marker = np.array([np.interp(progress, f, trace['xyz'][:, k]) for k in range(3)])

@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from functools import lru_cache
 from scipy.spatial import ConvexHull
+from .transverse_view import layout_args
 
 ROOT = Path(__file__).resolve().parents[4]
 ROBOT_LINKS = ('base_link', 'link_1', 'link_2', 'link_3', 'link_4', 'link_5', 'link_6')
@@ -56,9 +57,19 @@ SCENE_COLOURS = dict(observed='#4f6d7a', confirmed_stack_support='#8a6d3b', obse
                      neighbor_shadow='#5c4b6b', unresolved_carton_volume='#7a4b4b', adjacent_contact='#6b5b3b')
 
 
-def load_display_layout(config):
+RECEIVER_COLOUR = '#c77dff'
+
+
+def receiver_label(layout):
+    h = (layout or {}).get('lift_h_m')
+    return '横带（方案 A 落箱）' + ('' if h is None else f' · 升降 h = {1000 * h:.0f} mm')
+
+
+def load_display_layout(config, lift_h_m=None, receiver_ids=()):
     """(layout dict or None, note): the STEP layer exactly as planning loads it
-    (process cache), plus the parts pruned outside the workspace, for display."""
+    (process cache), plus the parts pruned outside the workspace, for display.
+    ``lift_h_m``: the lift of a plan A result (task 2026-12-07), its parts placed at that
+    h by the same call and workspace rule as planning; ``receiver_ids`` are highlighted."""
     try:
         from .site_layout import load_layout
         spec = config.get('site_layout')
@@ -66,11 +77,19 @@ def load_display_layout(config):
         site = cfg.get('site') if isinstance(cfg.get('site'), dict) else {}
         full = load_layout(dict(cfg, site={}), ROOT)
         kept = load_layout(cfg, ROOT) if site.get('workspace_bounds_m') is not None else full
-        kept_ids = {o['id'] for o in kept['world']}
-        layout = dict(kept=kept['world'], pruned=[o for o in full['world'] if o['id'] not in kept_ids],
-                      bounds=site.get('workspace_bounds_m'), source_sha256=kept['identity']['source_sha256'])
-        return layout, ('STEP 静态层：与规划相同（当前配置）' if spec is not None else
-                        'STEP 静态层：当前配置未启用，按 11-27 布局（layout 20261127，h 300 mm、CAD 设计变换）仅显示，不进入规划')
+        kept_world, full_world = kept['world'], full['world']
+        note = ('STEP 静态层：与规划相同（当前配置）' if spec is not None else
+                'STEP 静态层：当前配置未启用，按 11-27 布局（layout 20261127，h 300 mm、CAD 设计变换）仅显示，不进入规划')
+        if lift_h_m is not None and spec is not None:
+            from .transverse_view import layout_at_lift
+            kept_world, full_world, above = layout_at_lift(cfg, kept_world, full_world, float(lift_h_m))
+            note += (f' · 升降按方案 A 的 H_sync：h = {1000 * float(lift_h_m):.0f} mm'
+                     + (f'（剪叉顶板上表面离地 {above:.0f} mm）' if above is not None else ''))
+        kept_ids = {o['id'] for o in kept_world}
+        layout = dict(kept=kept_world, pruned=[o for o in full_world if o['id'] not in kept_ids],
+                      bounds=site.get('workspace_bounds_m'), source_sha256=kept['identity']['source_sha256'],
+                      lift_h_m=None if lift_h_m is None else float(lift_h_m), receiver_ids=list(receiver_ids or ()))
+        return layout, note
     except Exception as e:
         return None, f'STEP 静态层不可用：{type(e).__name__}: {e}'
 
@@ -352,7 +371,7 @@ class SceneView3D(ttk.Frame):
         self._loading = True
 
         def run():
-            self.layout, self.layout_note = load_display_layout(self.config)
+            self.layout, self.layout_note = load_display_layout(self.config, **layout_args(self.manager))
             try:
                 if not getattr(self.planner, 'ready', False): self.planner.build()
                 self.robot = RobotGeometry(self.planner.init['parameters']['robot_description'], self.model)
@@ -379,6 +398,8 @@ class SceneView3D(ttk.Frame):
                     if o['id'] == hl:
                         pose[1, 3] += dy; colour = '#ff9f1c'
                         label = '466 侧边1 外部挡板框架' + ('（CAD 位置）' if dy == 0 else f'（显示位移 Y {dy * 1000:+.0f} mm）')
+                    elif o['id'] in (self.layout.get('receiver_ids') or ()):
+                        colour = RECEIVER_COLOUR; label = receiver_label(self.layout)
                     out.append(dict(kind='box', pose=pose, size=o['size'], colour=colour, label=label, filled=True, key=o['id'],
                                     stipple='gray50' if o['id'] == hl else ('gray25' if _panel(o['size']) else ''),
                                     name=f"STEP {o['id'].replace('site_layout_layout_', '')} {o.get('name', '')} · {o.get('role', 'FIXED')}"))
@@ -390,9 +411,11 @@ class SceneView3D(ttk.Frame):
                 out.append(dict(kind='box', pose=P, size=hi - lo, colour='#2e86ab', label=None, filled=False, dash=True))
         if self.show_task.get():
             scene = getattr(self.manager, 'scene', None) or {}
+            drawn = {b.get('id') for b in getattr(self.manager, 'boxes', []) or []} | {frame['hide_box']}
             for o in scene.get('world', []):
                 cat = o.get('category', '')
                 if cat in ('site_layout_cad', 'workspace_boundary'): continue
+                if cat == 'carton' and o.get('id') in drawn: continue     # a measured carton drawn from the boxes / the motion
                 colour = SCENE_COLOURS.get(cat, '#55606e')
                 if 'size' in o: out.append(dict(kind='box', pose=o['pose'], size=o['size'], colour=colour, label=None, filled=True,
                                                 key=o['id'], name=f"任务场景 {cat} · {o['id']}"))

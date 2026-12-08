@@ -240,3 +240,23 @@ H_sync = 释放点箱底 − 0.05：带面 z 0.217–0.273 m，h 0.437–0.493 m
 - AGENTS §7 原生检查（原生代码没改，dev19，`scripts/native_checks.sh`）：`m710_clearance_test optimized`、`reference`、
   `tools/check_eco65_single_carton_native.py` 都通过（`replay/native-checks-summary.log`）。
 - 未运行 / 未验证：真机、升降 / 拉线 / 总线设备、批量作业里的走廊和等待、4.7；距离和 IK 只按 STEP（现场机构和 STEP 不一致）。物理验收 NOT_RUN。
+
+## 12. 三维查看器（2026-12-08，用户"把先有工作，做到三维查看器里给我看"）
+
+`tools/view_plan_in_sim.py` 现在能读离线计划 `complete-plan-NOT-EXECUTABLE.json`；给一个装着多条记录的目录时，窗口顶上有下拉框切换记录：
+
+```bash
+M710_MOVEIT_INSTALL_PREFIX=$PWD/install/moveit-dev19 PYTHONPATH=src ../../.venv-workbench/bin/python tools/view_plan_in_sim.py \
+  outputs/transverse-sync-replays-20261207/VA --first 0289b141 --config outputs/workbench/single_carton.offline_transverse_sync_plan_a_20261208.json
+```
+
+- 方案 A 的计划（`transverse_view.py`）：STEP 静态层里的升降零件放在该计划的 H_sync。用的是和规划同一个 `world_at_lift` 调用、同一条工作空间规则，
+  核对过：0289b141 / 3ce03836 显示的 127 个零件 id 和位姿，与方案 A 注册的场景逐个相同（位姿差 0.0）。
+  任务场景直接用方案 A 注册的场景（`<box>-plan-a-k/native-scene-*-plan-a.json`），横带 `layout_part_356` 标成紫色。
+  释放后的箱子画在计划自己的 `landing_pose`，也就是释放位竖直落到带面（按包络）；默认视角对着横带。
+  左上角写出 h、带面 z、续拉 / 横移、落差和姿态变化，并注明"离线规划，执行层拒绝（升降接口未接，不可执行）"。
+- 方案 B 的计划：升降保持 home。左上角写出方案 A 在哪个 h、哪一段、因为什么没成功。碰撞对里有升起的机构零件时，写明"撞升起的横带机构"，
+  例如 16729295："终态预检里撞升起的横带机构 link_3 ↔ part_155"。
+- 场景里有目标箱时只画一次，不再与实测箱重复。
+- 只用于显示：不进入场景、计划、检查、设备或阀门。工作台里内嵌的三维视图，在启动时按 home 加载 STEP 层（方案 A 在现场变体里不搜索）。
+- 测试 `tests/test_transverse_view_20261208.py` 共 6 个；三维视图和回放相关的已有测试都通过。

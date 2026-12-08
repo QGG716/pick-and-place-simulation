@@ -3558,3 +3558,12 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   `check_eco65_single_carton_native.py` 通过。
 - 未运行 / 未验证：出料走廊和 `WAIT_CLEARING` 没接进批量流程、4.4 升降时序、4.7、阶段 2 缓存、升降 / 拉线 / 总线设备；现场机构与 STEP 不一致。
   真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-08 三维查看器显示方案 A / 方案 B（用户"把先有工作，做到三维查看器里给我看"）
+
+- `tools/view_plan_in_sim.py` 能读离线计划。给一个装多条记录的目录时，用下拉框切换。
+- 方案 A 计划：升降零件放在 H_sync（与规划同一次 `world_at_lift`，零件 id 和位姿逐个相同），任务场景用方案 A 注册的场景，横带标紫，
+  箱子落在计划的 `landing_pose`；左上角写出 h、续拉 / 横移、落差，并注明"不可执行"。
+- 方案 B 计划：升降在 home，写出方案 A 失败的段和碰撞对。
+- 新模块 `single_carton/transverse_view.py`；`scene_view.load_display_layout(config, lift_h_m, receiver_ids)`。只用于显示，规划和执行都没改。
+  证据：`docs/evidence/20261207_transverse_sync/README.md` 第 12 节。真机未运行，物理验收 NOT_RUN。

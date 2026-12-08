@@ -24,8 +24,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from .scene_motion import CARTON_COLOURS, MotionDisplay, STAGE_COLOURS
-from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, highlight_part, legacy_markers, PlaybackBar, ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS,
-                         SceneView3D, _origin, _panel, display_joints, load_display_layout)
+from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, highlight_part, legacy_markers, PlaybackBar, RECEIVER_COLOUR, receiver_label,
+                         ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS, SceneView3D, _origin, _panel, display_joints, load_display_layout)
+from .transverse_view import layout_args
 
 GROUP_STEP, GROUP_PRUNED, GROUP_TASK, GROUP_ROBOT, GROUP_AUX, GROUP_GHOST = 0, 1, 2, 3, 4, 5
 GHOST_RGBA = (.45, .78, 1., .30)   # measured robot during a plan playback
@@ -143,13 +144,14 @@ class DisplayModel:
         def add(body, name, key, label, group, **kw):
             geom = body.add_geom(name=name, group=group, contype=0, conaffinity=0, **kw)
             self.keys.setdefault(key, []).append(name); self.names[name] = (key, label); return geom
-        bottoms = []; hl = highlight_part(layout)
+        bottoms = []; hl = highlight_part(layout); receivers = set((layout or {}).get('receiver_ids') or ())
         for kept, objects in ((True, (layout or {}).get('kept', [])), (False, (layout or {}).get('pruned', []))):
             for o in objects:
                 P = np.asarray(o['pose'], float); size = np.asarray(o['size'], float)
                 if kept: bottoms.append(P[2, 3] - (abs(P[2, :3]) @ size) / 2)
                 if not kept: rgba = [.35, .45, .55, .10]
                 elif o['id'] == hl: rgba = _rgba('#ff9f1c', .62)
+                elif o['id'] in receivers: rgba = _rgba(RECEIVER_COLOUR, .95)
                 else: rgba = _rgba(ROLE_COLOURS.get(o.get('role', 'FIXED'), '#8d99ae'), .30 if _panel(size) else 1.)
                 label = (f"STEP {o['id'].replace('site_layout_layout_', '')} {o.get('name', '')} · {o.get('role', 'FIXED')}"
                          + ('' if kept else '（工作空间外，不进入规划）'))
@@ -237,9 +239,11 @@ def task_objects(manager, hide=None):
     """``hide``: id of the measured carton drawn elsewhere (carried or released target)."""
     out = []
     scene = getattr(manager, 'scene', None) or {}
+    drawn = {b.get('id') for b in getattr(manager, 'boxes', []) or []} | {hide}
     for o in scene.get('world', []):
         cat = o.get('category', '')
         if cat in ('site_layout_cad', 'workspace_boundary'): continue
+        if cat == 'carton' and o.get('id') in drawn: continue     # a measured carton drawn from the boxes / the motion
         rgba = _rgba(SCENE_COLOURS.get(cat, '#55606e'), .85)
         P = np.asarray(o['pose'], float)
         if 'size' in o:
@@ -402,7 +406,7 @@ class SceneViewGPU(ttk.Frame):
         self._loading = True
 
         def run():
-            layout, note = load_display_layout(self.config); urdf = None
+            layout, note = load_display_layout(self.config, **layout_args(self.manager)); urdf = None
             try:
                 if not getattr(self.planner, 'ready', False): self.planner.build()
                 urdf = self.planner.init['parameters']['robot_description']
@@ -574,6 +578,10 @@ class SceneViewGPU(ttk.Frame):
                 for g in (self.display.ids(HIGHLIGHT_PART) if highlight_part(self.layout) else ()):
                     labels.append((self.display.data.geom_xpos[g], '466 侧边1 外部挡板框架' + (f'（显示 ΔY {dy:+.0f} mm）' if dy else '（CAD 位置）'), (255, 196, 120)))
             if legacy_markers(self.layout): labels.append(((-.8, FIELD_MIN_Y_REACHED_M, .9), f'11-26 真机到达的最 −Y  y = {FIELD_MIN_Y_REACHED_M:.3f} m', (255, 110, 140)))
+            if self.vis[GROUP_STEP].get():
+                for rid in (self.layout or {}).get('receiver_ids') or ():
+                    for g in self.display.ids(rid)[:1]:
+                        labels.append((self.display.data.geom_xpos[g] - [0, 0, .12], receiver_label(self.layout), (210, 170, 255)))
             for p, text, colour in labels:
                 xy = self.project(np.asarray(p, float), w, h)[0]
                 if xy is None: continue
@@ -591,17 +599,19 @@ class SceneViewGPU(ttk.Frame):
         motion_lines = list(frame.get('lines', ()))
         if frame.get('ghost_q') is not None: motion_lines.append(f"半透明蓝色机器人 = {frame.get('live_source', '实测关节')}（不随回放移动）")
         lines += motion_lines
+        lines += [str(t) for t in getattr(self.manager, 'display_notes', ()) or ()]
         if self.hovered: lines.append('◆ ' + self.hovered)
         lines = [x for t in lines for x in str(t).split('\n')]
         colours = [(255, 214, 140) if t.startswith('◆') else (255, 170, 120) if t.startswith('▶') else (140, 235, 170) if t.startswith('●')
-                   else (226, 236, 244) for t in lines]
+                   else (120, 230, 205) if t.startswith('◎') else (226, 236, 244) for t in lines]
         pad = 8; widths = [_sprite(t, 13, c).width for t, c in zip(lines, colours)]
         self._panel(image, (8, 8, 8 + 2 * pad + max(widths), 8 + 2 * pad + 20 * len(lines) - 2))
         for i, (t, c) in enumerate(zip(lines, colours)): _put(image, t, 13, c, (8 + pad, 8 + pad + 20 * i))
         _put(image, '左键旋转 · 右键/Shift+左键平移 · 滚轮缩放 · 双击复位 · Ctrl+点击 零件半透明 · 仅显示，不改场景/计划',
              12, (160, 180, 198), (w - 10, h - 34), 'rd')
         self._suction_inset(image, frame.get('suction'))
-        legend = [('STEP 零件', '#8d99ae')] + ([('466', '#ff9f1c')] if highlight_part(self.layout) else []) + [('机器人', '#eef0f2'), ('吸具', '#9eadbd'), ('相机支架', '#d9b26b'),
+        legend = [('STEP 零件', '#8d99ae')] + ([('466', '#ff9f1c')] if highlight_part(self.layout) else []) + (
+            [('横带（落箱）', RECEIVER_COLOUR)] if (self.layout or {}).get('receiver_ids') else []) + [('机器人', '#eef0f2'), ('吸具', '#9eadbd'), ('相机支架', '#d9b26b'),
                   ('RGB-D 障碍', SCENE_COLOURS['observed']), ('实测纸箱', '#ffd166')]
         if frame.get('traces'): legend += [('计划 TCP 路径', '#ffbf69'), ('实测 TCP 轨迹', '#ffffff')]
         if frame.get('carton') is not None: legend += [('随吸具的箱', CARTON_COLOURS['carried']), ('已释放的箱', CARTON_COLOURS['released'])]
@@ -656,9 +666,9 @@ class SceneViewGPU(ttk.Frame):
 
     # -- interaction -----------------------------------------------------------
     def reset_view(self, draw=True):
-        c = self.camera; c.type = self.mj.mjtCamera.mjCAMERA_FREE
-        c.lookat[:] = DEFAULT_CAMERA['lookat']; c.distance = DEFAULT_CAMERA['distance']
-        c.azimuth = DEFAULT_CAMERA['azimuth']; c.elevation = DEFAULT_CAMERA['elevation']
+        c = self.camera; c.type = self.mj.mjtCamera.mjCAMERA_FREE; home = getattr(self, 'default_camera', None) or DEFAULT_CAMERA
+        c.lookat[:] = home['lookat']; c.distance = home['distance']
+        c.azimuth = home['azimuth']; c.elevation = home['elevation']
         if draw: self.draw()
 
     def _start(self, e, action): self._drag = (action, e.x, e.y)
