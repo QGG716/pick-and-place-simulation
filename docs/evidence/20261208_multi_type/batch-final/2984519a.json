@@ -1,0 +1,399 @@
+{
+ "schema": "eco65_batch_feasibility_0f_v1",
+ "record": "/home/jd/下载/code/eco65 pick and place/outputs/multi-type-20261208/batch-final/scene/2984519a",
+ "observation_id": "96994781-205f-4d72-8bf5-7d130067c247",
+ "q_start": [
+  1.7082060988044103,
+  0.5936213851883114,
+  -2.044251792983398,
+  1.4520441244892024,
+  1.4577513511432239,
+  -1.5372860051566055
+ ],
+ "hidden_behind_taken": "NOT_ADDED",
+ "order": {
+  "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+  "layer_tolerance_m": 0.05,
+  "order": [
+   1,
+   3,
+   2,
+   5,
+   6,
+   4
+  ],
+  "skipped": [],
+  "layers": [
+   {
+    "top_m": 0.4858,
+    "lateral_middle_m": 0.0949,
+    "line": {
+     "top_m": 0.4858,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0949,
+     "span_m": [
+      -0.1203,
+      0.3101
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      1,
+      2,
+      3
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.989432,
+      -0.144998
+     ],
+     "facing_deviation_deg": 8.337,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0018,
+     "tied": [
+      1
+     ],
+     "nearest_detection": 1,
+     "middle": 1
+    },
+    "band_detections": [
+     1,
+     2,
+     3
+    ],
+    "order": [
+     1,
+     3,
+     2
+    ],
+    "side": {
+     "1": "MIDDLE",
+     "3": "LEFT",
+     "2": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "1": 0.0018,
+     "3": 0.1416,
+     "2": -0.1421
+    }
+   },
+   {
+    "top_m": 0.1334,
+    "lateral_middle_m": 0.0721,
+    "line": {
+     "top_m": 0.1334,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0721,
+     "span_m": [
+      -0.1305,
+      0.2747
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      4,
+      5,
+      6
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.993797,
+      -0.111212
+     ],
+     "facing_deviation_deg": 6.385,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0009,
+     "tied": [
+      5
+     ],
+     "nearest_detection": 5,
+     "middle": 5
+    },
+    "band_detections": [
+     4,
+     5,
+     6
+    ],
+    "order": [
+     5,
+     6,
+     4
+    ],
+    "side": {
+     "5": "MIDDLE",
+     "6": "LEFT",
+     "4": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "5": -0.0009,
+     "6": 0.1377,
+     "4": -0.1378
+    }
+   }
+  ],
+  "unresolved_counted": [
+   0,
+   8
+  ]
+ },
+ "queue": [
+  1,
+  3,
+  2
+ ],
+ "membership": {
+  "stopped_at_unresolved": null,
+  "layer_top_m": 0.4858
+ },
+ "fast": false,
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "cartons": [
+  {
+   "carton": 1,
+   "start": [
+    1.7082060988044103,
+    0.5936213851883114,
+    -2.044251792983398,
+    1.4520441244892024,
+    1.4577513511432239,
+    -1.5372860051566055
+   ],
+   "remaining": [
+    1,
+    3,
+    2
+   ],
+   "planning_s": 4.237019223044626,
+   "outcome": "PLAN_READY",
+   "error": null,
+   "predicted_scene": null,
+   "target": "96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+   "detection_index": 1,
+   "fast_planning": null,
+   "skipped_before": []
+  },
+  {
+   "carton": 2,
+   "start": [
+    1.7082060988044103,
+    1.0471975511965976,
+    -1.9198621771937625,
+    0.5235987755982988,
+    1.5707963267948966,
+    -1.5236724369910497
+   ],
+   "remaining": [
+    3,
+    2
+   ],
+   "planning_s": 7.3212391739944,
+   "outcome": "PLAN_READY",
+   "error": null,
+   "predicted_scene": {
+    "taken": [
+     "96994781-205f-4d72-8bf5-7d130067c247-carton-1"
+    ],
+    "removed_geometry_only": [],
+    "hidden_volumes": [],
+    "basis": "User decision 2026-12-06 (relayed by the session \"连续作业1和2的改动展示\"): \"第 1 箱背后那块原帧没看到的空间被剔除，我认为是合理的，原因是看不到就无法正确估计，而错误的估计会影响接下来其余箱的规划\", scope \"整块不加，且箱间复核先不做\"; merged and put into the field tree on the user decision 2026-12-08 \"其余都合并并建树\"",
+    "rule": "TAKEN_ENVELOPES_REMOVED_UNSEEN_SPACE_BEHIND_NOT_ADDED",
+    "hidden_behind_taken": "NOT_ADDED",
+    "recheck": "UNCHANGED_NOT_EXTENDED_TO_THE_UNSEEN_SPACE",
+    "unseen_behind_taken": [
+     {
+      "id": "batch_hidden_behind_96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+      "behind_taken_carton": "96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+      "pose": [
+       [
+        -0.021600276304893244,
+        -0.024297947935920303,
+        0.9994713791748399,
+        -0.9524357844793641
+       ],
+       [
+        -0.013571629646260018,
+        -0.999605382570932,
+        -0.024594511663491032,
+        -0.08900776181614686
+       ],
+       [
+        0.9996745665126713,
+        -0.014095703647712964,
+        0.021261989708840228,
+        0.3757178744048705
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      ],
+      "size": [
+       0.23041327835491285,
+       0.14594335998037447,
+       0.4
+      ],
+      "status": "NOT_ADDED_NOT_SENSOR_FREE_SPACE"
+     }
+    ],
+    "taken_support_bodies": [
+     {
+      "object_id": "rgbd_resting_support_0_for_96994781-205f-4d72-8bf5-7d130067c247-carton-1_top",
+      "bound_to": "96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+      "lateral_axis_world": [
+       0.02459762658391263,
+       0.9995979632620697,
+       0.014102078171683732
+      ],
+      "original_lateral_m": [
+       -0.8075139882824807,
+       0.8075139882824807
+      ],
+      "envelope_lateral_m": [
+       -0.16113562278732835,
+       -0.015156636137006076
+      ],
+      "basis": "User decision 2026-12-04 \"可以，按建议裁\" (0f: 14/25 second cartons rejected by the taken carton's resting support body): a support body bound to a taken carton is clipped laterally to that carton's envelope footprint (envelope incl. its pad) and kept; depth and height unchanged; measured beside/interface pieces unchanged; the rest of the lower is represented by the remaining cartons' own supports",
+      "result": "CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT",
+      "lateral_m": [
+       -0.16113562278732835,
+       -0.015156636137006076
+      ]
+     },
+     {
+      "object_id": "rgbd_resting_support_0_for_96994781-205f-4d72-8bf5-7d130067c247-carton-1_body",
+      "bound_to": "96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+      "lateral_axis_world": [
+       0.024600072796663642,
+       0.9996973724174726,
+       -0.0
+      ],
+      "original_lateral_m": [
+       -0.804581326502585,
+       0.804581326502585
+      ],
+      "envelope_lateral_m": [
+       -0.16722288387051285,
+       -0.01804545816277757
+      ],
+      "basis": "User decision 2026-12-04 \"可以，按建议裁\" (0f: 14/25 second cartons rejected by the taken carton's resting support body): a support body bound to a taken carton is clipped laterally to that carton's envelope footprint (envelope incl. its pad) and kept; depth and height unchanged; measured beside/interface pieces unchanged; the rest of the lower is represented by the remaining cartons' own supports",
+      "result": "CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT",
+      "lateral_m": [
+       -0.16722288387051285,
+       -0.01804545816277757
+      ]
+     },
+     {
+      "object_id": "rgbd_resting_support_8_for_96994781-205f-4d72-8bf5-7d130067c247-carton-1_top",
+      "bound_to": "96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+      "lateral_axis_world": [
+       0.02459762658391263,
+       0.9995979632620697,
+       0.014102078171683732
+      ],
+      "original_lateral_m": [
+       -0.8072616248758802,
+       0.8072616248758802
+      ],
+      "envelope_lateral_m": [
+       -0.1608832593807277,
+       -0.014904272730405458
+      ],
+      "basis": "User decision 2026-12-04 \"可以，按建议裁\" (0f: 14/25 second cartons rejected by the taken carton's resting support body): a support body bound to a taken carton is clipped laterally to that carton's envelope footprint (envelope incl. its pad) and kept; depth and height unchanged; measured beside/interface pieces unchanged; the rest of the lower is represented by the remaining cartons' own supports",
+      "result": "CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT",
+      "lateral_m": [
+       -0.1608832593807277,
+       -0.014904272730405458
+      ]
+     },
+     {
+      "object_id": "rgbd_resting_support_8_for_96994781-205f-4d72-8bf5-7d130067c247-carton-1_body",
+      "bound_to": "96994781-205f-4d72-8bf5-7d130067c247-carton-1",
+      "lateral_axis_world": [
+       0.024600072796663642,
+       0.9996973724174726,
+       -0.0
+      ],
+      "original_lateral_m": [
+       -0.804313062566352,
+       0.804313062566352
+      ],
+      "envelope_lateral_m": [
+       -0.16695461993427999,
+       -0.017777194226544713
+      ],
+      "basis": "User decision 2026-12-04 \"可以，按建议裁\" (0f: 14/25 second cartons rejected by the taken carton's resting support body): a support body bound to a taken carton is clipped laterally to that carton's envelope footprint (envelope incl. its pad) and kept; depth and height unchanged; measured beside/interface pieces unchanged; the rest of the lower is represented by the remaining cartons' own supports",
+      "result": "CLIPPED_TO_TAKEN_ENVELOPE_FOOTPRINT",
+      "lateral_m": [
+       -0.16695461993427999,
+       -0.017777194226544713
+      ]
+     }
+    ],
+    "taken_support_rule": "CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT",
+    "taken_shared_lower_rule": "SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS",
+    "taken_shared_lower_basis": "User decision 2026-12-05 \"可以，按共用下层箱裁\" (0f with the footprint clip: 7/25 second cartons still rejected by the 7 mm strip of the taken carton's clipped support body, carrying the taken carton's support plane): inside a batch a taken carton stays an other upper of the same lower for the 11-26 shared-lower rule (stack_support.shared_lower_world): its support body is kept only on its own side of the next target's adjacent contact plane facing it (else the target envelope's lateral side) and is the target's adjacent contact there (payload only, detach only, 0.4 mm)"
+   },
+   "target": "96994781-205f-4d72-8bf5-7d130067c247-carton-2",
+   "detection_index": 2,
+   "fast_planning": null,
+   "skipped_before": [
+    3
+   ]
+  }
+ ],
+ "batch_size": 2,
+ "stop": "QUEUE_DONE",
+ "detach_end_precheck": false,
+ "overlap": false,
+ "record_worker": null,
+ "pseudo_repeats": 0
+}

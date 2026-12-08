@@ -1,0 +1,297 @@
+{
+ "schema": "eco65_batch_feasibility_0f_v1",
+ "record": "/home/jd/下载/code/eco65 pick and place/outputs/multi-type-20261208/batch-final/scene/e095ad87",
+ "observation_id": "53868e9e-43fa-4a19-9302-a3fc7c3b355a",
+ "q_start": [
+  1.7082060988044103,
+  0.5938133714060307,
+  -2.0442168863983583,
+  1.4520441244892024,
+  1.457698991265664,
+  -1.5372860051566055
+ ],
+ "hidden_behind_taken": "NOT_ADDED",
+ "order": {
+  "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+  "layer_tolerance_m": 0.05,
+  "order": [
+   2,
+   1,
+   4,
+   5,
+   7
+  ],
+  "skipped": [],
+  "layers": [
+   {
+    "top_m": 0.4286,
+    "lateral_middle_m": 0.1024,
+    "line": {
+     "top_m": 0.4286,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.1024,
+     "span_m": [
+      -0.1155,
+      0.3202
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      1,
+      2,
+      4
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.987486,
+      -0.157705
+     ],
+     "facing_deviation_deg": 9.074,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0009,
+     "tied": [
+      2
+     ],
+     "nearest_detection": 2,
+     "middle": 2
+    },
+    "band_detections": [
+     1,
+     2,
+     4
+    ],
+    "order": [
+     2,
+     1,
+     4
+    ],
+    "side": {
+     "2": "MIDDLE",
+     "1": "LEFT",
+     "4": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "2": 0.0009,
+     "1": 0.1411,
+     "4": -0.1439
+    }
+   },
+   {
+    "top_m": 0.2173,
+    "lateral_middle_m": 0.0969,
+    "line": {
+     "top_m": 0.2173,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0969,
+     "span_m": [
+      -0.1173,
+      0.3111
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      5,
+      6,
+      7
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.988862,
+      -0.148837
+     ],
+     "facing_deviation_deg": 8.56,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0012,
+     "tied": [
+      5
+     ],
+     "nearest_detection": 5,
+     "middle": 5
+    },
+    "band_detections": [
+     5,
+     6,
+     7
+    ],
+    "order": [
+     5,
+     7
+    ],
+    "side": {
+     "5": "MIDDLE",
+     "7": "LEFT"
+    },
+    "lateral_offset_m": {
+     "5": -0.0012,
+     "7": 0.1414
+    }
+   }
+  ],
+  "unresolved_counted": [
+   0,
+   3,
+   6
+  ]
+ },
+ "queue": [
+  2,
+  1,
+  4
+ ],
+ "membership": {
+  "stopped_at_unresolved": null,
+  "layer_top_m": 0.4286
+ },
+ "fast": false,
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "cartons": [
+  {
+   "carton": 1,
+   "start": [
+    1.7082060988044103,
+    0.5938133714060307,
+    -2.0442168863983583,
+    1.4520441244892024,
+    1.457698991265664,
+    -1.5372860051566055
+   ],
+   "remaining": [
+    2,
+    1,
+    4
+   ],
+   "planning_s": 5.674681121017784,
+   "outcome": "PLAN_READY",
+   "error": null,
+   "predicted_scene": null,
+   "target": "53868e9e-43fa-4a19-9302-a3fc7c3b355a-carton-2",
+   "detection_index": 2,
+   "fast_planning": null,
+   "skipped_before": []
+  },
+  {
+   "carton": 2,
+   "start": [
+    1.7082060988044103,
+    1.0471975511965976,
+    -1.9198621771937625,
+    0.5235987755982988,
+    1.5707963267948966,
+    -1.5236724369910497
+   ],
+   "remaining": [
+    1,
+    4
+   ],
+   "planning_s": 10.03619922301732,
+   "outcome": "NO_PLAN",
+   "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST × 1；detach:ALL_PROFILES_REJECTED × 1；首项：GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 53868e9e-43fa-4a19-9302-a3fc7c3b355a-carton-7 的模型包络重叠 9.513 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索；详情：planning-failures.json",
+   "predicted_scene": {
+    "taken": [
+     "53868e9e-43fa-4a19-9302-a3fc7c3b355a-carton-2"
+    ],
+    "removed_geometry_only": [],
+    "hidden_volumes": [],
+    "basis": "User decision 2026-12-06 (relayed by the session \"连续作业1和2的改动展示\"): \"第 1 箱背后那块原帧没看到的空间被剔除，我认为是合理的，原因是看不到就无法正确估计，而错误的估计会影响接下来其余箱的规划\", scope \"整块不加，且箱间复核先不做\"; merged and put into the field tree on the user decision 2026-12-08 \"其余都合并并建树\"",
+    "rule": "TAKEN_ENVELOPES_REMOVED_UNSEEN_SPACE_BEHIND_NOT_ADDED",
+    "hidden_behind_taken": "NOT_ADDED",
+    "recheck": "UNCHANGED_NOT_EXTENDED_TO_THE_UNSEEN_SPACE",
+    "unseen_behind_taken": [
+     {
+      "id": "batch_hidden_behind_53868e9e-43fa-4a19-9302-a3fc7c3b355a-carton-2",
+      "behind_taken_carton": "53868e9e-43fa-4a19-9302-a3fc7c3b355a-carton-2",
+      "pose": [
+       [
+        -0.06382220355937401,
+        0.026963523137398974,
+        0.9975969600759844,
+        -0.9333468760637595
+       ],
+       [
+        0.05759753030555401,
+        0.998068151515399,
+        -0.023291402562652566,
+        -0.0950091582594136
+       ],
+       [
+        -0.9962977721723194,
+        0.0559726125051681,
+        -0.06525194107319482,
+        0.344095095912302
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      ],
+      "size": [
+       0.22105269769267,
+       0.14664278522705432,
+       0.4
+      ],
+      "status": "NOT_ADDED_NOT_SENSOR_FREE_SPACE"
+     }
+    ],
+    "taken_support_bodies": [],
+    "taken_support_rule": "CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT",
+    "taken_shared_lower_rule": "SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS",
+    "taken_shared_lower_basis": "User decision 2026-12-05 \"可以，按共用下层箱裁\" (0f with the footprint clip: 7/25 second cartons still rejected by the 7 mm strip of the taken carton's clipped support body, carrying the taken carton's support plane): inside a batch a taken carton stays an other upper of the same lower for the 11-26 shared-lower rule (stack_support.shared_lower_world): its support body is kept only on its own side of the next target's adjacent contact plane facing it (else the target envelope's lateral side) and is the target's adjacent contact there (payload only, detach only, 0.4 mm)"
+   }
+  }
+ ],
+ "batch_size": 1,
+ "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+ "detach_end_precheck": false,
+ "overlap": false,
+ "record_worker": null,
+ "pseudo_repeats": 0
+}

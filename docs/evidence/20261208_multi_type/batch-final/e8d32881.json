@@ -1,0 +1,242 @@
+{
+ "schema": "eco65_batch_feasibility_0f_v1",
+ "record": "/home/jd/下载/code/eco65 pick and place/outputs/multi-type-20261208/batch-final/scene/e8d32881",
+ "observation_id": "8cfc2ce0-ab2d-423d-bf75-365ceff0f348",
+ "q_start": [
+  1.7081537389268504,
+  0.5937610115284709,
+  -2.0442343396908784,
+  1.4520441244892024,
+  1.457698991265664,
+  -1.5372860051566055
+ ],
+ "hidden_behind_taken": "NOT_ADDED",
+ "order": {
+  "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+  "layer_tolerance_m": 0.05,
+  "order": [
+   1,
+   9,
+   0,
+   6,
+   8,
+   3
+  ],
+  "skipped": [
+   {
+    "detection_index": 2,
+    "reason": "CARTON_RESTING_ON_TOP",
+    "above": [
+     0
+    ]
+   }
+  ],
+  "layers": [
+   {
+    "top_m": 0.448,
+    "lateral_middle_m": 0.0975,
+    "line": {
+     "top_m": 0.448,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0975,
+     "span_m": [
+      -0.1218,
+      0.3167
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      0,
+      1,
+      7,
+      9
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.992328,
+      -0.123631
+     ],
+     "facing_deviation_deg": 7.102,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0555,
+     "tied": [
+      1
+     ],
+     "nearest_detection": 1,
+     "middle": 1
+    },
+    "band_detections": [
+     0,
+     1,
+     7,
+     9
+    ],
+    "order": [
+     1,
+     9,
+     0
+    ],
+    "side": {
+     "1": "MIDDLE",
+     "9": "LEFT",
+     "0": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "1": 0.0555,
+     "9": 0.1923,
+     "0": -0.0802
+    }
+   },
+   {
+    "top_m": 0.1354,
+    "lateral_middle_m": 0.0729,
+    "line": {
+     "top_m": 0.1354,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0729,
+     "span_m": [
+      -0.1308,
+      0.2765
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      3,
+      6,
+      8
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.994204,
+      -0.107513
+     ],
+     "facing_deviation_deg": 6.172,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0025,
+     "tied": [
+      6
+     ],
+     "nearest_detection": 6,
+     "middle": 6
+    },
+    "band_detections": [
+     3,
+     6,
+     8
+    ],
+    "order": [
+     6,
+     8,
+     3
+    ],
+    "side": {
+     "6": "MIDDLE",
+     "8": "LEFT",
+     "3": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "6": -0.0025,
+     "8": 0.136,
+     "3": -0.1409
+    }
+   }
+  ],
+  "unresolved_counted": [
+   4,
+   7
+  ]
+ },
+ "queue": [
+  1,
+  9,
+  0
+ ],
+ "membership": {
+  "stopped_at_unresolved": 7,
+  "layer_top_m": 0.448
+ },
+ "fast": false,
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "cartons": [
+  {
+   "carton": 1,
+   "start": [
+    1.7081537389268504,
+    0.5937610115284709,
+    -2.0442343396908784,
+    1.4520441244892024,
+    1.457698991265664,
+    -1.5372860051566055
+   ],
+   "remaining": [
+    1,
+    9,
+    0
+   ],
+   "planning_s": 4.54124382394366,
+   "outcome": "PLAN_READY",
+   "error": null,
+   "predicted_scene": null,
+   "target": "8cfc2ce0-ab2d-423d-bf75-365ceff0f348-carton-0",
+   "detection_index": 0,
+   "fast_planning": null,
+   "skipped_before": [
+    1,
+    9
+   ]
+  }
+ ],
+ "batch_size": 1,
+ "stop": "QUEUE_DONE_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW",
+ "detach_end_precheck": false,
+ "overlap": false,
+ "record_worker": null,
+ "pseudo_repeats": 0
+}
