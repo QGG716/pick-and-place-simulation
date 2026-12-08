@@ -191,6 +191,68 @@ def typed_task_objects(original):
     return wrapped
 
 
+SHORT_REASON = {'HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD': '看不全', 'RESTING_UNDER_RESOLVED_UPPER': '被压',
+                'MEASURED_BOX_EXCEEDS_CONFIGURED_MAXIMUM_EXTENT': '超尺寸', 'BOX_ENVELOPE_CLIPPED_BY_IMAGE': '截断',
+                'INSUFFICIENT_INTERIOR_DEPTH': '深度少', 'MASK_MIXED_NEIGHBOR_OR_NONCUBOID': '混邻箱'}
+TARGET_RGB = (61, 220, 132)
+
+
+def _font(size):
+    from PIL import ImageFont
+    for path in ('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+                 '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc'):
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def rgb_overlay(task, variant, replays, target, scale=1.):
+    """The frame's colour image (observation.npz) with the saved masks of the variant: recovered cartons filled with their
+    matched type colour and labelled index + type, the planned target outlined green, rejected detections outlined grey
+    with a short reason. Display only (PIL image)."""
+    from PIL import Image, ImageDraw
+    d = FIELD/task
+    try:
+        with np.load(d/'observation.npz', allow_pickle=False) as z: rgb = z['rgb']
+        with np.load(d/'segmentation.npz', allow_pickle=False) as z: masks = [z[f'mask_{i}'].astype(bool) for i in range(len(z.files))]
+    except OSError:
+        return None
+    dets = (read_json(d/'geometry.json', {}) or {}).get('detections') or []
+    g = read_json(folder(task, variant, replays)/'geometry.json', {}) or {}
+    boxes = {b.get('detection_index'): b for b in g.get('boxes') or []}
+    rejected = {r.get('detection_index'): r for r in g.get('rejected') or []}
+    img = rgb.astype(float).copy()
+    hexrgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)
+    for i, m in enumerate(masks):
+        if i in boxes:
+            col, a = hexrgb(TYPE_COLOURS.get(carton_type(boxes[i]), '#ffd166')), .5
+        else:
+            col, a = np.array([90., 90., 90.]), .35
+        img[m] = img[m]*(1-a)+col*a
+    pil = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+    if scale != 1.:
+        pil = pil.resize((int(pil.width*scale), int(pil.height*scale)))
+    draw = ImageDraw.Draw(pil); font = _font(max(11, int(13*scale)))
+    for i, det in enumerate(dets):
+        if 'bbox_xyxy' not in det: continue
+        x0, y0, x1, y1 = [v*scale for v in det['bbox_xyxy']]
+        if i in boxes:
+            b = boxes[i]; t = carton_type(b); hit = target is not None and b.get('id') == target
+            colour = TARGET_RGB if hit else tuple(int(c) for c in hexrgb(TYPE_COLOURS.get(t, '#ffd166')))
+            text = f"{i} {TYPE_TEXT.get(t, '?' if t == 'MISMATCH' else '箱')}" + (' 抓' if hit else '')
+            width = 4 if hit else 2
+        else:
+            r = rejected.get(i); colour = (170, 170, 170); width = 1
+            text = f"{i} 拒·{SHORT_REASON.get(failure_reason(r), failure_reason(r)[:6]) if r else ''}"
+        draw.rectangle((x0, y0, x1, y1), outline=colour, width=width)
+        tw = draw.textlength(text, font=font) if hasattr(draw, 'textlength') else 8*len(text)
+        draw.rectangle((x0, y0, x0+tw+6, y0+font.size+4), fill=(20, 24, 32))
+        draw.text((x0+3, y0+1), text, fill=colour, font=font)
+    return pil
+
+
 def camera_view(view, task, boxes, back_m=.35, az_offset=0., elevation=-28.):
     """Put the 3D camera where the D435i was for this frame (observation.json T_world_camera), looking at the measured
     cartons (or 0.7 m ahead), pulled back by back_m so the stack fills the view like the colour image. Display only."""
@@ -268,9 +330,33 @@ def main():
     for i, v in enumerate(VARIANTS):
         frame = tk.Frame(panel, bd=2, relief='groove', padx=6, pady=3); frame.grid(row=0, column=i, sticky='nsew', padx=(0 if i == 0 else 6, 0))
         panel.columnconfigure(i, weight=1, uniform='c')
-        title = tk.Label(frame, anchor='w', justify='left', font=('Noto Sans CJK SC', 10, 'bold'), wraplength=770)
-        body = tk.Label(frame, anchor='w', justify='left', font=('Noto Sans CJK SC', 9), wraplength=770)
+        title = tk.Label(frame, anchor='w', justify='left', font=('Noto Sans CJK SC', 10, 'bold'), wraplength=560)
+        body = tk.Label(frame, anchor='w', justify='left', font=('Noto Sans CJK SC', 9), wraplength=560)
         title.pack(fill='x'); body.pack(fill='x'); cols[v] = (frame, title, body)
+    # The frame's colour image with the active variant's masks (click: a larger window).
+    rgb_frame = tk.Frame(panel, bd=2, relief='groove', padx=4, pady=3); rgb_frame.grid(row=0, column=2, sticky='nsew', padx=(6, 0))
+    rgb_title = tk.Label(rgb_frame, anchor='w', font=('Noto Sans CJK SC', 9, 'bold')); rgb_title.pack(fill='x')
+    rgb_label = tk.Label(rgb_frame, cursor='hand2'); rgb_label.pack()
+    RGB_SCALE = .5
+
+    def show_rgb(item, v, target):
+        from PIL import ImageTk
+        pil = rgb_overlay(item['task'], v, args.replays, target, RGB_SCALE)
+        rgb_title.configure(text=f"当帧 RGB（D435i）· {VARIANT_NAME[v].split('（')[0]} · 点击放大")
+        if pil is None:
+            rgb_label.configure(image='', text='没有这一帧的 RGB'); return
+        photo = ImageTk.PhotoImage(pil); rgb_label.configure(image=photo, text=''); rgb_label.image = photo
+
+    def enlarge(_=None):
+        from PIL import ImageTk
+        item, v = state['item'], state['variant']
+        pil = rgb_overlay(item['task'], v, args.replays, state.get('target'), 1.5)
+        if pil is None: return
+        top_w = tk.Toplevel(root); top_w.title(f"RGB · {item['time']} {item['task'][:8]} · {VARIANT_NAME[v]}")
+        photo = ImageTk.PhotoImage(pil); lab = tk.Label(top_w, image=photo); lab.image = photo; lab.pack()
+        tk.Label(top_w, anchor='w', justify='left', font=('Noto Sans CJK SC', 9),
+                 text='填色 = 识别出的箱子（黄 原箱 · 蓝 大箱 · 红 对不上箱型）· 绿色粗框 = 计划抓的箱子 · 灰框 = 被拒的检测（"拒·"后是原因）').pack(fill='x', padx=6, pady=4)
+    rgb_label.bind('<Button-1>', enlarge)
     ttk.Label(root, foreground='#556', text='黄色 = 原箱 175×133×113 · 蓝色 = 大箱 213×140×113 · 红箱 = 对不上箱型 · 橙色 = 被抓箱自己的支撑 · '
               '亮红小块 = 改前旧规则误认的支撑（只记录列表里被原生进程拒绝的那些）· 改前现场只有失败记录、没有轨迹 · 回放的是离线计划（NOT EXECUTABLE）· 键 v 切换'
               ).pack(side='top', fill='x', padx=8, pady=(2, 0))
@@ -288,6 +374,8 @@ def main():
         new_item = state['item'] is not item or state['view'] is None
         state.update(item=item, variant=v); variant.set(v); choice.set(labels[items.index(item)])
         plan, scene, boxes, _, path = load_variant(item['task'], v, args.replays)
+        state['target'] = ((plan or {}).get('target') or {}).get('id')
+        show_rgb(item, v, state['target'])
         q_start = np.asarray(plan['q_start'], float) if plan is not None else None
         manager = SimpleNamespace(plan=plan, reset=None, scene=scene, boxes=boxes, cycle=None, phase='PLAN_READY' if plan else 'NO_PLAN',
                                   observation=SimpleNamespace(q_start=q_start), vacuum=SimpleNamespace(holding=False))
