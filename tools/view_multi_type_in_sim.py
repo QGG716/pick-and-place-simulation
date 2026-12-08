@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
 
 FIELD = Path('/home/jd/eco65-field/20261208-a86f6eb/outputs/single_carton')
-REPLAYS = ROOT/'outputs/multi-type-20261208/verify-lone/replays'
+REPLAYS = ROOT/'outputs/multi-type-20261208/field-tree-d0112d7/replays'
 CONFIG = ROOT/'outputs/workbench/single_carton.field_obsR_20261208_multi_type.json'
 PLAN_FILES = ('complete-plan-NOT-EXECUTABLE.json', 'complete-plan.json')
 FRAMES = [  # (task id, time, what the user put there)
@@ -44,7 +44,7 @@ FRAMES = [  # (task id, time, what the user put there)
     ('2984519ae1954223989f25be0a07f6d5', '18:18', '大箱'), ('e8d32881574141d09d40892bbcab6f4e', '18:22', '原箱'),
     ('37ddd3275a4449e9a01f3463cab392b2', '18:23', '原箱（中排横放大箱）')]
 VARIANTS = ('old', 'new')
-VARIANT_NAME = dict(old='改前（现场 18:1x，a86f6eb 树）', new='改后（离线回放，新现场树的代码和配置）')
+VARIANT_NAME = dict(old='改前（现场 18:1x，a86f6eb 树）', new='改后（离线回放，现场树 20261208-d0112d7）')
 VARIANT_TEXT = dict(old='改前：现场当时的结果（field_merge：单一箱型 175×133×113、最大尺寸 0.20 m、长宽面朝机器人、'
                         '"顶面贴箱底就算支撑"、被画面截断的箱子拒绝）',
                     new='改后：同一帧离线回放（multi_type：原箱/大箱两种箱型按测得的面匹配、最大尺寸 0.23 m、'

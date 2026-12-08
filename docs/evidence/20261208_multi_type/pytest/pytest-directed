@@ -1,0 +1,146 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 37%]
+......................................................F................. [ 49%]
+........................................................................ [ 62%]
+...............................................................F........ [ 74%]
+........................................................................ [ 87%]
+..............................................................F..FF..... [ 99%]
+.                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_parallel_box_recovery_returns_the_serial_boxes_in_order _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73804e2b5ba0>
+
+    def test_parallel_box_recovery_returns_the_serial_boxes_in_order(monkeypatch):
+        from test_single_carton_measured_policy import MEASURED
+        from test_single_carton_variable_geometry import measured_box
+        from unloading_sim.workbench.single_carton import perception as P
+        a, ma, _, _ = measured_box((.24, .18, .12)); b, mb, _, _ = measured_box((.32, .21, .16))
+        points = np.concatenate([a, b], axis=1)
+        masks = [np.concatenate([ma, np.zeros_like(mb)], axis=1), np.concatenate([np.zeros_like(ma), mb], axis=1),
+                 np.concatenate([ma, np.zeros_like(mb)], axis=1)]                     # the third duplicates the first
+        monkeypatch.setattr(P, 'metric_points', lambda _: points)
+        monkeypatch.setattr('unloading_sim.workbench.single_carton.visibility_geometry.bound_visible_carton',
+                            lambda *a: (None, dict(reason='POINT_FIXTURE')))
+        frame = NS(rgb=np.zeros(points.shape, dtype=np.uint8), observation_id='fixture')
+        geometry = dict(MEASURED)
+        serial = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry)
+        pool = _SyncPool(points)
+>       parallel = P.recover_boxes(frame, np.eye(4), [{} for _ in masks], masks, geometry, pool=pool)
+
+tests/test_software_gap_round2_20261205.py:783: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/unloading_sim/workbench/single_carton/perception.py:357: in recover_boxes
+    result=_recover_boxes(f,world_camera,detections,masks,geometry,workspace_bounds_m,pool,options)
+src/unloading_sim/workbench/single_carton/perception.py:399: in _recover_boxes
+    else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0x737f7fb07700>
+
+>   else:futures={i:pool.submit(f,world_camera,detections[i],masks,i,geometry,policy,options) for i in pending}
+E   TypeError: _SyncPool.submit() takes 8 positional arguments but 9 were given
+
+src/unloading_sim/workbench/single_carton/perception.py:399: TypeError
+__________ test_no_detection_recovery_or_scene_inside_a_batch[extra1] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-jd/pytest-548/test_no_detection_recovery_or_1')
+extra = ('--obstacle-after', '1')
+
+    @pytest.mark.parametrize('extra', [(), ('--obstacle-after', '1')])
+    def test_no_detection_recovery_or_scene_inside_a_batch(tmp_path, extra):
+        # 4 cartons, 2 measurable per frame: two batches of two (or the failed recheck case). Between the
+        # head's PLAN_READY and the batch end the cartons use the rest frame only (_capture_rest_frame).
+        import subprocess, sys
+        root = Path(__file__).resolve().parents[1]
+        out = tmp_path / 'fake'
+        done = subprocess.run([sys.executable, str(root / 'tools/software_gap_fake_job.py'), '--output', str(out), '--boxes', '4',
+                               '--per-frame', '2', '--wait-position', 'BEFORE_TRANSFER',
+                               '--after-cycle', 'RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE', '--batch', *extra],
+                              capture_output=True, text=True, timeout=240)
+        assert done.returncode == 0, done.stderr[-2000:]
+        events = [json.loads(line) for f in (out / 'records' / 'jobs').glob('*/events.jsonl') for line in f.read_text().splitlines()]
+        log = json.loads((out / 'fake-job-log.json').read_text())
+        windows = _batch_windows(events)
+>       assert len(windows) >= 2 and json.loads((out / 'fake-job-result.json').read_text())['completed'] == 4
+E       assert (1 >= 2)
+E        +  where 1 = len([(606049.586918948, 606053.463629999)])
+
+tests/test_software_gap_20261203.py:1418: AssertionError
+_______ test_last_carton_extraction_has_no_remaining_stack_minimum_error _______
+
+    def test_last_carton_extraction_has_no_remaining_stack_minimum_error():
+        actual=np.eye(4);actual[:3,3]=[.205,0.,.23]
+        box=dict(id='last',pose=[.205,0.,.23],size_m=[.15,.1,.1])
+        task=SimpleNamespace(robot=SimpleNamespace(named_link_frames=lambda q:{'link_6':actual}),
+            current_q=np.zeros(6),attachment=np.eye(4),target=box,scene=dict(boxes=[box]),
+            completed_ids=[],identity=dict(flange_from_task_tcp=np.eye(4)))
+>       result=CoupledTask.clear_stack_pose(task)
+E       AttributeError: type object 'CoupledTask' has no attribute 'clear_stack_pose'
+
+tests/test_eco65_batch_task.py:26: AttributeError
+_________ test_pregrasp_success_near_cutoff_keeps_actual_q_for_contact _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x737f5047f730>
+
+    def test_pregrasp_success_near_cutoff_keeps_actual_q_for_contact(monkeypatch):
+        from contextlib import contextmanager
+        from unloading_sim.eco65 import batch_task
+        clock=[0.]
+        monkeypatch.setattr(batch_task,'perf_counter',lambda:clock[0])
+        task=BatchTask.__new__(BatchTask)
+        task.deadline=100.;task.connection_deadline=None;task.current_q=np.zeros(6)
+        task.target_pose=np.eye(4);task.face='top';task.target={'id':'next'};task.cycle_failures=[]
+        task.select_grasp=lambda g:None
+        @contextmanager
+        def connection():
+            task.connection_deadline=80.
+            try:yield
+            finally:task.connection_deadline=None
+        task.connection=connection;task.ik=lambda *a:iter([np.zeros(6)])
+        task.direction_goal_valid=lambda *a:True;task.goal_cost=lambda *a:0
+        task.checkpoint=lambda:None;task.seal=lambda:{'status':'PASS'}
+        motions=[]
+        def move(stage,**kw):
+            motions.append((stage,task.current_q.copy()))
+            if stage=='pregrasp':
+                clock[0]=79.;task.current_q=np.ones(6)
+            else:
+                assert task.connection_deadline is None and task.deadline==100.
+                clock[0]=82.;task.current_q=np.ones(6)*2
+        task.move=move
+>       task.approach(dict(candidate_id='current-native',tcp_pose_D=np.eye(4).tolist()))
+
+tests/test_eco65_batch_task.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unloading_sim.eco65.batch_task.BatchTask object at 0x737f5047d870>
+grasp = {'candidate_id': 'current-native', 'tcp_pose_D': [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]}
+
+    def approach(self, grasp):
+        self.select_grasp(grasp)
+>       if self.sync_location=='BEFORE_APPROACH':self.lift(self.process_option['height_m'])
+E       AttributeError: 'BatchTask' object has no attribute 'sync_location'
+
+src/unloading_sim/eco65/coupled_task.py:433: AttributeError
+______________ test_top_release_keeps_existing_orientation_first _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x737f50a6ee30>
+
+    def test_top_release_keeps_existing_orientation_first(monkeypatch):
+        task=BatchTask.__new__(BatchTask);task.face='top';seen=[]
+        def candidates(self,height,yaws):
+            seen.extend(yaws);return iter(())
+>       monkeypatch.setattr(CoupledTask,'release_candidates',candidates)
+E       AttributeError: <class 'unloading_sim.eco65.coupled_task.CoupledTask'> has no attribute 'release_candidates'
+
+tests/test_eco65_batch_task.py:92: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_software_gap_round2_20261205.py::test_parallel_box_recovery_returns_the_serial_boxes_in_order
+FAILED tests/test_software_gap_20261203.py::test_no_detection_recovery_or_scene_inside_a_batch[extra1]
+FAILED tests/test_eco65_batch_task.py::test_last_carton_extraction_has_no_remaining_stack_minimum_error
+FAILED tests/test_eco65_batch_task.py::test_pregrasp_success_near_cutoff_keeps_actual_q_for_contact
+FAILED tests/test_eco65_batch_task.py::test_top_release_keeps_existing_orientation_first
+5 failed, 572 passed in 274.22s (0:04:34)
+exit 1

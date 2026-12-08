@@ -1,0 +1,9 @@
+18:12 混放       改前 3 箱 REJECTED     | 改后 5 箱 {'LARGE_213': 5} PLAN_READY 4.9s 抓 1 号 LARGE_213 动作 72.0s
+18:13 混放       改前 3 箱 REJECTED     | 改后 5 箱 {'LARGE_213': 5} PLAN_READY 4.3s 抓 0 号 LARGE_213 动作 71.6s
+18:14 混放       改前 3 箱 REJECTED     | 改后 5 箱 {'LARGE_213': 5} PLAN_READY 4.9s 抓 2 号 LARGE_213 动作 71.9s
+18:17 有人在摆     改前 0 箱 STANDING_OBS | 改后 2 箱 {'LARGE_213': 1, '?': 1} NO_PLAN
+18:17 大箱       改前 0 箱 STANDING_OBS | 改后 1 箱 {'LARGE_213': 1} NO_PLAN
+18:18 大箱       改前 0 箱 STANDING_OBS | 改后 6 箱 {'LARGE_213': 3, 'SMALL_175': 3} PLAN_READY 4.2s 抓 0 号 LARGE_213 动作 71.6s
+18:18 大箱       改前 0 箱 STANDING_OBS | 改后 6 箱 {'LARGE_213': 3, 'SMALL_175': 3} PLAN_READY 4.0s 抓 1 号 LARGE_213 动作 67.0s
+18:22 原箱       改前 3 箱 REJECTED     | 改后 7 箱 {'SMALL_175': 4, 'LARGE_213': 3} PLAN_READY 4.4s 抓 0 号 SMALL_175 动作 70.9s
+18:23 原箱       改前 2 箱 REJECTED     | 改后 5 箱 {'SMALL_175': 4, 'LARGE_213': 1} PLAN_READY 4.2s 抓 0 号 SMALL_175 动作 71.2s

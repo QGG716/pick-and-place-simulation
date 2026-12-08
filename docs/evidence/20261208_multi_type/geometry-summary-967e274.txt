@@ -1,0 +1,16 @@
+== 0a (25) {'old_boxes': 50, 'new_boxes': 50, 'old_search': 0, 'new_search': 0} types {'SMALL_175': 50}
+    50 ('BOX', 'BOX same envelope')
+== today (9) {'old_boxes': 14, 'new_boxes': 42, 'old_search': 0, 'new_search': 0} types {'LARGE_213': 27, 'SMALL_175': 14, 'CARTON_SIZE_MISMATCH': 1}
+    31 ('REJECTED:HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT', 'BOX')
+    8 ('BOX', 'BOX envelope changed >2mm')
+    7 ('REJECTED:HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT', 'REJECTED:RESTING_UNDER_RESOLVED_UPPER')
+    3 ('BOX', 'BOX same envelope')
+    3 ('BOX', 'REJECTED:RESTING_UNDER_RESOLVED_UPPER')
+      env ('37ddd327', 1, [193, 141, 118], [185, 138, 118], 'SMALL_175')
+      env ('8843d85b', 5, [131, 154, 119], [125, 154, 219], 'LARGE_213')
+      env ('8843d85b', 7, [162, 131, 119], [162, 123, 219], 'LARGE_213')
+      env ('9d777b6e', 5, [131, 153, 118], [124, 152, 218], 'LARGE_213')
+      env ('9d777b6e', 7, [161, 132, 119], [161, 125, 219], 'LARGE_213')
+      env ('e095ad87', 5, [130, 154, 119], [123, 154, 219], 'LARGE_213')
+      env ('e095ad87', 7, [160, 132, 119], [160, 126, 219], 'LARGE_213')
+      env ('e8d32881', 9, [210, 150, 119], [154, 130, 219], 'LARGE_213')
