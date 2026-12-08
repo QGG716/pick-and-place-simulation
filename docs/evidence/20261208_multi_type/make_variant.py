@@ -12,6 +12,8 @@ Base: single_carton.field_obsR_20261208_field_merge.json (field tree 20261208-a8
   geometry.face_common_edge_policy        SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_CARTON (user 2026-12-08 "正面和顶面被分割成了一块，
                                           这是明显的错误，要去解决")
   geometry.image_border_policy            CLIPPED_EDGE_AT_CARTON_TYPE (user 2026-12-08 "截断边按箱型补全")
+  geometry.adjacent_contact_policy        the code default + lone_face_depth FRONT_FACE_BAND (a lone face's neighbour returns are
+                                          counted in its front face plane band, not +/-0.5 mm of its placeholder thickness)
 Unchanged: everything else, including loaded_payload_layout_clearance.carton_size_m 177x134x113 (the small type's measured real
 size, user decision 2026-12-01); a carton matched to LARGE_213 is judged with 213x140x113 there.
 Usage: make_variant.py BASE OUT [--extrinsics PATH]
@@ -52,6 +54,15 @@ g['face_common_edge_policy'] = dict(mode='SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_
     'leaked onto the upper carton\'s front, coplanar with it): "正面和顶面被分割成了一块，这是明显的错误，要去解决". A cuboid\'s face '
     'ends at its common edge with an accepted adjacent face; face-plane samples beyond it (more than max(4 mm, 3 x residual)) are '
     'not this carton: they leave the measured face, the envelope samples and the own-surface extension, and stay scene returns'))
+assert 'adjacent_contact_policy' not in g, 'the code default of adjacent_contact_policy is expected (optimization_defaults)'
+import sys as _sys; _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]/'src'))
+from unloading_sim.workbench.single_carton.optimization_defaults import GEOMETRY as _GEOMETRY_DEFAULTS
+g['adjacent_contact_policy'] = dict(_GEOMETRY_DEFAULTS['adjacent_contact_policy'],
+    lone_face_depth='FRONT_FACE_BAND', lone_face_basis=(
+    '2026-12-08 multi-layer preparation (user: "每一层的每个箱子都要识别和规划出来"): on frame 75149a21 two large cartons stood '
+    '7.5 mm apart; the lone-face one had a 1 mm placeholder thickness, so the neighbour\'s aligned front gave 0 returns in its '
+    '+/-0.5 mm depth window and its default-size side overlapped the neighbour by 8-17 mm at rest. For a lone face the depth '
+    'window is the front face plane band (4 mm, TARGET_PLANE_BAND_M); measured sides unchanged'))
 g['image_border_policy'] = dict(mode='CLIPPED_EDGE_AT_CARTON_TYPE', basis=(
     'User decision 2026-12-08 on the bottom row cut by the image border (the camera on link_1 only turns with J1): "截断边按箱型补全". '
     'The clipped edges carry no boundary evidence and are completed as missing edges at the matched carton type; the space beyond '
@@ -65,7 +76,8 @@ v['own_support_binding'] = dict(mode='BOUND_SUPPORTS_ONLY', basis=(
 v['variant_basis_20261208_multi_type'] = ('single_carton.field_obsR_20261208_field_merge.json + geometry.max_carton_extent_m 0.23 + '
                                           'missing_boundary_policy.carton_types SMALL_175 / LARGE_213 + own_support_binding '
                                           'BOUND_SUPPORTS_ONLY + face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION + '
-                                          'face_common_edge_policy + image_border_policy (docs/evidence/20261208_multi_type/make_variant.py)')
+                                          'face_common_edge_policy + image_border_policy + adjacent_contact_policy.lone_face_depth '
+                                          '(docs/evidence/20261208_multi_type/make_variant.py)')
 if a.extrinsics:
     v['camera_extrinsics'] = a.extrinsics
 a.out.write_text(json.dumps(v, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')

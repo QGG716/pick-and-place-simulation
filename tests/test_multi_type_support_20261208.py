@@ -266,6 +266,9 @@ def test_image_border_carton_is_completed_at_its_type():
     b = recover(p, m, np.eye(4), conservative_measured=True, max_carton_extent_m=.23, single_face=single,
                 missing_policy=span_policy(), border_policy=BORDER)
     assert b['quality']['image_border']['clipped_image_sides'] == ['bottom']
+    tc = b['uncertainty']['thickness_check']
+    cut = tc['face_axes_cut_by_image_border']
+    assert sum(cut) == 1 and not set(tc['matched_face_axes']) & {a for a in (0, 1) if cut[a]}
     assert b['uncertainty']['thickness_check']['carton_type']['name'] in ('SMALL_175', 'LARGE_213')
     # the clipped extent is completed at least to the matched type's edge, never left at the visible part
     visible = max(b['measured_size_m'][:2])
@@ -280,3 +283,36 @@ def test_border_policy_needs_carton_types():
         image_border_policy(g)
     g['missing_boundary_policy']['carton_types'] = TYPES
     assert image_border_policy(g)['mode'] == 'CLIPPED_EDGE_AT_CARTON_TYPE'
+
+
+def test_lone_face_counts_the_neighbour_front_in_its_face_band():
+    """Frame 75149a21: a lone-face large carton 7.5 mm from its neighbour, whose aligned front is a few mm off the lone
+    face's plane: with the 1 mm placeholder thickness no neighbour return counted; FRONT_FACE_BAND counts them."""
+    from test_single_carton_vision_policies import ADJ, adjacent_box
+    from unloading_sim.workbench.single_carton import adjacent_contact as ac
+    def lone():
+        b = adjacent_box(); b['measured_box']['size_m'] = [.17, .11, .001]; b['quality'] = dict(depth_measured=False)
+        return b
+    pts = np.zeros((20, 20, 3)); pts[:, :] = [-.6015, .089, .35]             # 2 mm behind the lone face, 4 mm beyond its +y side
+    cand = np.ones((20, 20), bool)
+    off = ac.contact_planes(lone(), pts, cand, ac.policy(dict(adjacent_contact_policy=ADJ)))[0]
+    assert off == []
+    on_policy = ac.policy(dict(adjacent_contact_policy=dict(ADJ, lone_face_depth='FRONT_FACE_BAND', lone_face_basis='SYNTHETIC')))
+    box = lone(); planes, record = ac.contact_planes(box, pts, cand, on_policy)
+    assert len(planes) == 1 and planes[0]['side'] == 1 and planes[0]['gap_to_measured_m'] == pytest.approx(.004, abs=1e-9)
+    assert next(s for s in record['sides'] if s['side'] == 1)['depth_window'] == 'FRONT_FACE_BAND'
+    # returns 6 mm behind the face plane stay outside the band; a measured side keeps the unchanged window
+    far = pts.copy(); far[..., 0] = -.6055
+    assert ac.contact_planes(lone(), far, cand, on_policy)[0] == []
+    assert len(ac.contact_planes(adjacent_box(), pts, cand, on_policy)[0]) == 1
+    with pytest.raises(ValueError, match='LONE_FACE_DEPTH_INVALID'):
+        ac.policy(dict(adjacent_contact_policy=dict(ADJ, lone_face_depth='FRONT_FACE_BAND')))
+
+
+def test_a_span_cut_by_the_image_border_never_matches():
+    # visible 113.5 x 128 with the 113.5 axis cut by the border: without the cut it would read as the 113 edge
+    # (thickness 175); cut, it is a lower bound and the 128 edge alone decides (the small type's 133, thickness 113)
+    free = checked_type_extents(span_policy(), [.1135, .128, .001], [False, False], None)
+    cut = checked_type_extents(span_policy(), [.1135, .128, .001], [False, False], None, truncated=(True, False))
+    assert free[2]['matched_face_axes'] == [0, 1] and free[0][2] in (.175, .213)
+    assert cut[2]['matched_face_axes'] == [1] and 0 not in cut[2]['matched_face_axes']

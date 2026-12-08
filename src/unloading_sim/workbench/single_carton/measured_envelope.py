@@ -165,7 +165,7 @@ def carton_types_policy(value,size_m,geometry):
     return dict(types=types,basis=value['basis'],tie_m=TYPE_TIE_M,face_match=value.get('face_match','EVIDENCED_EDGES'))
 
 
-def span_matched_extents(policy,span,evidenced,measured_thickness):
+def span_matched_extents(policy,span,evidenced,measured_thickness,truncated=(False,False)):
     """face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION (carton_types only; pending the user's decision on the
     field frames of 2026-12-08, where no face edge of any carton had a direct depth boundary and the lower row
     showed its 113 mm high face): a face span within the tolerance of a type edge counts as that edge, in any
@@ -184,7 +184,8 @@ def span_matched_extents(policy,span,evidenced,measured_thickness):
             ext=[size[i] for i in o]
             if any(evidenced[a] and abs(s[a]-ext[a])>tol+1e-12 for a in (0,1)):continue
             if any(not evidenced[a] and ext[a]<s[a]-tol-1e-12 for a in (0,1)):continue
-            matched=[a for a in (0,1) if abs(s[a]-ext[a])<=tol+1e-12]
+            # a span cut by the image border (image_border_policy) is a lower bound only, never a matched edge
+            matched=[a for a in (0,1) if abs(s[a]-ext[a])<=tol+1e-12 and not truncated[a]]
             rows.append(dict(index=k,name=t['name'],order=list(o),extents=ext,matched_axes=matched,
                              error_m=float(sum(abs(s[a]-ext[a]) for a in matched)),
                              thickness_consistent=measured_thickness is None or ext[2]>=float(measured_thickness)-tol-1e-12))
@@ -218,7 +219,24 @@ def span_matched_extents(policy,span,evidenced,measured_thickness):
     return pick['extents'],pick['order'],record
 
 
-def checked_type_extents(policy,span,evidenced,measured_thickness):
+IMAGE_BORDER_PX=2
+IMAGE_BORDER_EDGE_M=.015
+
+
+def image_border_axes(box,local,mask,valid,measured_hi):
+    """image_border_policy: [axis 0, axis 1] of the measured face cut by the image border - at least half of the own-mask
+    returns within IMAGE_BORDER_PX + 3 px of the border lie within IMAGE_BORDER_EDGE_M of that axis's measured edge. Such a span is
+    only a lower bound and never matches a type edge. [False, False] without an image-border record."""
+    if not ((box.get('quality') or {}).get('image_border')):return [False,False]
+    m=np.asarray(mask,bool);h,w=m.shape;k=IMAGE_BORDER_PX+3
+    near=np.zeros(m.shape,bool);near[:k]=near[-k:]=True;near[:,:k]=near[:,-k:]=True
+    pts=local[m&near&valid]
+    if not len(pts):return [False,False]
+    # the cut edge: most border returns lie at that axis's measured edge (the other axis only at the corners)
+    return [bool(np.mean(abs(pts[:,a])>=float(measured_hi[a])-IMAGE_BORDER_EDGE_M)>=.5) for a in (0,1)]
+
+
+def checked_type_extents(policy,span,evidenced,measured_thickness,truncated=(False,False)):
     """checked_axis_extents over every carton type of the policy (one type: unchanged).
     Returns (extents or None, order or None, record); with carton_types the record names the chosen
     type (carton_type {index, name, size_m, selection}) and every type's result (carton_types)."""
@@ -226,7 +244,7 @@ def checked_type_extents(policy,span,evidenced,measured_thickness):
     types=(policy.get('carton_types') or {}).get('types')
     if not types:return checked_axis_extents(policy['size_m'],span,evidenced,measured_thickness,facing,tol)
     if policy['carton_types'].get('face_match')=='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION':
-        return span_matched_extents(policy,span,evidenced,measured_thickness)
+        return span_matched_extents(policy,span,evidenced,measured_thickness,truncated)
     rows=[]
     for k,t in enumerate(types):
         extents,order,record=checked_axis_extents(t['size_m'],span,evidenced,measured_thickness,facing,tol)
@@ -685,8 +703,10 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         evidenced=[all(direct_coverage(local,witnesses&(abs(local[...,a]-(low[a] if sg<0 else high[a]))<=pad[a]),
                                        a,low,high,pad)['accepted'] for sg in (-1,1)) for a in (0,1)]
         thickness=None if depth_unmeasured else float(np.asarray(box['size_m'],float)[2])
+        truncated=image_border_axes(box,local,mask,valid,measured_hi)
         defaults,default_order,thickness_record=checked_type_extents(missing_policy,np.asarray(box['size_m'],float),
-                                                                     evidenced,thickness)
+                                                                     evidenced,thickness,truncated=truncated)
+        if any(truncated):thickness_record['face_axes_cut_by_image_border']=[bool(t) for t in truncated]
         thickness_record['basis']=missing_policy['thickness_check']['basis']
         if defaults is not None:
             # carton_types: the chosen type's size (one type: size_m, unchanged).

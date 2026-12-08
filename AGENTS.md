@@ -1,4 +1,43 @@
-# December 8 one field tree from the merged trunk (current active override)
+# December 8 evening: carton types, own supports, multi-layer unloading preparation (current active override)
+
+User decisions 2026-12-08 after the field jobs 18:12-18:23 of tree 20261208-a86f6eb (larger cartons all refused
+MEASURED_BOX_EXCEEDS_CONFIGURED_MAXIMUM_EXTENT at 0.20 m; the old cartons refused by the native worker
+SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID): "一是要做多箱型，大箱子的尺寸是长213mm*宽140mm*高113mm，二是'任何物体只要
+顶面贴着箱底（0.4 mm 以内）就算支撑'，这个条件是不合理的，现在要开始做多层连续卸货了（卸完一层再卸下一层），每一层的每个
+箱子都要识别和规划出来"; then, asked: carton type by "按测得的面匹配", the bottom row cut by the image border
+"截断边按箱型补全", and on the front and top of one carton recovered as one face "正面和顶面被分割成了一块，这是明显的错误，
+要去解决". Everything of the sections below stays in force unless named here. Branch
+`feat/eco65-multi-type-support-20261208` (from 3659fdb); every item an explicit switch, default off; no native change.
+
+- `geometry.missing_boundary_policy.carton_types {types: [{name, size_m}], face_match, basis}` (first type = size_m):
+  SMALL_175 [0.175, 0.133, 0.113], LARGE_213 [0.213, 0.140, 0.113]. face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION:
+  a face span within the thickness check tolerance (12 mm) of a type edge counts as that edge in any orientation, the
+  remaining edge is the thickness; most matched spans, then the smallest error; within 5 mm the larger type and
+  thickness (133 vs 140 is not separable: the larger); an unmatched span stays a lower bound; two matched face spans are
+  not overruled by a measured side depth (a top seen continuing into the coplanar top behind); the envelope still grows
+  over every own return. Supersedes, under this switch, the LENGTH_WIDTH_FACE_TOWARD_ROBOT facing (12-07, the lower row
+  showed its 113 mm high face) and task 3.4 "an unevidenced edge takes the largest consistent edge" where a span matches.
+  The loaded payload layout clearance judges a non-first type with its size (the first keeps 177x134x113, 12-01).
+- `geometry.max_carton_extent_m` 0.20 -> 0.23 in the variant (213 + 12 mm tolerance, implementer's value).
+- `own_support_binding {mode: BOUND_SUPPORTS_ONLY, basis}`: own supports are the bound ones (stack support body,
+  rest-overlap pieces, adjacent contacts) and a measured support surface (observed_support) that is the target's own or
+  within 0.06 m of its footprint; other objects never become supports by their height (saved records: 21 objects
+  14-21 cm beside the target were bound by the old rule, every own support kept). The record-only list of
+  payload_support_contact keeps only the categories the native worker accepts (bug fix, always on).
+- `geometry.face_common_edge_policy {mode: SAMPLES_BEYOND_ADJACENT_FACE_NOT_THIS_CARTON, basis}`: face-plane samples on
+  the far side of an accepted adjacent face's plane (more than max(4 mm, 3 x residual)) are not this carton (measured
+  face, envelope samples, own-surface extension); frame d3568bd4 det 3: 221 x 209 -> 143.5 x 209.6 mm.
+- `geometry.image_border_policy {mode: CLIPPED_EDGE_AT_CARTON_TYPE, basis}` (needs carton_types): a mask at the image
+  border is not refused BOX_ENVELOPE_CLIPPED_BY_IMAGE; its clipped edges are missing boundaries at the matched type.
+- `geometry.adjacent_contact_policy.lone_face_depth: FRONT_FACE_BAND` (with `lone_face_basis`; the variant writes the
+  code default plus this option): for a lone face (1 mm placeholder thickness) the measured touching neighbour's
+  returns are counted in the front face plane band (4 mm) instead of +/-0.5 mm; frame 75149a21: two large cartons
+  standing 7.5 mm apart overlapped 8-17 mm at rest without it. Measured sides unchanged.
+- Variant `single_carton.field_obsR_20261208_multi_type.json` = field_merge + all of the above
+  (`docs/evidence/20261208_multi_type/make_variant.py`); 3D comparison viewer `tools/view_multi_type_in_sim.py`.
+  Physical acceptance NOT_RUN.
+
+# December 8 one field tree from the merged trunk (in force where not superseded)
 
 User decision 2026-12-08, on the review of every session's changes: "除了'放箱改到横带'和'双相机视觉重叠区融合'这俩外，
 其余都合并并建树，K=1不打开，你提到的可清理的东西都可以清掉". Everything of the sections below stays in force.

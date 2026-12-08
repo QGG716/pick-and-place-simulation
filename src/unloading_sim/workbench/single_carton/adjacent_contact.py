@@ -39,7 +39,19 @@ def policy(geometry):
     gap = value.get('max_gap_m', .01)
     if isinstance(gap, bool) or not isinstance(gap, (int, float)) or not MAX_GAP_LIMITS_M[0] <= gap <= MAX_GAP_LIMITS_M[1]:
         raise ValueError('ADJACENT_CONTACT_MAX_GAP_OUT_OF_RANGE')
+    lone = value.get('lone_face_depth')
+    if lone is not None and (lone != LONE_FACE_FRONT_BAND or not str(value.get('lone_face_basis', '')).strip()):
+        raise ValueError('ADJACENT_CONTACT_LONE_FACE_DEPTH_INVALID: lone_face_depth '+LONE_FACE_FRONT_BAND+' with lone_face_basis')
     return dict(value, max_gap_m=float(gap))
+
+
+# lone_face_depth (2026-12-08, multi-layer preparation on the field frames of 18:12-18:14: two large cartons standing side
+# by side 7.5 mm apart, the left one a lone face): a lone face's measured box has the 1 mm placeholder thickness, so
+# "inside the measured box on the depth axis" kept only neighbour returns within +/-0.5 mm of its face plane and the
+# neighbour's aligned front (a few mm off) gave 0 points - the side stayed at its default-size pad and overlapped the
+# neighbour by 8-17 mm at rest. FRONT_FACE_BAND: for a lone face the depth window is the front face plane band
+# (TARGET_PLANE_BAND_M, the band used for the front everywhere else); boxes with a measured side are unchanged.
+LONE_FACE_FRONT_BAND = 'FRONT_FACE_BAND'
 
 
 def _sides(T):
@@ -98,9 +110,15 @@ def contact_planes(box, world_points, candidates, setting):
         # Inside the measured box itself (no pad) on the other two axes: only there
         # does the target certainly exist, so only there does a neighbour
         # return bound its side (single-axis rule, as non_interpenetration).
-        within = (abs(local[:, vertical]) <= h[vertical]) & (abs(local[:, 2]) <= h[2])
+        if (box.get('quality') or {}).get('depth_measured') is False and setting.get('lone_face_depth') == LONE_FACE_FRONT_BAND:
+            from .site_scene import TARGET_PLANE_BAND_M
+            depth_ok = abs(local[:, 2]-h[2]) <= TARGET_PLANE_BAND_M
+        else:
+            depth_ok = abs(local[:, 2]) <= h[2]
+        within = (abs(local[:, vertical]) <= h[vertical]) & depth_ok
         near = np.sort(beyond[(beyond > 0) & (beyond <= setting['max_gap_m']) & within])
-        side = dict(axis=a, side=s, points=int(len(near)))
+        side = dict(axis=a, side=s, points=int(len(near)), **({'depth_window': LONE_FACE_FRONT_BAND} if depth_ok is not None
+                    and (box.get('quality') or {}).get('depth_measured') is False and setting.get('lone_face_depth') == LONE_FACE_FRONT_BAND else {}))
         if len(near) < ADJ_MIN_POINTS:
             record['sides'].append(dict(side, applied=False)); continue
         c = h[a]+float(near[ADJ_ROBUST_RANK-1])
