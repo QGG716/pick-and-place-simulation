@@ -88,10 +88,25 @@ BATCH_END_REASONS = {
     'PLAN_EXPIRED_REPLAN_FAILED': '计划过期后重规划失败',
     'PROMOTE_REFUSED': '批内计划提升被拒',
     'DROP_ENVELOPE_UNKNOWN': '上一箱落点包络未知，且无法等满清空时间后再规划',
+    'TAKEN_CARTON_STILL_PRESENT': '已取的箱子仍在原处（复核帧里它的面没消失），不执行下一箱',
 }
 
 
 MAX_CONSECUTIVE_GRIP_FAILURES = 3
+# Batch recheck item taken_gone: written for "第 1 箱没真被拿走，第 2 箱照样执行" (2026-12-07 00:xx); the user then
+# decided 2026-12-07 15:2x "已取箱不再做复核" for the field, so it is an explicit switch, absent = OFF (user
+# decision 2026-12-08: merge it, field tree without it).
+TAKEN_PRESENCE_MODES = ('REQUIRE_GONE', 'OFF')
+
+
+def _not_carried(r):
+    """A round whose carton did not leave: grip not confirmed, or (batch recheck item taken_gone,
+    user decision 2026-12-07) the carton was seen still in place afterwards."""
+    return bool(r.get('grip_failed') or r.get('carton_still_present'))
+
+
+def _carried(rounds):
+    return sum(1 for r in rounds if r.get('cycle_state') == 'COMPLETE' and not _not_carried(r))
 
 
 def settings(config):
@@ -164,7 +179,17 @@ def settings(config):
         deadline = batch.get('preplan_deadline', 'NONE')
         if deadline not in ('NONE', 'PLAN_VALIDITY'):
             raise ValueError('CONTINUOUS_BATCH_PREPLAN_DEADLINE_INVALID: NONE|PLAN_VALIDITY')
+        # 6d item 7 taken_gone: with REQUIRE_GONE every taken carton must be gone from the recheck frame before
+        # the next carton runs. Explicit switch {mode: REQUIRE_GONE|OFF, basis}; absent = OFF, settings and
+        # recheck unchanged (user decision 2026-12-07 15:2x "已取箱不再做复核").
+        presence = batch.get('taken_presence')
+        if presence is not None:
+            if (not isinstance(presence, dict) or presence.get('mode') not in TAKEN_PRESENCE_MODES
+                    or not str(presence.get('basis', '')).strip()):
+                raise ValueError('CONTINUOUS_BATCH_TAKEN_PRESENCE_INVALID: {mode: REQUIRE_GONE|OFF, basis}')
+            presence = dict(mode=presence['mode'], basis=str(presence['basis']))
         batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit),
+                                                        **({} if presence is None else dict(taken_presence=presence)),
                                                         **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)))
     timeout = value.get('observation_timeout_s', 90.)
     if type(timeout) not in (int, float) or not 10 <= timeout <= 600:
@@ -498,8 +523,9 @@ class ContinuousJob:
         with self.lock:
             return dict(job_id=self.job_id, state=self.state, detail=self.detail, batch=getattr(self, 'batch_no', None),
                         batch_position=(self.rounds[-1].get('batch_position') if self.rounds else None),
-                        completed=sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed')),
+                        completed=_carried(self.rounds),
                         grip_failed_rounds=sum(1 for r in self.rounds if r.get('grip_failed')),
+                        carton_still_present_rounds=sum(1 for r in self.rounds if r.get('carton_still_present')),
                         max_cartons=self.settings['max_cartons'], rounds=[dict(r) for r in self.rounds],
                         end=None if self.end is None else dict(self.end), folder=str(self.folder))
 
@@ -553,12 +579,12 @@ class ContinuousJob:
                 # user decision 2026-12-01) completes its flow but carries
                 # nothing: it is not a carton. Consecutive such rounds end the
                 # job (MAX_CONSECUTIVE_GRIP_FAILURES, implementer's value).
-                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed'))
+                done = _carried(self.rounds)
                 if done >= self.settings['max_cartons']:
                     raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱')
                 streak = 0
                 for r in reversed(self.rounds):
-                    if not r.get('grip_failed'):
+                    if not _not_carried(r):
                         break
                     streak += 1
                 if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
@@ -863,12 +889,12 @@ class ContinuousJob:
             self.batch_no = 0
             while True:
                 self._check_stop()
-                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed'))
+                done = _carried(self.rounds)
                 if done >= self.settings['max_cartons']:
                     raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱')
                 streak = 0
                 for r in reversed(self.rounds):
-                    if not r.get('grip_failed'):
+                    if not _not_carried(r):
                         break
                     streak += 1
                 if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
@@ -1042,7 +1068,13 @@ class ContinuousJob:
         masks = getattr(head['result'], 'masks', None) or ()
         index = plan['target']['detection_index']
         mask = np.asarray(masks[index], bool) if index < len(masks) else np.zeros(current.frame.depth.shape, bool)
-        taken_masks = [np.asarray(masks[b['detection_index']], bool) for b in taken if b['detection_index'] < len(masks)]
+        presence = ((self.settings.get('batch') or {}).get('taken_presence') or {}).get('mode', 'OFF')
+        if presence == 'REQUIRE_GONE':
+            # One mask per taken carton, in order (an all-False mask when the head has none: taken_gone cannot verify it).
+            taken_masks = [np.asarray(masks[b['detection_index']], bool) if b['detection_index'] < len(masks)
+                           else np.zeros(current.frame.depth.shape, bool) for b in taken]
+        else:
+            taken_masks = [np.asarray(masks[b['detection_index']], bool) for b in taken if b['detection_index'] < len(masks)]
         f = getattr(m, 'self_filter', None)
         if f is None:
             sweep = None
@@ -1066,7 +1098,8 @@ class ContinuousJob:
         return B.recheck(head['observation'], current, T_head=head['observation'].world_camera, T_current=current.world_camera,
                          cycle_ok=cycle_ok, mask_next=mask, taken_masks=taken_masks, sweep=sweep, predicted_world=world,
                          removed=removed, q_plan_start=plan['q_start'], q_current=current.q_start,
-                         start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f, remaining=remaining)
+                         start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f, remaining=remaining,
+                         taken_ids=[b['id'] for b in taken], taken_presence=presence)
 
     def _recheck_recorded(self, head, current, handle, taken, status, captured, after=None):
         """The 6d recheck of ``handle``'s plan on the recheck frame ``current``, recorded (event, failure images)."""
@@ -1088,6 +1121,21 @@ class ContinuousJob:
                 rec['image_write_error'] = str(e)
         self._event(kind='box_recheck', **rec)
         return rec
+
+    def _recheck_failed(self, rec):
+        """Batch end reason of a failed recheck. A taken carton seen still in place (item taken_gone,
+        user decision 2026-12-07) marks the round that took it: not a carton, counted like a failed grip."""
+        gone = (rec.get('items') or {}).get('taken_gone') or {}
+        still = set(gone.get('still_present') or ())
+        if not still:
+            return 'RECHECK_FAILED'
+        with self.lock:
+            for r in self.rounds:
+                if r.get('batch') == self.batch_no and r.get('target') in still:
+                    r['carton_still_present'] = True
+        self._event(kind='taken_carton_still_present', batch=self.batch_no, cartons=sorted(still),
+                    rounds=[r['round'] for r in self.rounds if r.get('carton_still_present') and r.get('batch') == self.batch_no])
+        return 'TAKEN_CARTON_STILL_PRESENT'
 
     def _batch(self):
         m = self.manager
@@ -1133,7 +1181,7 @@ class ContinuousJob:
                 remaining = [i for i in after if i not in taken_ids]
                 self._execute(record, gate)
                 taken.append(current_box)
-                done = sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE' and not r.get('grip_failed')) + 1
+                done = _carried(self.rounds) + 1
                 pre = None
                 if remaining and done < self.settings['max_cartons']:
                     pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
@@ -1162,7 +1210,7 @@ class ContinuousJob:
                 rec = self._recheck_recorded(head, current, handle, taken, status, captured)
                 if rec['result'] != 'PASS':
                     self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
-                    end = 'RECHECK_FAILED'; break
+                    end = self._recheck_failed(rec); break
                 source = 'BATCH_PREPLAN'
                 frame_age = self.clock() - head['frame_s']
                 if frame_age > batch['frame_validity_s']:
@@ -1183,7 +1231,7 @@ class ContinuousJob:
                     rec = self._recheck_recorded(head, current, handle, taken, status, captured, after=source)
                     if rec['result'] != 'PASS':
                         self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
-                        end = 'RECHECK_FAILED'; break
+                        end = self._recheck_failed(rec); break
                 try:
                     plan = m.promote_preplan(handle); pre['handle'] = None
                 except Exception as e:

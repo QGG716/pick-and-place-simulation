@@ -178,7 +178,7 @@ def _batch_job(tmp_path, manager, recheck_results, ages, monkeypatch):
                       preplan=NS(plan=dict(target=box, q_start=[0.] * 6, tag=k)), batch=1)
         return dict(cancel=threading.Event(), handle=handle, error=None, started=job.clock(), queue=list(queue),
                     q_start=[0.] * 6, thread=thread, finished=job.clock())
-    def recheck(head, current, plan, taken, status):
+    def recheck(head, current, plan, taken, status, sweep=None):
         checked.append(plan['tag'])
         ok = recheck_results[len(checked) - 1]
         return dict(result='PASS' if ok else 'FAIL', failed=[] if ok else ['free_space'],

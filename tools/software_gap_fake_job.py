@@ -158,6 +158,7 @@ class SimCamera:
 
     def __init__(self):
         self.base = Stamp.receive(Source.LIVE); self.obstacle = False
+        self.gone = set()               # detection indices of cartons taken away (their face no longer seen)
 
     @property
     def frame(self):
@@ -170,6 +171,8 @@ class SimCamera:
 
     def depth(self):
         d = np.full((H, W), 1500, np.uint16)
+        for index in self.gone:
+            d[mask_of(index)] = 1800        # the carton left: its pixels now see 30 cm deeper (batch recheck taken_gone)
         if self.obstacle:
             d[55:65, 75:85] = 1450          # a new object 5 cm in front of the seen surface, inside the recheck sweep
         return d
@@ -251,7 +254,10 @@ def build(args, folder):
     c.update(record_root=str(folder / 'records'), scene_build='SEQUENTIAL', observation_mode='CONTINUOUS_STANDING',
              standing_observation=standing, resident_workers=False, start_joint_check='ENABLED',
              continuous_job=dict(max_cartons=args.boxes, receiver_clearing=receiver,
-                                 **(dict(batch=dict(mode='SINGLE_VIEW_BATCH', basis='B1-B8 fake-io measurement')) if args.batch else {})))
+                                 **(dict(batch=dict(mode='SINGLE_VIEW_BATCH', basis='B1-B8 fake-io measurement',
+                                                    **({} if args.taken_presence is None else dict(taken_presence=dict(
+                                                        mode=args.taken_presence, basis='fake-io measurement')))))
+                                    if args.batch else {})))
     if args.live_pause:
         c['live_inference_during_cycle'] = dict(mode='PAUSED', basis='4a fake-io measurement')
     c['vacuum'] = dict(c['vacuum'], grip_dwell_s=args.grip_dwell_s, release_dwell_s=args.release_dwell_s)
@@ -318,10 +324,15 @@ def build(args, folder):
     completes = []
 
     def on_cycle(cycle, state, _orig=original_ready):
-        if state == 'COMPLETE' and cycle.plan and cycle.plan.get('target') in remaining:
-            remaining.remove(cycle.plan['target'])
         if state == 'COMPLETE':
             completes.append(1)
+        # --still-present-after N: the N-th COMPLETE carried nothing (pressure said released, the carton never
+        # left - 12-01 bf0ab8b6): it stays measurable and its face stays in the frame.
+        stays = args.still_present_after is not None and len(completes) == args.still_present_after
+        if state == 'COMPLETE' and cycle.plan and cycle.plan.get('target') in remaining and not stays:
+            remaining.remove(cycle.plan['target'])
+            camera.gone.add(cycle.plan['target']['detection_index'])
+        if state == 'COMPLETE':
             camera.obstacle = args.obstacle_after is not None and len(completes) == args.obstacle_after
         _orig(cycle, state)
     manager._cycle_transition = on_cycle
@@ -388,6 +399,10 @@ def main():
     ap.add_argument('--preplan-s', type=float, default=None)
     ap.add_argument('--live-pause', action='store_true')
     ap.add_argument('--obstacle-after', type=int, default=None, help='an object appears in the recheck sweep after this COMPLETE only')
+    ap.add_argument('--still-present-after', type=int, default=None,
+                    help='the carton of this COMPLETE never left (pressure released, carton in place)')
+    ap.add_argument('--taken-presence', choices=('REQUIRE_GONE', 'OFF'), default=None,
+                    help='continuous_job.batch.taken_presence mode (absent = not configured = OFF)')
     args = ap.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     manager, robot, config = build(args, args.output)

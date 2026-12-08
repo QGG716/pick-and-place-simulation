@@ -360,9 +360,86 @@ def free_space_check(head, current, T_head, T_current, sweep, predicted_world, r
                 if taken_rule == TAKEN_RULE else None), new
 
 
+# 6d item 7 "taken_gone" (user decision 2026-12-07: "第 1 箱没真被拿走，第 2 箱照样执行" must not happen).
+# The release pressure gate cannot prove a carton left (12-01 bf0ab8b6: -80 kPa held, the carton was pushed
+# about 2 mm and never lifted), and free_space_check counts a point as new only inside the taken box shrunk
+# 10 mm or more than 4 mm in front of the head surface, so an unmoved or pushed-back carton passes it.
+# This item looks at each taken carton's own pixels: where the batch-head frame saw its face, the recheck
+# frame must no longer return depth at (or near) that face.
+TAKEN_PRESENCE_MODES = ('REQUIRE_GONE', 'OFF')
+TAKEN_PRESENCE_BASIS = ('User decision 2026-12-07 "第 1 箱没真被拿走，第 2 箱照样执行" (implement the check): the '
+                        'release pressure gate does not prove the carton left (12-01 bf0ab8b6) and the free-space '
+                        'item does not see an unmoved or pushed-back carton')
+TAKEN_GONE_BEHIND_M = .030      # implementer's value: a return within 30 mm behind the head face is the face itself
+TAKEN_GONE_MAX_PRESENT = .20    # implementer's value: more than 20 % of the checked pixels still showing it -> FAIL
+TAKEN_GONE_ERODE_PX = 3         # implementer's value: mask edges (segmentation / mixed depth) are not judged
+TAKEN_GONE_MIN_PIXELS = 50      # implementer's value: fewer checked pixels -> the carton cannot be verified -> FAIL
+TAKEN_GONE_RULE = ('EACH_TAKEN_MASK_ERODED_3PX: FAIL if > 20 % of its pixels with head depth still return depth less '
+                   'than 30 mm behind the head face (robot pixels at q_current excluded), or < 50 pixels can be checked')
+
+
+def taken_gone(ref_depth_m, current, T_current, masks, ids, self_filter=None, q_current=None):
+    """6d item 7: every taken carton's face is gone from the recheck frame.
+
+    ``ref_depth_m`` is the batch-head depth in metres on the current pixel grid (the head itself when
+    the view is the same, else reprojected), ``masks`` the taken cartons' head masks on that grid (an
+    all-False mask = no mask), ``ids`` their ids. A checked pixel is a pixel of the mask eroded by
+    TAKEN_GONE_ERODE_PX where the head saw depth and the current return is not the robot itself; it
+    still shows the carton when the current frame returns depth less than TAKEN_GONE_BEHIND_M behind
+    (or anywhere in front of) the head face. No return counts as not showing it (recorded).
+    Returns (item, still_present_mask).
+    """
+    import cv2
+    f = current.frame
+    cur = np.asarray(f.depth).astype(float) * f.depth_scale_m
+    ref = np.asarray(ref_depth_m, float)
+    kernel = np.ones((2 * TAKEN_GONE_ERODE_PX + 1,) * 2, 'uint8')
+    robot = np.zeros(cur.shape, bool)
+    union = np.zeros(cur.shape, bool)
+    for m in masks:
+        union |= np.asarray(m, bool)
+    if self_filter is not None and q_current is not None and union.any():
+        pts, v, u = backproject(f, T_current, union)
+        if len(pts):
+            own = np.asarray(self_filter.contains(pts, q_current), bool)
+            robot[v[own], u[own]] = True
+    still_all = np.zeros(cur.shape, bool)
+    cartons = []
+    for ident, m in zip(ids, masks):
+        m = np.asarray(m, bool)
+        eroded = cv2.erode(m.astype('uint8'), kernel) > 0 if m.any() else m
+        base = eroded & (ref > 0) & ~robot
+        n = int(base.sum())
+        returned = base & (cur > 0)
+        still = returned & (cur - ref < TAKEN_GONE_BEHIND_M)
+        row = dict(id=ident, mask_pixels=int(m.sum()), checked_pixels=n, robot_pixels=int((eroded & robot).sum()),
+                   still_pixels=int(still.sum()), no_return_pixels=int((base & (cur == 0)).sum()),
+                   still_fraction=float(still.sum() / n) if n else None)
+        if n < TAKEN_GONE_MIN_PIXELS:
+            row.update(status='FAIL', reason='TAKEN_CARTON_UNVERIFIABLE')
+        elif row['still_fraction'] > TAKEN_GONE_MAX_PRESENT:
+            row.update(status='FAIL', reason='TAKEN_CARTON_STILL_PRESENT')
+            still_all |= still
+        else:
+            row.update(status='PASS')
+        cartons.append(row)
+    failed = [r for r in cartons if r['status'] != 'PASS']
+    item = dict(status='FAIL' if failed or not cartons else 'PASS', rule=TAKEN_GONE_RULE, cartons=cartons,
+                still_present=[r['id'] for r in failed if r['reason'] == 'TAKEN_CARTON_STILL_PRESENT'],
+                unverifiable=[r['id'] for r in failed if r['reason'] == 'TAKEN_CARTON_UNVERIFIABLE'])
+    if not cartons:
+        item['reason'] = 'NO_TAKEN_CARTON_MASK'
+    return item, still_all
+
+
 def recheck(head, current, *, T_head, T_current, cycle_ok, mask_next, taken_masks, sweep, predicted_world, removed,
-            q_plan_start, q_current, start_tolerance_rad, start_hard_cap_rad, self_filter=None, remaining=()):
-    """6d: every item; PASS only when all pass. Returns (record, images) - images saved by the caller on failure."""
+            q_plan_start, q_current, start_tolerance_rad, start_hard_cap_rad, self_filter=None, remaining=(),
+            taken_ids=None, taken_presence=None):
+    """6d: every item; PASS only when all pass. Returns (record, images) - images saved by the caller on failure.
+
+    ``taken_presence='REQUIRE_GONE'`` adds item 7 ``taken_gone`` (see taken_gone) over ``taken_masks``
+    with ``taken_ids`` (same order); None / 'OFF' leaves it out (the pure helper's callers before 12-07).
+    """
     import time
     from .perception import target_unchanged
     started = time.monotonic(); items = {}; images = {}
@@ -404,6 +481,17 @@ def recheck(head, current, *, T_head, T_current, cycle_ok, mask_next, taken_mask
                                    rule='unchanged(): lost depth <= 1 % of the region')
     if fraction > .01:
         images['coverage_lost'] = lost
+    if taken_presence not in (None,) + TAKEN_PRESENCE_MODES:
+        raise ValueError('BATCH_TAKEN_PRESENCE_UNKNOWN:' + str(taken_presence))
+    if taken_presence == 'REQUIRE_GONE':
+        ids = list(taken_ids) if taken_ids is not None else [str(i) for i in range(len(taken_masks))]
+        if len(ids) != len(taken):
+            raise ValueError('BATCH_TAKEN_IDS_MASKS_MISMATCH')
+        gone, still = taken_gone(np.asarray(a, float) * ref.frame.depth_scale_m, current, T_current, taken, ids,
+                                 self_filter, q_current)
+        items['taken_gone'] = gone
+        if gone['status'] == 'FAIL' and still.any():
+            images['taken_still_present'] = still
     offset = float(np.max(np.abs(np.asarray(q_current, float) - np.asarray(q_plan_start, float))))
     if offset <= start_tolerance_rad:
         items['start'] = dict(status='PASS', offset_deg=float(np.rad2deg(offset)), action='NONE')
