@@ -27,13 +27,25 @@ MAX_HEADER = 1 << 20
 MAX_PAYLOAD = 64 << 20
 
 
+def read_exactly(stream, n):
+    """``n`` bytes, or fewer only at end of stream. The client reads the SSH process's unbuffered
+    stdout (bufsize=0), whose read(n) returns what has arrived: a large reply (many masks) comes in
+    several pieces and a single read() would report it truncated (2026-12-07, tripod frames at 0.20)."""
+    chunks = []; remaining = n
+    while remaining > 0:
+        chunk = stream.read(remaining)
+        if not chunk: break
+        chunks.append(chunk); remaining -= len(chunk)
+    return b''.join(chunks)
+
+
 def read_frame(stream):
-    raw = stream.read(HEADER.size)
+    raw = read_exactly(stream, HEADER.size)
     if not raw: return None
     if len(raw) != HEADER.size: raise EOFError('TRUNCATED_FRAME_HEADER')
     magic, header_len, payload_len = HEADER.unpack(raw)
     if magic != MAGIC or header_len > MAX_HEADER or payload_len > MAX_PAYLOAD: raise ValueError('INVALID_FRAME')
-    header = stream.read(header_len); payload = stream.read(payload_len)
+    header = read_exactly(stream, header_len); payload = read_exactly(stream, payload_len)
     if len(header) != header_len or len(payload) != payload_len: raise EOFError('TRUNCATED_FRAME_BODY')
     return json.loads(header.decode('utf-8')), payload
 

@@ -177,3 +177,30 @@ def test_budget_stopping_criterion():
     import time as _t
     _t.sleep(.01)
     assert b(None, None) is True and b.exceeded
+
+
+def test_a_reply_arriving_in_pieces_is_read_whole():
+    """The client reads the unbuffered SSH stdout (bufsize=0): read(n) may return fewer bytes
+    than asked; read_frame must read on until the frame is whole (same fix as the remote detector,
+    2026-12-07), and still report a frame cut by end of stream as truncated."""
+    import io
+    from unloading_sim.workbench.brain.vlm_protocol import read_frame, write_frame
+    buffer = io.BytesIO()
+    payload = bytes(range(256)) * 4000
+    write_frame(buffer, dict(id=7, status='OK', text='箱堆稳定'), payload)
+    data = buffer.getvalue()
+
+    class Trickle:
+        def __init__(self, data):
+            self.stream = io.BytesIO(data)
+
+        def read(self, n):
+            return self.stream.read(min(n, 1000))
+
+    header, body = read_frame(Trickle(data))
+    assert header == dict(id=7, status='OK', text='箱堆稳定') and body == payload
+    with pytest.raises(EOFError, match='TRUNCATED_FRAME_BODY'):
+        read_frame(Trickle(data[:-10]))
+    with pytest.raises(EOFError, match='TRUNCATED_FRAME_HEADER'):
+        read_frame(Trickle(data[:5]))
+    assert read_frame(Trickle(b'')) is None
