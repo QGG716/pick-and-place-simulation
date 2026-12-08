@@ -1,0 +1,41 @@
+{
+ "task_id": "9e8ed770ea574521b9b855c4149368a8",
+ "code": "/home/jd/下载/code/eco65 pick and place/src",
+ "config": "outputs/workbench/single_carton.field_obsR_20261208_multi_type_span.json",
+ "masks_from": "/home/jd/eco65-field/20261208-a86f6eb/outputs/single_carton/9e8ed770ea574521b9b855c4149368a8",
+ "source_hashes": {
+  "observation.json": "74ae30c8f9ef252d7f6f9542ede5100a89feca9cbba0fc8f88cd25477f12ec83",
+  "observation.npz": "10dab3455b91d08ae621f68fb4304f1dbb2c2b07a06f884bb51100ca53d21dc4",
+  "segmentation.npz": "b19ef504b375e527664372a66df3006d139b7f858631c0338a5e9cd131aeae97",
+  "geometry.json": "271cc266659b3ad28132e3fcd77c48cec0215c8f320606d3de1f4726bfef135c",
+  "detections.json": "73380014aad69c640a43b9f0adb787c0b34ff454fabc62b1b24e6220abeb488b"
+ },
+ "source_unchanged": true,
+ "detections": [
+  {
+   "detection_index": 0,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 1,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 2,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  }
+ ],
+ "stack_support": [],
+ "pointcloud_artifacts": {
+  "policy": "USER_CONFIRMED_NAMED_LIST",
+  "status": "NOT_APPLIED_UPPER_HAS_NO_MEASURED_BOX",
+  "ignored_points": 0
+ },
+ "scope": "OFFLINE_SAVED_RECORD_GEOMETRY_AND_REST_CHECK_NO_PATH_SEARCH_NOT_EXECUTABLE",
+ "hardware": "NOT_RUN",
+ "physical_result": "NOT_RUN",
+ "permits_issued": 0
+}

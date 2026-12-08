@@ -1,0 +1,443 @@
+{
+ "task_id": "37ddd3275a4449e9a01f3463cab392b2",
+ "code": "/home/jd/下载/code/eco65 pick and place/src",
+ "config": "outputs/workbench/single_carton.field_obsR_20261208_multi_type_span.json",
+ "masks_from": "/home/jd/eco65-field/20261208-a86f6eb/outputs/single_carton/37ddd3275a4449e9a01f3463cab392b2",
+ "source_hashes": {
+  "observation.json": "05488a7c1af9dc856577288b64d1d367543565a5a72493a72968616b5d6764df",
+  "observation.npz": "8a53f4d05fd1551c05807e3c0fe6abb623ff530131e1c99392617ff6780e48ac",
+  "segmentation.npz": "936dceae98f2a49e4cf41d3ce89fe39cf72cd72046d6e59521114e805cff94b1",
+  "geometry.json": "4e65146255ea4d19f3ec83dd3af69f83034a91633b048c83e61a78545f47a5ab",
+  "detections.json": "e90a5d807f74616f4ab7be20a31b34f9e24711b2e877c67626670118d76b2aaf"
+ },
+ "source_unchanged": true,
+ "detections": [
+  {
+   "detection_index": 0,
+   "status": "RECOVERED",
+   "measured_size_mm": [
+    168.1,
+    130.3,
+    83.2
+   ],
+   "envelope_size_mm": [
+    188.0,
+    142.5,
+    118.9
+   ],
+   "edges": {
+    "w-": {
+     "method": "CONFIRMED_STACK_SUPPORT_PLANE",
+     "outer_mm": 4.2,
+     "missing_class": null
+    },
+    "w+": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 11.3,
+     "missing_class": "INVALID_DEPTH_BAND"
+    },
+    "h-": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 7.1,
+     "missing_class": null
+    },
+    "h+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 2.8,
+     "missing_class": "COPLANAR_CONTINUATION"
+    },
+    "t-": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 31.7,
+     "missing_class": "OTHER"
+    },
+    "t+": {
+     "method": "DIRECT_DEPTH_BOUNDARY",
+     "outer_mm": 2.0,
+     "missing_class": null
+    }
+   },
+   "instance_fit": null,
+   "stack_support_clip": true,
+   "thickness_check": {
+    "result": "SPAN_MATCHED_TYPE",
+    "reason": null,
+    "face_spans_mm": [
+     168.1,
+     130.3
+    ],
+    "face_edges_evidenced": [
+     false,
+     false
+    ],
+    "thickness_mm": 113.0,
+    "carton_type": "SMALL_175",
+    "selection": "SPAN_MATCHED"
+   },
+   "rest": {
+    "blocked": true,
+    "intersections": 1,
+    "outside_workspace": false,
+    "first": {
+     "id": "d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-1",
+     "category": "carton",
+     "overlap_mm": 6.5
+    },
+    "supports": [
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_0",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_1",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_10",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_11",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_12",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_13",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_14",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_15",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_16",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_17",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_18",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_19",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_2",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_20",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_21",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_22",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_23",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_24",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_25",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_26",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_27",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_28",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_29",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_3",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_30",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_31",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_32",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_33",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_34",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_35",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_36",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_37",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_38",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_39",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_4",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_40",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_41",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_42",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_43",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_44",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_45",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_46",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_47",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_48",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_49",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_5",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_6",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_7",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_8",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_beside_9",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_body",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_interface_0",
+     "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_top",
+     "rgbd_support_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0"
+    ],
+    "coplanar_seam_contact": null
+   },
+   "enters_candidate_search": false
+  },
+  {
+   "detection_index": 1,
+   "status": "RECOVERED",
+   "measured_size_mm": [
+    169.9,
+    130.5,
+    69.9
+   ],
+   "envelope_size_mm": [
+    184.9,
+    138.4,
+    118.4
+   ],
+   "edges": {
+    "w-": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 2.1,
+     "missing_class": "COPLANAR_CONTINUATION"
+    },
+    "w+": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 7.9,
+     "missing_class": "OTHER"
+    },
+    "h-": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 1.5,
+     "missing_class": "COPLANAR_CONTINUATION"
+    },
+    "h+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 2.3,
+     "missing_class": "OTHER"
+    },
+    "t-": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 44.4,
+     "missing_class": "OTHER"
+    },
+    "t+": {
+     "method": "DIRECT_DEPTH_BOUNDARY",
+     "outer_mm": 1.5,
+     "missing_class": null
+    }
+   },
+   "instance_fit": null,
+   "stack_support_clip": false,
+   "thickness_check": {
+    "result": "SPAN_MATCHED_TYPE",
+    "reason": null,
+    "face_spans_mm": [
+     169.9,
+     130.5
+    ],
+    "face_edges_evidenced": [
+     false,
+     false
+    ],
+    "thickness_mm": 113.0,
+    "carton_type": "SMALL_175",
+    "selection": "SPAN_MATCHED"
+   },
+   "rest": {
+    "blocked": true,
+    "intersections": 3,
+    "outside_workspace": false,
+    "first": {
+     "id": "d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3",
+     "category": "carton",
+     "overlap_mm": 91.882
+    },
+    "supports": [],
+    "coplanar_seam_contact": null
+   },
+   "enters_candidate_search": false
+  },
+  {
+   "detection_index": 2,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 3,
+   "status": "RECOVERED",
+   "measured_size_mm": [
+    221.0,
+    209.5,
+    130.0
+   ],
+   "envelope_size_mm": [
+    233.5,
+    219.9,
+    236.0
+   ],
+   "edges": {
+    "w-": {
+     "method": "CONFIRMED_STACK_SUPPORT_PLANE",
+     "outer_mm": 4.6,
+     "missing_class": null
+    },
+    "w+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": -3.3,
+     "missing_class": null
+    },
+    "h-": {
+     "method": "ADJACENT_CONTACT_PLANE",
+     "outer_mm": -5.5,
+     "missing_class": "OTHER"
+    },
+    "h+": {
+     "method": "STEREO_SHADOW_DEPTH_STEP_POLICY",
+     "outer_mm": 6.5,
+     "missing_class": null
+    },
+    "t-": {
+     "method": "MISSING_BOUNDARY_MAXIMUM_EXTENT",
+     "outer_mm": 101.9,
+     "missing_class": "OTHER"
+    },
+    "t+": {
+     "method": "DIRECT_DEPTH_BOUNDARY",
+     "outer_mm": 1.9,
+     "missing_class": null
+    }
+   },
+   "instance_fit": null,
+   "stack_support_clip": true,
+   "thickness_check": {
+    "result": "CARTON_SIZE_MISMATCH",
+    "reason": "NO_CARTON_TYPE_MATCHES",
+    "face_spans_mm": [
+     221.0,
+     209.5
+    ],
+    "face_edges_evidenced": [
+     false,
+     false
+    ],
+    "thickness_mm": null,
+    "carton_type": null,
+    "selection": null
+   },
+   "rest": {
+    "blocked": true,
+    "intersections": 6,
+    "outside_workspace": false,
+    "first": {
+     "id": "rgbd_resting_support_7_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-0_body",
+     "category": "confirmed_stack_support",
+     "overlap_mm": 151.861
+    },
+    "supports": [
+     "rgbd_resting_support_5_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_body",
+     "rgbd_resting_support_5_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_interface_0",
+     "rgbd_resting_support_5_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_interface_1",
+     "rgbd_resting_support_5_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_interface_2",
+     "rgbd_resting_support_5_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_top",
+     "rgbd_resting_support_6_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_body",
+     "rgbd_resting_support_6_for_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3_top",
+     "rgbd_support_d3568bd4-61dc-4358-8d7e-878c69c1b56b-carton-3"
+    ],
+    "coplanar_seam_contact": null
+   },
+   "enters_candidate_search": false
+  },
+  {
+   "detection_index": 4,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 5,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 6,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 7,
+   "status": "REJECTED",
+   "reason": "RESTING_UNDER_RESOLVED_UPPER"
+  },
+  {
+   "detection_index": 8,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  }
+ ],
+ "stack_support": [
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.2820430271617552,
+    "upper_visible_face_bottom_bound": 0.2764255344533763,
+    "lower_visible_top": 0.27954092693392946
+   },
+   "selected_m": 0.2764255344533763,
+   "spread_m": 0.005617492708378913
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "NO_UNRESOLVED_INSTANCE_UNDER_UPPER_OBSERVED_SUPPORT_RULE_APPLIES"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.13360333874845903,
+    "upper_visible_face_bottom_bound": 0.12561338081005924,
+    "lower_visible_top": 0.12688809578702798
+   },
+   "selected_m": 0.12561338081005924,
+   "spread_m": 0.007989957938399794
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.13360333874845903,
+    "upper_visible_face_bottom_bound": 0.12561338081005924,
+    "lower_visible_top": 0.1369193167679422
+   },
+   "selected_m": 0.12561338081005924,
+   "spread_m": 0.011305935957882957
+  }
+ ],
+ "pointcloud_artifacts": {
+  "policy": "USER_CONFIRMED_NAMED_LIST",
+  "status": "APPLIED",
+  "ignored_points": 0
+ },
+ "scope": "OFFLINE_SAVED_RECORD_GEOMETRY_AND_REST_CHECK_NO_PATH_SEARCH_NOT_EXECUTABLE",
+ "hardware": "NOT_RUN",
+ "physical_result": "NOT_RUN",
+ "permits_issued": 0
+}

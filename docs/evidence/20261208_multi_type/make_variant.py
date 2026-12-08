@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Field variant single_carton.field_obsR_20261208_multi_type.json (user decisions 2026-12-08 after the field jobs
+18:12-18:23 of tree 20261208-a86f6eb: "一是要做多箱型，大箱子的尺寸是长213mm*宽140mm*高113mm，二是'任何物体只要顶面贴着
+箱底（0.4 mm 以内）就算支撑'，这个条件是不合理的").
+
+Base: single_carton.field_obsR_20261208_field_merge.json (field tree 20261208-a86f6eb). Changed:
+  geometry.max_carton_extent_m            0.20 -> 0.23 (the larger type's 213 mm + the thickness check tolerance 12 mm,
+                                          rounded up; implementer's value - every larger carton face measured 204-217 mm)
+  geometry.missing_boundary_policy.carton_types  SMALL_175 [0.175, 0.133, 0.113] (= size_m) and LARGE_213 [0.213, 0.140, 0.113]
+  own_support_binding                     BOUND_SUPPORTS_ONLY
+Unchanged: everything else, including loaded_payload_layout_clearance.carton_size_m 177x134x113 (the small type's measured real
+size, user decision 2026-12-01); a carton matched to LARGE_213 is judged with 213x140x113 there.
+Usage: make_variant.py BASE OUT [--extrinsics PATH]
+"""
+import argparse, json, pathlib
+
+p = argparse.ArgumentParser()
+p.add_argument('base', type=pathlib.Path)
+p.add_argument('out', type=pathlib.Path)
+p.add_argument('--extrinsics')
+a = p.parse_args()
+v = json.loads(a.base.read_text(encoding='utf-8'))
+g = v['geometry']; mb = g['missing_boundary_policy']
+assert 'variant_basis_20261208_field_merge' in v, 'base is not field_merge'
+assert g['max_carton_extent_m'] == 0.2 and mb['size_m'] == [0.175, 0.133, 0.113] and 'thickness_check' in mb
+assert 'carton_types' not in mb and 'own_support_binding' not in v
+
+DECISION = ('User decisions 2026-12-08 after the field jobs 18:12-18:23 (tree 20261208-a86f6eb): "一是要做多箱型，大箱子的尺寸是'
+            '长213mm*宽140mm*高113mm"; every larger carton (measured face 204-217 mm) was refused '
+            'MEASURED_BOX_EXCEEDS_CONFIGURED_MAXIMUM_EXTENT at 0.20 m')
+g['max_carton_extent_m'] = 0.23
+g['max_carton_extent_basis'] = (DECISION + '; 0.23 m = the larger type 213 mm + the thickness check tolerance 12 mm, rounded up '
+                                '(implementer\'s value; was USER_DECISION_2026_11_23_SITE_CARTON_EXTENT_UPPER_BOUND_0_20_M_REPLACES_0_40)')
+mb['carton_types'] = dict(types=[dict(name='SMALL_175', size_m=[0.175, 0.133, 0.113]),
+                                 dict(name='LARGE_213', size_m=[0.213, 0.140, 0.113])],
+                          basis=DECISION + '; same facing as size_m (length x width toward the robot, thickness = height 113 mm); the '
+                          'thickness check matches the measured face to each type: closest evidenced face edges win, types within '
+                          '5 mm of the closest take the largest type (an unevidenced span is a lower bound), none fitting = '
+                          'CARTON_SIZE_MISMATCH as before')
+v['own_support_binding'] = dict(mode='BOUND_SUPPORTS_ONLY', basis=(
+    'User decision 2026-12-08 "\'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑\'，这个条件是不合理的" (field jobs 78431916 / '
+    '7fddb62b: observed returns 14-21 cm beside the target, capped to a neighbour\'s stack plane, became its supports and the '
+    'record-only list was refused SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID): own supports are the bound ones (stack '
+    'support body, rest-overlap pieces, adjacent contacts) and a measured support surface (observed_support) that is the '
+    'target\'s own or lies within 0.06 m of its footprint, its top at the bottom (0.4 mm unchanged)'))
+v['variant_basis_20261208_multi_type'] = ('single_carton.field_obsR_20261208_field_merge.json + geometry.max_carton_extent_m 0.23 + '
+                                          'missing_boundary_policy.carton_types SMALL_175 / LARGE_213 + own_support_binding '
+                                          'BOUND_SUPPORTS_ONLY (docs/evidence/20261208_multi_type/make_variant.py)')
+if a.extrinsics:
+    v['camera_extrinsics'] = a.extrinsics
+a.out.write_text(json.dumps(v, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+print(a.out)

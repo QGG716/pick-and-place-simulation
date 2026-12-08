@@ -520,6 +520,15 @@ def issues(c):
         errors.append('payload_support_contact：mode 为 DISABLED 或 PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY，后者需非空 basis')
     if isinstance(ps,dict) and ps.get('mode')=='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('payload_support_contact 仅 PYTHON 规划流程支持')
+    ob=c.get('own_support_binding')
+    # User decision 2026-12-08 ("'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑'，这个条件是不合理的"):
+    # only bound supports and measured support surfaces near the target are its own supports.
+    if ob is not None and (not isinstance(ob,dict) or set(ob)-{'mode','basis'}
+                           or ob.get('mode') not in ('ANY_OBJECT_TOP_AT_BOTTOM','BOUND_SUPPORTS_ONLY')
+                           or (ob.get('mode')=='BOUND_SUPPORTS_ONLY' and not str(ob.get('basis','')).strip())):
+        errors.append('own_support_binding：mode 为 ANY_OBJECT_TOP_AT_BOTTOM 或 BOUND_SUPPORTS_ONLY，后者需非空 basis')
+    if isinstance(ob,dict) and ob.get('mode')=='BOUND_SUPPORTS_ONLY' and c.get('planning_module')=='NATIVE':
+        errors.append('own_support_binding 仅 PYTHON 规划流程支持')
     mc=c.get('mast_contact')
     # User decision 2026-11-25 ("所有与视觉桅杆的碰撞都只记录，不否决"; asked about a
     # depth bound, chose "全部只记录，不设上限"): every moving robot link, the tool

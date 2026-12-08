@@ -1539,6 +1539,7 @@ class SinglePlanner(EmptyPlanner):
                 and not box.get('quality',{}).get('observed_support_plane')
                 and not box.get('quality',{}).get('confirmed_stack_support_clip')):return adjacent+rest
         bottom=min(np.asarray(box['corners_m'])[:,2]);supports=list(adjacent)+rest
+        bound_only=SinglePlanner.own_support_binding(self) is not None
         for o in world:
             if o['id']==box['id'] or o.get('category')=='adjacent_contact':continue
             if o.get('category')=='confirmed_stack_support':
@@ -1550,9 +1551,31 @@ class SinglePlanner(EmptyPlanner):
                     supports.append(dict(id=o['id'],plane=plane))
                 continue
             if o.get('category') in ('unresolved_carton_volume','neighbor_shadow'):continue
+            if bound_only and not SinglePlanner.bound_observed_support(o,box):continue
             top=self.object_top(o)
             if abs(top-bottom)<=.0004:supports.append(dict(id=o['id'],top_world_m=top))
         return supports
+    # own_support_binding (user decision 2026-12-08: "'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑'，
+    # 这个条件是不合理的"; field jobs 78431916 / 7fddb62b: observed returns 14-21 cm beside the target,
+    # capped to a neighbour's stack plane, were taken as its supports). BOUND_SUPPORTS_ONLY: besides the
+    # bound supports (stack support body, rest-overlap pieces, adjacent contacts) only a measured support
+    # surface (category observed_support) is an own support: the target's own (rgbd_support_<id>) or one
+    # whose footprint lies within OWN_SUPPORT_NEAR_M of the target's footprint, its top at the bottom
+    # (0.4 mm, unchanged). Other objects never become supports by their height. Absent = unchanged.
+    OWN_SUPPORT_BINDING_MODE='BOUND_SUPPORTS_ONLY'
+    OWN_SUPPORT_NEAR_M=.06            # NEAR_TARGET_M, the neighbourhood the own observed support is built from
+    def own_support_binding(self):
+        setting=(getattr(self,'site',{}) or {}).get('own_support_binding')
+        return setting if isinstance(setting,dict) and setting.get('mode')==SinglePlanner.OWN_SUPPORT_BINDING_MODE else None
+    @staticmethod
+    def bound_observed_support(o,box):
+        if o.get('category')!='observed_support':return False
+        if o['id']=='rgbd_support_'+box['id']:return True
+        c=np.asarray(box['corners_m'],float)[:,:2];T=np.asarray(o['pose'],float);h=np.asarray(o['size'],float)/2
+        s=np.array([[i,j,k] for i in (-1,1) for j in (-1,1) for k in (-1,1)],float)
+        oc=((s*h)@T[:3,:3].T+T[:3,3])[:,:2]
+        gap=np.maximum(np.maximum(c.min(0)-oc.max(0),oc.min(0)-c.max(0)),0.)
+        return float(np.linalg.norm(gap))<=SinglePlanner.OWN_SUPPORT_NEAR_M
     def ik_seeds(self,q,solutions):
         """Deterministic native IK seeds: q_start, then this task's own solutions.
 
@@ -2136,6 +2159,13 @@ class SinglePlanner(EmptyPlanner):
         by_id={o['id']:o for o in world}
         for s in own:
             if s.get('kind')=='ADJACENT_CONTACT' and by_id.get(s['id'],{}).get('rule')!=REST_OVERLAP_RULE:continue
+            # Only the support bodies the worker accepts (payload_support_record_only_v1: confirmed stack
+            # support, observed support, rest-overlap piece). Another own support (an object whose top met
+            # the bottom, own_support_binding off) keeps its support-plane rule in "supports" (field jobs
+            # 78431916 / 7fddb62b 2026-12-08: an observed return refused the whole request
+            # SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID).
+            o=by_id.get(s['id'],{})
+            if not (o.get('category') in ('confirmed_stack_support','observed_support') or o.get('rule')==REST_OVERLAP_RULE):continue
             if s['id'] not in ids:ids.append(s['id'])
         self._payload_support_cache=(key,ids)
         return ids
@@ -4118,10 +4148,15 @@ class SinglePlanner(EmptyPlanner):
         spec=context.get('single_carton_contact') or {}
         # thickness_check (2026-12-07 section 3): the carton's per-axis type assignment, else unchanged.
         index=checked_size_index(spec.get('geometry_uncertainty'))
+        # carton_types (user decision 2026-12-08): a carton matched to another type than the first is
+        # judged with that type's size; the first type keeps the measured real size of carton_size_m
+        # (user decision 2026-12-01 "按真实箱子尺寸 177×134×113 来算").
+        chosen=(((spec.get('geometry_uncertainty') or {}).get('thickness_check') or {}).get('carton_type') or {}) if index is not None else {}
+        carton=chosen['size_m'] if chosen.get('index',0)>0 and policy.get('carton_size_m') is not None else policy.get('carton_size_m')
         A,size=(carried_box(context['attachment']['pose'],context['attachment']['size'],(spec.get('face') or {}).get('normal',[1.,0.,0.]),
-                            spec.get('target_pose',np.eye(4)),policy.get('carton_size_m')) if index is None else
+                            spec.get('target_pose',np.eye(4)),carton) if index is None else
                 carried_box(context['attachment']['pose'],context['attachment']['size'],(spec.get('face') or {}).get('normal',[1.,0.,0.]),
-                            spec.get('target_pose',np.eye(4)),policy.get('carton_size_m'),size_index=index))
+                            spec.get('target_pose',np.eye(4)),carton,size_index=index))
         m=self.coordinate_model;W=np.asarray(getattr(m,'world_from_base',np.eye(4)),float)
         pose=lambda q:W@m.frames(np.asarray(q,float))['link_6']@A
         states=[p['q'] for p in prepared['points']]

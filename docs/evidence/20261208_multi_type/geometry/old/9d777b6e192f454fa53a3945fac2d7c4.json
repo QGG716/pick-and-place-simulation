@@ -1,0 +1,699 @@
+{
+ "task_id": "9d777b6e192f454fa53a3945fac2d7c4",
+ "code": "/home/jd/下载/code/eco65 pick and place/src",
+ "config": "/home/jd/eco65-field/20261208-a86f6eb/outputs/workbench/single_carton.field_obsR_20261208_field_merge.json",
+ "masks_from": "/home/jd/eco65-field/20261208-a86f6eb/outputs/single_carton/9d777b6e192f454fa53a3945fac2d7c4",
+ "source_hashes": {
+  "observation.json": "c87abbcf6a3b62a372fc415e814c5bede04c8a1fc04843d6ec663be7204a0f32",
+  "observation.npz": "9878f915abb86be1b398f7641bf81f60d1b768c3aedf4abd713e1e750060750e",
+  "segmentation.npz": "f0391d6e7568168677ca04051f33c48c99e40d8c2c8d55bbc5d688b7454eae65",
+  "geometry.json": "817581ea0784bab36c46877d6131c83449a2817971bced12b897aa4fa1a805ee",
+  "detections.json": "e95c4da7801275c38dfd9ce48af95cbfd3355c96c07656a8b7a2e6fd2c71b5f4"
+ },
+ "source_unchanged": true,
+ "detections": [
+  {
+   "detection_index": 0,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 1,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 2,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 3,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 4,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  },
+  {
+   "detection_index": 5,
+   "status": "RECOVERED",
+   "measured_size_mm": [
+    113.0,
+    134.6,
+    1.0
+   ],
+   "envelope_size_mm": [
+    130.9,
+    152.9,
+    117.9
+   ],
+   "edges": {
+    "w-": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 10.6,
+     "missing_class": null
+    },
+    "w+": {
+     "method": "CONFIRMED_STACK_SUPPORT_PLANE",
+     "outer_mm": 5.2,
+     "missing_class": null
+    },
+    "h-": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 3.0,
+     "missing_class": null
+    },
+    "h+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 13.7,
+     "missing_class": "OTHER"
+    },
+    "t-": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 112.9,
+     "missing_class": "OTHER"
+    },
+    "t+": {
+     "method": "DIRECT_DEPTH_BOUNDARY",
+     "outer_mm": 1.0,
+     "missing_class": null
+    }
+   },
+   "instance_fit": null,
+   "stack_support_clip": true,
+   "thickness_check": {
+    "result": "DEFAULT_ASSIGNMENT",
+    "reason": null,
+    "face_spans_mm": [
+     113.0,
+     134.6
+    ],
+    "face_edges_evidenced": [
+     false,
+     false
+    ],
+    "thickness_mm": 113.0,
+    "carton_type": null,
+    "selection": null
+   },
+   "rest": {
+    "blocked": true,
+    "intersections": 16,
+    "outside_workspace": false,
+    "first": {
+     "id": "75149a21-f905-4c09-81f6-03d518047237-carton-6",
+     "category": "carton",
+     "overlap_mm": 14.184
+    },
+    "supports": [
+     "rgbd_neighbor_shadow_6_15_7_clip0_adj0",
+     "rgbd_neighbor_shadow_6_15_7_clip1_adj0",
+     "rgbd_neighbor_shadow_6_15_7_clip2_adj0",
+     "rgbd_neighbor_shadow_6_15_7_clip3_adj0",
+     "rgbd_neighbor_shadow_6_15_7_clip5_adj0",
+     "rgbd_neighbor_shadow_7_15_9_clip0_adj0",
+     "rgbd_neighbor_shadow_7_15_9_clip1_adj0",
+     "rgbd_neighbor_shadow_7_15_9_clip2_adj0",
+     "rgbd_neighbor_shadow_8_15_9_clip0_adj0",
+     "rgbd_neighbor_shadow_8_15_9_clip1_adj0",
+     "rgbd_observed_9_15_8_s22_adj0",
+     "rgbd_observed_9_15_8_s23_adj0",
+     "rgbd_observed_9_15_8_s29_adj0",
+     "rgbd_observed_9_15_8_s30_adj0",
+     "rgbd_observed_9_15_8_s4_adj0",
+     "rgbd_resting_support_0_for_75149a21-f905-4c09-81f6-03d518047237-carton-5_body",
+     "rgbd_resting_support_0_for_75149a21-f905-4c09-81f6-03d518047237-carton-5_top",
+     "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-5_body",
+     "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-5_top"
+    ],
+    "coplanar_seam_contact": null
+   },
+   "enters_candidate_search": false
+  },
+  {
+   "detection_index": 6,
+   "status": "RECOVERED",
+   "measured_size_mm": [
+    138.0,
+    111.0,
+    1.0
+   ],
+   "envelope_size_mm": [
+    154.1,
+    141.5,
+    118.9
+   ],
+   "edges": {
+    "w-": {
+     "method": "SENSOR_FREE_RECTANGLE_SPAN_BOUND",
+     "outer_mm": 10.6,
+     "missing_class": null
+    },
+    "w+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 2.8,
+     "missing_class": null
+    },
+    "h-": {
+     "method": "COPLANAR_SEAM_MASK_RGB_EDGE_POLICY",
+     "outer_mm": 23.6,
+     "missing_class": null
+    },
+    "h+": {
+     "method": "CONFIRMED_STACK_SUPPORT_PLANE",
+     "outer_mm": 5.2,
+     "missing_class": "OTHER"
+    },
+    "t-": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 112.9,
+     "missing_class": "OTHER"
+    },
+    "t+": {
+     "method": "DIRECT_DEPTH_BOUNDARY",
+     "outer_mm": 2.0,
+     "missing_class": null
+    }
+   },
+   "instance_fit": null,
+   "stack_support_clip": true,
+   "thickness_check": {
+    "result": "DEFAULT_ASSIGNMENT",
+    "reason": null,
+    "face_spans_mm": [
+     138.0,
+     111.0
+    ],
+    "face_edges_evidenced": [
+     false,
+     false
+    ],
+    "thickness_mm": 113.0,
+    "carton_type": null,
+    "selection": null
+   },
+   "rest": {
+    "blocked": true,
+    "intersections": 38,
+    "outside_workspace": false,
+    "first": {
+     "id": "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-7_top",
+     "category": "confirmed_stack_support",
+     "overlap_mm": 16.327
+    },
+    "supports": [
+     "rgbd_neighbor_shadow_6_19_7_clip2_adj1",
+     "rgbd_neighbor_shadow_6_19_7_clip5_adj1",
+     "rgbd_neighbor_shadow_7_19_9_clip1_adj1",
+     "rgbd_neighbor_shadow_8_19_9_clip1_adj1",
+     "rgbd_observed_9_19_9_s0_adj1",
+     "rgbd_observed_9_19_9_s12_adj1",
+     "rgbd_observed_9_19_9_s13_adj1",
+     "rgbd_observed_9_19_9_s1_adj1",
+     "rgbd_observed_9_19_9_s2_adj1",
+     "rgbd_resting_support_0_for_75149a21-f905-4c09-81f6-03d518047237-carton-6_body",
+     "rgbd_resting_support_0_for_75149a21-f905-4c09-81f6-03d518047237-carton-6_top",
+     "rgbd_support_75149a21-f905-4c09-81f6-03d518047237-carton-6"
+    ],
+    "coplanar_seam_contact": {
+     "contacts": [
+      {
+       "id": "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-7_top",
+       "category": "confirmed_stack_support",
+       "overlap_depth_m": 0.016326642597222177,
+       "overlap_without_seam_band_m": 0.016326642597222177,
+       "within_seam_band": false
+      },
+      {
+       "id": "75149a21-f905-4c09-81f6-03d518047237-carton-5",
+       "category": "carton",
+       "overlap_depth_m": 0.014184021270251312,
+       "overlap_without_seam_band_m": 0.014184021270251312,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_resting_support_0_for_75149a21-f905-4c09-81f6-03d518047237-carton-5_top",
+       "category": "confirmed_stack_support",
+       "overlap_depth_m": 0.011329477096498189,
+       "overlap_without_seam_band_m": 0.011329477096498175,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-5_top",
+       "category": "confirmed_stack_support",
+       "overlap_depth_m": 0.011329477096498161,
+       "overlap_without_seam_band_m": 0.011329477096498161,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_19_9_s23",
+       "category": "observed",
+       "overlap_depth_m": 0.006409174759666882,
+       "overlap_without_seam_band_m": 0.00232049342189114,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s2",
+       "category": "observed",
+       "overlap_depth_m": 0.0062522658491006855,
+       "overlap_without_seam_band_m": 0.0018126747834558976,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s36",
+       "category": "observed",
+       "overlap_depth_m": 0.006169770441990859,
+       "overlap_without_seam_band_m": 0.002377052222204537,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s4",
+       "category": "observed",
+       "overlap_depth_m": 0.005936475770520019,
+       "overlap_without_seam_band_m": 0.0015935725746171747,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s15",
+       "category": "observed",
+       "overlap_depth_m": 0.005847362691082519,
+       "overlap_without_seam_band_m": 0.001271196431221755,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s14",
+       "category": "observed",
+       "overlap_depth_m": 0.005797315497469729,
+       "overlap_without_seam_band_m": 0.0034962630496773867,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s1",
+       "category": "observed",
+       "overlap_depth_m": 0.005692448513597431,
+       "overlap_without_seam_band_m": 0.0026628379431271054,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s25",
+       "category": "observed",
+       "overlap_depth_m": 0.005633890194105665,
+       "overlap_without_seam_band_m": 0.0021695839676697942,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_19_9_s34",
+       "category": "observed",
+       "overlap_depth_m": 0.005581819080423003,
+       "overlap_without_seam_band_m": 0.0014100647690869494,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s3",
+       "category": "observed",
+       "overlap_depth_m": 0.005464709345319334,
+       "overlap_without_seam_band_m": 0.002501829686573989,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s3",
+       "category": "observed",
+       "overlap_depth_m": 0.005448141075697216,
+       "overlap_without_seam_band_m": 0.0015704484476950081,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s14",
+       "category": "observed",
+       "overlap_depth_m": 0.00519725190802868,
+       "overlap_without_seam_band_m": 0.004829307885536191,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s26",
+       "category": "observed",
+       "overlap_depth_m": 0.005111186594319417,
+       "overlap_without_seam_band_m": 0.0018014651271776039,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s25",
+       "category": "observed",
+       "overlap_depth_m": 0.005030652967270122,
+       "overlap_without_seam_band_m": 0.004710182579739847,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s2",
+       "category": "observed",
+       "overlap_depth_m": 0.004855139017431981,
+       "overlap_without_seam_band_m": -0.00014486098256800972,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s0",
+       "category": "observed",
+       "overlap_depth_m": 0.004462297239884644,
+       "overlap_without_seam_band_m": -0.0005377027601153606,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s11",
+       "category": "observed",
+       "overlap_depth_m": 0.003878531627176829,
+       "overlap_without_seam_band_m": 0.0035650769001650817,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s22",
+       "category": "observed",
+       "overlap_depth_m": 0.0038392930380770907,
+       "overlap_without_seam_band_m": 0.0035245600973424773,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s36",
+       "category": "observed",
+       "overlap_depth_m": 0.003793639881497307,
+       "overlap_without_seam_band_m": 0.0034977726736085263,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s0",
+       "category": "observed",
+       "overlap_depth_m": 0.00371804113569376,
+       "overlap_without_seam_band_m": 0.003402693076215213,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s21",
+       "category": "observed",
+       "overlap_depth_m": 0.0034495309570251667,
+       "overlap_without_seam_band_m": 0.003449530957025132,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s1",
+       "category": "observed",
+       "overlap_depth_m": 0.003444563556043251,
+       "overlap_without_seam_band_m": 0.0015440523676177598,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s32",
+       "category": "observed",
+       "overlap_depth_m": 0.0034380569663869792,
+       "overlap_without_seam_band_m": 0.0034380569663869584,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s10",
+       "category": "observed",
+       "overlap_depth_m": 0.003338129518194087,
+       "overlap_without_seam_band_m": 0.0033381295181940523,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s33",
+       "category": "observed",
+       "overlap_depth_m": 0.003272881437693151,
+       "overlap_without_seam_band_m": 0.002958203233413975,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s12",
+       "category": "observed",
+       "overlap_depth_m": 0.003076748555606343,
+       "overlap_without_seam_band_m": 0.0013737338319651932,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s15",
+       "category": "observed",
+       "overlap_depth_m": 0.003035843154564899,
+       "overlap_without_seam_band_m": -0.0019641568454350916,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s4",
+       "category": "observed",
+       "overlap_depth_m": 0.0030159541839862164,
+       "overlap_without_seam_band_m": -0.001984045816013788,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s37",
+       "category": "observed",
+       "overlap_depth_m": 0.002892776724846835,
+       "overlap_without_seam_band_m": -0.0021072232751531694,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_21_9_s37",
+       "category": "observed",
+       "overlap_depth_m": 0.0026888541238317964,
+       "overlap_without_seam_band_m": 0.0007602165742343903,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_20_9_s26",
+       "category": "observed",
+       "overlap_depth_m": 0.0026739177514282925,
+       "overlap_without_seam_band_m": -0.002326082248571712,
+       "within_seam_band": true
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s23",
+       "category": "observed",
+       "overlap_depth_m": 0.0024494721279933462,
+       "overlap_without_seam_band_m": 0.0014215773376169694,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_8_23_6_s5",
+       "category": "observed",
+       "overlap_depth_m": 0.0019969276699145916,
+       "overlap_without_seam_band_m": 0.0019969276699145916,
+       "within_seam_band": false
+      },
+      {
+       "id": "rgbd_observed_9_22_9_s34",
+       "category": "observed",
+       "overlap_depth_m": 0.0014512330333670137,
+       "overlap_without_seam_band_m": 0.0008952074860604092,
+       "within_seam_band": true
+      }
+     ],
+     "all_within_seam_band": false,
+     "seam_edges": [
+      {
+       "axis": 1,
+       "side": -1,
+       "outer_m": -0.08003359066572806,
+       "uncertainty_m": 0.005
+      }
+     ],
+     "rule": "ENVELOPE_WITH_SEAM_EDGES_RETRACTED_TO_SEAM_POSITION",
+     "permission_granted": false
+    }
+   },
+   "enters_candidate_search": false
+  },
+  {
+   "detection_index": 7,
+   "status": "RECOVERED",
+   "measured_size_mm": [
+    139.5,
+    113.4,
+    1.0
+   ],
+   "envelope_size_mm": [
+    161.0,
+    132.2,
+    119.0
+   ],
+   "edges": {
+    "w-": {
+     "method": "STEREO_SHADOW_DEPTH_STEP_POLICY",
+     "outer_mm": 15.6,
+     "missing_class": null
+    },
+    "w+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 3.0,
+     "missing_class": null
+    },
+    "h-": {
+     "method": "CONFIRMED_STACK_SUPPORT_PLANE",
+     "outer_mm": 5.1,
+     "missing_class": null
+    },
+    "h+": {
+     "method": "NON_INTERPENETRATION_OTHER_INSTANCE_SURFACE",
+     "outer_mm": 11.5,
+     "missing_class": null
+    },
+    "t-": {
+     "method": "MISSING_BOUNDARY_DEFAULT_SIZE",
+     "outer_mm": 113.0,
+     "missing_class": "OTHER"
+    },
+    "t+": {
+     "method": "DIRECT_DEPTH_BOUNDARY",
+     "outer_mm": 2.0,
+     "missing_class": null
+    }
+   },
+   "instance_fit": null,
+   "stack_support_clip": true,
+   "thickness_check": {
+    "result": "DEFAULT_ASSIGNMENT",
+    "reason": null,
+    "face_spans_mm": [
+     139.5,
+     113.4
+    ],
+    "face_edges_evidenced": [
+     false,
+     false
+    ],
+    "thickness_mm": 113.0,
+    "carton_type": null,
+    "selection": null
+   },
+   "rest": {
+    "blocked": true,
+    "intersections": 25,
+    "outside_workspace": false,
+    "first": {
+     "id": "rgbd_resting_support_0_for_75149a21-f905-4c09-81f6-03d518047237-carton-6_top",
+     "category": "confirmed_stack_support",
+     "overlap_mm": 17.021
+    },
+    "supports": [
+     "rgbd_neighbor_shadow_6_15_7_clip4_adj2",
+     "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-7_body",
+     "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-7_interface_0",
+     "rgbd_resting_support_2_for_75149a21-f905-4c09-81f6-03d518047237-carton-7_top"
+    ],
+    "coplanar_seam_contact": null
+   },
+   "enters_candidate_search": false
+  },
+  {
+   "detection_index": 8,
+   "status": "REJECTED",
+   "reason": "HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD"
+  }
+ ],
+ "stack_support": [
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.060297736163877694,
+    "upper_visible_face_bottom_bound": 0.054224772417859966,
+    "lower_visible_top": 0.05275028036282378
+   },
+   "selected_m": 0.054224772417859966,
+   "spread_m": 0.007547455801053912
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.060297736163877694,
+    "upper_visible_face_bottom_bound": 0.054224772417859966,
+    "lower_visible_top": 0.057392910131262145
+   },
+   "selected_m": 0.054224772417859966,
+   "spread_m": 0.006072963746017727
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.05109682585783859,
+    "upper_visible_face_bottom_bound": 0.045147344711089075,
+    "lower_visible_top": 0.0550209672323525
+   },
+   "selected_m": 0.045147344711089075,
+   "spread_m": 0.009873622521263427
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "NOT_APPLIED",
+   "reason": "INTERFACE_POINTS_BELOW_MINIMUM"
+  },
+  {
+   "status": "APPLIED",
+   "estimates": {
+    "upper_measured_bottom": 0.09361618326854886,
+    "upper_visible_face_bottom_bound": 0.0870936339729673,
+    "lower_visible_top": 0.09268457354253143
+   },
+   "selected_m": 0.0870936339729673,
+   "spread_m": 0.006522549295581562
+  }
+ ],
+ "pointcloud_artifacts": {
+  "policy": "USER_CONFIRMED_NAMED_LIST",
+  "status": "NOT_APPLIED_UPPER_HAS_NO_MEASURED_BOX",
+  "ignored_points": 0
+ },
+ "scope": "OFFLINE_SAVED_RECORD_GEOMETRY_AND_REST_CHECK_NO_PATH_SEARCH_NOT_EXECUTABLE",
+ "hardware": "NOT_RUN",
+ "physical_result": "NOT_RUN",
+ "permits_issued": 0
+}

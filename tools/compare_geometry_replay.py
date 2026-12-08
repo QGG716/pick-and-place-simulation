@@ -88,6 +88,12 @@ def run(record, config_path, out, masks_from=None):
             envelope_size_mm=np.round(np.asarray(b['size_m'])*1000, 1).tolist(), edges=edges(b),
             instance_fit=(b.get('instance_fit') or {}).get('used'),
             stack_support_clip=(b.get('quality') or {}).get('confirmed_stack_support_clip') is not None,
+            # thickness check / carton type (missing_boundary_policy, 2026-12-07 / 2026-12-08); None when off.
+            thickness_check=(lambda tc: None if not tc else dict(result=tc.get('result'), reason=tc.get('reason'),
+                face_spans_mm=[round(1000*x, 1) for x in tc.get('face_spans_m') or []],
+                face_edges_evidenced=tc.get('face_edges_evidenced'), thickness_mm=None if tc.get('thickness_m') is None
+                else round(1000*tc['thickness_m'], 1), carton_type=(tc.get('carton_type') or {}).get('name'),
+                selection=(tc.get('carton_type') or {}).get('selection')))((b.get('uncertainty') or {}).get('thickness_check')),
             rest=dict(blocked=blocked, intersections=len(rest['intersections']), outside_workspace=rest['outside_workspace'],
                       first=None if first is None else dict(id=first['id'], category=first.get('category'),
                                                            overlap_mm=round(first['overlap_depth_m']*1000, 3)),

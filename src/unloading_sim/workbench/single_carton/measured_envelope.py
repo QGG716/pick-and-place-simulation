@@ -56,19 +56,134 @@ def missing_boundary_policy(geometry=None):
     mode MAXIMUM_EXTENT keeps the maximum extent."""
     value=(geometry or {}).get('missing_boundary_policy')
     if value is None or (isinstance(value,dict) and value.get('mode')=='MAXIMUM_EXTENT'):return None
-    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or set(value)-{'mode','size_m','basis','facing','thickness_check'} or
+    if (not isinstance(value,dict) or value.get('mode')!='DEFAULT_SIZE' or
+            set(value)-{'mode','size_m','basis','facing','thickness_check','carton_types'} or
             not isinstance(value.get('basis'),str) or not value['basis'].strip() or
             value.get('facing',LENGTH_WIDTH_FACING) not in (LENGTH_WIDTH_FACING,'CLOSEST_SPANS')):
         raise ValueError('MISSING_BOUNDARY_POLICY_INVALID')
     size=value.get('size_m')
-    if (not isinstance(size,list) or len(size)!=3 or any(type(v) not in (int,float) or not np.isfinite(v) or v<=0 for v in size)
-            or max(size)>max_carton_extent(geometry)):
-        raise ValueError('MISSING_BOUNDARY_DEFAULT_SIZE_INVALID')
+    if not _valid_size(size,geometry):raise ValueError('MISSING_BOUNDARY_DEFAULT_SIZE_INVALID')
     out=dict(mode='DEFAULT_SIZE',size_m=[float(v) for v in size],basis=value['basis'])
     if 'facing' in value:out['facing']=value['facing']
     check=thickness_check_policy(value.get('thickness_check'))
     if check is not None:out['thickness_check']=check
+    types=carton_types_policy(value.get('carton_types'),out['size_m'],geometry)
+    if types is not None:
+        if check is None:raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_NEED_THICKNESS_CHECK')
+        out['carton_types']=types
     return out
+
+
+def _valid_size(size,geometry):
+    return (isinstance(size,list) and len(size)==3 and all(type(v) in (int,float) and np.isfinite(v) and v>0 for v in size)
+            and max(size)<=max_carton_extent(geometry))
+
+
+# carton_types (user decision 2026-12-08 "一是要做多箱型，大箱子的尺寸是长213mm*宽140mm*高113mm", after
+# field jobs 18:12-18:23 where every larger carton was refused): several carton types inside
+# missing_boundary_policy, each [length, width, height] in the same facing as size_m (the first type is
+# size_m itself). The thickness check matches the measured face to every type; the type whose evidenced
+# face edges are closest wins, and types within TYPE_TIE_M of the closest are a tie that takes the
+# largest type (the unevidenced spans are lower bounds: the rule "take the largest consistent edge" of
+# task 2026-12-07 3.4 applied across types). No type consistent: CARTON_SIZE_MISMATCH (unchanged fallback).
+TYPE_TIE_M=.005
+
+
+FACE_MATCH_MODES=('EVIDENCED_EDGES','SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION')
+
+
+def carton_types_policy(value,size_m,geometry):
+    """missing_boundary_policy.carton_types {types: [{name, size_m}, ...], face_match?, basis}; absent -> None.
+    At least two types, unique names, the first type's size equal to size_m. face_match (absent =
+    EVIDENCED_EDGES): see checked_type_extents."""
+    if value is None:return None
+    if (not isinstance(value,dict) or set(value)-{'types','basis','face_match'} or not isinstance(value.get('basis'),str)
+            or not value['basis'].strip() or not isinstance(value.get('types'),list) or len(value['types'])<2
+            or value.get('face_match','EVIDENCED_EDGES') not in FACE_MATCH_MODES):
+        raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_INVALID: {types: [{name, size_m}, ...] (at least two), '
+                         'face_match: EVIDENCED_EDGES | SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION, basis}')
+    types=[];names=set()
+    for t in value['types']:
+        if (not isinstance(t,dict) or set(t)!={'name','size_m'} or not isinstance(t['name'],str) or not t['name'].strip()
+                or t['name'] in names or not _valid_size(t['size_m'],geometry)):
+            raise ValueError('MISSING_BOUNDARY_CARTON_TYPE_INVALID: unique name, size_m [length, width, height] '
+                             'within max_carton_extent_m')
+        names.add(t['name']);types.append(dict(name=t['name'],size_m=[float(v) for v in t['size_m']]))
+    if types[0]['size_m']!=[float(v) for v in size_m]:
+        raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_FIRST_MUST_BE_SIZE_M')
+    return dict(types=types,basis=value['basis'],tie_m=TYPE_TIE_M,face_match=value.get('face_match','EVIDENCED_EDGES'))
+
+
+def span_matched_extents(policy,span,evidenced,measured_thickness):
+    """face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION (carton_types only; pending the user's decision on the
+    field frames of 2026-12-08, where no face edge of any carton had a direct depth boundary and the lower row
+    showed its 113 mm high face): a face span within the tolerance of a type edge counts as that edge, in any
+    orientation (the remaining edge is the thickness). Per (type, orientation): consistent as in
+    checked_axis_extents (evidenced spans within the tolerance, other spans at most the edge plus the tolerance,
+    the own measured thickness at most the thickness plus the tolerance); ranked by the number of matched face
+    spans (more first), then their summed error; within TYPE_TIE_M of the best: the largest type, then the
+    largest thickness, then the configured facing (thickness = height), then the configured order. A face span
+    matching no edge stays a lower bound. None consistent: CARTON_SIZE_MISMATCH."""
+    import itertools
+    tol=float(policy['thickness_check']['tolerance_m']);s=[float(v) for v in span]
+    types=policy['carton_types']['types'];rows=[]
+    for k,t in enumerate(types):
+        size=t['size_m']
+        for o in itertools.permutations(range(3)):
+            ext=[size[i] for i in o]
+            if any(evidenced[a] and abs(s[a]-ext[a])>tol+1e-12 for a in (0,1)):continue
+            if any(not evidenced[a] and ext[a]<s[a]-tol-1e-12 for a in (0,1)):continue
+            if measured_thickness is not None and ext[2]<float(measured_thickness)-tol-1e-12:continue
+            matched=[a for a in (0,1) if abs(s[a]-ext[a])<=tol+1e-12]
+            rows.append(dict(index=k,name=t['name'],order=list(o),extents=ext,matched_axes=matched,
+                             error_m=float(sum(abs(s[a]-ext[a]) for a in matched))))
+    record=dict(mode=THICKNESS_CHECK_MODE,face_match='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION',tolerance_m=tol,face_spans_m=s[:2],
+                face_edges_evidenced=[bool(e) for e in evidenced],
+                measured_thickness_m=None if measured_thickness is None else float(measured_thickness))
+    if not rows:
+        return None,None,dict(record,result='CARTON_SIZE_MISMATCH',reason='NO_CARTON_TYPE_MATCHES')
+    most=max(len(r['matched_axes']) for r in rows)
+    best=min(r['error_m'] for r in rows if len(r['matched_axes'])==most)
+    tied=[r for r in rows if len(r['matched_axes'])==most and r['error_m']<=best+TYPE_TIE_M+1e-12]
+    pick=max(tied,key=lambda r:(float(np.prod(types[r['index']]['size_m'])),r['extents'][2],r['order'][2]==2,
+                                -r['index'],-rows.index(r)))
+    k=pick['index'];t=types[k]
+    record.update(result='SPAN_MATCHED_TYPE',size_index_per_axis=pick['order'],axis_extents_m=pick['extents'],
+                  thickness_m=pick['extents'][2],matched_face_axes=pick['matched_axes'],
+                  carton_type=dict(index=k,name=t['name'],size_m=list(t['size_m']),
+                                   selection='SPAN_MATCHED' if len({r['index'] for r in tied})==1 else 'TIE_TAKES_THE_LARGEST_CARTON_TYPE',
+                                   tie_m=TYPE_TIE_M,tied=sorted({r['name'] for r in tied},key=[x['name'] for x in types].index)),
+                  candidates=rows)
+    return pick['extents'],pick['order'],record
+
+
+def checked_type_extents(policy,span,evidenced,measured_thickness):
+    """checked_axis_extents over every carton type of the policy (one type: unchanged).
+    Returns (extents or None, order or None, record); with carton_types the record names the chosen
+    type (carton_type {index, name, size_m, selection}) and every type's result (carton_types)."""
+    tol=policy['thickness_check']['tolerance_m'];facing=policy.get('facing')
+    types=(policy.get('carton_types') or {}).get('types')
+    if not types:return checked_axis_extents(policy['size_m'],span,evidenced,measured_thickness,facing,tol)
+    if policy['carton_types'].get('face_match')=='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION':
+        return span_matched_extents(policy,span,evidenced,measured_thickness)
+    rows=[]
+    for k,t in enumerate(types):
+        extents,order,record=checked_axis_extents(t['size_m'],span,evidenced,measured_thickness,facing,tol)
+        cost=None if extents is None else float(sum(abs(float(span[a])-extents[a]) for a in (0,1) if evidenced[a]))
+        rows.append((k,t,extents,order,record,cost))
+    summary=[dict(index=k,name=t['name'],size_m=list(t['size_m']),result=record['result'],evidenced_edge_error_m=cost,
+                  **({'reason':record['reason']} if 'reason' in record else {})) for k,t,_,_,record,cost in rows]
+    fitting=[r for r in rows if r[2] is not None]
+    if not fitting:
+        record=dict(rows[0][4],result='CARTON_SIZE_MISMATCH',reason='NO_CARTON_TYPE_MATCHES',carton_types=summary)
+        return None,None,record
+    best=min(r[5] for r in fitting)
+    tied=[r for r in fitting if r[5]<=best+TYPE_TIE_M+1e-12]
+    k,t,extents,order,record,cost=max(tied,key=lambda r:(float(np.prod(r[2])),-r[0]))
+    selection='EVIDENCED_FACE_EDGES_CLOSEST' if len(tied)==1 else 'TIE_TAKES_THE_LARGEST_CARTON_TYPE'
+    record=dict(record,carton_type=dict(index=k,name=t['name'],size_m=list(t['size_m']),selection=selection,
+                                        tie_m=TYPE_TIE_M,tied=[r[1]['name'] for r in tied]),carton_types=summary)
+    return extents,order,record
 
 
 # thickness_check (task file claude_code_task_20261207_support_front_pull.md section 3, the answer to the
@@ -496,11 +611,13 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         evidenced=[all(direct_coverage(local,witnesses&(abs(local[...,a]-(low[a] if sg<0 else high[a]))<=pad[a]),
                                        a,low,high,pad)['accepted'] for sg in (-1,1)) for a in (0,1)]
         thickness=None if depth_unmeasured else float(np.asarray(box['size_m'],float)[2])
-        defaults,default_order,thickness_record=checked_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),
-            evidenced,thickness,missing_policy.get('facing'),missing_policy['thickness_check']['tolerance_m'])
+        defaults,default_order,thickness_record=checked_type_extents(missing_policy,np.asarray(box['size_m'],float),
+                                                                     evidenced,thickness)
         thickness_record['basis']=missing_policy['thickness_check']['basis']
         if defaults is not None:
-            plain,_=default_axis_extents(missing_policy['size_m'],np.asarray(box['size_m'],float),missing_policy.get('facing'))
+            # carton_types: the chosen type's size (one type: size_m, unchanged).
+            chosen=(thickness_record.get('carton_type') or {}).get('size_m',missing_policy['size_m'])
+            plain,_=default_axis_extents(chosen,np.asarray(box['size_m'],float),missing_policy.get('facing'))
             thickness_record['unchecked_axis_extents_m']=plain
     elif missing_policy is not None:
         # missing_boundary_policy DEFAULT_SIZE (user decision 2026-12-07): per-axis default
