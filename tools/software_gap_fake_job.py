@@ -18,6 +18,11 @@ approach submit; it is broken down at every junction from the logged times.
 
 Usage: python tools/software_gap_fake_job.py --output DIR [--boxes 4] [--motion-scale 0] [--batch [--per-frame N]]
        [--clearing-s 3] [--wait-position BEFORE_NEXT_ROUND|BEFORE_TRANSFER] [--after-cycle AFTER_COMPLETE|...]
+       [--grip-fail-at 1[,3]] [--grip-failed-target SKIP_REST_OF_JOB]
+
+``--grip-fail-at N``: the N-th grip of the job builds no vacuum (the field's grip failure,
+job 11d94875); the cycle follows grip_failure_policy RECORD_RELEASE_AND_CONTINUE_EMPTY and that
+carton stays in the frames. ``--grip-failed-target`` sets continuous_job.grip_failed_target.
 """
 from __future__ import annotations
 
@@ -125,9 +130,10 @@ class SimRobot:
 
 
 class SimVacuum:
-    def __init__(self):
+    def __init__(self, fail_at=()):
         self.holding = False; self.monitor_holding = False; self.task_id = None; self.inhibited = True
         self.target = 0.; self.changed = 0.; self.lock = threading.Lock()
+        self.fail_at = set(fail_at); self.grips = 0
 
     def pressure(self):
         now = time.monotonic()
@@ -138,7 +144,10 @@ class SimVacuum:
         self.task_id = task; self.inhibited = False
 
     def establish(self, task):
-        self.holding = True; self.target = -65.; self.changed = time.monotonic(); log('valve', command='grip')
+        self.grips += 1
+        failed = self.grips in self.fail_at          # no seal: the pressure stays at 0 kPa (field 11d94875: -2..-4 kPa)
+        self.holding = True; self.target = 0. if failed else -65.; self.changed = time.monotonic()
+        log('valve', command='grip', no_vacuum=failed)
 
     def release(self, task):
         self.monitor_holding = False; self.target = 0.; self.changed = time.monotonic(); log('valve', command='release')
@@ -257,7 +266,11 @@ def build(args, folder):
                                  **(dict(batch=dict(mode='SINGLE_VIEW_BATCH', basis='B1-B8 fake-io measurement',
                                                     **({} if args.taken_presence is None else dict(taken_presence=dict(
                                                         mode=args.taken_presence, basis='fake-io measurement')))))
-                                    if args.batch else {})))
+                                    if args.batch else {}),
+                                 **(dict(grip_failed_target=dict(mode=args.grip_failed_target, basis='user decision 2026-12-07 (fake-io)'))
+                                    if args.grip_failed_target else {})))
+    if args.grip_fail_at:
+        c['grip_failure_policy'] = dict(mode='RECORD_RELEASE_AND_CONTINUE_EMPTY', basis='user decision 2026-12-01 (fake-io)')
     if args.live_pause:
         c['live_inference_during_cycle'] = dict(mode='PAUSED', basis='4a fake-io measurement')
     c['vacuum'] = dict(c['vacuum'], grip_dwell_s=args.grip_dwell_s, release_dwell_s=args.release_dwell_s)
@@ -265,7 +278,8 @@ def build(args, folder):
     # in-memory copy so the simulated robot runs; no file is changed and nothing reaches a device.
     c.pop('execution_lock', None)
     policy = cs.settings(dict(cycle_structure=MERGED))
-    robot = SimRobot(args.motion_scale, args.sample_hz); vacuum = SimVacuum(); camera = SimCamera()
+    robot = SimRobot(args.motion_scale, args.sample_hz); camera = SimCamera()
+    vacuum = SimVacuum(int(x) for x in str(args.grip_fail_at or '').split(',') if x)
     boxes = [box(i, 0.15 * (i - 1.5)) for i in range(args.boxes + 1)]
 
     def infer_standing(frame, generation, cancelled):
@@ -327,9 +341,11 @@ def build(args, folder):
         if state == 'COMPLETE':
             completes.append(1)
         # --still-present-after N: the N-th COMPLETE carried nothing (pressure said released, the carton never
-        # left - 12-01 bf0ab8b6): it stays measurable and its face stays in the frame.
+        # left - 12-01 bf0ab8b6): it stays measurable and its face stays in the frame. A failed grip
+        # (--grip-fail-at) leaves its carton in place too.
         stays = args.still_present_after is not None and len(completes) == args.still_present_after
-        if state == 'COMPLETE' and cycle.plan and cycle.plan.get('target') in remaining and not stays:
+        if (state == 'COMPLETE' and cycle.plan and cycle.plan.get('target') in remaining and not stays
+                and not cycle.grip_failed):
             remaining.remove(cycle.plan['target'])
             camera.gone.add(cycle.plan['target']['detection_index'])
         if state == 'COMPLETE':
@@ -403,6 +419,8 @@ def main():
                     help='the carton of this COMPLETE never left (pressure released, carton in place)')
     ap.add_argument('--taken-presence', choices=('REQUIRE_GONE', 'OFF'), default=None,
                     help='continuous_job.batch.taken_presence mode (absent = not configured = OFF)')
+    ap.add_argument('--grip-fail-at', default=None, help='comma list: these grips (1-based, in job order) build no vacuum')
+    ap.add_argument('--grip-failed-target', default=None, choices=['SKIP_REST_OF_JOB'])
     args = ap.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     manager, robot, config = build(args, args.output)
@@ -417,6 +435,7 @@ def main():
     rounds = analyse(status)
     result = dict(schema='eco65_software_gap_fake_job_v1', args={k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
                   field_send_durations_s=FIELD_DURATIONS, end=status['end'], completed=status['completed'],
+                  grip_failed_rounds=status['grip_failed_rounds'], grip_failed_targets=status.get('grip_failed_targets'),
                   job_wall_s=time.monotonic() - started, boundaries=rounds, job_folder=status['folder'],
                   scope='FAKE_IO_SCHEDULING_MEASUREMENT_NOT_EXECUTABLE_PHYSICAL_NOT_RUN')
     (args.output / 'fake-job-result.json').write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str))

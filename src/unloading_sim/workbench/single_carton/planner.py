@@ -2156,7 +2156,10 @@ class SinglePlanner(EmptyPlanner):
         clearance and support plane), in parallel chunks: each chunk reports its first state that
         the unchanged rules reject, or PASS. A record only: it never changes the plan or its decision."""
         context=segment.get('context') or segment['evidence']['context']
-        parts=segment.get('audit_parts')
+        # A detach_transfer segment is re-checked part by part like its own audit (detach part
+        # with the detach rules, the rest with the transfer rules): sent_check keeps the parts'
+        # contexts for this record (record_audit_parts) when it drops audit_parts.
+        parts=segment.get('audit_parts') or segment.get('record_audit_parts')
         if 'payload_support_record_only' not in context and not any('payload_support_record_only' in (x.get('context') or {}) for x in parts or []):
             return None
         record=segment.get('record') or segment['stage']
@@ -3536,7 +3539,11 @@ class SinglePlanner(EmptyPlanner):
                           basis=self.site['loaded_return_collision']['basis'])
             self.write_evidence(folder/(record+'-collision-recorded.json'),dict(recorded,checked=checked),'collision-recorded.json')
         elif not valid:raise SegmentRejected(stage,stage+':SENT_PATH_REJECTED:'+str(path_failure or failure),checked)
-        if spec:segment.pop('audit_parts',None);segment['audit_parts_checked']=checked['audit_parts']
+        if spec:
+            segment.pop('audit_parts',None);segment['audit_parts_checked']=checked['audit_parts']
+            # payload_support_contact: the record re-check needs the parts' own contexts; plan_cycle
+            # hands them to the record job and drops them before the plan is built.
+            if self.payload_support_setting() is not None:segment['record_audit_parts']=spec
         segment['evidence']=dict(native_plan='PASS',sent_path_collision='PASS' if recorded is None else 'COLLISION_RECORDED_NOT_VETOED',
                                  **({} if recorded is None else dict(collision_recorded=recorded)),planner=segment['planner'],
                                  native_result=segment['native_result'],collision_result=checked,context=context,hardware_execution='NOT_RUN')
@@ -5093,7 +5100,11 @@ class SinglePlanner(EmptyPlanner):
             planned['empty_return']['evidence'].update(released_carton=planned['empty']['released_carton'],
                 withdraw_distance_m=planned['empty']['withdraw_distance_m'])
         self.finish_candidate_release(planned)
-        return dict(segments=[dict(stage=s['stage'],prepared=s['prepared'],evidence=s['evidence']) for s in segments],
+        # record_audit_parts (payload_support_contact only): the detach_transfer parts' contexts for
+        # the record re-check; plan_cycle drops them before the plan is built.
+        return dict(segments=[dict(stage=s['stage'],prepared=s['prepared'],evidence=s['evidence'],
+                                   **({} if s.get('record_audit_parts') is None else dict(record_audit_parts=s['record_audit_parts'])))
+                              for s in segments],
                     attachment=planned['attachment'],release=planned['release'],seal=planned['seal'])
     def replan_after(self,planned,error):
         """reuse for the next detach profile after a detach/return sent-path rejection."""
@@ -5696,8 +5707,10 @@ class SinglePlanner(EmptyPlanner):
                         else:
                             with timing.span('plan_cycle.payload_support_record',stage=segment['stage']):
                                 segment['evidence']['payload_support_contact']=self.record_payload_support_contacts(segment,folder)
-                record_jobs=[(kind,dict(stage=s['stage'],record=s.get('record'),context=s.get('context'),audit_parts=s.get('audit_parts'),
+                record_jobs=[(kind,dict(stage=s['stage'],record=s.get('record'),context=s.get('context'),
+                                         audit_parts=s.get('audit_parts') or (s.get('record_audit_parts') if kind=='payload_support_contact' else None),
                                          prepared=s['prepared'],evidence=s['evidence'])) for kind,s in record_jobs]
+                for segment in segments:segment.pop('record_audit_parts',None)     # never in the plan
                 for segment in segments:
                     with timing.span('plan_cycle.register',stage=segment['stage']):
                         segment['package']=self.authority.register(segment.pop('prepared'),binding,segment.pop('evidence'))

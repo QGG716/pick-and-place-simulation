@@ -41,6 +41,71 @@ support on the transfer line). Everything of the earlier December 7 sections sta
   No threshold, release grid or J1 rule changed; the active field configuration is unchanged.
   Physical acceptance NOT_RUN.
 
+# December 7 afternoon: into the field - supports record-only, no taken-carton recheck, right first, grip-failed skipped, observation start relaxed (current active override)
+
+User decisions 2026-12-07 15:2x, after the review of the day's real jobs b1646022, 11d94875, 634ed48a
+(tree 20261207-a96a611, `_default_size`): "一是支撑体碰撞只记录、已取箱不再做复核、先右后左、吸附失败跳过都进现场，
+二是观测起点不要做那么严格的要求，也没必要做那么严格的要求，重点不是回到观测点，重点是尽快开展下一轮观测和规划". Everything of the
+sections below stays in force unless named here.
+
+- `payload_support_contact` RECORD_ONLY goes into the field: the native worker now has the capability
+  `payload_support_record_only_v1` (`install/moveit-dev20`): in a loaded stage it appends the allowed pairs carried
+  carton vs `single_carton_contact.payload_support_record_only.object_ids` after the supports; an id must be a
+  confirmed stack support, an observed support or an unresolved rest-overlap piece, never the target or a duplicate;
+  the key in an unloaded stage is refused. The record re-check of a detach_transfer segment now uses each part's own
+  rules (detach / transfer) as its audit did (`record_audit_parts`, dropped before the plan is built; record content
+  only, never a decision).
+- "已取箱不再做复核": the taken-carton presence item (taken_gone) is not deployed; the batch recheck keeps its six
+  items. Merged 2026-12-08 as the explicit switch `continuous_job.batch.taken_presence {mode: REQUIRE_GONE|OFF,
+  basis}`, absent = OFF (settings and recheck unchanged); no field variant sets it.
+- "先右后左", "吸附失败跳过": `target_order.middle_tie` and `grip_failed_target` (section below, 84af7a3) go into the field.
+- Observation start: `standing_observation.start_rebind {mode: LIVE_JOINTS_AT_BIND, max_drift_deg, basis}` (absent =
+  unchanged): the standing frame stays while the joints are within max_drift_deg (0.02-0.5 deg; field 0.5 = the existing
+  start hard cap and arrival tolerance, implementer's value) of its q_start, and planning re-binds the task's q_start to
+  the fresh live joints when they drifted beyond 0.02 deg. Frame, q_capture and camera pose stay the exposure's (camera
+  on link_1). The execute start check (0.02 deg, hard cap 0.5 deg) is unchanged, against the re-bound q_start.
+  Supersedes, under this switch, the 0.02 deg standing drift rule (2026-11-25) and "q_start ... immutable" (November 12)
+  between the frame and planning only; q_start stays frozen from planning on.
+- Field variant `single_carton.field_obsR_20261207_support_skip_rebind.json` (`_default_size` + the four switches),
+  field tree `/home/jd/eco65-field/20261207-b3567f4` with `install/moveit-dev20` (`start-field.sh`); evidence
+  `docs/evidence/20261207_field_support_standing`. Offline replay of
+  frame 6071ad08 (11d94875 round 3): `_default_size` no plan (detach SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION, as in
+  the field), the new variant PLAN_READY 18.8 s. Physical acceptance NOT_RUN.
+
+# December 7 grip-failed carton skipped, batch goes on, right first on a middle tie (current active override)
+
+User decisions 2026-12-07 after field job 11d94875 (tree 20261207-a96a611, variant `_default_size`,
+two cartons side by side: round 1 took the right one, 0.7 mm nearer the fixed layer middle; its grip
+built no vacuum (-2 to -4 kPa), the batch ended CYCLE_GRIP_FAILED and the left carton's preplan was
+dropped; the next look took the right one again, 1.2 mm nearer). Everything of the earlier sections
+stays in force unless named here.
+
+- "吸附失败的箱子下一轮就跳过，继续下一箱": `continuous_job.grip_failed_target {mode:
+  SKIP_REST_OF_JOB, match_tolerance_m, basis}`. The carton of a grip-failed round stays on the stack and
+  in every scene unchanged (obstacle, support, neighbour, resting-on-top rule) but leaves the search
+  order for the rest of the job; a later frame's measured box is that carton when its centre is the
+  nearest within match_tolerance_m (0.05 m, implementer's value) of the failed carton's measured centre.
+  Read as "not searched again in this job" (not "retried last").
+- "应该是看一次，把视场中能看全的箱子都规划出来" (the batch, B1-B6): under this switch a grip failure no
+  longer ends the batch. The preplan made during that cycle assumed the carton gone and is dropped;
+  the next queued carton of the same batch-head frame is planned again with the failed carton kept
+  (not taken), then the unchanged 6d recheck (its cycle item passes a grip-failed round only with its
+  carton kept; COMPLETE and release confirmation still required) and promotion
+  (`plan_source` BATCH_PREPLAN_AFTER_GRIP_FAILURE). The arm waits at rest at the observation start
+  while that plan is made. Three consecutive grip failures still end the job (GRIP_FAILED_REPEATEDLY,
+  inside a batch too); only failed cartons left ends it ONLY_GRIP_FAILED_TARGETS_LEFT.
+- "先右后左": `target_order.middle_tie {prefer: RIGHT|LEFT, tolerance_m, basis}`
+  (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT only): every carton within tolerance_m (0.02 m, implementer's
+  value) of the nearest distance to the layer middle is a tie and the preferred side's nearest one is
+  the middle; the order after it (left near to far, then right) is unchanged. Under this switch it
+  supersedes D4 "equal distance takes the left one first".
+- Both are explicit switches, default off. New dated variant
+  `single_carton.field_obsR_20261207_default_size_skip_right.json` (`_default_size` + both); the active
+  field configuration and the running field tree are unchanged. Fake-IO job on the real
+  TaskManager/Job/Cycle: one look, the failed carton kept and never searched again; order replay of
+  11d94875: the failed carton matched 3.7 / 5.4 mm away in the later frames
+  (docs/evidence/20261207_grip_skip_right_tie). Physical acceptance NOT_RUN.
+
 # December 7 field decisions: missing boundary at the default size, carried carton vs supports record-only (current active override)
 
 User decisions 2026-12-07 after field job d1845009 (tree 20261207-c3051ff, variant `_ui_sweep`, frame

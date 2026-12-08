@@ -193,6 +193,41 @@ class SingleCartonContact {
         allowed.push_back(J::array({target,id}));
       }
     } else if(!spec_.at("supports").empty())throw std::runtime_error("SINGLE_CARTON_UNLOADED_SUPPORT_EXCEPTION");
+    // payload_support_record_only (user decision 2026-12-07 "与支撑体的碰撞，只记录，不否决",
+    // scope "只限被抓的箱子"): in a loaded stage the carried carton may touch or pass
+    // through the named support bodies (confirmed stack supports, observed
+    // supports, unresolved rest-overlap pieces). Each is an allowed pair with
+    // the carried carton, appended after the supports, and carries no
+    // support-plane rule (it is not in "supports"). Robot, tool and cups keep
+    // every rule; the caller re-checks the sent path with the unchanged rules
+    // as a record only. Capability payload_support_record_only_v1.
+    if(spec_.contains("payload_support_record_only")) {
+      const auto& ps=spec_.at("payload_support_record_only");
+      if(!ps.is_object() || !ps.contains("basis") || !ps.at("basis").is_string() || ps.at("basis").get<std::string>().empty())
+        throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_BASIS_REQUIRED");
+      if(!loaded_)throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_STAGE_INVALID");
+      if(!ps.contains("object_ids") || !ps.at("object_ids").is_array())
+        throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID");
+      std::set<std::string> named;
+      for(const auto& support:spec_.at("supports"))named.insert(support.at("id").get<std::string>());
+      for(const auto& oid:ps.at("object_ids")) {
+        if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second)
+          throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID");
+        bool found=false;
+        for(const auto& object:req.at("world"))if(object.at("id")==oid) {
+          const std::string category=object.value("category",std::string());
+          // An adjacent-contact object is a support body here only as an
+          // unresolved rest-overlap piece (a measured touching neighbour's
+          // contact plane is a neighbour carton, never named).
+          const bool rest_piece=object.value("rule",std::string())=="UNRESOLVED_REST_OVERLAP_IGNORED_2026_11_26";
+          if(!(category=="confirmed_stack_support" || category=="observed_support" || (category=="adjacent_contact" && rest_piece)))
+            throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID");
+          found=true;
+        }
+        if(!found)throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_UNKNOWN");
+        allowed.push_back(J::array({target,oid}));
+      }
+    }
     // neighbor_lip_contact (user decision 2026-11-24, "允许吸盘碰到邻箱"): the
     // flexible terminal lip of every connected cup may touch the named
     // neighbouring-carton objects; rigid inserts, the tool body and the robot

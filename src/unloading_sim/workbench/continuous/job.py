@@ -55,6 +55,22 @@ DEFAULT_LAYER_TOLERANCE_M = 0.05
 FOOTPRINT_OVERLAP_MIN_M = 0.01
 # Hidden extent behind an unresolved face, as the scene's neighbour extrusion (AGENTS 11-19: 0.40 m).
 DEFAULT_HIDDEN_EXTENT_M = 0.40
+# User decision 2026-12-07 "先右后左" (two cartons side by side straddle the layer middle and their
+# distances to it differ by sub-millimetre noise, field job 11d94875): ``target_order.middle_tie``
+# {prefer: RIGHT|LEFT, tolerance_m, basis}; every carton within tolerance_m of the nearest distance
+# to the middle line is a tie and the preferred side's nearest one is the middle. Absent = unchanged
+# (equal to 0.1 mm: the left one). 0.02 m is the implementer's value pending user review.
+MIDDLE_TIE_SIDES = ('RIGHT', 'LEFT')
+MIDDLE_TIE_MAX_TOLERANCE_M = 0.05
+# User decision 2026-12-07 "吸附失败的箱子下一轮就跳过，继续下一箱": ``grip_failed_target``
+# {mode: SKIP_REST_OF_JOB, match_tolerance_m, basis}. A carton whose grip was not confirmed
+# (grip_failure_policy) stays on the stack and is kept as an obstacle, but is not searched again in
+# this job; inside a batch the next carton of the same frame is planned again with it in place.
+# Absent = unchanged (the batch ends, the next observation may choose it again).
+GRIP_FAILED_TARGET_MODES = ('SKIP_REST_OF_JOB',)
+# A later frame's measured box is the failed carton when its centre lies within this distance of
+# the failed carton's measured centre (cartons are >= 100 mm wide; implementer's value).
+DEFAULT_GRIP_FAILED_MATCH_M = 0.05
 
 END_REASONS = {
     'OPERATOR_STOP': '操作员停止',
@@ -76,6 +92,7 @@ END_REASONS = {
     'RECORD_WRITE_FAILED': '作业记录写入失败',
     'DRY_RUN_NO_RELEASE': '空跑模式不吸箱，箱子仍在原处，不进行下一轮',
     'GRIP_FAILED_REPEATEDLY': '连续多轮吸附未成功',
+    'ONLY_GRIP_FAILED_TARGETS_LEFT': '只剩本次作业吸附失败过的箱子（已跳过）',
     'JOB_ERROR': '作业线程异常',
 }
 BATCH_END_REASONS = {
@@ -115,7 +132,7 @@ def settings(config):
     if not isinstance(value, dict):
         raise ValueError('CONTINUOUS_JOB_REQUIRED: 配置缺少 continuous_job（receiver_clearing 及依据为必填）')
     unknown = set(value) - {'max_cartons', 'receiver_clearing', 'plan_validity_s', 'plan_validity_basis', 'batch',
-                            'target_order', 'max_plan_expiries', 'observation_timeout_s'}
+                            'target_order', 'max_plan_expiries', 'observation_timeout_s', 'grip_failed_target'}
     if unknown:
         raise ValueError('CONTINUOUS_JOB_UNKNOWN_KEYS:' + ','.join(sorted(unknown)))
     count = value.get('max_cartons', 1)
@@ -162,6 +179,22 @@ def settings(config):
     if facing is not None and (not isinstance(facing, (list, tuple)) or len(facing) != 2 or not all(type(x) in (int, float) for x in facing)
                                or abs(math.hypot(*facing) - 1) > 1e-3 or not str(order.get('facing_basis', '')).strip()):
         raise ValueError('TARGET_ORDER_FACING_INVALID: facing_base_xy unit [x, y] (base -> stack) with facing_basis')
+    tie = order.get('middle_tie')
+    if tie is not None:
+        tie_tolerance = tie.get('tolerance_m') if isinstance(tie, dict) else None
+        if (not isinstance(tie, dict) or order['mode'] != 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT' or tie.get('prefer') not in MIDDLE_TIE_SIDES
+                or type(tie_tolerance) not in (int, float) or not 0 <= tie_tolerance <= MIDDLE_TIE_MAX_TOLERANCE_M
+                or not str(tie.get('basis', '')).strip()):
+            raise ValueError('TARGET_ORDER_MIDDLE_TIE_INVALID: middle_tie={prefer: RIGHT|LEFT, tolerance_m 0-0.05, basis}'
+                             ' (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT only)')
+    failed_target = value.get('grip_failed_target')
+    if failed_target is not None:
+        match = failed_target.get('match_tolerance_m', DEFAULT_GRIP_FAILED_MATCH_M) if isinstance(failed_target, dict) else None
+        if (not isinstance(failed_target, dict) or failed_target.get('mode') not in GRIP_FAILED_TARGET_MODES
+                or type(match) not in (int, float) or not 0.01 <= match <= 0.1 or not str(failed_target.get('basis', '')).strip()):
+            raise ValueError('CONTINUOUS_GRIP_FAILED_TARGET_INVALID: grip_failed_target={mode: SKIP_REST_OF_JOB, '
+                             'match_tolerance_m 0.01-0.1, basis}')
+        failed_target = dict(mode=failed_target['mode'], match_tolerance_m=float(match), basis=str(failed_target['basis']))
     expiries = value.get('max_plan_expiries', 2)
     if type(expiries) is not int or not 0 <= expiries <= 5:
         raise ValueError('CONTINUOUS_MAX_PLAN_EXPIRIES_INVALID: 0-5')
@@ -206,8 +239,11 @@ def settings(config):
                                   **({} if channel is None else dict(channel_lateral_bounds_m=[float(x) for x in channel],
                                                                      channel_basis=str(order['channel_basis']))),
                                   **({} if facing is None else dict(facing_base_xy=[float(x) for x in facing],
-                                                                    facing_basis=str(order['facing_basis'])))),
-                max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)))
+                                                                    facing_basis=str(order['facing_basis']))),
+                                  **({} if tie is None else dict(middle_tie=dict(prefer=tie['prefer'], tolerance_m=float(tie['tolerance_m']),
+                                                                                 basis=str(tie['basis']))))),
+                max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)),
+                **({} if failed_target is None else dict(grip_failed_target=failed_target)))
 
 
 def apply_to_config(config):
@@ -320,8 +356,9 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
             line = layer_line(layer['top'], band, order_settings, layers_state)
             lateral_axis = np.asarray(line['left_axis_base_xy'], float); middle = line['middle_m']
             offset = lambda x: float(np.dot(x['centre'], lateral_axis)) - middle
-            ranked = middle_left_right_order(layer['items'], offset)
-            layer_records.append(dict(top_m=round(layer['top'], 4), lateral_middle_m=round(middle, 4), line=line,
+            rule = {}
+            ranked = middle_left_right_order(layer['items'], offset, order_settings.get('middle_tie'), record=rule)
+            layer_records.append(dict(top_m=round(layer['top'], 4), lateral_middle_m=round(middle, 4), line=line, middle_rule=rule,
                                       band_detections=sorted(o['detection_index'] for o in band),
                                       order=[x['detection_index'] for x in ranked],
                                       side={x['detection_index']: 'MIDDLE' if i == 0 else ('LEFT' if offset(x) >= 0 else 'RIGHT')
@@ -399,18 +436,81 @@ def layer_line(top, band, order_settings, layers_state=None):
     return line
 
 
-def middle_left_right_order(items, offset):
+def middle_left_right_order(items, offset, tie=None, record=None):
     """Middle (nearest the line; equal distances: the left one) first, then the
     left side near to far, then the right side near to far (implementer's
-    reading of B7, user may change). Ties go to the lower detection index."""
+    reading of B7, user may change). Ties go to the lower detection index.
+
+    ``tie`` (``target_order.middle_tie``, user decision 2026-12-07 "先右后左"):
+    every item within ``tolerance_m`` of the nearest distance is a tie for the
+    middle, and the nearest tied item on the ``prefer`` side is the middle (none
+    there: the nearest tied item). The order after the middle is unchanged.
+    ``record`` (a dict) receives the rule applied."""
     if not items:
         return []
-    key = lambda x: (round(abs(offset(x)), 4), 0 if offset(x) >= 0 else 1, x['detection_index'])
-    middle = min(items, key=key)
+    if tie is None:
+        key = lambda x: (round(abs(offset(x)), 4), 0 if offset(x) >= 0 else 1, x['detection_index'])
+        middle = min(items, key=key)
+        rule = dict(rule='NEAREST_EQUAL_DISTANCE_LEFT')
+    else:
+        distance = lambda x: round(abs(offset(x)), 4)
+        nearest = min(distance(x) for x in items)
+        tied = [x for x in items if distance(x) <= nearest + tie['tolerance_m'] + 1e-9]
+        on_side = (lambda x: offset(x) < 0) if tie['prefer'] == 'RIGHT' else (lambda x: offset(x) >= 0)
+        pool = [x for x in tied if on_side(x)] or tied
+        middle = min(pool, key=lambda x: (distance(x), x['detection_index']))
+        rule = dict(rule='MIDDLE_TIE_PREFER_' + tie['prefer'], tolerance_m=tie['tolerance_m'], nearest_m=nearest,
+                    tied=sorted(x['detection_index'] for x in tied), nearest_detection=min(items, key=lambda x: (distance(x), x['detection_index']))['detection_index'])
+    if record is not None:
+        record.update(rule, middle=middle['detection_index'])
     rest = [x for x in items if x is not middle]
     left = sorted([x for x in rest if offset(x) >= 0], key=lambda x: (round(offset(x), 4), x['detection_index']))
     right = sorted([x for x in rest if offset(x) < 0], key=lambda x: (round(-offset(x), 4), x['detection_index']))
     return [middle] + left + right
+
+
+def box_centre_m(box):
+    """Centre of a measured box in base_link (mean of its measured corners)."""
+    measured = box.get('measured_box') if isinstance(box.get('measured_box'), dict) else None
+    corners = (measured or {}).get('corners_m') or box.get('corners_m')
+    if corners:
+        return np.asarray(corners, float).reshape(-1, 3).mean(axis=0)
+    return np.asarray(box['pose'], float)[:3, 3]
+
+
+def skip_grip_failed(order, boxes, failed, tolerance_m):
+    """``order`` without the cartons whose grip failed earlier in this job (grip_failed_target).
+
+    Each failed carton is matched to the measured box of this frame whose centre
+    is nearest to its measured centre, within ``tolerance_m``. A matched box
+    stays in the scene (an obstacle, a support, a neighbour, "resting on top"
+    as before); it only leaves the search order. A layer left without a
+    searchable box is dropped from ``layers``. Returns (order, skipped records).
+    """
+    if not failed:
+        return order, []
+    centres = {int(b['detection_index']): box_centre_m(b) for b in boxes}
+    matched = {}
+    for f in failed:
+        best = None
+        for index, c in centres.items():
+            d = float(np.linalg.norm(c - np.asarray(f['centre_m'], float)))
+            if d <= tolerance_m and (best is None or d < best[1]):
+                best = (index, d)
+        if best is not None and best[0] not in matched:
+            matched[best[0]] = dict(detection_index=best[0], reason='GRIP_FAILED_EARLIER_IN_JOB', distance_m=round(best[1], 4),
+                                    failed_round=f['round'], failed_task_id=f['task_id'], failed_target_id=f['target_id'])
+    searched = set(order['order'])
+    skipped = [r for i, r in sorted(matched.items()) if i in searched]
+    ids = {r['detection_index'] for r in skipped}
+    layers = []
+    for layer in order['layers']:
+        kept = [i for i in layer['order'] if i not in ids]
+        if kept:
+            layers.append(dict(layer, order=kept, **({} if kept == layer['order'] else
+                                                     dict(grip_failed_skipped=[i for i in layer['order'] if i in ids]))))
+    return dict(order, order=[i for i in order['order'] if i not in ids], skipped=list(order['skipped']) + skipped, layers=layers,
+                grip_failed_skipped=skipped), skipped
 
 
 # -- the job --------------------------------------------------------------------
@@ -457,6 +557,8 @@ class ContinuousJob:
         self.release_s = None
         # TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT: each layer's middle line, fixed at its first frame (B7).
         self.layers_state = []
+        # grip_failed_target SKIP_REST_OF_JOB: the cartons whose grip failed in this job (measured centres).
+        self.grip_failed_targets = []
         self.lock = threading.Lock()
 
     # -- public -------------------------------------------------------------
@@ -526,6 +628,8 @@ class ContinuousJob:
                         completed=_carried(self.rounds),
                         grip_failed_rounds=sum(1 for r in self.rounds if r.get('grip_failed')),
                         carton_still_present_rounds=sum(1 for r in self.rounds if r.get('carton_still_present')),
+                        **({} if 'grip_failed_target' not in self.settings else
+                           dict(grip_failed_targets=[dict(f) for f in self.grip_failed_targets])),
                         max_cartons=self.settings['max_cartons'], rounds=[dict(r) for r in self.rounds],
                         end=None if self.end is None else dict(self.end), folder=str(self.folder))
 
@@ -765,16 +869,57 @@ class ContinuousJob:
             raise JobEnded('NO_PLANNABLE_TARGET', (m.reason or '')[:300])
         return observation
 
+    # -- grip_failed_target (user decision 2026-12-07) ------------------------------
+    def _done(self):
+        return _carried(self.rounds)
+
+    def _grip_failed_streak(self):
+        # A carton seen still in place (taken_gone, only with taken_presence REQUIRE_GONE) counts like a failed grip.
+        streak = 0
+        for r in reversed(self.rounds):
+            if not _not_carried(r):
+                break
+            streak += 1
+        return streak
+
+    def _remember_grip_failed(self, record, target, boxes=()):
+        """The carton of this grip-failed round is still on the stack: never searched again in this job."""
+        box = target
+        if not ((target.get('measured_box') or {}).get('corners_m') or target.get('corners_m')):
+            box = next((b for b in boxes if b['detection_index'] == target['detection_index']), target)
+        entry = dict(round=record['round'], task_id=record.get('task_id'), target_id=target.get('id'),
+                     detection_index=int(target['detection_index']), observation_id=record.get('observation_id'),
+                     centre_m=[round(float(x), 6) for x in box_centre_m(box)])
+        with self.lock:
+            self.grip_failed_targets.append(entry)
+            record['grip_failed_target'] = dict(mode=self.settings['grip_failed_target']['mode'], kept_on_stack_as_obstacle=True,
+                                                searched_again=False)
+        self._event(kind='grip_failed_target_skipped_for_job', **entry, policy=self.settings['grip_failed_target'])
+        return entry
+
+    def _skip_grip_failed(self, order, boxes):
+        policy = self.settings.get('grip_failed_target')
+        if policy is None or not self.grip_failed_targets:
+            return order
+        return skip_grip_failed(order, boxes, list(self.grip_failed_targets), policy['match_tolerance_m'])[0]
+
+    @staticmethod
+    def _no_target(order):
+        if order.get('grip_failed_skipped') and not order['order']:
+            return JobEnded('ONLY_GRIP_FAILED_TARGETS_LEFT', json.dumps(order['grip_failed_skipped'], ensure_ascii=False))
+        return JobEnded('NO_ELIGIBLE_TARGET', json.dumps(order['skipped'], ensure_ascii=False))
+
     def _round(self, round_record):
         m = self.manager
         observation = self._observe(round_record)
         camera = np.asarray(observation.world_camera, float)[:3, 3]
         order = target_order(m.boxes, m.rejected, self.settings['target_order'], camera, layers_state=self.layers_state)
+        order = self._skip_grip_failed(order, m.boxes)
         round_record['target_order'] = order
         self._event(kind='round_observed', round=round_record['round'], observation_id=round_record['observation_id'],
                     detections=round_record['detections'], target_order=order)
         if not order['order']:
-            raise JobEnded('NO_ELIGIBLE_TARGET', json.dumps(order['skipped'], ensure_ascii=False))
+            raise self._no_target(order)
         self._check_stop()
         self._set('PLANNING', f'第 {round_record["round"]} 轮：按顺序 {order["order"]} 规划')
         gate = self._receiver_gate(round_record)
@@ -816,6 +961,8 @@ class ContinuousJob:
                 return 'PLAN_EXPIRED'
             raise JobEnded('EXECUTION_REFUSED', text[:300]) from e
         self._wait_cycle(round_record)
+        if round_record.get('grip_failed') and self.settings.get('grip_failed_target') is not None:
+            self._remember_grip_failed(round_record, plan['target'], m.boxes)
         return 'COMPLETE'
 
     def _receiver_gate(self, round_record):
@@ -929,7 +1076,7 @@ class ContinuousJob:
             axis = np.asarray(layer['line']['left_axis_base_xy'], float); middle = layer['line']['middle_m']
             items = [_item_from_box(b) for b in boxes if b['detection_index'] in members] + band
             offset = lambda x: float(np.dot(x['centre'], axis)) - middle
-            ranked = middle_left_right_order(items, offset)
+            ranked = middle_left_right_order(items, offset, self.settings['target_order'].get('middle_tie'))
             queue = []
             for x in ranked:
                 if not x['resolved']:
@@ -1091,8 +1238,13 @@ class ContinuousJob:
         remaining = [b for b in head['boxes'] if b['id'] not in {r['id'] for r in removed}]
         world += [dict(id=b['id'], pose=b['pose'], size=b['size_m']) for b in remaining]
         tolerance, hard_cap = start_limits(start_joint_check(self.config))
-        cycle_ok = dict(ok=cycle_status.get('state') == 'COMPLETE' and bool(cycle_status.get('release_confirmed')) and not cycle_status.get('grip_failed'),
-                        state=cycle_status.get('state'), release_confirmed=cycle_status.get('release_confirmed'), grip_failed=cycle_status.get('grip_failed'))
+        # grip_failed_target (user decision 2026-12-07): a grip-failed round passes only when the job kept its
+        # carton in the next plan's scene (not taken); the round must still be COMPLETE with the release confirmed.
+        kept = cycle_status.get('grip_failed_target_kept')
+        cycle_ok = dict(ok=cycle_status.get('state') == 'COMPLETE' and bool(cycle_status.get('release_confirmed'))
+                        and (not cycle_status.get('grip_failed') or kept is not None),
+                        state=cycle_status.get('state'), release_confirmed=cycle_status.get('release_confirmed'), grip_failed=cycle_status.get('grip_failed'),
+                        **({} if kept is None else dict(grip_failed_target_kept=kept)))
         if sweep is None:
             return dict(result='FAIL', failed=['free_space'], items=dict(free_space=dict(status='FAIL', reason='SELF_FILTER_UNAVAILABLE'))), {}
         return B.recheck(head['observation'], current, T_head=head['observation'].world_camera, T_current=current.world_camera,
@@ -1144,12 +1296,13 @@ class ContinuousJob:
         observation = self._observe(record)
         camera = np.asarray(observation.world_camera, float)[:3, 3]
         order = target_order(m.boxes, m.rejected, self.settings['target_order'], camera, layers_state=self.layers_state)
+        order = self._skip_grip_failed(order, m.boxes)
         queue, membership = self._batch_queue(order, m.boxes, m.rejected, camera)
         record.update(target_order=order, batch_queue=queue, batch_membership=membership)
         self._event(kind='round_observed', round=record['round'], observation_id=record['observation_id'], detections=record['detections'],
                     target_order=order, batch=self.batch_no, batch_position=1, batch_queue=queue, batch_membership=membership)
         if not queue:
-            raise JobEnded('NO_ELIGIBLE_TARGET', json.dumps(order['skipped'], ensure_ascii=False))
+            raise self._no_target(order)
         self._set('PLANNING', f'第 {self.batch_no} 批：批首规划，顺序 {queue}')
         gate = self._receiver_gate(record)
         try:
@@ -1187,9 +1340,30 @@ class ContinuousJob:
                     pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
                 self._wait_cycle(record)            # raises JobEnded on anything but COMPLETE (preplan dropped in finally)
                 status = m.cycle.status()
-                if pre is None:
+                source = 'BATCH_PREPLAN'
+                if status.get('grip_failed') and self.settings.get('grip_failed_target') is not None:
+                    # User decision 2026-12-07 "吸附失败的箱子下一轮就跳过，继续下一箱" with "看一次，把视场中能看全的
+                    # 箱子都规划出来": the carton is still on the stack. The preplan assumed it gone, so it is
+                    # dropped; the next carton of this frame is planned again with the failed one in place
+                    # (not taken: an obstacle as observed) and checked by the same recheck. The failed carton
+                    # is not searched again in this job.
+                    taken.remove(current_box)
+                    self._remember_grip_failed(record, current_box, head['boxes'])
+                    if pre is not None:
+                        self._drop_preplan(pre, 'GRIP_FAILED_TARGET_STILL_ON_STACK'); pre = None
+                    go_on = (bool(remaining) and self._done() < self.settings['max_cartons']
+                             and self._grip_failed_streak() < MAX_CONSECUTIVE_GRIP_FAILURES)
+                    if go_on:
+                        pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
+                    self._event(kind='batch_after_grip_failure', batch=self.batch_no, failed_target=current_box['id'],
+                                continues=go_on, queue=list(remaining), taken=[b['id'] for b in taken])
+                    if pre is None:
+                        end = 'CYCLE_GRIP_FAILED'; break
+                    status = dict(status, grip_failed_target_kept=current_box['id'])
+                    source = 'BATCH_PREPLAN_AFTER_GRIP_FAILURE'
+                elif pre is None:
                     end = 'LAST_CARTON_OF_BATCH'; break
-                if status.get('grip_failed'):
+                elif status.get('grip_failed'):
                     end = 'CYCLE_GRIP_FAILED'; break
                 # 6d: local recheck frame, then the next plan
                 self._set('RECHECK', f'第 {self.batch_no} 批：箱间本地深度复核')
@@ -1211,7 +1385,6 @@ class ContinuousJob:
                 if rec['result'] != 'PASS':
                     self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
                     end = self._recheck_failed(rec); break
-                source = 'BATCH_PREPLAN'
                 frame_age = self.clock() - head['frame_s']
                 if frame_age > batch['frame_validity_s']:
                     self.manager.discard_preplan(handle, 'FRAME_EXPIRED'); pre['handle'] = None
