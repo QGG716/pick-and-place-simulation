@@ -60,6 +60,24 @@ SCENE_COLOURS = dict(observed='#4f6d7a', confirmed_stack_support='#8a6d3b', obse
 RECEIVER_COLOUR = '#c77dff'
 
 
+HIT_COLOUR = '#ff3b30'     # parts named by a failure state the manager shows (display only)
+
+
+def display_hits(manager):
+    """[(key, label)] the manager asks to be drawn red: STEP / task-scene object ids or robot links
+    (``link_3``, ``part_002_lip``). Display only (a plan A failure state of the task 2026-12-07)."""
+    out = []
+    for item in getattr(manager, 'display_highlight', None) or ():
+        key, label = (item, item) if isinstance(item, str) else (item[0], item[1])
+        out.append((str(key), str(label)))
+    return out
+
+
+def hit_key(key, hits):
+    """True when the drawn item ``key`` (STEP / task id, or 'robot:<link>') is one of ``hits``."""
+    return key in hits or (isinstance(key, str) and key.startswith('robot:') and key[6:] in hits)
+
+
 def receiver_label(layout):
     h = (layout or {}).get('lift_h_m')
     return '横带（方案 A 落箱）' + ('' if h is None else f' · 升降 h = {1000 * h:.0f} mm')
@@ -99,7 +117,8 @@ def display_joints(backend, manager, config):
     joint = getattr(backend, 'joint', None)
     if joint is not None and getattr(joint, 'q_rad', None) is not None: return np.asarray(joint.q_rad, float), '实测关节'
     obs = getattr(manager, 'observation', None)
-    if obs is not None and getattr(obs, 'q_start', None) is not None: return np.asarray(obs.q_start, float), '本次 q_start'
+    if obs is not None and getattr(obs, 'q_start', None) is not None:
+        return np.asarray(obs.q_start, float), getattr(manager, 'display_q_source', None) or '本次 q_start'
     start = (config.get('observation_start') or {}).get('q_deg')
     if start: return np.deg2rad(start), '配置的观测起点'
     return None, '无关节数据'
@@ -440,6 +459,9 @@ class SceneView3D(ttk.Frame):
                     for s in self.robot.solids(q): s['filled'] = filled; out.append(s)
                 except Exception as e:
                     self.robot_error = f'{type(e).__name__}: {e}'
+        hits = {k for k, _ in display_hits(self.manager)}
+        for s in out if hits else ():
+            if hit_key(s.get('key'), hits): s['colour'] = HIT_COLOUR
         return out
 
     # -- view ---------------------------------------------------------------

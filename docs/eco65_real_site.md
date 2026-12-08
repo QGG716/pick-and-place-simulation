@@ -3567,3 +3567,16 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - 方案 B 计划：升降在 home，写出方案 A 失败的段和碰撞对。
 - 新模块 `single_carton/transverse_view.py`；`scene_view.load_display_layout(config, lift_h_m, receiver_ids)`。只用于显示，规划和执行都没改。
   证据：`docs/evidence/20261207_transverse_sync/README.md` 第 12 节。真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-08 方案 A 失败的案例在三维查看器里（用户"把方案A失败的案例也呈现到三维查看器"）
+
+- `tools/view_plan_in_sim.py` 加了"视图"下拉框：方案 B 记录的第一项是计划回放，后面是方案 A 的失败状态（共 75 个，分布在 20 条记录里）。
+  默认打开最能说明问题的那一个。`--view k` 指定打开哪个视图；`--all-failures --screenshot` 把每个失败状态截图；`--camera 方位 仰角 距离` 调视角。
+- 每个失败状态：
+  - 升降在该组的 H_sync，用方案 A 注册的场景；
+  - 机器人停在记录里的关节角（终态预检的分支、姿态门去掉的分支、该段起点），撞到的连杆和零件标红并标名字；
+  - 直线段规划不出时，标出目标 TCP；
+  - 箱比横带宽时，俯视画横带可用框和保持姿态的箱（位置是示意，宽度与规划一致）。
+- 视图新增的显示钩子（manager 上，只用于显示）：`display_layout`、`display_highlight`、`display_decor`、`display_labels`、`display_q_source`。
+  另有 `transverse_view.receiver_fit_sketch`。规划和执行都没改。
+  证据：`docs/evidence/20261207_transverse_sync/README.md` 第 13 节。真机未运行，物理验收 NOT_RUN。

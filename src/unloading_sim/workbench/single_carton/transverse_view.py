@@ -47,6 +47,8 @@ def receiver_id(plan):
 
 def layout_args(manager):
     """Keyword arguments of ``load_display_layout`` for the manager's current plan (empty = home lift)."""
+    explicit = getattr(manager, 'display_layout', None)      # a plan A failure state: its own lift height
+    if explicit is not None: return dict(explicit)
     plan = getattr(manager, 'plan', None)
     a = plan_a(plan)
     if a is None: return {}
@@ -94,3 +96,30 @@ def strategy_lines(plan):
         lines.append(f"◎ 落差：包络 {1000 * drop:.1f} mm" + (f" / 实测箱 {1000 * measured:.1f} mm" if measured is not None else '')
                      + f" · 姿态变化 {float(r.get('attitude_change_rad', 0.)):.1e} rad · 落在 {str(r.get('support_id', '')).replace('site_layout_layout_', '')}")
     return lines
+
+
+def receiver_fit_sketch(config, box, h):
+    """A plan A receiver-fit failure (FOOTPRINT_WIDER_THAN_USABLE_BELT) as a sketch at lift ``h``: the belt rectangle
+    shrunk by the edge reserve (planning's ``containment`` rule) and the target carton in plan A's attitude (the
+    straight pull keeps the grasp attitude, i.e. the rest attitude) moved over the belt centre, its bottom the sync
+    drop above the belt surface. The attitude, the size and both extents are planning's; the position is a sketch.
+
+    Returns dict(pose, size, usable 4x3, belt 4x3, extent_m, usable_m, top_z, receiver_id)."""
+    from . import transverse_sync as ts
+    from .transverse_plan import mechanism
+    policy = ts.settings(config)
+    mech, T, _, _ = mechanism(SimpleNamespace(site=config))
+    frame = ts.mechanism_part_frame(mech, T, policy['transverse']['receiver_part_pattern'], float(h))
+    reserve = policy['transverse']['edge_reserve_m']
+    P = np.asarray(box['pose'], float); size = np.asarray(box['size_m'], float)
+    fit = ts.containment(ts.corners(P, size), frame, reserve)
+    rel = ts.corners(P, size) - frame['center']; u = rel @ frame['ax']; v = rel @ frame['ay']
+    Q = P.copy(); Q[:3, 3] -= frame['ax'] * (u.max() + u.min()) / 2 + frame['ay'] * (v.max() + v.min()) / 2
+    Q[2, 3] += frame['top_z'] + policy['transverse']['sync_drop_m'] - ts.corners(Q, size)[:, 2].min()
+
+    def rect(hx, hy):
+        c = frame['center'].copy(); c[2] = frame['top_z'] + .002
+        return np.array([c + sx * hx * frame['ax'] + sy * hy * frame['ay'] for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    return dict(pose=Q, size=size, usable=rect(frame['half_x'] - reserve, frame['half_y'] - reserve),
+                belt=rect(frame['half_x'], frame['half_y']), extent_m=fit['extent_m'], usable_m=fit['usable_m'],
+                top_z=frame['top_z'], receiver_id=frame['id'], reserve_m=reserve)

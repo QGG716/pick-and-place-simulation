@@ -24,8 +24,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from .scene_motion import CARTON_COLOURS, MotionDisplay, STAGE_COLOURS
-from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, highlight_part, legacy_markers, PlaybackBar, RECEIVER_COLOUR, receiver_label,
-                         ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS, SceneView3D, _origin, _panel, display_joints, load_display_layout)
+from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, HIT_COLOUR, display_hits, highlight_part, legacy_markers, PlaybackBar,
+                         RECEIVER_COLOUR, receiver_label, ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS, SceneView3D, _origin, _panel, display_joints, load_display_layout)
 from .transverse_view import layout_args
 
 GROUP_STEP, GROUP_PRUNED, GROUP_TASK, GROUP_ROBOT, GROUP_AUX, GROUP_GHOST = 0, 1, 2, 3, 4, 5
@@ -149,13 +149,13 @@ class DisplayModel:
             for o in objects:
                 P = np.asarray(o['pose'], float); size = np.asarray(o['size'], float)
                 if kept: bottoms.append(P[2, 3] - (abs(P[2, :3]) @ size) / 2)
-                if not kept: rgba = [.35, .45, .55, .10]
+                if o['id'] in receivers: rgba = _rgba(RECEIVER_COLOUR, .95 if kept else .55)   # shown even outside the workspace
+                elif not kept: rgba = [.35, .45, .55, .10]
                 elif o['id'] == hl: rgba = _rgba('#ff9f1c', .62)
-                elif o['id'] in receivers: rgba = _rgba(RECEIVER_COLOUR, .95)
                 else: rgba = _rgba(ROLE_COLOURS.get(o.get('role', 'FIXED'), '#8d99ae'), .30 if _panel(size) else 1.)
                 label = (f"STEP {o['id'].replace('site_layout_layout_', '')} {o.get('name', '')} · {o.get('role', 'FIXED')}"
                          + ('' if kept else '（工作空间外，不进入规划）'))
-                add(world, 'step:' + o['id'], o['id'], label, GROUP_STEP if kept else GROUP_PRUNED,
+                add(world, 'step:' + o['id'], o['id'], label, GROUP_STEP if kept or o['id'] in receivers else GROUP_PRUNED,
                     type=mujoco.mjtGeom.mjGEOM_BOX, size=list(np.maximum(size / 2, 1e-4)), pos=list(P[:3, 3]),
                     quat=list(_quat(P[:3, :3])), rgba=rgba)
         self.floor_z = min(bottoms) if bottoms else -.7
@@ -364,7 +364,7 @@ class SceneViewGPU(ttk.Frame):
         self.layout = None; self.layout_note = '正在加载 STEP 静态层与机器人模型…'; self.robot_error = None
         self.display = None; self.renderer = None; self._loading = False; self._pending = None; self._drag = None
         self._sig = None; self._task_sig = None; self._hover_at = 0.; self.hovered = None; self.wire = set()
-        self.photo = None; self._frame_ms = 0.
+        self.photo = None; self._frame_ms = 0.; self._hit_geoms = []
         self.motion = MotionDisplay(model); self._frame = None; self._anim = None
         self.camera = mujoco.MjvCamera(); self.reset_view(draw=False)
         bar = ttk.Frame(self); bar.pack(side='top', fill='x', pady=(0, 4))
@@ -508,11 +508,22 @@ class SceneViewGPU(ttk.Frame):
         task = (id(getattr(self.manager, 'scene', None)), id(getattr(self.manager, 'boxes', None)), frame['hide_box'])
         if task != self._task_sig:
             self._task_sig = task; d.set_task(task_objects(self.manager, frame['hide_box']))
+        for g in self._hit_geoms: d.model.geom_rgba[g] = d.base_rgba[g]
         for key in self.wire:
             for g in d.ids(key) or [g for g, kv in d.task_names.items() if kv[0] == key]:
                 d.model.geom_rgba[g, 3] = min(d.base_rgba[g, 3], .12)
+        self._hit_geoms = []
+        for key, _ in display_hits(self.manager):                 # parts a failure state names: red
+            for g in self.hit_geoms(key):
+                d.model.geom_rgba[g] = _rgba(HIT_COLOUR, .3 if key in self.wire else .95); self._hit_geoms.append(g)
         self.mj.mj_kinematics(d.model, d.data); self.mj.mj_camlight(d.model, d.data)
         return q, source
+
+    def hit_geoms(self, key):
+        """Geoms of a STEP / task-scene id or a robot link (``link_3``, ``part_002_lip``)."""
+        d = self.display
+        if d is None: return []
+        return d.ids(key) or d.ids('robot:' + key) or [g for g, kv in d.task_names.items() if kv[0] == key]
 
     # -- drawing ---------------------------------------------------------------
     def draw(self):
@@ -536,6 +547,7 @@ class SceneViewGPU(ttk.Frame):
             self.renderer.option.geomgroup[GROUP_GHOST] = int(self.vis[GROUP_ROBOT].get() and frame['ghost_q'] is not None)
             decor = motion_decor(frame, self.show_path.get())
             if not (self.vis[GROUP_TASK].get() or frame['playback']): decor = [x for x in decor if x[0] != 'box']
+            decor += list(getattr(self.manager, 'display_decor', None) or ())      # failure-state markers (display only)
             image = Image.fromarray(self.renderer.render(self.display.model, self.display.data, self.camera, w, h, decor))
             if image.size != (w, h): image = image.resize((w, h))
         self._overlay(image, q, source)
@@ -582,6 +594,12 @@ class SceneViewGPU(ttk.Frame):
                 for rid in (self.layout or {}).get('receiver_ids') or ():
                     for g in self.display.ids(rid)[:1]:
                         labels.append((self.display.data.geom_xpos[g] - [0, 0, .12], receiver_label(self.layout), (210, 170, 255)))
+            for i, (key, label) in enumerate(display_hits(self.manager)):
+                geoms = self.hit_geoms(key)
+                if geoms:
+                    labels.append((self.display.data.geom_xpos[geoms].mean(0) + [0, 0, .06 if i % 2 == 0 else -.06], label, (255, 140, 130)))
+            for p, text in getattr(self.manager, 'display_labels', None) or ():
+                labels.append((p, text, (255, 214, 140)))
             for p, text, colour in labels:
                 xy = self.project(np.asarray(p, float), w, h)[0]
                 if xy is None: continue
@@ -611,7 +629,8 @@ class SceneViewGPU(ttk.Frame):
              12, (160, 180, 198), (w - 10, h - 34), 'rd')
         self._suction_inset(image, frame.get('suction'))
         legend = [('STEP 零件', '#8d99ae')] + ([('466', '#ff9f1c')] if highlight_part(self.layout) else []) + (
-            [('横带（落箱）', RECEIVER_COLOUR)] if (self.layout or {}).get('receiver_ids') else []) + [('机器人', '#eef0f2'), ('吸具', '#9eadbd'), ('相机支架', '#d9b26b'),
+            [('横带（落箱）', RECEIVER_COLOUR)] if (self.layout or {}).get('receiver_ids') else []) + (
+            [('撞到的零件', HIT_COLOUR)] if display_hits(self.manager) else []) + [('机器人', '#eef0f2'), ('吸具', '#9eadbd'), ('相机支架', '#d9b26b'),
                   ('RGB-D 障碍', SCENE_COLOURS['observed']), ('实测纸箱', '#ffd166')]
         if frame.get('traces'): legend += [('计划 TCP 路径', '#ffbf69'), ('实测 TCP 轨迹', '#ffffff')]
         if frame.get('carton') is not None: legend += [('随吸具的箱', CARTON_COLOURS['carried']), ('已释放的箱', CARTON_COLOURS['released'])]
