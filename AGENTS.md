@@ -1,3 +1,21 @@
+# December 8 one field tree from the merged trunk (current active override)
+
+User decision 2026-12-08, on the review of every session's changes: "除了'放箱改到横带'和'双相机视觉重叠区融合'这俩外，
+其余都合并并建树，K=1不打开，你提到的可清理的东西都可以清掉". Everything of the sections below stays in force.
+
+- Merged into `feat/v0.6-eco65-ubuntu-real-integration`: `feat/eco65-field-20261207b` (supports record-only native
+  dev20, grip-failed skip, right first, start_rebind), the remote detector / VLM exact-read fix
+  (`claude/fervent-robinson-850f6c`), `feat/eco65-batch-unseen-behind-20261206` (`hidden_behind_taken`), the
+  taken_gone recheck as the explicit switch `continuous_job.batch.taken_presence` (absent = OFF: "已取箱不再做复核"
+  stays in force), the support_front_pull viewer with the scene_gpu task-pool rotation fix (display only) and the
+  detach switch k=1 evidence. Not merged: `feat/eco65-transverse-sync-20261207`, `feat/eco65-dual-gemini335l`.
+- Field variant `single_carton.field_obsR_20261208_field_merge.json` = `_support_skip_rebind` (tree 20261207-b3567f4)
+  + the three support_front_pull switches (support front vertical and aligned, pull = extent along the pull + 0.06 m,
+  thickness check) + `hidden_behind_taken: NOT_ADDED` (user decision 2026-12-06 "整块不加"); no
+  `detach_profile_switch` ("K=1不打开"), no `taken_presence`. `install/moveit-dev20` (native source unchanged since
+  a824695). Generator and tree script `docs/evidence/20261208_field_merge/`.
+- No threshold, clearance or criterion changed by the merge; physical acceptance NOT_RUN.
+
 # December 7 own support front vertical and aligned, pull by the extent along the pull, thickness check (current active override)
 
 User decisions 2026-12-07 (after the 0a analysis: 96 of 125 rejected release points were the five
