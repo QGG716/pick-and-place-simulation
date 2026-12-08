@@ -3566,3 +3566,14 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   用新变体 PLAN_READY 18.8 s；帧 be8ad081 PLAN_READY 21.3 s。
 - 证据：`docs/evidence/20261207_field_support_standing/README.md`。
 - 未运行 / 未验证：真机，物理验收 NOT_RUN；观测起点放宽只用假设备测过；同帧两箱批量没有用新变体回放。
+
+## 2026-12-06 取走箱背后原帧没看到的空间：整块不加（实测）
+
+证据：`docs/evidence/20261206_batch_unseen_behind/README.md`。用户决定：背后空间"看不到就无法正确估计"，范围"整块不加，且箱间复核先不做"。
+
+- 开关 `continuous_job.batch.hidden_behind_taken: {mode: OBSTACLE | NOT_ADDED, basis}`，缺省 OBSTACLE（与以前逐字节相同）。
+  NOT_ADDED 时预测场景里不加 `batch_hidden_behind_<taken>`，只把它的几何记为 `NOT_ADDED_NOT_SENSOR_FREE_SPACE`；箱间复核不变。
+  变体 `single_carton.field_obsR_software_gap_20261207_unseen.json`；现场配置未改。
+- 0f 25 帧：调试模式（11-24）开着时开关不改变任何计划（25/25 相同，成批 2 箱 22/25）；调试模式关掉时第 2 箱 7/25 → 12/25，
+  因背后空间失败的 6 帧里有 5 帧能规划，没有帧变差。其余少的第 2 箱都是目标附近的 RGB-D 观测点造成的，与开关无关。
+- 定向 pytest 157 passed。未运行 / 未验证：箱间复核看不到背后空间（用户决定先不做）；分支 2026-12-08 合入主干（开关缺省不变）；真机未运行，物理验收 NOT_RUN。

@@ -137,7 +137,9 @@ def main():
         report['head'] = dict(target=head['target']['id'], planning_s=time.monotonic() - started)
         taken = [head['target']]
         rest = queue[queue.index(head['target']['detection_index']) + 1:]
-        world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera)
+        world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera,
+                                                                 hidden_behind=B.hidden_behind_settings(
+                                                                     ((config.get('continuous_job') or {}).get('batch') or {}).get('hidden_behind_taken')))
         start = head.get('q_return') or head['q_start']
         drop = released_drop_object(head, 'carton-1')
         runs = {}

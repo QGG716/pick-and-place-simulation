@@ -1,0 +1,2121 @@
+{
+ "schema": "eco65_batch_unseen_frames_v1",
+ "runs": {
+  "merged": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206r3a-93e5b9c/0f-merged",
+  "unseen": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206u-b969c0e/0f-unseen",
+  "nodebug": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206u-b969c0e/0f-nodebug",
+  "unseen_nodebug": "/home/jd/下载/code/eco65 pick and place/outputs/software-gap-20261203/q20261206u-b969c0e/0f-unseen_nodebug"
+ },
+ "counts": {
+  "merged": {
+   "batch2": 22,
+   "causes": {}
+  },
+  "unseen": {
+   "batch2": 22,
+   "causes": {}
+  },
+  "nodebug": {
+   "batch2": 7,
+   "causes": {
+    "carton2:HIDDEN_BEHIND_TAKEN_AT_REST": 6,
+    "carton1:DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed": 3,
+    "carton2:DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed": 2
+   }
+  },
+  "unseen_nodebug": {
+   "batch2": 12,
+   "causes": {
+    "carton2:DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed": 3,
+    "carton1:DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed": 3
+   }
+  }
+ },
+ "rows": [
+  {
+   "frame": "0289b141",
+   "merged": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "16729295",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "HIDDEN_BEHIND_TAKEN_AT_REST",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "21610fb9",
+   "merged": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "frame": "351f1175",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "HIDDEN_BEHIND_TAKEN_AT_REST",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "3709759c",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "3ce03836",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "3d6ec7b8",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "frame": "420ff275",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "4503c9b9",
+   "merged": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       3
+      ]
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       3
+      ]
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "605c05c3",
+   "merged": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "HIDDEN_BEHIND_TAKEN_AT_REST",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "8e3bee4a",
+   "merged": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "HIDDEN_BEHIND_TAKEN_AT_REST",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "98dc1d9d",
+   "merged": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "a4fd78b6",
+   "merged": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "frame": "bf0ab8b6",
+   "merged": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "c2d4e64c",
+   "merged": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "c3752a7c",
+   "merged": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     3,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "ca7a7716",
+   "merged": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "ca7aee32",
+   "merged": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "frame": "cbf75e19",
+   "merged": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "cd9da9ce",
+   "merged": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "HIDDEN_BEHIND_TAKEN_AT_REST",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     2,
+     3
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "ee697260",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "frame": "f11ee239",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "HIDDEN_BEHIND_TAKEN_AT_REST",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "f2482243",
+   "merged": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     0,
+     1
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "frame": "f3af28e1",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "DETACH_PAYLOAD_SUPPORT_PENETRATION:rgbd_observed",
+      "skipped_before": []
+     }
+    ]
+   }
+  },
+  {
+   "frame": "ffbc8032",
+   "merged": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": null,
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "unseen": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 2,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     },
+     {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "skipped_before": []
+     }
+    ]
+   },
+   "nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "OBSTACLE",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   },
+   "unseen_nodebug": {
+    "queue": [
+     1,
+     2
+    ],
+    "batch_size": 1,
+    "stop": "QUEUE_DONE",
+    "hidden_behind_taken": "NOT_ADDED",
+    "cartons": [
+     {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "skipped_before": [
+       1
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
