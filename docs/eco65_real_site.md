@@ -3601,3 +3601,13 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   `/home/jd/eco65-field/20261209-5f64ab1`（`make_field_tree.sh 5f64ab1`，参考 20261208-bf91403：配置只差外参路径一行，连接文件、标定、链接相同，dev20），
   `/home/jd/eco65-field/start.sh` 已指向它（备份 `start.sh.bak-20261209-bf91403`）。树内配置检查、`--ui-smoke`（xvfb）、`start.sh --check` 都通过。
 - 证据：`docs/evidence/20261209_standing_force/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；内存问题没有软件改动（锁内存、减 worker 待用户决定）。
+
+## 2026-12-09 晚 内存防护；接近段再多压 5 mm
+
+- 用户决定："一是内存耗尽导致停机这一点，要从软件上加防护，二是接近段需要吸盘再多压向箱体5mm，你改一下标定文件"。
+- 开关 `memory_guard`（不写 = 不变）：执行进程锁内存（锁不住或余量不足不发运动）；可用内存 < 4 GiB 不启动循环（计划保持有效）；
+  运动中 < 2 GiB 取消批量预规划（本批 NEXT_NOT_PLANNED，留到下一次观测）；规划进程和规划 worker 的 oom_score_adj 调到 500。
+  取值是实施者的，待确认。2 ms 停机阈值不变。
+- 多压：`camera_extrinsics_field_correction.distance_m` 0.010 → 0.015 m（外参文件不改；所有测得的点沿相机朝向远 15 mm）。
+- 新变体 `single_carton.field_obsR_20261209_memory_press15.json` = multi_type + 这两项（只差三个键）；现场树见下。
+- 证据：`docs/evidence/20261209_memory_guard/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；门限没有在真实内存紧张时触发过。
