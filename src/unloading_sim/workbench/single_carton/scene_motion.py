@@ -38,7 +38,8 @@ CARRY_STATES = ('ATTACHMENT_CONFIRMED', 'DETACH', 'RETURN_LOADED', 'TRANSFER_LOA
 STATE_NAMES = {'APPROACH': '接近', 'CONTACT': '接触', 'ESTABLISH_VACUUM': '建立真空', 'ATTACHMENT_CONFIRMED': '吸附已确认', 'DETACH': '脱离',
                'RETURN_LOADED': '带载返回', 'TRANSFER_LOADED': '带载转运', 'DETACH_TRANSFER_LOADED': '脱垛并带载转运', 'RELEASE': '释放', 'WITHDRAW_EMPTY': '空载退离',
                'RETURN_EMPTY': '空载返回', 'COMPLETE': '完成', 'STOPPING': '正在停止', 'FAILED': '失败', 'CANCELLED': '已取消',
-               'STOP_UNCONFIRMED': '停止未确认', 'PLAN_READY': '计划就绪', 'WAIT_RECEIVER_CLEAR': '等待落箱位清空'}
+               'STOP_UNCONFIRMED': '停止未确认', 'PLAN_READY': '计划就绪', 'WAIT_RECEIVER_CLEAR': '等待落箱位清空',
+               'WAIT_NEXT_CARTON_AT_RELEASE': '释放位等下一箱'}
 DISPLAY_PAUSE_S = 1.0          # vacuum / release dwell in playback: display only
 TRACE_SAMPLES = 100            # TCP trace points per segment
 TRAIL_POINTS = 1500            # measured TCP trail (bounded)

@@ -1,3 +1,33 @@
+# December 9: next carton straight from the release pose, carton edges along base X/Y at release (current active override)
+
+User decisions 2026-12-09 after field job 86949658 of tree 20261208-bf91403 (both top cartons GRIP_PRESSURE_TIMEOUT at -2 kPa,
+the arm ran each round empty; between cartons it went back to the observation start): "先解决问题一，前箱释放完，直接去下一箱";
+then "我补充一点，释放时要求箱子的边要平行于x轴或y轴，这样才能被纵带很好的运走". Everything of the sections below stays in force
+unless named here. Branch `feat/eco65-direct-next-20261209` (from 80cbcbf); both explicit switches, default off; no native change.
+
+- `continuous_job.batch.next_carton_start {mode: RELEASE_POSE_DIRECT | OBSERVATION_START, basis}` (absent = OBSERVATION_START,
+  unchanged): the next carton of a batch is planned from this carton's planned release pose (`q_start` = its `q_release`; the
+  empty return keeps the batch head's J1, `observation_return.j1_rule` OBSERVATION_START_ARM_WITH_BATCH_HEAD_J1). After the
+  release confirmation the arm waits empty at rest at the release pose (cycle state WAIT_NEXT_CARTON_AT_RELEASE) until that plan
+  is ready; the round then completes there (`ended_at` RELEASE_POSE_DIRECT_TO_NEXT_CARTON) and the next approach starts from
+  the release pose. Supersedes, under this switch, "COMPLETE only back at q_start" (11-22) and the 6d local depth recheck
+  between cartons (B1, 12-03) for such a carton: the link_1 camera sees the stack only at the batch head's J1, so the recheck
+  is not run (recorded NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09; the user chose the direct move after
+  being told "批内每箱之间不再有复核"). Implementer's reading pending user review: a grip-failed round, no / expired plan, an
+  expired batch frame, a start offset beyond the hard cap (or one needing an approach with a via) take the planned empty
+  return as before (a grip failure then runs the unchanged S flow with its recheck); the batch's last carton returns as before;
+  a round that completed at the release pose without the next carton starting ends the job ARM_AT_RELEASE_POSE (the job never
+  moves the arm by itself; the operator uses "移到观测起点"). Needs OBSERVATION_RELEASE_SEPARATE, return_to
+  OBSERVATION_START_KEEP_J1, withdraw NONE and pre_execute_visual_recheck disabled (`config_issues`). Start check unchanged
+  (0.02 deg, hard cap 0.5 deg; measured release offsets 0.003-0.011 deg on 13 field releases of 12-07/12-08).
+- `release_pose.edge_alignment {mode: CARTON_EDGES_PARALLEL_TO_BASE_XY, basis}` (OBSERVATION_RELEASE_SEPARATE only; absent =
+  unchanged): the tool still faces -Z at the same region point and height rule; the release pose is turned about the
+  vertical through the TCP by the smallest angle (|turn| <= 45 deg) that puts the carried carton's horizontal edges along
+  base X/Y, then +90 / -90 / 180 deg when that has no valid IK solution; FK evidence of the edge angle within 0.5 deg
+  (implementer's value). The carton orientation is the measured one carried rigidly from the contact (its error stays).
+- Variant `single_carton.field_obsR_20261209_direct_next.json` = multi_type + both (`docs/evidence/20261209_direct_next/
+  make_variant.py`). Physical acceptance NOT_RUN.
+
 # December 8 evening: carton types, own supports, multi-layer unloading preparation (current active override)
 
 User decisions 2026-12-08 after the field jobs 18:12-18:23 of tree 20261208-a86f6eb (larger cartons all refused

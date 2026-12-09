@@ -204,8 +204,20 @@ def box(index, y):
 
 
 def make_plan(observation, policy, release):
-    q0 = list(map(float, observation.q_start)); qr = list(np.asarray(q0) + np.deg2rad([-40, -10, 20, -30, 0, 0]))
-    ends = [list(np.asarray(q0) + np.deg2rad([0, 5, -5, 0, 0, 0])), list(np.asarray(q0) + np.deg2rad([0, 6, -6, 0, 0, 0])), qr, q0]
+    q0 = list(map(float, observation.q_start))
+    # --direct-next (return_to OBSERVATION_START_KEEP_J1): poses relative to the observation start Q0, so a carton
+    # planned from the previous release pose still grasps and releases where the others do; else relative to q_start.
+    anchor = Q0 if cs.returns_to_observation(policy) else np.asarray(q0)
+    qr = list(np.asarray(anchor) + np.deg2rad([-40, -10, 20, -30, 0, 0]))
+    q_back = q0
+    extra = {}
+    if cs.returns_to_observation(policy):
+        j1 = getattr(observation, 'return_j1_rad', None)
+        q_back = list(cs.observation_return([q0[0] if j1 is None else j1] + q0[1:], np.rad2deg(Q0)))
+        extra = dict(q_return=q_back, observation_return=dict(rule='OBSERVATION_START_ARM_WITH_Q_START_J1', basis='fake-io',
+                                                               observation_start_q_deg=[float(x) for x in np.rad2deg(Q0)],
+                                                               **({} if j1 is None else dict(j1_rule=cs.BATCH_HEAD_J1_RULE, j1_rad=j1))))
+    ends = [list(np.asarray(anchor) + np.deg2rad([0, 5, -5, 0, 0, 0])), list(np.asarray(anchor) + np.deg2rad([0, 6, -6, 0, 0, 0])), qr, q_back]
     segments, start = [], q0
     for stage, end in zip(cs.stages(policy), ends):
         segments.append(dict(stage=stage, package=dict(stage=stage, prepared=dict(
@@ -214,7 +226,7 @@ def make_plan(observation, policy, release):
     # The empty return's world carries the released carton (planner.plan_empty_return), the drop envelope.
     segments[-1]['package']['evidence'] = dict(released_carton=dict(released_carton=dict(
         id='released', size=[0.15, 0.19, 0.21], pose=np.eye(4).tolist(), category='released_carton')))
-    return dict(full_path_validated=True, segments=segments, q_start=q0, q_release=qr, cycle_structure=policy,
+    return dict(full_path_validated=True, segments=segments, q_start=q0, q_release=qr, cycle_structure=policy, **extra,
                 release_pose=dict(release, q_release=qr, evidence=dict(check=dict(valid=True))),
                 target=None, binding=dict(physical_cycle=dict(attachment=np.eye(4).tolist(), site_scene=dict(world=[]))), candidate=dict())
 
@@ -264,6 +276,8 @@ def build(args, folder):
              standing_observation=standing, resident_workers=False, start_joint_check='ENABLED',
              continuous_job=dict(max_cartons=args.boxes, receiver_clearing=receiver,
                                  **(dict(batch=dict(mode='SINGLE_VIEW_BATCH', basis='B1-B8 fake-io measurement',
+                                                    **({} if not args.direct_next else dict(next_carton_start=dict(
+                                                        mode='RELEASE_POSE_DIRECT', basis='user decision 2026-12-09 (fake-io)'))),
                                                     **({} if args.taken_presence is None else dict(taken_presence=dict(
                                                         mode=args.taken_presence, basis='fake-io measurement')))))
                                     if args.batch else {}),
@@ -277,7 +291,16 @@ def build(args, folder):
     # Fake devices only: the example's execution lock (2026-11-14 incident) is dropped from this
     # in-memory copy so the simulated robot runs; no file is changed and nothing reaches a device.
     c.pop('execution_lock', None)
-    policy = cs.settings(dict(cycle_structure=MERGED))
+    cycle = dict(MERGED)
+    if args.direct_next:
+        # batch.next_carton_start RELEASE_POSE_DIRECT needs the return to the observation start (config_issues).
+        cycle.update(return_to='OBSERVATION_START_KEEP_J1', return_to_basis='user decision 2026-12-02 (fake-io)')
+        c.update(cycle_structure=cycle, pre_execute_visual_recheck='DISABLED_BY_USER', pre_execute_visual_recheck_basis='fake-io',
+                 observation_start=dict(q_deg=[float(x) for x in np.rad2deg(Q0)], basis='fake-io'), release_pose=dict(RELEASE))
+        issues = J.config_issues(c)
+        if issues:
+            raise SystemExit('config_issues: ' + '; '.join(issues))
+    policy = cs.settings(dict(cycle_structure=cycle))
     robot = SimRobot(args.motion_scale, args.sample_hz); camera = SimCamera()
     vacuum = SimVacuum(int(x) for x in str(args.grip_fail_at or '').split(',') if x)
     boxes = [box(i, 0.15 * (i - 1.5)) for i in range(args.boxes + 1)]
@@ -421,6 +444,8 @@ def main():
                     help='continuous_job.batch.taken_presence mode (absent = not configured = OFF)')
     ap.add_argument('--grip-fail-at', default=None, help='comma list: these grips (1-based, in job order) build no vacuum')
     ap.add_argument('--grip-failed-target', default=None, choices=['SKIP_REST_OF_JOB'])
+    ap.add_argument('--direct-next', action='store_true',
+                    help='continuous_job.batch.next_carton_start RELEASE_POSE_DIRECT (user decision 2026-12-09)')
     args = ap.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     manager, robot, config = build(args, args.output)

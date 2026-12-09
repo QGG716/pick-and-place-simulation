@@ -45,7 +45,8 @@ LABELS=dict(IDLE='待机',OBSERVING='停稳观测 / 推理',GEOMETRY_UNRESOLVED=
     DETACH='脱离原位置',RETURN_LOADED='带载返回本次 q_start',RELEASE='释放并等待压力确认',COMPLETE='完成',
     TRANSFER_LOADED='带载转运到释放点',DETACH_TRANSFER_LOADED='直线脱垛并带载转运到释放点（一段，不停车）',WITHDRAW_EMPTY='空载退离已释放箱',RETURN_EMPTY='空载返回观测起点',
     STOPPING='正在停止，等待实测确认',FAILED='失败',CANCELLED='已取消',STOP_UNCONFIRMED='停止未确认',
-    WAIT_RECEIVER_CLEAR='等待落箱位清空（静止持箱，持箱监视照常）')
+    WAIT_RECEIVER_CLEAR='等待落箱位清空（静止持箱，持箱监视照常）',
+    WAIT_NEXT_CARTON_AT_RELEASE='已释放，空载停在释放位，等下一箱计划（就绪即直接去下一箱）')
 
 
 class SingleWorkbench(Workbench):

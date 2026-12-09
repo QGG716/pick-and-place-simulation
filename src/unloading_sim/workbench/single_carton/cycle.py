@@ -56,6 +56,15 @@ GRIP_FAILURE_MODE='RECORD_RELEASE_AND_CONTINUE_EMPTY'
 GATED_MOVEMENTS={'TRANSFER_LOADED','DETACH_TRANSFER_LOADED'}
 WAIT_RECEIVER='WAIT_RECEIVER_CLEAR'
 GRIP_FAILED_RESULT='CYCLE_COMPLETE_GRIP_NOT_CONFIRMED_NOTHING_CARRIED'
+# User decision 2026-12-09 ("先解决问题一，前箱释放完，直接去下一箱", after field job 86949658):
+# with an ``after_release`` decider (set by the continuous job, batch.next_carton_start
+# RELEASE_POSE_DIRECT) the arm waits empty at rest at the release pose after the release
+# confirmation. The decider answers DIRECT (the round completes there; the next carton's
+# approach, planned from this release pose, starts from here), RETURN (the planned empty
+# return runs as before) or WAIT. A grip-failed round always returns. None = unchanged.
+WAIT_NEXT='WAIT_NEXT_CARTON_AT_RELEASE'
+DIRECT_END='RELEASE_POSE_DIRECT_TO_NEXT_CARTON'
+NEXT_ACTIONS=('DIRECT','RETURN','WAIT')
 
 
 def grip_failure_policy(config):
@@ -100,6 +109,8 @@ class Cycle:
         # None keeps every transition and RPC unchanged.
         self.transfer_gate=None;self.gate_index=None;self.release_s=None
         self.rest_samples=None;self.on_transition=None
+        # Direct start of the next carton from the release pose (2026-12-09); None = unchanged.
+        self.after_release=None;self.ended_at=None;self.q_end=None;self.next_decision=None
     @property
     def active(self):return self.state not in TERMINAL|{'IDLE','PLAN_READY'}
     def transition(self,state,**details):
@@ -137,7 +148,13 @@ class Cycle:
                 # observation arm with q_start's J1 (re-derived here).
                 spec=plan.get('observation_return') or {}
                 if spec.get('observation_start_q_deg') is None or plan.get('q_return') is None:raise ValueError('OBSERVATION_RETURN_NOT_RECORDED')
-                expected=cycle_structure.observation_return(q_round,spec['observation_start_q_deg'])
+                q_j1=q_round
+                if spec.get('j1_rad') is not None:
+                    # A carton planned from the previous release pose (batch next_carton_start
+                    # RELEASE_POSE_DIRECT, 2026-12-09) returns with the batch head's J1 (recorded).
+                    if spec.get('j1_rule')!=cycle_structure.BATCH_HEAD_J1_RULE:raise ValueError('OBSERVATION_RETURN_J1_RULE_UNKNOWN')
+                    q_j1=np.array(q_round,float).copy();q_j1[0]=float(spec['j1_rad'])
+                expected=cycle_structure.observation_return(q_j1,spec['observation_start_q_deg'])
                 if np.max(abs(np.asarray(plan['q_return'],float)-expected))>1e-9:raise ValueError('Q_RETURN_NOT_OBSERVATION_ARM_WITH_START_J1')
                 if np.max(abs(end(-1)-expected))>1e-7:raise ValueError('RETURN_NOT_Q_RETURN')
             elif np.max(abs(end(-1)-q_round))>1e-7:raise ValueError('RETURN_NOT_Q_START')
@@ -177,6 +194,7 @@ class Cycle:
             self.stop_requested.clear();self.hardware_motion='NOT_STARTED'
             self.release_attempted=False;self.release_sent=False
             self.gate_index=None;self.release_s=None
+            self.ended_at=None;self.q_end=None;self.next_decision=None
             self.transition('PLAN_READY')
     def start(self):
         with self.lock:
@@ -237,6 +255,7 @@ class Cycle:
         """Where the planned round ends: the observation arm (return_to), the
         tool-down release of the four-segment cycle, or q_start."""
         plan=self.plan or {}
+        if self.ended_at==DIRECT_END:return np.asarray(self.q_release,float)   # the arm stays at the release pose
         if plan.get('q_return') is not None:return np.asarray(plan['q_return'],float)
         if self.q_release is None and getattr(self,'legacy_release',None) is not None:return self.legacy_release
         return np.asarray((plan.get('approach_replanned') or {}).get('q_planned_start',plan['q_start']),float)
@@ -340,6 +359,24 @@ class Cycle:
                 self.record(kind='receiver_gate_open',next_segment=self.gate_index,remaining_s=remaining,
                             waited_s=now-self.entered,gate=self.transfer_gate.get('evidence'))
                 self._motion(self.gate_index)
+            elif self.state==WAIT_NEXT:
+                # Empty, valve released and confirmed, at rest at the release pose (2026-12-09).
+                if np.max(abs(q-self.release_q()))>AT_START_RAD:raise ValueError('ROBOT_MOVED_WHILE_WAITING_AT_RELEASE')
+                try:decision=dict(self.after_release(self,q) or {})
+                except Exception as e:decision=dict(action='RETURN',reason=f'DECISION_ERROR:{type(e).__name__}:{e}'[:300])
+                action=decision.get('action')
+                if action not in NEXT_ACTIONS:decision=dict(decision,action='RETURN',reason='DECISION_INVALID:'+str(action));action='RETURN'
+                if action=='DIRECT' and self.grip_failed:decision=dict(decision,action='RETURN',reason='GRIP_FAILED_ALWAYS_RETURNS');action='RETURN'
+                if action=='WAIT':return
+                self.next_decision=dict(decision,waited_s=now-self.entered,q_actual=q.tolist())
+                if action=='DIRECT':
+                    self.ended_at=DIRECT_END;self.q_end=q.copy()
+                    self.physical_complete=self.physical_io
+                    self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',
+                                    ended_at=DIRECT_END,q_ended=q.tolist(),next_carton=self.next_decision)
+                    return
+                self.record(kind='next_carton_start_decision',cycle_task_id=self.task_id,**self.next_decision)
+                self._motion(self.release_segment+1)
             elif self.state=='GRIP_FAILED_RELEASE':
                 # Grip not confirmed (record-and-continue): the release rule must
                 # hold at the contact pose before anything moves.
@@ -390,6 +427,9 @@ class Cycle:
                         # withdraw and return empty before the round completes.
                         self.vacuum.unclaim(released=True);self.release_confirmed=True;self.release_s=self.clock()
                         self.record(kind='release_confirmed_at_release_pose',cycle_task_id=self.task_id,release_pressure=pressure,q_actual=q.tolist())
+                        if self.after_release is not None:
+                            # 2026-12-09: empty at rest here until the job decides (direct to the next carton or the return).
+                            self.transition(WAIT_NEXT,next_segment=self.release_segment+1,grip_failed=self.grip_failed);return
                         self._motion(self.release_segment+1)
                     else:
                         self.vacuum.unclaim(released=True);self.release_s=self.clock()
@@ -409,6 +449,8 @@ class Cycle:
                     cycle_structure=((self.plan or {}).get('cycle_structure') or {}).get('mode'),
                     release_confirmed=self.release_confirmed,release_confirmed_monotonic_s=self.release_s,
                     receiver_gate_remaining_s=self.gate_remaining_s(),
+                    **({} if self.after_release is None and self.ended_at is None else
+                       dict(ended_at=self.ended_at,next_carton=self.next_decision)),
                     cycle_release_command_sent=self.release_sent,
                     physical_result='PHYSICAL_CYCLE_COMPLETE' if self.physical_complete else 'NOT_COMPLETE',
                     receiver_qualification=(self.plan or {}).get('release',{}).get('status'),support_confirmed=False,

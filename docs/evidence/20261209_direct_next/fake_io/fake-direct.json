@@ -1,0 +1,120 @@
+{
+ "args": {
+  "output": "/tmp/claude-1000/-home-jd--claude-spares-spare-Y4m4kR/fa169ea9-892e-4771-bb19-531a53c49aae/scratchpad/fake-direct",
+  "boxes": 3,
+  "motion_scale": 0.0,
+  "sample_hz": 200.0,
+  "clearing_s": 3.0,
+  "wait_position": "BEFORE_TRANSFER",
+  "after_cycle": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+  "detect_s": 0.0,
+  "scene_s": 0.0,
+  "plan_s": 0.0,
+  "grip_dwell_s": 1.0,
+  "release_dwell_s": 1.0,
+  "timeout_s": 90.0,
+  "batch": true,
+  "per_frame": null,
+  "preplan_s": null,
+  "live_pause": false,
+  "obstacle_after": null,
+  "still_present_after": null,
+  "taken_presence": null,
+  "grip_fail_at": null,
+  "grip_failed_target": null,
+  "direct_next": true
+ },
+ "end": {
+  "reason": "CARTON_COUNT_REACHED",
+  "label": "已达到本次作业箱数",
+  "detail": "3 箱",
+  "utc_ns": 1796798884094527535
+ },
+ "completed": 3,
+ "grip_failed_rounds": 0,
+ "G_complete_to_next_approach_submit_s": [
+  0.0073,
+  0.0039
+ ],
+ "submits": [
+  "approach",
+  "contact",
+  "detach_transfer",
+  "approach",
+  "contact",
+  "detach_transfer",
+  "approach",
+  "contact",
+  "detach_transfer",
+  "return_empty"
+ ],
+ "cycle_states": [
+  [
+   2.805,
+   "RELEASE"
+  ],
+  [
+   3.886,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   3.907,
+   "COMPLETE"
+  ],
+  [
+   7.314,
+   "RELEASE"
+  ],
+  [
+   8.393,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   8.413,
+   "COMPLETE"
+  ],
+  [
+   11.805,
+   "RELEASE"
+  ],
+  [
+   12.901,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   12.921,
+   "RETURN_EMPTY"
+  ],
+  [
+   13.328,
+   "COMPLETE"
+  ]
+ ],
+ "plan_sources": [
+  "BATCH_HEAD",
+  "BATCH_PREPLAN_DIRECT_FROM_RELEASE",
+  "BATCH_PREPLAN_DIRECT_FROM_RELEASE"
+ ],
+ "next_carton_direct": [
+  {
+   "decision": {
+    "action": "DIRECT",
+    "reason": "NEXT_PLAN_READY",
+    "start_action": "NONE",
+    "start_offset_deg": 0.0
+   },
+   "recheck": "NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09"
+  },
+  {
+   "decision": {
+    "action": "DIRECT",
+    "reason": "NEXT_PLAN_READY",
+    "start_action": "NONE",
+    "start_offset_deg": 0.0
+   },
+   "recheck": "NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09"
+  }
+ ],
+ "box_recheck": [],
+ "scope": "FAKE_IO_REAL_TASKMANAGER_JOB_CYCLE_NOT_EXECUTABLE_PHYSICAL_NOT_RUN"
+}

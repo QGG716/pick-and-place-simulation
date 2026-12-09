@@ -1,0 +1,144 @@
+{
+ "args": {
+  "output": "/tmp/claude-1000/-home-jd--claude-spares-spare-Y4m4kR/fa169ea9-892e-4771-bb19-531a53c49aae/scratchpad/fake-direct-gf",
+  "boxes": 3,
+  "motion_scale": 0.0,
+  "sample_hz": 200.0,
+  "clearing_s": 3.0,
+  "wait_position": "BEFORE_TRANSFER",
+  "after_cycle": "RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE",
+  "detect_s": 0.0,
+  "scene_s": 0.0,
+  "plan_s": 0.0,
+  "grip_dwell_s": 1.0,
+  "release_dwell_s": 1.0,
+  "timeout_s": 100.0,
+  "batch": true,
+  "per_frame": null,
+  "preplan_s": null,
+  "live_pause": false,
+  "obstacle_after": null,
+  "still_present_after": null,
+  "taken_presence": null,
+  "grip_fail_at": "1",
+  "grip_failed_target": "SKIP_REST_OF_JOB",
+  "direct_next": true
+ },
+ "end": {
+  "reason": "CARTON_COUNT_REACHED",
+  "label": "已达到本次作业箱数",
+  "detail": "3 箱",
+  "utc_ns": 1796798921695233655
+ },
+ "completed": 3,
+ "grip_failed_rounds": 1,
+ "G_complete_to_next_approach_submit_s": [
+  0.0288,
+  0.0058,
+  0.0078
+ ],
+ "submits": [
+  "approach",
+  "contact",
+  "detach_transfer",
+  "return_empty",
+  "approach",
+  "contact",
+  "detach_transfer",
+  "approach",
+  "contact",
+  "detach_transfer",
+  "approach",
+  "contact",
+  "detach_transfer",
+  "return_empty"
+ ],
+ "cycle_states": [
+  [
+   6.752,
+   "RELEASE"
+  ],
+  [
+   7.836,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   7.857,
+   "RETURN_EMPTY"
+  ],
+  [
+   8.265,
+   "COMPLETE"
+  ],
+  [
+   11.248,
+   "RELEASE"
+  ],
+  [
+   12.333,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   12.354,
+   "COMPLETE"
+  ],
+  [
+   15.759,
+   "RELEASE"
+  ],
+  [
+   16.848,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   16.869,
+   "COMPLETE"
+  ],
+  [
+   20.258,
+   "RELEASE"
+  ],
+  [
+   21.343,
+   "WAIT_NEXT_CARTON_AT_RELEASE"
+  ],
+  [
+   21.363,
+   "RETURN_EMPTY"
+  ],
+  [
+   21.77,
+   "COMPLETE"
+  ]
+ ],
+ "plan_sources": [
+  "BATCH_HEAD",
+  "BATCH_PREPLAN_AFTER_GRIP_FAILURE",
+  "BATCH_PREPLAN_DIRECT_FROM_RELEASE",
+  "BATCH_PREPLAN_DIRECT_FROM_RELEASE"
+ ],
+ "next_carton_direct": [
+  {
+   "decision": {
+    "action": "DIRECT",
+    "reason": "NEXT_PLAN_READY",
+    "start_action": "NONE",
+    "start_offset_deg": 0.0
+   },
+   "recheck": "NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09"
+  },
+  {
+   "decision": {
+    "action": "DIRECT",
+    "reason": "NEXT_PLAN_READY",
+    "start_action": "NONE",
+    "start_offset_deg": 0.0
+   },
+   "recheck": "NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09"
+  }
+ ],
+ "box_recheck": [
+  "PASS"
+ ],
+ "scope": "FAKE_IO_REAL_TASKMANAGER_JOB_CYCLE_NOT_EXECUTABLE_PHYSICAL_NOT_RUN"
+}

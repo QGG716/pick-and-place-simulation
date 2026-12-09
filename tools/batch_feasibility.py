@@ -41,12 +41,31 @@ from unloading_sim.workbench.single_carton.runtime import released_drop_object  
 from unloading_sim.workbench.continuous import job as J  # noqa: E402
 
 
-def observation(q, model, scene, obs):
-    return SimpleNamespace(q_start=tuple(map(float, q)), world_tcp_start=model.tcp(np.asarray(q, float)).tolist(),
+def observation(q, model, scene, obs, return_j1_rad=None):
+    return SimpleNamespace(q_start=tuple(map(float, q)), world_tcp_start=model.tcp(np.asarray(q, float)).tolist(), return_j1_rad=return_j1_rad,
                            frame=SimpleNamespace(stamp=Stamp.receive(), observation_id=scene['observation_id']),
                            robot_sample={'source': 'LIVE'}, world_camera=obs['T_world_camera'],
                            metadata=lambda: dict(observation_id=scene['observation_id'], source='OFFLINE_BATCH_FEASIBILITY_NOT_EXECUTABLE',
                                                  q_start=list(map(float, q))))
+
+
+def motion_summary(plan, model):
+    """Per segment send durations, the approach via (if any) and the carried carton's edge angle from base X/Y at the
+    release (FK of q_release with the plan's attachment; release_pose edge_alignment, 2026-12-09)."""
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    out = dict(segments_s={s['stage']: round(float(s['package']['prepared']['send_duration_s']), 3) for s in plan['segments']},
+               approach_via=(((plan['segments'][0]['package'].get('evidence') or {}).get('planner') or {}).get('approach_via')),
+               q_return_j1_deg=None if plan.get('q_return') is None else float(np.rad2deg(plan['q_return'][0])),
+               observation_return=plan.get('observation_return'))
+    try:
+        att = np.asarray(plan['binding']['physical_cycle']['attachment'], float)
+        pose = np.asarray(model.world_from_base, float) @ model.frames(np.asarray(plan['q_release'], float))['link_6'] @ att
+        off, tilt = rp.edge_angle(pose[:3, :3])
+        out.update(release_carton_edge_from_base_xy_deg=float(np.degrees(off)), release_carton_vertical_tilt_deg=tilt,
+                   release_point_m=[float(x) for x in pose[:3, 3]])
+    except Exception as e:
+        out['release_edge_error'] = f'{type(e).__name__}: {e}'
+    return out
 
 
 def main():
@@ -65,6 +84,9 @@ def main():
     ap.add_argument('--pool-handback', action='store_true', help='round 2 2.4: preplan_pool_handback WAIT_FOR_RETURN')
     ap.add_argument('--warm-start', action='store_true',
                     help='round 2 3.5 (report only): carton k screens carton k-1\'s chosen release region point first')
+    ap.add_argument('--direct-next', action='store_true',
+                    help='2026-12-09 batch.next_carton_start RELEASE_POSE_DIRECT (also on when the configuration sets it): carton k > 1 '
+                         'starts at carton k-1\'s planned release pose, its return keeps the batch head\'s J1')
     ap.add_argument('--repeat-last', type=int, default=0,
                     help='round 2 2.4 pseudo batch: after the queue, plan the last carton again N times on the same predicted scene '
                          '(scheduling measurement only: pool and record-audit waits; not a batch of distinct cartons)')
@@ -104,6 +126,7 @@ def main():
         configured = None
     if isinstance(configured, dict) and configured.get('mode') == 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT':
         order_settings = dict(configured)
+    direct = a.direct_next or (((config.get('continuous_job') or {}).get('batch') or {}).get('next_carton_start') or {}).get('mode') == 'RELEASE_POSE_DIRECT'
     order = J.target_order(boxes, rejected, order_settings, camera)
     queue, membership = J.ContinuousJob._batch_queue(SimpleNamespace(settings=dict(target_order=order_settings)), order, boxes, rejected, camera)
     installation = Installation.load(config['execution']['installation'])
@@ -115,6 +138,7 @@ def main():
     cache = planner.job_cache_begin('offline-0f-' + record.name[:8]) if a.job_cache else None
     rows = []; taken = []; prev = None; stop = None; remaining = list(queue); repeats = 0; last = None
     report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q, hidden_behind_taken=hidden_behind['mode'],
+                  next_carton_start='RELEASE_POSE_DIRECT' if direct else 'OBSERVATION_START',
                   order=order, queue=queue, membership=membership, fast=a.fast, scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
     try:
         while (remaining and len(taken) < a.max_cartons) or (last is not None and repeats < a.repeat_last):
@@ -124,6 +148,7 @@ def main():
                 repeats += 1; taken, prev, remaining = last['taken'], last['prev'], last['remaining']
             k = len(rows) + 1
             folder = out / f'carton-{k}'; folder.mkdir()
+            return_j1 = None
             if prev is None:
                 world_scene, world_boxes, prediction = scene, boxes, None
                 start = q
@@ -131,6 +156,8 @@ def main():
                 world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera,
                                                                          hidden_behind=hidden_behind)
                 start = prev['plan'].get('q_return') or prev['plan']['q_start']
+                if direct:
+                    start = prev['plan']['q_release']; return_j1 = float(prev['plan']['q_return'][0])
                 planner.next_drop_obstacle = released_drop_object(prev['plan'], prev['task'])
                 if a.warm_start:
                     chosen = (((prev['plan'].get('release_pose') or {}).get('evidence') or {}).get('release_region') or {}).get('chosen') or {}
@@ -141,7 +168,7 @@ def main():
                     plan = planner.plan_cycle(observation(start, model, world_scene, obs), world_boxes, folder, lambda _: None, list(remaining),
                                               lambda: False, scene=world_scene)
                 else:
-                    pre = planner.plan_cycle_isolated(observation(start, model, world_scene, obs), world_boxes, folder, lambda _: None,
+                    pre = planner.plan_cycle_isolated(observation(start, model, world_scene, obs, return_j1), world_boxes, folder, lambda _: None,
                                                       list(remaining), lambda: False, scene=world_scene, fast_only=a.fast)
                     if not a.overlap:
                         pre.wait_cleanup(120)
@@ -162,6 +189,7 @@ def main():
                 remaining = []
                 continue
             if plan:
+                row.update(motion_summary(plan, model))
                 target = plan['target']; row.update(target=target['id'], detection_index=target['detection_index'],
                                                       fast_planning=plan.get('fast_planning'),
                                                       skipped_before=[i for i in remaining[:remaining.index(target['detection_index'])]])

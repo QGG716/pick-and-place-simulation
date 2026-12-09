@@ -4238,8 +4238,13 @@ class SinglePlanner(EmptyPlanner):
         goal=observation_start(self.site)
         if goal is None:raise ValueError('RETURN_TO_OBSERVATION_START_REQUIRES_OBSERVATION_START')
         lower,upper,_,_=self.limits.arrays()
+        j1=getattr(self,'return_j1_rad',None)
+        if j1 is not None:
+            # Planned from the previous carton's release pose (batch next_carton_start RELEASE_POSE_DIRECT,
+            # user decision 2026-12-09): back to the observation arm with the batch head's J1.
+            q=q.copy();q[0]=float(j1)
         return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
-    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None):
+    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 
         The release_pose rule of derive_tool_down_release at this point: the
@@ -4247,17 +4252,37 @@ class SinglePlanner(EmptyPlanner):
         azimuth from the contact point to the point, at the configured height
         lowered by ``drop`` (the configured point's height rule); among the
         native IK solutions matching it by FK the one with the least raw travel
-        from the detach end ``qe`` (the transfer is one direct PTP)."""
+        from the detach end ``qe`` (the transfer is one direct PTP).
+
+        release_pose edge_alignment (user decision 2026-12-09 "释放时要求箱子的边要平行于x轴或y轴"):
+        that pose turned about the vertical through the TCP so that the carried carton ``box`` has its
+        horizontal edges along base X/Y, the smallest turn first, the others only when it has no
+        valid solution; the FK check also proves the edge angle."""
         from . import release_pose as rp
         position=np.array([point[0],point[1],self.release_policy['start_height_m']],float)
         C=np.asarray(T_contact,float);turn=float(np.arctan2(position[1],position[0])-np.arctan2(C[1,3],C[0,3]))
         Rz=np.array([[np.cos(turn),-np.sin(turn),0.],[np.sin(turn),np.cos(turn),0.],[0.,0.,1.]])
         R_from=Rz@C[:3,:3];T0=rp.oriented_goal(position,R_from);goal=rp.oriented_goal(position,R_from,drop)
-        solutions,_=self.endpoint_ik(goal,[list(map(float,x)) for x in seeds],sub,'release-region-ik-'+tag,cancelled,list(map(float,qe)),client=client)
+        edges=rp.edge_alignment(self.release_policy)
+        if edges is None:
+            turns=[None]
+        else:
+            if box is None:raise ValueError('RELEASE_EDGE_ALIGNMENT_NEEDS_THE_CARRIED_CARTON')
+            R_rel=C[:3,:3].T@rigid(box['pose'])[:3,:3]     # the carton in the TCP frame, rigid from the contact
+            turns=rp.edge_turns(goal[:3,:3],R_rel)
         qe=np.asarray(qe,float);best=None
-        for sol in solutions:
-            sol=np.asarray(sol,float);c=rp.check(T0,self.coordinate_model.tcp(sol),drop)
-            if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,goal,c)
+        for k,angle in enumerate(turns):
+            g=goal if angle is None else rp.turned(goal,angle);t0=T0 if angle is None else rp.turned(T0,angle)
+            name='release-region-ik-'+tag+('' if angle is None else f'-edge{k}')
+            solutions,_=self.endpoint_ik(g,[list(map(float,x)) for x in seeds],sub,name,cancelled,list(map(float,qe)),client=client)
+            for sol in solutions:
+                sol=np.asarray(sol,float);T=self.coordinate_model.tcp(sol);c=rp.check(t0,T,drop)
+                if angle is not None:
+                    e=rp.edge_check(T,R_rel)
+                    c=dict(c,edge_alignment=dict(e,mode=edges['mode'],turn_deg=float(np.degrees(angle)),option=k,options=len(turns)),
+                           valid=bool(c['valid'] and e['valid']))
+                if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,g,c)
+            if best is not None:break
         return best
     def region_transfer(self,q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,clients=None,
                         extraction=None):
@@ -4307,6 +4332,8 @@ class SinglePlanner(EmptyPlanner):
         drop=float((self.release_evidence or {}).get('lowered_by_m',0.) or 0.)
         seeds=[list(self.q_release)]+[o['q'] for o in (self.release_evidence or {}).get('branch_options') or []]
         T_contact=rigid(candidate['tcp_pose']);qe=np.asarray(qe,float);q=self.return_goal(q)
+        # release_pose edge_alignment (2026-12-09): the carried carton turns the release; absent = the unchanged call.
+        edge_box=dict(box=box) if rp.edge_alignment(self.release_policy) is not None else {}
         standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
         transfer_context=self.context(qe,world,box,candidate,'transfer',r['attachment'],release_supports)
         workers=[c for c in (clients or [primary])] or [primary]
@@ -4322,7 +4349,7 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -4384,7 +4411,7 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k,grouped=True):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -4466,7 +4493,7 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k,chain=True):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -5619,6 +5646,10 @@ class SinglePlanner(EmptyPlanner):
         self.task_world=world  # plan_reset (operator reset after a stop) plans in this task's scene
         self.task_world_folder=folder.name  # plan_move_to (move to the observation start) checks it
         q=np.array(observation.q_start);failures=[];self.task_failures=failures
+        # None (every task but a carton planned from the previous release pose): the return keeps q_start's J1.
+        self.return_j1_rad=getattr(observation,'return_j1_rad',None)
+        if self.return_j1_rad is not None and not cycle_structure.returns_to_observation(self.cycle_policy):
+            raise ValueError('RETURN_J1_NEEDS_RETURN_TO_OBSERVATION_START')
         # cross_cycle_inheritance (user decision 2026-11-25, default absent: none).
         self.inherited=[];self.inheritance_evidence=None
         inheritance=inheritance_policy(self.site)
@@ -5758,7 +5789,9 @@ class SinglePlanner(EmptyPlanner):
                     q_release=None if self.cycle_policy is None and self.release_policy is None else list(self.q_release),
                     **(dict(q_return=self.return_goal(q).tolist(),observation_return=dict(
                         rule='OBSERVATION_START_ARM_WITH_Q_START_J1',basis=self.cycle_policy.get('return_to_basis'),
-                        observation_start_q_deg=observation_start(self.site)['q_deg']))
+                        observation_start_q_deg=observation_start(self.site)['q_deg'],
+                        **({} if getattr(self,'return_j1_rad',None) is None else dict(
+                            j1_rule=cycle_structure.BATCH_HEAD_J1_RULE,j1_rad=float(self.return_j1_rad)))))
                        if cycle_structure.returns_to_observation(self.cycle_policy) else {}),
                     release_pose=None if self.release_policy is None else dict(self.release_policy,q_release=list(self.q_release),
                                                                                evidence=self.release_evidence),

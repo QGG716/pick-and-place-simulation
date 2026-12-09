@@ -1029,17 +1029,22 @@ class TaskManager:
             self.batch_active=False;self.standing_hold=None;self.plan_validity_origin_s=None
         if live_inference_paused(self.config):self._resume_display(after_complete=True)
         self.notify_changed()
-    def preplan(self,selected,*,q_start,boxes,scene,head,batch,cancelled=lambda:False,progress=lambda _:None,deadline=None):
+    def preplan(self,selected,*,q_start,boxes,scene,head,batch,cancelled=lambda:False,progress=lambda _:None,deadline=None,
+                return_j1_rad=None):
         """Plan a later carton of the batch in its own task (folder, journal, permits,
         planner context) while the current cycle may run. Nothing current is touched.
         ``head`` = dict(observation, task_id); the observation is the batch frame with
-        q_start replaced by the start of this carton (the previous carton's q_return)."""
+        q_start replaced by the start of this carton (the previous carton's q_return, or with
+        ``return_j1_rad`` its planned release pose: batch next_carton_start RELEASE_POSE_DIRECT,
+        user decision 2026-12-09, the empty return then keeps that J1)."""
         from dataclasses import replace
         task_id=uuid.uuid4().hex;folder=Path(self.config['record_root'])/task_id;folder.mkdir(parents=True)
         journal=Journal(folder,task_id);started=time.monotonic()
         observation=replace(head['observation'],q_start=tuple(map(float,q_start)),
-                            world_tcp_start=tuple(map(tuple,np.asarray(self.model.tcp(np.asarray(q_start,float)),float))))
-        meta=dict(observation.metadata(),batch=batch,batch_head_task_id=head['task_id'],q_start_rule='PREVIOUS_CARTON_Q_RETURN')
+                            world_tcp_start=tuple(map(tuple,np.asarray(self.model.tcp(np.asarray(q_start,float)),float))),
+                            **({} if return_j1_rad is None else dict(return_j1_rad=float(return_j1_rad))))
+        meta=dict(observation.metadata(),batch=batch,batch_head_task_id=head['task_id'],
+                  q_start_rule='PREVIOUS_CARTON_Q_RETURN' if return_j1_rad is None else 'PREVIOUS_CARTON_Q_RELEASE_DIRECT')
         timing.write_json(folder/'observation.json',meta,'observation.json',indent=2)
         timing.write_json(folder/'result.json',dict(task_id=task_id,physical_result='NOT_RUN'),'result.json')
         timing.write_json(folder/'site-scene.json',scene,'site-scene.json')

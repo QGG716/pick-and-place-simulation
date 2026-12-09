@@ -78,6 +78,9 @@ class Observation:
     world_camera: tuple
     world_tcp_start: tuple
     capture_checks: dict | None = None
+    # A carton planned from the previous carton's release pose (continuous job batch.next_carton_start
+    # RELEASE_POSE_DIRECT, user decision 2026-12-09): its empty return keeps the batch head's J1.
+    return_j1_rad: float | None = None
 
     def metadata(self):
         f=self.frame
@@ -88,7 +91,8 @@ class Observation:
             stationary_samples=self.stationary_samples,generation=self.generation,
             T_world_camera=self.world_camera,T_world_tcp_start=self.world_tcp_start,
             capture_checks=self.capture_checks,
-            association='HOST_RECEIPT_PROXIMITY_WITH_MEASURED_STATIONARY_WINDOW_NOT_HARDWARE_TRIGGER')
+            association='HOST_RECEIPT_PROXIMITY_WITH_MEASURED_STATIONARY_WINDOW_NOT_HARDWARE_TRIGGER',
+            **({} if self.return_j1_rad is None else dict(return_j1_rad=self.return_j1_rad)))
 
 
 def validate_robot(sample,now,max_age=.1):

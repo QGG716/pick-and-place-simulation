@@ -94,6 +94,7 @@ END_REASONS = {
     'GRIP_FAILED_REPEATEDLY': '连续多轮吸附未成功',
     'ONLY_GRIP_FAILED_TARGETS_LEFT': '只剩本次作业吸附失败过的箱子（已跳过）',
     'JOB_ERROR': '作业线程异常',
+    'ARM_AT_RELEASE_POSE': '本箱已在释放位结束，但下一箱未能开始：机械臂停在释放位（空载），请用“移到观测起点”后再开始作业',
 }
 BATCH_END_REASONS = {
     'LAST_CARTON_OF_BATCH': '本批箱子已取完',
@@ -106,6 +107,7 @@ BATCH_END_REASONS = {
     'PROMOTE_REFUSED': '批内计划提升被拒',
     'DROP_ENVELOPE_UNKNOWN': '上一箱落点包络未知，且无法等满清空时间后再规划',
     'TAKEN_CARTON_STILL_PRESENT': '已取的箱子仍在原处（复核帧里它的面没消失），不执行下一箱',
+    'DIRECT_NEXT_NOT_TAKEN': '下一箱未能从释放位直接开始（已按原计划空载回观测起点）',
 }
 
 
@@ -114,6 +116,19 @@ MAX_CONSECUTIVE_GRIP_FAILURES = 3
 # decided 2026-12-07 15:2x "已取箱不再做复核" for the field, so it is an explicit switch, absent = OFF (user
 # decision 2026-12-08: merge it, field tree without it).
 TAKEN_PRESENCE_MODES = ('REQUIRE_GONE', 'OFF')
+# User decision 2026-12-09 ("先解决问题一，前箱释放完，直接去下一箱", after field job 86949658, where every
+# round went back to the observation start between cartons): ``batch.next_carton_start``
+# {mode: RELEASE_POSE_DIRECT|OBSERVATION_START, basis}; absent = OBSERVATION_START (unchanged).
+# With RELEASE_POSE_DIRECT the next carton of the batch is planned from this carton's planned
+# release pose; after the release confirmation the arm waits empty at rest there until that plan
+# is ready, the round completes at the release pose and the next approach starts from it. The 6d
+# local depth recheck cannot run there (the camera is on link_1 and sees the stack only at the batch
+# head's J1): it is not run for such a carton (recorded); the user chose the direct move knowing
+# that ("代价：批内每箱之间不再有复核"). A grip-failed round, a missing / expired plan or a start
+# offset that would need an approach with a via falls back to the planned empty return (then the
+# unchanged S flow, or the batch ends there). The batch's last carton returns as before.
+NEXT_START_MODES = ('RELEASE_POSE_DIRECT', 'OBSERVATION_START')
+DIRECT_RECHECK = 'NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09'
 
 
 def _not_carried(r):
@@ -224,7 +239,15 @@ def settings(config):
         # User decision 2026-12-06: the unseen space behind a taken carton is not added (absent = OBSTACLE, unchanged).
         from ..single_carton.batch import hidden_behind_settings
         behind = None if batch.get('hidden_behind_taken') is None else hidden_behind_settings(batch['hidden_behind_taken'])
+        # User decision 2026-12-09 "前箱释放完，直接去下一箱": next_carton_start {mode: RELEASE_POSE_DIRECT|OBSERVATION_START, basis}
+        # (absent = OBSERVATION_START, unchanged).
+        start = batch.get('next_carton_start')
+        if start is not None:
+            if (not isinstance(start, dict) or start.get('mode') not in NEXT_START_MODES or not str(start.get('basis', '')).strip()):
+                raise ValueError('CONTINUOUS_BATCH_NEXT_CARTON_START_INVALID: {mode: ' + '|'.join(NEXT_START_MODES) + ', basis}')
+            start = None if start['mode'] == 'OBSERVATION_START' else dict(mode=start['mode'], basis=str(start['basis']))
         batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit),
+                                                        **({} if start is None else dict(next_carton_start=start)),
                                                         **({} if presence is None else dict(taken_presence=presence)),
                                                         **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)),
                                                         **({} if behind is None else dict(hidden_behind_taken=behind)))
@@ -263,10 +286,13 @@ def apply_to_config(config):
 def config_issues(config):
     """Every reason the continuous job cannot be started with this configuration."""
     errors = []
+    job = None
     try:
-        settings(config)
+        job = settings(config)
     except ValueError as e:
         errors.append(str(e))
+    if job is not None and ((job.get('batch') or {}).get('next_carton_start') or {}).get('mode') == 'RELEASE_POSE_DIRECT':
+        errors += direct_next_issues(config)
     from ..single_carton.config import start_joint_check
     if (config or {}).get('start_joint_check') == 'DISABLED_BY_USER':
         errors.append('START_JOINT_CHECK_MUST_BE_ENABLED: 连续作业要求起点关节核对 ENABLED（AGENTS 11-16 第 6 节）')
@@ -275,6 +301,26 @@ def config_issues(config):
             start_joint_check(config)
         except ValueError as e:
             errors.append('start_joint_check：' + str(e))
+    return errors
+
+
+def direct_next_issues(config):
+    """Why batch.next_carton_start RELEASE_POSE_DIRECT cannot run with this configuration."""
+    from ..single_carton import cycle_structure as cs
+    from ..single_carton.config import pre_execute_visual_recheck
+    errors = []
+    try:
+        policy = cs.settings(config or {})
+    except ValueError as e:
+        policy = None; errors.append(str(e))
+    if not (cs.release_from_pose(policy) and cs.returns_to_observation(policy) and not cs.withdraws(policy)):
+        errors.append('DIRECT_NEXT_NEEDS_OBSERVATION_RELEASE_SEPARATE_RETURN_TO_OBSERVATION_START_AND_NO_WITHDRAW: '
+                      '下一箱从释放位直接开始，要求释放位与观测位分开、回观测起点、释放后不退离')
+    try:
+        if pre_execute_visual_recheck(config or {})['enabled']:
+            errors.append('DIRECT_NEXT_NEEDS_PRE_EXECUTE_VISUAL_RECHECK_DISABLED: 释放位看不到箱堆，执行前画面复核无法进行')
+    except (ValueError, KeyError) as e:
+        errors.append(str(e))
     return errors
 
 
@@ -550,6 +596,7 @@ class ContinuousJob:
         self.folder = root / 'jobs' / self.job_id
         self.stop_requested = threading.Event()
         self.operator_clear = threading.Event()
+        self.arm_at_release = False   # a round ended at its release pose (batch.next_carton_start RELEASE_POSE_DIRECT)
         self.state = 'IDLE'
         self.detail = ''
         self.rounds = []
@@ -1119,22 +1166,28 @@ class ContinuousJob:
             self._event(kind='round_execution_refused', round=record['round'], task_id=m.task_id, reason=str(e)[:2000])
             raise JobEnded('EXECUTION_REFUSED', str(e)[:300]) from e
 
-    def _start_preplan(self, queue, head, taken, current_plan, current_task, q_start=None):
+    def _start_preplan(self, queue, head, taken, current_plan, current_task, q_start=None, direct=False):
         """Plan the next carton(s) of ``queue`` (in order; the first that plans is taken) in a
-        background thread, on the predicted scene, from the current carton's end pose."""
+        background thread, on the predicted scene, from the current carton's end pose (with
+        ``direct``, batch.next_carton_start RELEASE_POSE_DIRECT: its planned release pose, the
+        empty return keeping the current plan's return J1, the batch head's)."""
         from ..single_carton import batch as B
         from ..single_carton.runtime import released_drop_object
         m = self.manager
         camera = np.asarray(head['observation'].world_camera, float)[:3, 3]
         scene, boxes, prediction = B.predicted_scene(head['scene'], head['boxes'], [b['id'] for b in taken], camera,
                                                      hidden_behind=self.settings['batch'].get('hidden_behind_taken'))
+        return_j1 = None
+        if direct:
+            q_start = current_plan['q_release']
+            return_j1 = float(current_plan['q_return'][0])
         if q_start is None:
             q_start = current_plan.get('q_return') or current_plan['q_start']
         drop = released_drop_object(current_plan, current_task)
         receiver = self.settings['receiver_clearing']
         before_transfer = receiver.get('wait_position') == 'BEFORE_TRANSFER'
         state = dict(cancel=threading.Event(), handle=None, error=None, started=self.clock(), queue=list(queue),
-                     prediction=prediction, q_start=list(q_start))
+                     prediction=prediction, q_start=list(q_start), direct=bool(direct))
         if before_transfer and drop is None:
             # Round 2 (task 2026-12-05 section 2.3): without the current carton's drop envelope the
             # approach/contact/detach cannot be planned with it as an obstacle. As on the batch-head
@@ -1169,6 +1222,8 @@ class ContinuousJob:
                     # D5 5.5: one absolute deadline, the plan validity from the planning start.
                     extra['deadline'] = time.monotonic() + self.settings['plan_validity_s']
                     state['deadline_s'] = self.settings['plan_validity_s']
+                if return_j1 is not None:
+                    extra['return_j1_rad'] = return_j1
                 state['handle'] = m.preplan(list(queue), q_start=q_start, boxes=boxes, scene=scene, head=head,
                                             batch=dict(batch=self.batch_no, head_task_id=head['task_id'], taken=[b['id'] for b in taken]),
                                             cancelled=state['cancel'].is_set, **extra)
@@ -1181,8 +1236,53 @@ class ContinuousJob:
         state['thread'].start()
         self._event(kind='batch_preplan_started', batch=self.batch_no, queue=list(queue), taken=[b['id'] for b in taken],
                     q_start=list(map(float, q_start)), predicted_scene=prediction,
+                    **({} if not direct else dict(q_start_rule='PREVIOUS_CARTON_Q_RELEASE_DIRECT', return_j1_rad=return_j1)),
                     previous_drop=None if drop is None else drop['object']['id'], drop_envelope=state.get('drop', 'KNOWN' if drop else None))
         return state
+
+    def _next_start_decision(self, holder, head, cycle, q):
+        """batch.next_carton_start RELEASE_POSE_DIRECT (user decision 2026-12-09): called by the cycle's
+        supervisor tick while the arm waits empty at the release pose. Cheap and never blocking:
+        DIRECT only when the next carton's plan (made from this release pose) exists, the batch frame
+        and the plan are valid and the measured joints are within the start hard cap of its start."""
+        from ..controlled.start_policy import start_limits
+        from ..single_carton.config import start_joint_check
+        if not holder.get('set'):
+            return dict(action='WAIT', reason='JOB_NOT_READY')
+        pre = holder.get('pre')
+        if getattr(cycle, 'grip_failed', False):
+            return dict(action='RETURN', reason='GRIP_FAILED_BACK_TO_OBSERVATION_START')
+        if pre is None or not pre.get('direct'):
+            return dict(action='RETURN', reason='NO_NEXT_CARTON_IN_THIS_BATCH')
+        if self.stop_requested.is_set():
+            return dict(action='WAIT', reason='STOP_REQUESTED')
+        waited = cycle.clock() - cycle.entered
+        if pre['thread'].is_alive():
+            if waited > self.settings['plan_validity_s']:
+                return dict(action='RETURN', reason='NEXT_CARTON_PLANNING_NOT_FINISHED', waited_s=waited)
+            return dict(action='WAIT', reason='NEXT_CARTON_STILL_PLANNING')
+        handle = pre.get('handle')
+        if handle is None:
+            return dict(action='RETURN', reason='NEXT_NOT_PLANNED', error=pre.get('error'))
+        now = self.clock()
+        frame_age = now - head['frame_s']
+        if frame_age > self.settings['batch']['frame_validity_s']:
+            return dict(action='RETURN', reason='FRAME_EXPIRED', frame_age_s=frame_age)
+        plan_age = now - handle['plan_ready_s']
+        if plan_age > self.settings['plan_validity_s']:
+            return dict(action='RETURN', reason='PLAN_EXPIRED', plan_age_s=plan_age)
+        plan = handle['preplan'].plan
+        tolerance, hard_cap = start_limits(start_joint_check(self.config))
+        offset = float(np.max(np.abs(np.asarray(q, float) - np.asarray(plan['q_start'], float))))
+        out = dict(next_target=plan['target']['id'], preplan_task_id=handle['task_id'], frame_age_s=frame_age, plan_age_s=plan_age,
+                   start_offset_deg=float(np.rad2deg(offset)), start_limit_deg=float(np.rad2deg(tolerance)),
+                   start_hard_cap_deg=float(np.rad2deg(hard_cap)))
+        if offset <= tolerance:
+            return dict(out, action='DIRECT', reason='NEXT_PLAN_READY', start_action='NONE')
+        via = (((plan['segments'][0].get('package') or {}).get('evidence') or {}).get('planner') or {}).get('approach_via')
+        if offset <= hard_cap and not via:
+            return dict(out, action='DIRECT', reason='NEXT_PLAN_READY', start_action='REPLAN_FROM_ACTUAL_JOINTS')
+        return dict(out, action='RETURN', reason='START_OFFSET_HARD_CAP' if offset > hard_cap else 'START_OFFSET_APPROACH_HAS_VIA')
 
     def _drop_preplan(self, state, reason):
         if state is None:
@@ -1330,6 +1430,8 @@ class ContinuousJob:
                     target_detection_index=plan['target']['detection_index'], plan_remaining_s=m.plan_remaining_s(),
                     batch=self.batch_no, batch_position=1, plan_source='BATCH_HEAD')
         taken, pre, end = [], None, None
+        direct = (batch.get('next_carton_start') or {}).get('mode') == 'RELEASE_POSE_DIRECT'
+        from ..single_carton.cycle import DIRECT_END
         m.batch_begin(batch['frame_validity_s'])
         try:
             while True:
@@ -1337,14 +1439,22 @@ class ContinuousJob:
                 taken_ids = {b['detection_index'] for b in taken} | {current_box['detection_index']}
                 after = queue[queue.index(current_box['detection_index']) + 1:] if current_box['detection_index'] in queue else []
                 remaining = [i for i in after if i not in taken_ids]
+                holder = dict(set=False, pre=None)
+                if direct:
+                    # 2026-12-09: after its release the arm waits there until this decides (direct or the return).
+                    m.cycle.after_release = lambda c, q, h=holder: self._next_start_decision(h, head, c, q)
                 self._execute(record, gate)
+                self.arm_at_release = False
                 taken.append(current_box)
                 done = _carried(self.rounds) + 1
                 pre = None
                 if remaining and done < self.settings['max_cartons']:
-                    pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
+                    pre = self._start_preplan(remaining, head, taken, plan, m.task_id, **({'direct': True} if direct else {}))
+                holder.update(pre=pre, set=True)
                 self._wait_cycle(record)            # raises JobEnded on anything but COMPLETE (preplan dropped in finally)
                 status = m.cycle.status()
+                if status.get('ended_at') == DIRECT_END:
+                    self.arm_at_release = True
                 source = 'BATCH_PREPLAN'
                 if status.get('grip_failed') and self.settings.get('grip_failed_target') is not None:
                     # User decision 2026-12-07 "吸附失败的箱子下一轮就跳过，继续下一箱" with "看一次，把视场中能看全的
@@ -1370,6 +1480,13 @@ class ContinuousJob:
                     end = 'LAST_CARTON_OF_BATCH'; break
                 elif status.get('grip_failed'):
                     end = 'CYCLE_GRIP_FAILED'; break
+                elif pre.get('direct'):
+                    # batch.next_carton_start RELEASE_POSE_DIRECT (user decision 2026-12-09).
+                    outcome = self._direct_next(head, pre, status, record)
+                    if isinstance(outcome, str):
+                        end = outcome; break
+                    plan, record, gate = outcome
+                    continue
                 # 6d: local recheck frame, then the next plan
                 self._set('RECHECK', f'第 {self.batch_no} 批：箱间本地深度复核')
                 current = self._capture_rest_frame(m.cycle.release_s or self.clock())
@@ -1441,6 +1558,67 @@ class ContinuousJob:
             m.batch_end()
         self._event(kind='batch_ended', batch=self.batch_no, reason=end, label=BATCH_END_REASONS.get(end, end),
                     cartons=len(taken), taken=[b['id'] for b in taken])
+        if getattr(self, 'arm_at_release', False):
+            # The round ended at the release pose and the next carton did not start: the next observation
+            # needs the arm at the observation start, which the job does not move to by itself.
+            raise JobEnded('ARM_AT_RELEASE_POSE', BATCH_END_REASONS.get(end, end))
+
+    def _direct_next(self, head, pre, status, record):
+        """After a round of batch.next_carton_start RELEASE_POSE_DIRECT: the next round (plan, record, gate)
+        when the cycle completed at the release pose and its plan was promoted, else the batch end reason."""
+        from ..single_carton.cycle import DIRECT_END
+        m = self.manager
+        decision = status.get('next_carton') or {}
+        pre['thread'].join()
+        handle = pre.get('handle')
+        self._event(kind='batch_preplan_finished', batch=self.batch_no, queue=pre['queue'], planned=handle is not None,
+                    preplan_s=(pre.get('finished') or self.clock()) - pre['started'], waited_for_receiver=pre.get('waited_for_receiver'),
+                    drop_envelope=pre.get('drop', 'KNOWN'), deadline_s=pre.get('deadline_s'), error=pre.get('error'),
+                    q_start_rule='PREVIOUS_CARTON_Q_RELEASE_DIRECT')
+        if status.get('ended_at') != DIRECT_END:
+            # The decider sent the arm back on the planned empty return: the plan made from the release pose is not used.
+            self._event(kind='direct_next_not_taken', batch=self.batch_no, decision=decision)
+            if handle is None:
+                self._event(kind='batch_next_not_planned', batch=self.batch_no, queue=pre['queue'], error=pre.get('error'))
+                return 'DROP_ENVELOPE_UNKNOWN' if pre.get('drop_unknown_error') else 'NEXT_NOT_PLANNED'
+            m.discard_preplan(handle, 'DIRECT_NEXT_NOT_TAKEN:' + str(decision.get('reason'))); pre['handle'] = None
+            return 'DIRECT_NEXT_NOT_TAKEN'
+        if handle is None:      # never with a DIRECT decision (it needs the plan); kept fail-closed
+            return 'NEXT_NOT_PLANNED'
+        next_plan = handle['preplan'].plan
+        check = dict(result='PASS', rule='RELEASE_POSE_DIRECT', recheck=DIRECT_RECHECK, basis=self.settings['batch']['next_carton_start']['basis'],
+                     batch=self.batch_no, next_target=next_plan['target']['id'], preplan_task_id=handle['task_id'],
+                     cycle=dict(state=status.get('state'), release_confirmed=status.get('release_confirmed'), grip_failed=status.get('grip_failed'),
+                                ended_at=status.get('ended_at')),
+                     decision=decision)
+        self._event(kind='next_carton_direct', **check)
+        try:
+            plan = m.promote_preplan(handle); pre['handle'] = None
+        except Exception as e:
+            self._event(kind='batch_promote_refused', batch=self.batch_no, reason=str(e)[:500])
+            return 'PROMOTE_REFUSED'
+        source = 'BATCH_PREPLAN_DIRECT_FROM_RELEASE'
+        if decision.get('start_action') == 'REPLAN_FROM_ACTUAL_JOINTS':
+            # As 6d item 6: only the approach again, from the measured joints at the release pose.
+            started = self.clock()
+            try:
+                plan = m.replan_approach(decision['q_actual'])
+            except Exception as e:
+                self._event(kind='start_offset_replan_failed', batch=self.batch_no, reason=str(e)[:500])
+                return 'START_REPLAN_FAILED'
+            source = 'BATCH_PREPLAN_DIRECT_FROM_RELEASE_APPROACH_REPLANNED'
+            self._event(kind='start_offset_replanned', batch=self.batch_no, target=plan['target']['id'], approach_replan_s=self.clock() - started)
+        position = record['batch_position'] + 1
+        observation_id = head['observation'].frame.observation_id
+        record = self._new_round(batch=self.batch_no, batch_position=position, plan_source=source, observation_id=observation_id,
+                                 task_id=m.task_id, planning='PLAN_READY', target=plan['target']['id'],
+                                 target_detection_index=plan['target']['detection_index'], recheck=DIRECT_RECHECK)
+        self._event(kind='round_observed', round=record['round'], observation_id=observation_id, batch=self.batch_no,
+                    batch_position=position, recheck=DIRECT_RECHECK)
+        self._event(kind='round_plan_ready', round=record['round'], task_id=m.task_id, target=plan['target']['id'],
+                    target_detection_index=plan['target']['detection_index'], plan_remaining_s=m.plan_remaining_s(),
+                    batch=self.batch_no, batch_position=position, plan_source=source)
+        return plan, record, self._gate_only(record)
 
 
 def _json_default(value):

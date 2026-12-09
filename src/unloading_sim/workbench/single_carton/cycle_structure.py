@@ -177,6 +177,12 @@ def release_index(stage_names):
     return found[0]
 
 
+# The empty return of a carton planned from the previous carton's release pose (continuous job
+# batch.next_carton_start RELEASE_POSE_DIRECT, user decision 2026-12-09 "前箱释放完，直接去下一箱"):
+# the observation arm with the batch head's J1 (where the camera looked), not the start's J1.
+BATCH_HEAD_J1_RULE='OBSERVATION_START_ARM_WITH_BATCH_HEAD_J1'
+
+
 def returns_to_observation(policy):
     """True when the empty return ends at the observation arm with q_start's J1."""
     return bool(policy) and policy.get('return_to','Q_START')=='OBSERVATION_START_KEEP_J1'
