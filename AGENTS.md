@@ -1,3 +1,33 @@
+# December 9 top suction and the full face by release layers (current active override)
+
+User request 2026-12-09 "一是加入顶吸，二是按'改正后的分层大致是这样'，看能否把一面箱子都卸完" (after the review of plan A on
+the 25 records: front grips onto the transverse belt only between the lift range limits, mostly the "upper arm near
+vertical, forearm rising, wrist down" configuration; long-edge-inward cartons never fit the belt), decisions the same day:
+"CAD 底脚底面" (ground for the full-face simulation: CAD Y -0.111 = base z -0.789, the lift range measured from it; the
+U1 measurement of the robot base height above the floor is still open) and "夹到行程内" (a top grip onto the transverse
+belt: belt = rest bottom - 5 cm clamped into the lift range, released 5 cm above the belt; supersedes "H_sync never
+clamped" for top grips only, under the switch below). Everything of the sections below stays in force.
+
+- `contact_search.top_contact {mode: TOP_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH, long_side_toward, max_normal_from_z_deg,
+  basis}` (absent = unchanged): when the target box is bound to an observed top face (the native binding needs the
+  gripped face as the box's local +Z, so one search has one grip face), the array centre at the face centre, its long
+  side along the face's longer side, one candidate per listed direction; seal / contact checks unchanged.
+- `release_strategy.transverse.top_suction {lift: CLAMP_TO_RANGE | SYNC_NOT_CLAMPED, basis}` (absent = a top grip gets no
+  plan A, PLAN_A_TOP_SUCTION_NOT_CONFIGURED): plan A for a top grip lifts straight up (the configured pull; further up
+  when the release is higher), carries the carton at the kept attitude in one LIN onto the belt (least move inside the
+  10 mm reserve), releases 5 cm above it, withdraws along the normal. Top grip = face normal more than 45 deg from
+  horizontal, pointing up (the detach_profile_policy split).
+- Planner attribute `strategy_plans` (offline drivers only; absent = plan A then plan B). PYTHON flow only; the field
+  path is not wired (no re-framing of measured boxes on their top face, no grip order in the continuous job); the field
+  configuration is unchanged.
+- Offline full-face simulation `tools/simulate_eco65_face_release_layers.py` (field cycle, 175x133x113 LONG_HORIZONTAL,
+  3 x 11, per carton plan A then plan B, preferred grip by the 2026-11-27 rule), evidence
+  `docs/evidence/20261209_top_suction_face_layers`: at 20 mm from the scissor end 4 of 33 top-down, 9 of 30 layer by layer
+  (L6-L11 only, one onto the transverse belt: L6_C3 top grip); at 120 mm (about the field distance) 8 of 33 layer by
+  layer (L7-L11, all front grips onto the longitudinal belt). L1-L5 have no IK within the 45 deg upper-arm gate for
+  either grip: a full face is not unloadable with this layout. No threshold, clearance or criterion changed; physical
+  acceptance NOT_RUN.
+
 # December 7 release onto the transverse belt with the lift synchronised, grasp attitude kept; longitudinal belt as fallback (current active override)
 
 User decisions 2026-12-07 with the task file `任务书_放箱改到横带_升降同步_20261207.md` (copy in

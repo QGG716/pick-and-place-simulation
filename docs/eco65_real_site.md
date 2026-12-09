@@ -3580,3 +3580,18 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - 视图新增的显示钩子（manager 上，只用于显示）：`display_layout`、`display_highlight`、`display_decor`、`display_labels`、`display_q_source`。
   另有 `transverse_view.receiver_fit_sketch`。规划和执行都没改。
   证据：`docs/evidence/20261207_transverse_sync/README.md` 第 13 节。真机未运行，物理验收 NOT_RUN。
+
+## 2026-12-09 加入顶吸，按分层卸一整面（用户"一是加入顶吸，二是按'改正后的分层大致是这样'，看能否把一面箱子都卸完"）
+
+- 用户同日决定："CAD 底脚底面"（整面仿真的地面在 CAD Y −0.111 = 基座 z −0.789，升降行程也从这里量）；
+  "夹到行程内"（顶吸放横带时带面取箱底 −5 cm，超出行程就取最近的极限位，箱子在带面上方 5 cm 释放；正吸不变）。
+- 新开关（缺省关，仅 PYTHON 规划流程）：`contact_search.top_contact`（箱体绑定在顶面时，阵列中心对准顶面中心、长边沿顶面长边）；
+  `release_strategy.transverse.top_suction`（方案 A 的顶吸路线：竖直提起，保持姿态直线搬到横带上方 5 cm 释放，再沿面法向退离）；
+  规划器属性 `strategy_plans`（只给离线驱动用）。现场路径没接顶吸，现场配置没改。
+- 离线整面仿真 `tools/simulate_eco65_face_release_layers.py`：现场循环，175×133×113 长宽面朝机械臂，3 列 × 11 层，
+  每箱依次试"横带首选吸法 → 横带另一种 → 纵带首选 → 纵带另一种"。
+- 结果（`docs/evidence/20261209_top_suction_face_layers`）：这种布局下一整面卸不完。
+  - 箱堆离剪叉 20 mm：从顶往下连着卸 4/33；每层单独试 9/30，只在 L6–L11，放横带的只有 L6_C3（顶吸）。
+  - 箱堆离剪叉 120 mm（接近现场）：每层单独试 8/33，都是正吸放纵带。
+  - L1–L5（箱底离地 0–532 mm）正吸、顶吸在 45° 大臂门以内都没有逆解。
+- 真机未运行，物理验收 NOT_RUN。
