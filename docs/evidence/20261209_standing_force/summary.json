@@ -1,0 +1,120 @@
+{
+ "task": "b767173e0a4e48c9bc1f26a97db61ee2",
+ "motion_task": "30d9442df1e248edb5ddcf9633561f8c",
+ "result": {
+  "kind": "result",
+  "monotonic_s": 670286.870278836,
+  "task_id": "30d9442df1e248edb5ddcf9633561f8c",
+  "state": "FAILED",
+  "reason": "SDK_SEND_OVERRUN"
+ },
+ "monitor": {
+  "jitter_s": 0.002,
+  "max_send_gap_s": 0.009
+ },
+ "sends": 778,
+ "total_points": 4560,
+ "stopped_after_s": 3.885,
+ "sdk_call_ms": {
+  "median": 0.1319,
+  "p99": 0.324,
+  "max": 2.831,
+  "last": 2.831,
+  "over_0_25_ms_at_s": [
+   1.23,
+   1.35,
+   2.44,
+   3.19,
+   3.231,
+   3.44,
+   3.471,
+   3.58,
+   3.75,
+   3.78,
+   3.855,
+   3.885
+  ]
+ },
+ "feedback_receiver_gap_ms": {
+  "max_while_sending": 5.18,
+  "median_while_sending": 5.002,
+  "max_after_stop_request": 15.11
+ },
+ "pressure_gripper_kpa": [
+  -2.1,
+  -2.0,
+  -1.9,
+  -1.8,
+  -1.7,
+  -1.6,
+  -1.5
+ ],
+ "pressure_ch4_kpa": [
+  203.1,
+  203.3,
+  203.6
+ ],
+ "jobs": [
+  {
+   "job": "1a95751fe5d746d98ec611b1c18cfab7",
+   "kinds": [
+    "job_started",
+    "round_observed",
+    "receiver_gate",
+    "round_plan_ready",
+    "batch_preplan_started",
+    "round_cycle_terminal",
+    "ui_gc",
+    "ui_gc_job_end",
+    "job_ended"
+   ],
+   "ended": "CYCLE_NOT_COMPLETE",
+   "detail": "FAILED ROBOT_FAILED:SDK_SEND_OVERRUN",
+   "duration_s": 19.0
+  },
+  {
+   "job": "47d3ae48683f43f69a99e0d4db34cf05",
+   "kinds": [
+    "job_started",
+    "ui_gc_job_end",
+    "job_ended"
+   ],
+   "ended": "OPERATOR_STOP",
+   "detail": "",
+   "duration_s": 19.3
+  },
+  {
+   "job": "290262efb7704596a8db91a4d44e5d24",
+   "kinds": [
+    "job_started",
+    "ui_gc_job_end",
+    "job_ended"
+   ],
+   "ended": "OPERATOR_STOP",
+   "detail": "",
+   "duration_s": 33.5
+  },
+  {
+   "job": "7a6cad0376d949c79dfb55a64565ab7f",
+   "kinds": [
+    "job_started",
+    "ui_gc_job_end",
+    "job_ended"
+   ],
+   "ended": "OPERATOR_STOP",
+   "detail": "",
+   "duration_s": 48.3
+  },
+  {
+   "job": "707f4728119341cba384cc1cce2ade49",
+   "kinds": [
+    "job_started",
+    "ui_gc_job_end",
+    "job_ended"
+   ],
+   "ended": "OBSERVATION_TIMEOUT",
+   "detail": "常驻观测刷新",
+   "duration_s": 90.1
+  }
+ ]
+}

@@ -1,3 +1,14 @@
+# December 9 forced standing observation after a stopped cycle (bug fix, always on)
+
+User report 2026-12-09 after field task b767173e (14:24, tree 20261208-bf91403): the approach stopped SDK_SEND_OVERRUN (one
+SDK call 2.83 ms > the unchanged 2 ms; the field PC was out of memory, OOM 4 s later; feedback and pressure on time), then
+"立即观测" and new jobs never got an observation. Decision "提交并建新现场树". `StandingObserver` now keeps a forced
+request's force through its build (it was cleared before the build, so a FAILED/CANCELLED cycle cancelled every forced
+build until the UI restarted); the force still only gives up the stopped cycle's reset start, never a running cycle, a
+held load or an unconfirmed stop. Branch `fix/eco65-standing-force-after-stop-20261209` (from 80cbcbf), field tree
+`/home/jd/eco65-field/20261209-<commit>` = 20261208-bf91403's variant and dev20 unchanged; evidence
+`docs/evidence/20261209_standing_force`. No threshold changed; physical acceptance NOT_RUN.
+
 # December 8 evening: carton types, own supports, multi-layer unloading preparation (current active override)
 
 User decisions 2026-12-08 after the field jobs 18:12-18:23 of tree 20261208-a86f6eb (larger cartons all refused

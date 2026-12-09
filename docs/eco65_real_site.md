@@ -3590,3 +3590,12 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   回放 6071ad08、be8ad081 左右、0a a4fd78b6 / f2482243 都 PLAN_READY（6071ad08 在现场无计划）。
 - 清理：`/home/jd/eco65-measure` 下 32 棵测量树、两个已合并的 worktree（约 122 GB）。
 - 证据：`docs/evidence/20261208_field_merge/README.md`。未推送。未运行 / 未验证：真机，物理验收 NOT_RUN。
+
+## 2026-12-09 停止后"立即重新观测"不再被作废；14:24 SDK_SEND_OVERRUN 是电脑内存耗尽
+
+- 现场（树 20261208-bf91403，14:24，任务 b767173e）：接近段第 778 点一次 `rm_movej_canfd` 调用 2.83 ms > 2 ms，`SDK_SEND_OVERRUN` 停机；
+  反馈包、压力读数都准时；14:24:43 起系统四次 OOM（32 GB 全满、交换 14/16 GB）。用户当时在开气泵和空压机，记录里没有它们影响的证据。阈值未改。
+- 停止后 4 个作业都拿不到常驻观测（3 次操作员停止、1 次 `OBSERVATION_TIMEOUT`）：`standing.py` 在构建前清掉强制标志，
+  构建的作废检查又看到 FAILED 循环 → 每次 CANCELLED。修复：强制随构建带到安装；运动中、持箱、停止未确认仍作废。回归测试一项。
+- 用户决定"提交并建新现场树"：分支 `fix/eco65-standing-force-after-stop-20261209`（从 80cbcbf），现场树见下。
+- 证据：`docs/evidence/20261209_standing_force/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；内存问题没有软件改动（锁内存、减 worker 待用户决定）。
