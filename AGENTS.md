@@ -26,7 +26,9 @@ unless named here. Branch `feat/eco65-direct-next-20261209` (from 80cbcbf); both
   base X/Y, then +90 / -90 / 180 deg when that has no valid IK solution; FK evidence of the edge angle within 0.5 deg
   (implementer's value). The carton orientation is the measured one carried rigidly from the contact (its error stays).
 - Variant `single_carton.field_obsR_20261209_direct_next.json` = multi_type + both (`docs/evidence/20261209_direct_next/
-  make_variant.py`). Physical acceptance NOT_RUN.
+  make_variant.py`). Offline replays of 8 real frames (`replay-summary.json`): same in-batch feasibility as multi_type, no
+  approach via, release edges 0.00 deg (multi_type -34..+43 deg); about 2.6-2.8 s saved per in-batch carton (one 11 s) because
+  J4 turns about 130 deg from the tool-down release to the grasp. Physical acceptance NOT_RUN.
 
 # December 8 evening: carton types, own supports, multi-layer unloading preparation (current active override)
 
