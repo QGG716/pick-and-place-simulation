@@ -110,6 +110,25 @@
 
 另外：e095ad87 两个变体都在结果写完后、进程退出时中止，是工具退出阶段原有的问题，不影响结果。
 
+## 现场树 20261209-a1fb97b（用户 2026-12-09 "先建现场树"）
+
+代码：
+- 本分支合入 `fix/eco65-standing-force-after-stop-20261209`（另一会话的 d1a4f28），合并提交 19a2cd3：停止后"立即重新观测"不再被作废、内存防护、接近段多压 5 mm。
+- 代码自动合并，只有 AGENTS.md 和 docs/eco65_real_site.md 冲突，两边内容都保留。
+- 底排"被压"判断（问题二）不在这棵树里。
+
+建树（`make_field_tree.sh a1fb97b`）：
+- 以 20261209-ecfa1c1 为参考：链接、连接文件、标定都相同。
+- 新变体 `single_carton.field_obsR_20261209_direct_edge_press15.json` = memory_press15 + 两个开关。只多 `continuous_job`、`release_pose`、`variant_basis_20261209_direct_next` 三个键（脚本里逐键核对），sha256 `784cd87a4ca58219…`。
+- 原生 dev20 不变。
+
+检查：
+- 合并后定向 pytest 293 passed，覆盖内存防护、常驻观测、本次新测试、连续作业、批量、观测/释放分开、脱垛转运一段、软件间隙两轮。
+- 树内只读配置检查 exit 0，`single_carton_issues` 和 `continuous_job_issues` 都为空。
+- `--ui-smoke`（xvfb，不连设备）exit 0。
+- `worker_lock_check.py`：执行进程锁定成功，假提交被接受，余量 2.43 GB（`worker_lock_check-20261209-a1fb97b.json`）。
+- `/home/jd/eco65-field/start.sh` 已改指新树和新变体（备份 `start.sh.bak-20261209-ecfa1c1`），`start.sh --check` 通过：GPU 服务器、检测环境、配置都正常，没有打开界面。
+
 ## 未运行 / 未验证
 
 - 真机未运行，物理验收 NOT_RUN。

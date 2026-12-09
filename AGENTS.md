@@ -28,7 +28,10 @@ unless named here. Branch `feat/eco65-direct-next-20261209` (from 80cbcbf); both
 - Variant `single_carton.field_obsR_20261209_direct_next.json` = multi_type + both (`docs/evidence/20261209_direct_next/
   make_variant.py`). Offline replays of 8 real frames (`replay-summary.json`): same in-batch feasibility as multi_type, no
   approach via, release edges 0.00 deg (multi_type -34..+43 deg); about 2.6-2.8 s saved per in-batch carton (one 11 s) because
-  J4 turns about 130 deg from the tool-down release to the grasp. Physical acceptance NOT_RUN.
+  J4 turns about 130 deg from the tool-down release to the grasp. User "先建现场树": merged with
+  `fix/eco65-standing-force-after-stop-20261209` (19a2cd3); field tree `/home/jd/eco65-field/20261209-a1fb97b`, variant
+  `single_carton.field_obsR_20261209_direct_edge_press15.json` (= memory_press15 + both switches, dev20); start.sh points to
+  it. Physical acceptance NOT_RUN.
 
 # December 9 evening memory guard, approach 5 mm further (current active override)
 

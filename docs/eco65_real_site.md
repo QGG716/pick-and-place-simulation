@@ -3646,3 +3646,18 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   `/home/jd/eco65-field/20261209-ecfa1c1`（提交 ecfa1c1，dev20），`start.sh` 已指向它（备份 `start.sh.bak-20261209-5f64ab1`）。
   树内配置检查、`--ui-smoke`、`start.sh --check` 通过；执行进程用现场配置真锁定成功（假传输层，不连设备）：常驻 168 MB，余量 2.4 GB。
 - 证据：`docs/evidence/20261209_memory_guard/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；门限没有在真实内存紧张时触发过。
+
+## 2026-12-09 现场树 20261209-a1fb97b：释放后直接去下一箱 + 释放箱边对齐 + 内存防护 + 多压 5 mm
+
+- 代码：
+  - `feat/eco65-direct-next-20261209` 合入 `fix/eco65-standing-force-after-stop-20261209`（合并 19a2cd3），建树提交 a1fb97b，未推送。
+  - 底排"被压"判断还没修，不在这棵树里。
+- 变体 `single_carton.field_obsR_20261209_direct_edge_press15.json` = memory_press15 + `batch.next_carton_start` RELEASE_POSE_DIRECT + `release_pose.edge_alignment`。dev20 不变。
+- 检查：
+  - 合并后定向 pytest 293 passed；
+  - 树内配置检查、`--ui-smoke` 通过；
+  - 执行进程内存锁检查通过（余量 2.43 GB）；
+  - `start.sh` 已指向新树（备份 `start.sh.bak-20261209-ecfa1c1`），`start.sh --check` 通过。
+- 证据：`docs/evidence/20261209_direct_next/README.md`。
+- 未运行 / 未验证：真机，物理验收 NOT_RUN。
+
