@@ -114,9 +114,36 @@ def fit_for(planner, policy, h, box, candidate, actual):
     return fit, goal, release, n, frame
 
 
+def top_fit_for(planner, policy, h, box, candidate, actual):
+    """Plan A release of a top-face grip at lift h (user decisions 2026-12-09, transverse.top_suction):
+    (fit, detach goal, release TCP, normal, frame). The configured OUTWARD pull lifts the carton straight up along the
+    face normal; when the release lies higher than the pull end the same straight line continues to the release height
+    (extra_pull_m); the transfer LIN then carries the carton at the kept attitude straight onto the release, its lowest
+    corner sync_drop above the belt (ts.fit_top_release)."""
+    T0 = np.asarray(actual, float)
+    goal = outward_goal(planner, T0, box, candidate)
+    n = np.asarray(candidate['face']['normal'], float); n = n / np.linalg.norm(n)
+    frame = receiver_frame_at(planner, h)
+    P = np.asarray(box['pose'], float); size = box['size_m']
+    bottom = frame['top_z'] + policy['transverse']['sync_drop_m']
+    fit = ts.fit_top_release(P, size, frame, policy['transverse']['edge_reserve_m'], bottom)
+    release = T0.copy(); release[:3, 3] += fit['pose'][:3, 3] - P[:3, 3]
+    pulled = float(ts.corners(goal @ np.linalg.inv(T0) @ P, size)[:, 2].min())
+    extra = (bottom - pulled) / float(n[2]) + ts.ENTER_SLACK_M if bottom > pulled + 1e-9 else 0.
+    detach = goal.copy(); detach[:3, 3] += n * extra
+    fit = dict(fit, extra_pull_m=float(extra), release_bottom_z_m=float(bottom), pull_end_bottom_z_m=pulled)
+    return fit, detach, release, n, frame
+
+
 def detach_goals(planner, goals, actual, box, candidate):
-    """Plan A's only detach goal: the straight pull continued to the release line (minus the transfer tail)."""
+    """Plan A's only detach goal: the straight pull continued to the release line (minus the transfer tail); for a
+    top-face grip the straight lift (top_fit_for)."""
     st = planner._plan_a
+    if ts.is_top_grip(candidate['face']['normal']):
+        fit, detach, release, n, frame = top_fit_for(planner, st['strategy'], st['h_m'], box, candidate, actual)
+        st['fits'][candidate_key(candidate)] = dict(fit=fit, release_tcp=release, transfer_delta=release[:3, 3] - detach[:3, 3],
+                                                    frame=frame, normal=n)
+        return [('OUTWARD', detach)]
     fit, goal, release, n, frame = fit_for(planner, st['strategy'], st['h_m'], box, candidate, actual)
     if fit['shift_y_m'] != 0.:
         detach = goal.copy(); detach[:3, 3] += n * fit['extra_pull_m']
@@ -176,9 +203,12 @@ def transfer(planner, q, qe, r, name, world, box, candidate, sub, progress, canc
                                    drop, receiver_ids, r['actual'], TR, policy, measured_size=measured)
     except ValueError as e:
         r['rejected'].append(dict(profile=name, reason='release:' + str(e)[:400])); return None
-    record.update(h_m=st['h_m'], belt_top_z_m=st['H_m'], fit=dict(kind=f['fit']['kind'], extra_pull_m=f['fit']['extra_pull_m'],
-                                                                 shift_y_m=f['fit']['shift_y_m'], first=f['fit']['first']),
+    fit_record = dict(kind=f['fit']['kind'], extra_pull_m=f['fit']['extra_pull_m'], shift_y_m=f['fit']['shift_y_m'], first=f['fit']['first'])
+    fit_record.update({k: f['fit'][k] for k in ('shift_x_m', 'dz_m', 'release_bottom_z_m', 'pull_end_bottom_z_m') if k in f['fit']})
+    record.update(h_m=st['h_m'], belt_top_z_m=st['H_m'], fit=fit_record,
                   release_tcp_position_error_m=float(np.linalg.norm(TR[:3, 3] - goal[:3, 3])), landing_pose=landing.tolist())
+    if f['fit']['kind'] == 'TOP_GRIP_CARRIED_ONTO_BELT':
+        record.update(rule='PLAN_A_TOP_GRIP_RELEASE_SYNC_DROP_ABOVE_BELT_KEEP_ATTITUDE', grasp='TOP_FACE', lift=st.get('lift'))
     r.update(q_release=qR.tolist(), release=release)
     check = dict(valid=True, rule='PLAN_A_TRANSVERSE_RELEASE_KEEP_GRASP_ATTITUDE', lowered_by_m=0.,
                  attitude_change_rad=record['attitude_change_rad'], position_error_m=record['release_tcp_position_error_m'])
@@ -218,15 +248,29 @@ def classify(failures, raised_ids):
     return out
 
 
-def search(planner, q, world, box, folder, progress, cancelled, failures, candidate_filter):
-    """Plan A first, then plan B (unchanged search) for one target; returns the found result or None."""
+def search(planner, q, world, box, folder, progress, cancelled, failures, candidate_filter, plans=('A', 'B')):
+    """Plan A first, then plan B (unchanged search) for one target; returns the found result or None.
+
+    ``plans`` (offline drivers only, e.g. the full-face simulation trying plan A with both grip faces before plan B):
+    ('A',) searches plan A only, ('B',) plan B only; the default is the configured order."""
     policy = planner.release_strategy
     failures = [] if failures is None else failures
     record = dict(order=[o['mode'] for o in policy['order']], target=box['id'], lift_interface=policy['lift_interface'],
                   plan_a=None, plan_b=None, basis=[o['basis'] for o in policy['order']])
+    if tuple(plans) != ('A', 'B'):
+        record['plans_searched'] = list(plans)
     started = time.monotonic()
-    if policy['lift_interface']['status'] == 'NOT_AVAILABLE':
+    if 'A' not in plans:
+        record['plan_a'] = dict(status='NOT_SEARCHED', reason='PLANS_SELECTED_BY_CALLER')
+        if planner.enabled('scene_handles') and planner.scene_world is not world:
+            # An earlier plan A call of the same driver left its lift-synchronised scene registered.
+            planner.register_scene(world, folder, 'native-scene-' + box['id'] + '-plan-b.json')
+    elif policy['lift_interface']['status'] == 'NOT_AVAILABLE':
         record['plan_a'] = dict(status='NOT_SEARCHED', reason=ts.LIFT_INTERFACE_NOT_AVAILABLE, basis=policy['lift_interface']['basis'])
+        if 'B' not in plans:
+            record['plan_b'] = dict(status='NOT_SEARCHED', reason='PLANS_SELECTED_BY_CALLER')
+            planner.write_evidence(folder / (box['id'] + '-release-strategy.json'), record, 'release-strategy.json')
+            return None
     else:
         try:
             found = _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filter, record)
@@ -238,6 +282,10 @@ def search(planner, q, world, box, folder, progress, cancelled, failures, candid
         if found is not None:
             planner.write_evidence(folder / (box['id'] + '-release-strategy.json'), record, 'release-strategy.json')
             return found
+        if 'B' not in plans:
+            record['plan_b'] = dict(status='NOT_SEARCHED', reason='PLANS_SELECTED_BY_CALLER')
+            planner.write_evidence(folder / (box['id'] + '-release-strategy.json'), record, 'release-strategy.json')
+            return None
         if planner.enabled('scene_handles') and planner.scene_world is not world:
             planner.register_scene(world, folder, 'native-scene-' + box['id'] + '-plan-b.json')
         progress('方案 A（横带、升降同步）没有完整计划，同一目标按方案 B（升降回现有高度、放纵带）重新规划')
@@ -272,15 +320,27 @@ def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filte
     for i, c in enumerate(candidates):
         if candidate_filter is not None and i not in candidate_filter:
             continue
+        lift = None; top = ts.is_top_grip(c['face']['normal'])
         try:
-            fit, goal, release, n, frame = fit_for(planner, policy, 0., box, c, c['tcp_pose'])
-            G = release @ np.linalg.inv(np.asarray(c['tcp_pose'], float))
-            z_b = float(ts.corners(G @ np.asarray(box['pose'], float), box['size_m'])[:, 2].min())
-            h, H = ts.sync_height(z_b, policy, belt_top0, lo_hi)
+            if top:
+                # Top-face grip (user decisions 2026-12-09): belt at the rest bottom - sync_drop, clamped into the lift
+                # range under top_suction CLAMP_TO_RANGE; the belt rectangle in x / y does not depend on h.
+                P = np.asarray(box['pose'], float)
+                z_b = float(ts.corners(P, box['size_m'])[:, 2].min())
+                ts.fit_top_release(P, box['size_m'], frame0, policy['transverse']['edge_reserve_m'],
+                                   belt_top0 + policy['transverse']['sync_drop_m'])
+                h, H, lift = ts.top_sync_height(z_b, policy, belt_top0, lo_hi)
+            else:
+                fit, goal, release, n, frame = fit_for(planner, policy, 0., box, c, c['tcp_pose'])
+                G = release @ np.linalg.inv(np.asarray(c['tcp_pose'], float))
+                z_b = float(ts.corners(G @ np.asarray(box['pose'], float), box['size_m'])[:, 2].min())
+                h, H = ts.sync_height(z_b, policy, belt_top0, lo_hi)
         except ValueError as e:
-            code = next((x for x in (ts.LIFT_OUT_OF_RANGE, ts.RECEIVER_FIT_FAILED) if x in str(e)), ts.PLAN_A_NO_SEGMENT)
+            code = next((x for x in (ts.LIFT_OUT_OF_RANGE, ts.RECEIVER_FIT_FAILED, ts.PLAN_A_TOP_SUCTION_NOT_CONFIGURED) if x in str(e)),
+                        ts.PLAN_A_NO_SEGMENT)
             a['reasons'].append(dict(code=code, stage='release', cause=code, candidate=i, reason=str(e)[:300])); continue
-        groups.setdefault(round(h, 9), dict(h=h, H=H, z_b=z_b, candidates=[]))['candidates'].append(i)
+        g = groups.setdefault(round(h, 9), dict(h=h, H=H, z_b=z_b, candidates=[], grasp='TOP_FACE' if top else 'FRONT_FACE', lift=lift))
+        g['candidates'].append(i)
     if not groups:
         a['status'] = 'NO_PLAN'
         progress('方案 A：' + '；'.join(sorted({r['code'] for r in a['reasons']})) + '，转方案 B'); return None
@@ -289,13 +349,15 @@ def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filte
                                    (planner.site.get('site') or {}).get('workspace_bounds_m'))
         sub = folder / (box['id'] + f'-plan-a-{k}'); sub.mkdir(exist_ok=True)
         state = dict(strategy=policy, policy=ts.plan_a_policy(planner.cycle_policy), world=world_a, h_m=g['h'], H_m=g['H'],
-                     receiver_id=frame0['id'], fits={}, release_records={}, accepted=False)
+                     receiver_id=frame0['id'], fits={}, release_records={}, accepted=False, lift=g['lift'])
         if planner.enabled('scene_handles'):
             planner.register_scene(world_a, sub, 'native-scene-' + box['id'] + '-plan-a.json')
         raised = ts.lift_part_ids(world_a)
         group = dict(h_m=g['h'], belt_top_z_m=g['H'], z_b_release_m=g['z_b'], candidates=g['candidates'],
                      top_plate_above_ground_mm=(top0 - policy['transverse']['lift_range']['ground_cad_y_m'] + g['h']) * 1000,
                      folder=sub.name, scene_objects=len(world_a))
+        if g['grasp'] == 'TOP_FACE':
+            group.update(grasp=g['grasp'], lift=g['lift'])     # front-grip records unchanged
         a['groups'].append(group)
         progress(f"方案 A：升降到 h {g['h']:.3f} m（带面 z {g['H']:.3f} m），在该场景里规划")
         failures = []

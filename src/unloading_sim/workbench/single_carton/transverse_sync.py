@@ -58,6 +58,15 @@ PLAN_A_NO_SEGMENT = 'PLAN_A_NO_SEGMENT'
 RECEIVER_SUPPORT_MISMATCH = 'RECEIVER_SUPPORT_MISMATCH'
 LIFT_INTERFACE_NOT_AVAILABLE = 'LIFT_INTERFACE_NOT_AVAILABLE'
 WAIT_CLEARING = 'WAIT_CLEARING'
+PLAN_A_TOP_SUCTION_NOT_CONFIGURED = 'PLAN_A_TOP_SUCTION_NOT_CONFIGURED'
+# transverse.top_suction.lift (user decision 2026-12-09 "夹到行程内"): a top-face grip is lifted straight up and carried
+# over the belt, so it does not need the belt exactly at z_b - sync_drop; CLAMP_TO_RANGE takes the nearest lift limit
+# when that height is outside the range (the carton is still released sync_drop above the belt). SYNC_NOT_CLAMPED keeps
+# the front-grip rule (outside the range: LIFT_OUT_OF_RANGE).
+TOP_SUCTION_LIFT = ('CLAMP_TO_RANGE', 'SYNC_NOT_CLAMPED')
+# A grip is a top-face grip when its face normal is more than 45 deg from horizontal and points up: the same split
+# detach_profile_policy uses between front-face and top-face grips (max_normal_from_horizontal_deg 45, 2026-11-28).
+TOP_GRIP_MIN_NORMAL_Z = float(np.sin(np.deg2rad(45.)))
 RAISED_TRANSVERSE_BELT = 'RAISED_TRANSVERSE_BELT'
 OUTFEED_CORRIDOR = 'outfeed_corridor'
 # Numerical slack of "pulled until it just enters": the extra pull / shift is rounded up by this much so the
@@ -104,7 +113,7 @@ def settings(c):
             'edge_reserve_m', 'edge_reserve_basis', 'sync_drop_m', 'sync_drop_basis', 'belt_speed_m_s', 'belt_speed_basis',
             'turning_part_pattern', 'turning_speed_m_s', 'turning_speed_basis', 'clearing_margin_s', 'clearing_margin_basis',
             'lift_range'}
-    missing = sorted(keys - set(t)); unknown = sorted(set(t) - keys)
+    missing = sorted(keys - set(t)); unknown = sorted(set(t) - keys - {'top_suction'})
     if missing:
         raise ValueError('RELEASE_STRATEGY_TRANSVERSE_MISSING:' + ','.join(missing))
     if unknown:
@@ -140,6 +149,13 @@ def settings(c):
                                            ground_cad_y_m=_number(r.get('ground_cad_y_m'), 'ground_cad_y_m'),
                                            basis=_basis(r.get('basis'), 'lift_range.basis'),
                                            ground_basis=_basis(r.get('ground_basis'), 'lift_range.ground_basis'))
+    top = t.get('top_suction')
+    if top is not None:
+        # Top-face grips onto the transverse belt (user decisions 2026-12-09, see top_sync_height); absent = a top
+        # grip gets no plan A (PLAN_A_TOP_SUCTION_NOT_CONFIGURED) and goes to plan B.
+        if not isinstance(top, dict) or set(top) != {'lift', 'basis'} or top.get('lift') not in TOP_SUCTION_LIFT:
+            raise ValueError('RELEASE_STRATEGY_TOP_SUCTION: {lift: ' + '|'.join(TOP_SUCTION_LIFT) + ', basis}')
+        out['transverse']['top_suction'] = dict(lift=top['lift'], basis=_basis(top['basis'], 'transverse.top_suction.basis'))
     home = value.get('home_lift')
     if not isinstance(home, dict) or set(home) != {'h_m', 'basis'}:
         raise ValueError('RELEASE_STRATEGY_HOME_LIFT: {h_m, basis}')
@@ -218,6 +234,58 @@ def sync_height(z_b, policy, belt_top_z_at_h0, h_lo_hi):
     if not lo - 1e-9 <= h <= hi + 1e-9:
         raise ValueError(LIFT_OUT_OF_RANGE + ':' + json.dumps(dict(h_m=h, range_m=[lo, hi], belt_top_z_m=H, z_b_m=float(z_b))))
     return h, H
+
+
+def is_top_grip(normal):
+    """True for a top-face grip (face normal more than 45 deg from horizontal, pointing up)."""
+    n = np.asarray(normal, float); n = n / np.linalg.norm(n)
+    return bool(n[2] > TOP_GRIP_MIN_NORMAL_Z)
+
+
+def top_sync_height(z_b, policy, belt_top_z_at_h0, h_lo_hi):
+    """(h, H, lift record) of a top-face grip: the belt surface H = z_b - sync_drop like a front grip; with
+    top_suction.lift CLAMP_TO_RANGE (user decision 2026-12-09 "夹到行程内") a height outside the lift range takes the
+    nearest limit, SYNC_NOT_CLAMPED raises LIFT_OUT_OF_RANGE as sync_height. Without top_suction raises
+    PLAN_A_TOP_SUCTION_NOT_CONFIGURED. The carton is released sync_drop above the belt in every case (fit_top_release)."""
+    top = policy['transverse'].get('top_suction')
+    if top is None:
+        raise ValueError(PLAN_A_TOP_SUCTION_NOT_CONFIGURED + ':release_strategy.transverse.top_suction absent')
+    H = float(z_b) - policy['transverse']['sync_drop_m']
+    target = H - float(belt_top_z_at_h0)
+    lo, hi = h_lo_hi
+    if lo - 1e-9 <= target <= hi + 1e-9:
+        return target, H, dict(rule=top['lift'], target_h_m=target, clamped=None)
+    if top['lift'] != 'CLAMP_TO_RANGE':
+        raise ValueError(LIFT_OUT_OF_RANGE + ':' + json.dumps(dict(h_m=target, range_m=[lo, hi], belt_top_z_m=H, z_b_m=float(z_b))))
+    h = float(min(max(target, lo), hi))
+    return h, float(belt_top_z_at_h0) + h, dict(rule=top['lift'], target_h_m=target, clamped='LOWER_LIMIT' if h == lo else 'UPPER_LIMIT',
+                                                 basis=top['basis'])
+
+
+def fit_top_release(carton_pose, size, frame, reserve_m, bottom_z):
+    """Where a top-face grip releases on the transverse belt: the carton at its rest attitude, its lowest corner at
+    ``bottom_z`` (belt top + sync_drop), moved across (x) and along (y) the belt by the least amount that puts its
+    projection inside the belt shrunk by the edge reserve (v0.5 "就近内边界优先", as fit_release; no other belt, junction
+    or turning area is borrowed). Returns dict(shift_x_m, shift_y_m, dz_m, pose, first, containment, kind) or raises
+    RECEIVER_FIT_FAILED."""
+    P = np.asarray(carton_pose, float)
+    first = containment(corners(P, size), frame, reserve_m)
+    if first['extent_m']['x'] > first['usable_m']['x'] + 1e-12 or first['extent_m']['y'] > first['usable_m']['y'] + 1e-12:
+        raise ValueError(RECEIVER_FIT_FAILED + ':FOOTPRINT_WIDER_THAN_USABLE_BELT:' + json.dumps(
+            dict(extent_m=first['extent_m'], usable_m=first['usable_m'])))
+    s = first['shortfall_m']
+    dx = (s['x_minus'] + ENTER_SLACK_M) if s['x_minus'] > 0 else (-(s['x_plus'] + ENTER_SLACK_M) if s['x_plus'] > 0 else 0.)
+    dy = (s['y_minus'] + ENTER_SLACK_M) if s['y_minus'] > 0 else (-(s['y_plus'] + ENTER_SLACK_M) if s['y_plus'] > 0 else 0.)
+    dz = float(bottom_z) - float(corners(P, size)[:, 2].min())
+    # One translation moving the projection by (dx, dy) along the belt axes and the lowest corner by dz along base Z
+    # (the belt axes are not exactly level, so a separate vertical move would shift the projection again).
+    d = np.linalg.solve(np.vstack([frame['ax'], frame['ay'], [0., 0., 1.]]), np.array([dx, dy, dz]))
+    Q = P.copy(); Q[:3, 3] += d
+    final = containment(corners(Q, size), frame, reserve_m)
+    if not final['inside']:
+        raise ValueError(RECEIVER_FIT_FAILED + ':NOT_INSIDE_AFTER_SHIFT:' + json.dumps(final['shortfall_m']))
+    return dict(shift_x_m=float(dx), shift_y_m=float(dy), dz_m=dz, pose=Q, first=first, containment=final,
+                kind='TOP_GRIP_CARRIED_ONTO_BELT')
 
 
 def fit_release(carton_pose, size, normal, frame, reserve_m):

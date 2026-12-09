@@ -5359,7 +5359,9 @@ class SinglePlanner(EmptyPlanner):
         if getattr(self,'release_strategy',None) is not None and not getattr(self,'_strategy_inner',False):
             # release_strategy (task 2026-12-07): plan A on the lift-synchronised world, then this search unchanged (plan B).
             from . import transverse_plan
-            return transverse_plan.search(self,q,world,box,folder,progress,cancelled,failures,candidate_filter)
+            # strategy_plans: offline drivers only (full-face simulation 2026-12-09); absent = plan A then plan B.
+            return transverse_plan.search(self,q,world,box,folder,progress,cancelled,failures,candidate_filter,
+                                          plans=getattr(self,'strategy_plans',None) or ('A','B'))
         failures=[] if failures is None else failures
         self.wrist_reference=list(q)
         if self.cycle_policy is not None:
