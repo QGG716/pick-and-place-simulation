@@ -1,0 +1,1036 @@
+{
+ "frames": [
+  {
+   "frame": "02fe9ad0",
+   "base": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-1",
+      "planning_s": 6.7,
+      "reason": "",
+      "approach_s": 21.995
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 8.32,
+      "reason": "",
+      "approach_s": 29.14
+     },
+     {
+      "k": 3,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 0.59,
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 7e26c4ce-e7e4-434a-be81-c0a32a1ca400-carton-0 的模型包络重叠 25.453 mm",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-1",
+      "planning_s": 6.75,
+      "reason": "",
+      "approach_s": 21.995
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 8.22,
+      "reason": "",
+      "approach_s": 29.14
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 6.09,
+      "reason": "",
+      "approach_s": 29.525
+     }
+    ]
+   }
+  },
+  {
+   "frame": "09e91ca0",
+   "base": {
+    "queue": [
+     2,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 10.67,
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 7fae1edd-ee98-4d2b-90ee-1a6698bc009f-carton-0 的模型包络重叠 33.750 mm",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 13.65,
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 7fae1edd-ee98-4d2b-90ee-1a6698bc009f-carton-8 的模型包络重叠 1.588 mm",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "102f3c75",
+   "base": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 10.09,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-0\\\\\\\", \\\\\\\"site_layout_layout_part_125\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.26683733753446237, \\\\\\\"surface_distance_m\\\\\\\": 0.001482869953825213, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.12, -0.3], \\\"reason\\\": \\\"TRA",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 14.12,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-0\\\\\\\", \\\\\\\"site_layout_layout_part_125\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.26683733753446237, \\\\\\\"surface_distance_m\\\\\\\": 0.001482869953825435, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.12, -0.3], \\\"reason\\\": \\\"TRANSFER_",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "1be3f247",
+   "base": {
+    "queue": [
+     2,
+     5,
+     6
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 4.72,
+      "reason": "",
+      "approach_s": 22.33
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 6.63,
+      "reason": "",
+      "approach_s": 28.985
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 4.41,
+      "reason": "",
+      "approach_s": 29.885
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     5,
+     6
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.86,
+      "reason": "",
+      "approach_s": 22.33
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 8.03,
+      "reason": "",
+      "approach_s": 28.985
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 5.45,
+      "reason": "",
+      "approach_s": 29.885
+     }
+    ]
+   }
+  },
+  {
+   "frame": "28a66842",
+   "base": {
+    "queue": [
+     2,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.12,
+      "reason": "",
+      "approach_s": 22.15
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 6.94,
+      "reason": "",
+      "approach_s": 28.885
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 4.52,
+      "reason": "",
+      "approach_s": 29.91
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.47,
+      "reason": "",
+      "approach_s": 22.15
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 9.01,
+      "reason": "",
+      "approach_s": 28.885
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 5.96,
+      "reason": "",
+      "approach_s": 29.91
+     }
+    ]
+   }
+  },
+  {
+   "frame": "466f306f",
+   "base": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 24.11,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 394, 'fraction': 1.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['bdebce1c-e8a8-4b11-b4b1-89b394897b28-carton-2', 'rgbd_observed_8_19_13_s2_adj4'], 'q_rad': [0.05983010784499245, -0.4836240639611384, -0.7714509725343108, -1.9006148265734166, -1.5403926265340173, 1.5733436041095752], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason'\"}]",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 7.08,
+      "reason": "",
+      "approach_s": 22.16
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 8.0,
+      "reason": "",
+      "approach_s": 28.77
+     },
+     {
+      "k": 3,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 10.42,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"bdebce1c-e8a8-4b11-b4b1-89b394897b28-carton-4\\\\\\\", \\\\\\\"rgbd_observed_8_19_13_s1_adj4\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.0632714908714613, \\\\\\\"surface_distance_m\\\\\\\": 0.0014665777439858624, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.12, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"bdebce1c",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "4a954eb4",
+   "base": {
+    "queue": [
+     2,
+     5,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 4.45,
+      "reason": "",
+      "approach_s": 22.065
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 6.16,
+      "reason": "",
+      "approach_s": 28.615
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 3.85,
+      "reason": "",
+      "approach_s": 29.615
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     5,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.56,
+      "reason": "",
+      "approach_s": 22.065
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 7.37,
+      "reason": "",
+      "approach_s": 28.615
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 5.36,
+      "reason": "",
+      "approach_s": 29.615
+     }
+    ]
+   }
+  },
+  {
+   "frame": "5303a106",
+   "base": {
+    "queue": [
+     0,
+     3,
+     2
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 22.53,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 350, 'fraction': 0.5, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['f55559b1-d2a9-4896-b229-f60404a81add-carton-0', 'rgbd_observed_8_19_11_s0_adj2'], 'q_rad': [0.06088199691713614, -0.4947278993900116, -0.7436712975075571, -1.9247115854127288, -1.5362608206152397, 1.5736581245040522], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason'\"}]",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     0,
+     3,
+     2
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 28.34,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 760, 'fraction': 0.5, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['f55559b1-d2a9-4896-b229-f60404a81add-carton-0', 'rgbd_observed_8_19_11_s0_adj2'], 'q_rad': [0.06127145056516497, -0.47117678714234323, -0.7786083744948863, -1.9133259085532552, -1.5358714570685081, 1.5736665078277516], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason\"}]",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "62c18414",
+   "base": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 10.54,
+      "reason": "GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST: 保守不确定性包络与 56f2543b-3b8c-443e-9017-969c42b5828e-carton-7 相交",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 14.23,
+      "reason": "GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST: 保守不确定性包络与 56f2543b-3b8c-443e-9017-969c42b5828e-carton-7 相交",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "67e09be3",
+   "base": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 2.32,
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 2f6392b5-b20c-4ca1-b955-2bb65bdfce08-carton-9 的模型包络重叠 24.206 mm",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 4.31,
+      "reason": "GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST: 保守不确定性包络与 2f6392b5-b20c-4ca1-b955-2bb65bdfce08-carton-6 相交",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "77591877",
+   "base": {
+    "queue": [
+     2,
+     6,
+     8
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.33,
+      "reason": "",
+      "approach_s": 22.195
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 7.02,
+      "reason": "",
+      "approach_s": 28.925
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-8",
+      "planning_s": 4.34,
+      "reason": "",
+      "approach_s": 29.825
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     6,
+     8
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 6.85,
+      "reason": "",
+      "approach_s": 22.195
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 18.59,
+      "reason": "",
+      "approach_s": 28.925
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-8",
+      "planning_s": 5.69,
+      "reason": "",
+      "approach_s": 29.825
+     }
+    ]
+   }
+  },
+  {
+   "frame": "94a9c244",
+   "base": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 1,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 6.4,
+      "reason": "",
+      "approach_s": 25.565
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-1",
+      "planning_s": 6.01,
+      "reason": "",
+      "approach_s": 22.0
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 5.86,
+      "reason": "",
+      "approach_s": 28.975
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.08,
+      "reason": "",
+      "approach_s": 30.19
+     }
+    ]
+   }
+  },
+  {
+   "frame": "96cc70b2",
+   "base": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 9.43,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-carton-1\\\\\\\", \\\\\\\"site_layout_layout_part_125\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.26904293028751475, \\\\\\\"surface_distance_m\\\\\\\": 0.0014888001942067969, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.12, -0.3], \\\"reason\\\": \\\"TR",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 16.31,
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-carton-1\\\\\\\", \\\\\\\"site_layout_layout_part_125\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.26904293028751475, \\\\\\\"surface_distance_m\\\\\\\": 0.0014888001942087957, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.12, -0.3], \\\"reason\\\": \\\"TRANSFER",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "d00257b5",
+   "base": {
+    "queue": [
+     3,
+     8,
+     7
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 5.0,
+      "reason": "",
+      "approach_s": 22.22
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-8",
+      "planning_s": 6.85,
+      "reason": "",
+      "approach_s": 28.94
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-7",
+      "planning_s": 4.4,
+      "reason": "",
+      "approach_s": 29.84
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     3,
+     8,
+     7
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 6.13,
+      "reason": "",
+      "approach_s": 22.22
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-8",
+      "planning_s": 7.64,
+      "reason": "",
+      "approach_s": 28.94
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-7",
+      "planning_s": 5.2,
+      "reason": "",
+      "approach_s": 29.84
+     }
+    ]
+   }
+  },
+  {
+   "frame": "d2cb0744",
+   "base": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 1,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-4",
+      "planning_s": 14.05,
+      "reason": "",
+      "approach_s": 25.76
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 5.65,
+      "reason": "",
+      "approach_s": 21.97
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 6.82,
+      "reason": "",
+      "approach_s": 28.765
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-4",
+      "planning_s": 16.13,
+      "reason": "",
+      "approach_s": 29.68
+     }
+    ]
+   }
+  },
+  {
+   "frame": "e04a89d7",
+   "base": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 5.76,
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 68dd3550-f1f6-426c-8e29-da71f2c33c6b-carton-1 的模型包络重叠 25.349 mm",
+      "approach_s": null
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "NO_PLAN",
+      "target": "",
+      "planning_s": 8.84,
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 68dd3550-f1f6-426c-8e29-da71f2c33c6b-carton-1 的模型包络重叠 25.349 mm",
+      "approach_s": null
+     }
+    ]
+   }
+  },
+  {
+   "frame": "f67badbf",
+   "base": {
+    "queue": [
+     4,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-4",
+      "planning_s": 5.16,
+      "reason": "",
+      "approach_s": 22.19
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 6.67,
+      "reason": "",
+      "approach_s": 28.945
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 4.45,
+      "reason": "",
+      "approach_s": 29.905
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     4,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-4",
+      "planning_s": 5.88,
+      "reason": "",
+      "approach_s": 22.19
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-6",
+      "planning_s": 7.6,
+      "reason": "",
+      "approach_s": 28.945
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-5",
+      "planning_s": 14.4,
+      "reason": "",
+      "approach_s": 29.905
+     }
+    ]
+   }
+  },
+  {
+   "frame": "f8d71076",
+   "base": {
+    "queue": [
+     2,
+     1,
+     3
+    ],
+    "planned": 2,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 4.91,
+      "reason": "",
+      "approach_s": 22.18
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 4.66,
+      "reason": "",
+      "approach_s": 29.905
+     }
+    ]
+   },
+   "new": {
+    "queue": [
+     2,
+     1,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "cartons": [
+     {
+      "k": 1,
+      "outcome": "PLAN_READY",
+      "target": "-carton-2",
+      "planning_s": 6.86,
+      "reason": "",
+      "approach_s": 22.18
+     },
+     {
+      "k": 2,
+      "outcome": "PLAN_READY",
+      "target": "-carton-1",
+      "planning_s": 10.57,
+      "reason": "",
+      "approach_s": 28.96
+     },
+     {
+      "k": 3,
+      "outcome": "PLAN_READY",
+      "target": "-carton-3",
+      "planning_s": 13.86,
+      "reason": "",
+      "approach_s": 29.51
+     }
+    ]
+   }
+  }
+ ],
+ "total": {
+  "base": [
+   24,
+   48
+  ],
+  "new": [
+   32,
+   48
+  ]
+ }
+}

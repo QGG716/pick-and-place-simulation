@@ -429,6 +429,11 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
         with timing.span('observe.reconstruct.cut_by_other_instances',boxes=len(boxes)):
             cut_by_other_instances(boxes,points,masks,world_camera,setting,
                 face_band_px=SILHOUETTE_ARTIFACT_PX if own_mask_claim_policy(geometry) is not None else None)
+    from .neighbour_seam import policy as seam_neighbour_policy,bound_at_seams
+    seam_setting=seam_neighbour_policy(geometry) if policy=='MEASURED_PER_INSTANCE' else None
+    if seam_setting is not None and len(boxes)>1:
+        # measured_neighbour_seam_policy (user decision 2026-12-09): side-by-side measured cartons end at the seam.
+        with timing.span('observe.reconstruct.neighbour_seams',boxes=len(boxes)):bound_at_seams(boxes,seam_setting)
     from .stack_support import demote_resting_lowers
     if policy=='MEASURED_PER_INSTANCE':
         with timing.span('observe.reconstruct.demote_resting_lowers'):boxes,rejected=demote_resting_lowers(boxes,rejected,geometry)

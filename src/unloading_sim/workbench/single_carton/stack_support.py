@@ -549,25 +549,79 @@ def _measured_corners(box):
     return corners(m['pose'],m['size_m'])
 
 
+# User decision 2026-12-09 ("修这两处包络（下层顶边、并排侧边）"; field job 9bfd2c65 frames 49d029d7 / 7fae1edd and job
+# 86949658 frame 3c51a1f4). Two reasons kept a lower carton under a measured upper a measured obstacle, so that its hidden top
+# edge, completed at the carton type, reached 15-34 mm into the carton resting on it (GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST)
+# and the target order listed bottom-row cartons under the middle layer:
+#   * a lone face (only its front measured: depth_measured False, 1 mm placeholder thickness) has a measured footprint 1-4 mm
+#     deep: the horizontal footprint overlap > 3 mm never held for the carton standing on it a few cm behind its front;
+#   * the measured boxes lean 2-5 deg (the 2.25 deg systematic roll of 12-08 and more): the lower's highest corner stood
+#     8-15 mm above the upper's lowest corner although at the upper's centre the lower's top face is 4-20 mm below the
+#     upper's bottom face (the 4 mm SUPPORT_ABOVE_M test compared opposite corners).
+# ``geometry.resting_lower_policy {mode: LONE_FACE_ENVELOPE_FOOTPRINT_HEIGHTS_AT_UPPER_CENTRE, basis}`` (absent = unchanged):
+# a lone face's footprint is its collision envelope's (the carton type's depth behind the face), and the lower's top face
+# and the upper's bottom face are compared at the upper's measured centre (each face's own plane); the tolerances
+# (SUPPORT_ABOVE_M 4 mm, SUPPORT_BELOW_M 15 mm against the lower's envelope top, the 3 mm footprint overlap) are unchanged.
+# The target order's "carton resting on top" test uses the same footprint (continuous job).
+RESTING_LOWER_MODE='LONE_FACE_ENVELOPE_FOOTPRINT_HEIGHTS_AT_UPPER_CENTRE'
+
+
+def resting_lower_policy(geometry):
+    value=(geometry or {}).get('resting_lower_policy')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
+    if not isinstance(value,dict) or value.get('mode')!=RESTING_LOWER_MODE or not str(value.get('basis','')).strip():
+        raise ValueError('RESTING_LOWER_POLICY_INVALID: {mode: '+RESTING_LOWER_MODE+', basis}')
+    return dict(mode=RESTING_LOWER_MODE,basis=str(value['basis']))
+
+
+def lone_face(box):
+    """Only the front face measured (no side): the measured depth is the 1 mm placeholder."""
+    return (box.get('quality') or {}).get('depth_measured') is False
+
+
+def resting_footprint_corners(box,setting):
+    """Corners whose horizontal footprint the resting tests use: the measured box, or for a lone face under
+    resting_lower_policy the collision envelope."""
+    if setting is None or not lone_face(box):return _measured_corners(box)
+    return np.asarray((box.get('collision_envelope') or box)['corners_m'],float)
+
+
+def face_height(box,xy,top):
+    """Height of the measured box's top (or bottom) face plane at the horizontal point xy (its own tilt)."""
+    m=box.get('measured_box') or box
+    T=np.asarray(m['pose'],float);h=np.asarray(m['size_m'],float)/2
+    v=int(np.argmax(abs(T[2,:3])));axis=T[:3,v]*np.sign(T[2,v])
+    p0=T[:3,3]+axis*h[v]*(1. if top else -1.)
+    return float(p0[2]-(axis[0]*(xy[0]-p0[0])+axis[1]*(xy[1]-p0[1]))/axis[2])
+
+
 def demote_resting_lowers(boxes,rejected,geometry):
     """Move measured cartons that lie under another measured carton to the
     unresolved list (reason RESTING_UNDER_RESOLVED_UPPER), keeping their face."""
     from .site_scene import SUPPORT_ABOVE_M,SUPPORT_BELOW_M,MEASURED_EXTENT_PAD_M
     if resting_policy(geometry) is None or len(boxes)<2:return boxes,rejected
+    footprint=resting_lower_policy(geometry)
     demoted={}
     for lower in boxes:
         lc=_measured_corners(lower);envelope_top=float(np.asarray(lower['corners_m'])[:,2].max())
+        lxy=resting_footprint_corners(lower,footprint)[:,:2]
         for upper in boxes:
             if upper is lower or upper['detection_index'] in demoted:continue
-            uc=_measured_corners(upper);bottom=float(uc[:,2].min())
-            overlap=np.all(np.minimum(lc[:,:2].max(0),uc[:,:2].max(0))-np.maximum(lc[:,:2].min(0),uc[:,:2].min(0))>MEASURED_EXTENT_PAD_M)
-            if (overlap and float(lc[:,2].max())<=bottom+SUPPORT_ABOVE_M and envelope_top>=bottom-SUPPORT_BELOW_M):
+            uc=_measured_corners(upper);bottom=float(uc[:,2].min());lower_top=float(lc[:,2].max())
+            if footprint is not None:
+                centre=np.asarray((upper.get('measured_box') or upper)['pose'],float)[:2,3]
+                bottom=face_height(upper,centre,False);lower_top=face_height(lower,centre,True)
+            overlap=np.all(np.minimum(lxy.max(0),uc[:,:2].max(0))-np.maximum(lxy.min(0),uc[:,:2].min(0))>MEASURED_EXTENT_PAD_M)
+            if (overlap and lower_top<=bottom+SUPPORT_ABOVE_M and envelope_top>=bottom-SUPPORT_BELOW_M):
                 face=dict(lower['faces'][0]);quality=lower.get('quality') or {}
                 demoted[lower['detection_index']]=dict(detection_index=lower['detection_index'],reason='RESTING_UNDER_RESOLVED_UPPER',
                     evidence=dict(observed_face=face,resting_under=upper['id'],demoted_box_id=lower['id'],
                         demoted_measured_box=lower.get('measured_box'),demoted_envelope={k:lower[k] for k in ('pose','size_m')},
                         measurement_failure='RESTING_UNDER_RESOLVED_UPPER',measured_face_size_m=quality.get('measured_face_size_m'),
-                        rule='LOWER_CANNOT_BE_PICKED_BEFORE_ITS_UPPER_ITS_POSSIBLE_BODY_IS_THE_SUPPORT_BODY'))
+                        rule='LOWER_CANNOT_BE_PICKED_BEFORE_ITS_UPPER_ITS_POSSIBLE_BODY_IS_THE_SUPPORT_BODY',
+                        **({} if footprint is None else dict(resting_lower=dict(footprint,
+                            footprint='COLLISION_ENVELOPE' if lone_face(lower) else 'MEASURED_BOX',
+                            lower_top_at_upper_centre_m=lower_top,upper_bottom_at_centre_m=bottom)))))
                 break
     if not demoted:return boxes,rejected
     return ([b for b in boxes if b['detection_index'] not in demoted],

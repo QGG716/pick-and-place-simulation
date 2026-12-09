@@ -1,3 +1,32 @@
+# December 9 night: lower top edge and side-by-side seams, failure reasons in the 3D viewer, field timing (current active override)
+
+User decision 2026-12-09 (after field jobs 9bfd2c65 and 16:38-16:53 of tree 20261209-a1fb97b, most ending NO_COMPLETE_PLAN):
+"一是修这两处包络（下层顶边、并排侧边），二是把规划不出来的原因做到三维查看器里，三是统计最近几次执行时的耗时，看前期的改进是否落实到位".
+Everything below stays in force unless named here. Branch `feat/eco65-direct-next-20261209`; both geometry items are explicit
+switches, default off; no native change.
+
+- `geometry.resting_lower_policy {mode: LONE_FACE_ENVELOPE_FOOTPRINT_HEIGHTS_AT_UPPER_CENTRE, basis}`: in the resting-lower
+  test (stack_support.demote_resting_lowers) a lone face (depth_measured False, 1 mm placeholder) uses its collision
+  envelope's horizontal footprint, and the lower's top face and the upper's bottom face are compared at the upper's centre
+  (each on its own plane; the boxes lean 2-5 deg); tolerances unchanged. The continuous job's "carton resting on top" order
+  test uses the same footprint (this also fixes the bottom row searched under the middle layer, job 86949658).
+- `geometry.measured_neighbour_seam_policy {mode: MISSING_EDGE_AT_SEAM_BETWEEN_MEASURED_FACES, max_gap_m: 0.02, basis}`
+  (neighbour_seam.py, after non-interpenetration): a side toward a side-by-side measured neighbour (same layer, vertical
+  overlap >= 3 cm, fronts within 5 cm, gap -5 mm .. 2 cm) without a depth boundary of its own (missing boundary, seam/colour
+  policy, or only the non-interpenetration cut) ends at the middle of the gap, never inside the measured box; a neighbour
+  side with evidence bounds it instead. That seam is also the side's adjacent contact plane (the neighbour is clipped to it
+  and bound as adjacent_contact: payload only, detach only, 0.4 mm), as a plane found from the neighbour's returns.
+  max_gap_m 0.02 and the limits are the implementer's values. Supersedes, under this switch, the "own returns inside the
+  envelope" growth only where it crosses the seam.
+- Always on (bug fixes, no decision change): convex_clip.mesh keeps only vertices on hull facets (a vertex on no facet made
+  the native scene refuse the whole frame, "Not all vertices are connected"); a plan that succeeds after earlier targets
+  failed records them in `skipped-target-failures.json` (record only).
+- 3D viewer `tools/view_field_failures_in_sim.py` (job rounds or `--replay` batch outputs): each searched carton's outcome and
+  reason, the overlapped objects / nearest layout part highlighted, the frame's RGB labelled by outcome.
+- Variant `single_carton.field_obsR_20261209_rest_seam.json` = `_direct_edge_nolock` + both switches
+  (`docs/evidence/20261209_rest_seam/make_variant.py`). Timing of the recent field runs: `docs/evidence/20261209_timing/`.
+  Physical acceptance NOT_RUN.
+
 # December 9: next carton straight from the release pose, carton edges along base X/Y at release (current active override)
 
 User decisions 2026-12-09 after field job 86949658 of tree 20261208-bf91403 (both top cartons GRIP_PRESSURE_TIMEOUT at -2 kPa,

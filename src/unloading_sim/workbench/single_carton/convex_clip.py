@@ -72,4 +72,12 @@ def mesh(vertices):
     v=np.asarray(vertices);h=ConvexHull(v);tri=h.simplices.copy()
     for i,(a,b,c) in enumerate(tri):
         if np.cross(v[b]-v[a],v[c]-v[a])@h.equations[i,:3]<0:tri[i]=[a,c,b]
+    used=np.unique(tri)
+    if len(used)<len(v):
+        # A vertex qhull leaves out of every facet (inside or numerically coplanar after the clip rounding) made the
+        # native convex mesh refuse the whole scene ("Not all vertices are connected", replay of frame 7fae1edd,
+        # 2026-12-09). The hull of the facet vertices is the same solid: keep only those, renumbered. Meshes whose
+        # vertices are all on facets are unchanged.
+        index=np.full(len(v),-1,int);index[used]=np.arange(len(used))
+        v=v[used];tri=index[tri]
     return dict(vertices=v.tolist(),triangles=tri.tolist())

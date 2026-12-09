@@ -120,6 +120,16 @@ def contact_planes(box, world_points, candidates, setting):
         side = dict(axis=a, side=s, points=int(len(near)), **({'depth_window': LONE_FACE_FRONT_BAND} if depth_ok is not None
                     and (box.get('quality') or {}).get('depth_measured') is False and setting.get('lone_face_depth') == LONE_FACE_FRONT_BAND else {}))
         if len(near) < ADJ_MIN_POINTS:
+            if interval['method'] == 'MEASURED_NEIGHBOUR_SEAM':
+                # measured_neighbour_seam_policy (user decision 2026-12-09): this side already ends at the seam with a
+                # measured neighbour (its returns lie outside this carton's depth window, e.g. its front 10 mm proud):
+                # the seam is the contact plane, as a plane found from the neighbour's returns would be.
+                c = s*float(interval['outer_m'])
+                normal = -s*T[:3, a]; point = T[:3, 3]+T[:3, a]*(s*c)
+                planes.append(dict(target_id=box['id'], axis=a, side=s, normal_world=normal.tolist(), offset_m=float(normal@point),
+                                   gap_to_measured_m=c-h[a], rule='MEASURED_NEIGHBOUR_SEAM'))
+                record['sides'].append(dict(side, applied=True, plane='MEASURED_NEIGHBOUR_SEAM', gap_to_measured_m=c-h[a]))
+                continue
             record['sides'].append(dict(side, applied=False)); continue
         c = h[a]+float(near[ADJ_ROBUST_RANK-1])
         previous = float(interval['outer_m'])

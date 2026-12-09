@@ -210,6 +210,9 @@ def settings(config):
             raise ValueError('CONTINUOUS_GRIP_FAILED_TARGET_INVALID: grip_failed_target={mode: SKIP_REST_OF_JOB, '
                              'match_tolerance_m 0.01-0.1, basis}')
         failed_target = dict(mode=failed_target['mode'], match_tolerance_m=float(match), basis=str(failed_target['basis']))
+    # geometry.resting_lower_policy (user decision 2026-12-09): also the order's "carton resting on top" test (footprint).
+    from ..single_carton.stack_support import resting_lower_policy
+    footprint = resting_lower_policy((config or {}).get('geometry'))
     expiries = value.get('max_plan_expiries', 2)
     if type(expiries) is not int or not 0 <= expiries <= 5:
         raise ValueError('CONTINUOUS_MAX_PLAN_EXPIRIES_INVALID: 0-5')
@@ -268,7 +271,8 @@ def settings(config):
                                   **({} if facing is None else dict(facing_base_xy=[float(x) for x in facing],
                                                                     facing_basis=str(order['facing_basis']))),
                                   **({} if tie is None else dict(middle_tie=dict(prefer=tie['prefer'], tolerance_m=float(tie['tolerance_m']),
-                                                                                 basis=str(tie['basis']))))),
+                                                                                 basis=str(tie['basis'])))),
+                                  **({} if footprint is None else dict(lone_face_footprint=footprint))),
                 max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)),
                 **({} if failed_target is None else dict(grip_failed_target=failed_target)))
 
@@ -326,11 +330,16 @@ def direct_next_issues(config):
 
 # -- target order ---------------------------------------------------------------
 
-def _item_from_box(box):
+def _item_from_box(box, lone_face_footprint=None):
     measured = box.get('measured_box') if isinstance(box.get('measured_box'), dict) else None
     corners = np.asarray((measured or {}).get('corners_m') or box['corners_m'], float).reshape(-1, 3)
+    xy = corners[:, :2]
+    if lone_face_footprint is not None and (box.get('quality') or {}).get('depth_measured') is False:
+        # geometry.resting_lower_policy (user decision 2026-12-09): a lone face's measured box is 1 mm deep;
+        # whether another carton rests on it is judged on its collision envelope footprint (the type's depth).
+        xy = np.asarray((box.get('collision_envelope') or box)['corners_m'], float).reshape(-1, 3)[:, :2]
     return dict(detection_index=int(box['detection_index']), resolved=True, top=float(corners[:, 2].max()),
-                bottom=float(corners[:, 2].min()), xy=corners[:, :2], centre=corners[:, :2].mean(axis=0))
+                bottom=float(corners[:, 2].min()), xy=xy, centre=corners[:, :2].mean(axis=0))
 
 
 def _item_from_rejected(item, camera, hidden_extent):
@@ -378,7 +387,7 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
     behind it (away from the camera). Nothing here changes any obstacle.
     """
     tolerance = order_settings['layer_tolerance_m']
-    items = [_item_from_box(b) for b in boxes]
+    items = [_item_from_box(b, order_settings.get('lone_face_footprint')) for b in boxes]
     others = [x for x in (_item_from_rejected(r, camera_position, hidden_extent_m) for r in rejected or ()) if x]
     every = items + others
     skipped = []

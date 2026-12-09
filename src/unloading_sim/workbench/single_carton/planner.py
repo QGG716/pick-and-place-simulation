@@ -892,6 +892,9 @@ class PlanningBudgetExhausted(Exception):
         self.where=where;self.detail=detail;self.evidence=None
 
 
+SKIPPED_FAILURES_FILE='skipped-target-failures.json'
+
+
 class SinglePlanner(EmptyPlanner):
     def __init__(self,config,mapping,authority,coordinate_model):
         self.task_lock=threading.RLock();self.task_generation=0;self.last_task=None
@@ -5823,6 +5826,13 @@ class SinglePlanner(EmptyPlanner):
                 if self.site.get('structured_plan_digest'):plan['plan_digest_method']='CANONICAL_TREE_SHA256'
                 record_path=getattr(self,'complete_plan_path',folder/'complete-plan.json')
                 binary=bool(self.site.get('binary_plan_record'))
+                if failures:
+                    # Record only (user request 2026-12-09 "把规划不出来的原因做到三维查看器里"): the targets searched before
+                    # the planned one and the failed candidates, which planning-failures.json keeps only when nothing plans.
+                    skipped=dict(outcome='PLAN_READY',planned_target=box['id'],failures=failures,
+                                 scope='RECORD_ONLY_EARLIER_TARGETS_AND_FAILED_CANDIDATES_NOT_A_DECISION')
+                    if self.evidence is None:timing.write_json(folder/SKIPPED_FAILURES_FILE,skipped,SKIPPED_FAILURES_FILE,ensure_ascii=False)
+                    else:self.evidence.write_json(folder/SKIPPED_FAILURES_FILE,skipped,SKIPPED_FAILURES_FILE)
                 if self.evidence is None:
                     if binary:
                         from ..plan_record import write
