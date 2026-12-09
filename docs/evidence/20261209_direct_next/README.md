@@ -148,7 +148,10 @@
 - `start.sh` 和树内 `start-field.sh` 已改用新变体，备份为 `start.sh.bak-20261209-a1fb97b-press15` 和 `start-field.sh.bak-press15`。
 
 待办：
-- 清理 `/dev/shm` 残留段（`fastdds shm clean`）等用户同意。
+- 已清理 `/dev/shm`（用户 15:45 "清理"）：用 `/opt/ros/humble/bin/fastdds shm clean`，它只删没有活进程持锁的段。
+  - 结果：11,389 个残留段已删；当前界面在用的 28 个段保留，29 个规划进程都在。
+  - `/dev/shm` 5.9 GB → 17 MB；交换区空闲 2.4 → 8.3 GB；可用内存仍是 7.3 GiB（残留段大多已在交换区）。
+  - 这些段是 MoveIt 规划进程（Fast DDS）在进程被关掉或崩溃后留下的，12-01 起累积；以后还会再积。
 - 用户提到相机连接也出了问题，内核日志里没有 USB 断开记录。重开界面后再看。
 
 ## 未运行 / 未验证
