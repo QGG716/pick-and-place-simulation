@@ -6,7 +6,7 @@ SDK call 2.83 ms > the unchanged 2 ms; the field PC was out of memory, OOM 4 s l
 request's force through its build (it was cleared before the build, so a FAILED/CANCELLED cycle cancelled every forced
 build until the UI restarted); the force still only gives up the stopped cycle's reset start, never a running cycle, a
 held load or an unconfirmed stop. Branch `fix/eco65-standing-force-after-stop-20261209` (from 80cbcbf), field tree
-`/home/jd/eco65-field/20261209-<commit>` = 20261208-bf91403's variant and dev20 unchanged; evidence
+`/home/jd/eco65-field/20261209-5f64ab1` (start.sh points to it) = 20261208-bf91403's variant and dev20 unchanged; evidence
 `docs/evidence/20261209_standing_force`. No threshold changed; physical acceptance NOT_RUN.
 
 # December 8 evening: carton types, own supports, multi-layer unloading preparation (current active override)

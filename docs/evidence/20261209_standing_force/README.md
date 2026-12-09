@@ -57,6 +57,11 @@ claude-desktop。14:24:43 时内存 32 GB 全满、交换区 16 GB 已用约 14 
 ## 现场树
 
 `make_field_tree.sh <提交>`：以 20261208-bf91403 为参考建 `/home/jd/eco65-field/20261209-<提交>`，配置只换树路径（核对与参考相同），
-`start-field.sh` 换树和说明；dev20 不变。结果见 `docs/eco65_real_site.md` 2026-12-09 一节。
+`start-field.sh` 换树和说明；dev20 不变。
+
+建成 `/home/jd/eco65-field/20261209-5f64ab1`（代码提交 5f64ab1）：链接与参考树相同（md5 一致），`remote_detector` / `remote_vlm` /
+`detector` / `installation` 连接文件、标定目录与参考树相同，配置只差 `camera_extrinsics` 路径一行（sha256 `3591246249ac80af…`）。
+树内只读配置检查 exit 0，`--ui-smoke`（xvfb，不连设备）exit 0；`/home/jd/eco65-field/start.sh` 改指新树（备份
+`start.sh.bak-20261209-bf91403`），`start.sh --check` 通过（GPU 服务器 weste:19460 密钥登录、检测模型和 Qwen3.5-9B 都在）。
 
 未运行 / 未验证：真机未运行，物理验收 NOT_RUN；修复只用假设备测过（没有在真实失败循环后重新观测过）；内存问题没有软件改动。

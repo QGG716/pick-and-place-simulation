@@ -3597,5 +3597,7 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   反馈包、压力读数都准时；14:24:43 起系统四次 OOM（32 GB 全满、交换 14/16 GB）。用户当时在开气泵和空压机，记录里没有它们影响的证据。阈值未改。
 - 停止后 4 个作业都拿不到常驻观测（3 次操作员停止、1 次 `OBSERVATION_TIMEOUT`）：`standing.py` 在构建前清掉强制标志，
   构建的作废检查又看到 FAILED 循环 → 每次 CANCELLED。修复：强制随构建带到安装；运动中、持箱、停止未确认仍作废。回归测试一项。
-- 用户决定"提交并建新现场树"：分支 `fix/eco65-standing-force-after-stop-20261209`（从 80cbcbf），现场树见下。
+- 用户决定"提交并建新现场树"：分支 `fix/eco65-standing-force-after-stop-20261209`（从 80cbcbf，提交 5f64ab1）；现场树
+  `/home/jd/eco65-field/20261209-5f64ab1`（`make_field_tree.sh 5f64ab1`，参考 20261208-bf91403：配置只差外参路径一行，连接文件、标定、链接相同，dev20），
+  `/home/jd/eco65-field/start.sh` 已指向它（备份 `start.sh.bak-20261209-bf91403`）。树内配置检查、`--ui-smoke`（xvfb）、`start.sh --check` 都通过。
 - 证据：`docs/evidence/20261209_standing_force/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；内存问题没有软件改动（锁内存、减 worker 待用户决定）。
