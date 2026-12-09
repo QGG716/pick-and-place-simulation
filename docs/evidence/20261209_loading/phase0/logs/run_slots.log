@@ -1,0 +1,220 @@
+tool {"cup_centres_tcp_mm": [[67.5, -45.0, 0.0], [67.5, 0.0, 0.0], [67.5, 45.0, 0.0], [22.5, -45.0, 0.0], [22.5, 0.0, 0.0], [22.5, 45.0, 0.0], [-22.5, -45.0, 0.0], [-22.5, 0.0, 0.0], [-22.5, 45.0, 0.0], [-67.5, -45.0, 0.0], [-67.5, 0.0, 0.0], [-67.5, 45.0, 0.0]], "lip_outer_radius_mm": 20.56, "seal_rule": {"mode": "CENTRE_OPENING", "opening_radius_mm": 3.0, "edge_margin_mm": 3.0}, "lip_beyond_carton_edge_centred": {"x_mm": 0.6, "y_mm": -0.9}, "tool_body_tcp_frame": {"x_mm": [-108.99999999999999, 90.00000000000018], "y_mm": [-66.38936000000004, 86.08343000000004], "z_mm": [-142.7504338045189, -7.380451876037863e-05]}, "body_overhang_beyond_carton": {"A_tool_x_along_carton_x": {"+x_mm": 2.5, "-x_mm": 21.5, "+y_mm": 19.6, "-y_mm": -0.1}, "B_tool_x_against_carton_x": {"+x_mm": 21.5, "-x_mm": 2.5, "+y_mm": -0.1, "-y_mm": 19.6}}, "vents": {"A_tool_x_along_carton_x": {"vents_on_face_centred": 12, "max_shift_all_12_mm": {"plus_x": 14.0, "minus_x": 14.0, "plus_y": 15.5, "minus_y": 15.5}, "max_diagonal_shift_all_12_mm": 19.5}, "B_tool_x_against_carton_x": {"vents_on_face_centred": 12, "max_shift_all_12_mm": {"plus_x": 14.0, "minus_x": 14.0, "plus_y": 15.5, "minus_y": 15.5}, "max_diagonal_shift_all_12_mm": 19.5}}, "tcp_z_down_is_suction_face": true, "absent_tool_parts": ["part_001", "part_026"]}
+pick -0.1887 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick -0.1387 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick -0.0887 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick -0.0387 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick 0.0113 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick 0.0613 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick 0.1113 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick 0.1613 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+pick 0.2113 [('tool_x_plus_X', 'OK', 'OK', 'OK'), ('tool_x_minus_X', 'OK', 'OK', 'OK')]
+BEYOND_LIFT_TOP_long_edge_along_Y 0 2 0 0 [-0.85, 0.112, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 1 2 0 1 [-0.85, -0.073, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 2 2 0 2 [-0.85, -0.258, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 3 2 1 0 [-0.85, 0.112, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 4 2 1 1 [-0.85, -0.073, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 5 2 1 2 [-0.85, -0.258, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 6 2 2 0 [-0.85, 0.112, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 7 2 2 1 [-0.85, -0.073, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 8 2 2 2 [-0.85, -0.258, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 9 2 3 0 [-0.85, 0.112, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 10 2 3 1 [-0.85, -0.073, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 11 2 3 2 [-0.85, -0.258, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 12 2 4 0 [-0.85, 0.112, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 13 2 4 1 [-0.85, -0.073, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 14 2 4 2 [-0.85, -0.258, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 15 1 0 0 [-0.707, 0.112, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 16 1 0 1 [-0.707, -0.073, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 17 1 0 2 [-0.707, -0.258, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 18 1 1 0 [-0.707, 0.112, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 19 1 1 1 [-0.707, -0.073, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 20 1 1 2 [-0.707, -0.258, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 21 1 2 0 [-0.707, 0.112, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 22 1 2 1 [-0.707, -0.073, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 23 1 2 2 [-0.707, -0.258, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 24 1 3 0 [-0.707, 0.112, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 25 1 3 1 [-0.707, -0.073, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 26 1 3 2 [-0.707, -0.258, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 27 1 4 0 [-0.707, 0.112, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 28 1 4 1 [-0.707, -0.073, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 29 1 4 2 [-0.707, -0.258, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 30 0 0 0 [-0.564, 0.112, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A'], 'vertical_ok': ['A'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 31 0 0 1 [-0.564, -0.073, -0.084] release ['A'] vert ['A'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A'], 'vertical_ok': ['A'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 32 0 0 2 [-0.564, -0.258, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A'], 'vertical_ok': ['A'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 33 0 1 0 [-0.564, 0.112, 0.029] release ['A'] vert ['A'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A'], 'vertical_ok': ['A'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 34 0 1 1 [-0.564, -0.073, 0.029] release ['A'] vert ['A'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A'], 'vertical_ok': ['A'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 35 0 1 2 [-0.564, -0.258, 0.029] release ['A'] vert [] push [] NO_HEADROOM_AND_PUSH_BLOCKED no-gates {'release_ok': ['A'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 36 0 2 0 [-0.564, 0.112, 0.142] release ['A'] vert [] push ['A'] NO_HEADROOM no-gates {'release_ok': ['A'], 'vertical_ok': [], 'push_ok': ['A']}
+BEYOND_LIFT_TOP_long_edge_along_Y 37 0 2 1 [-0.564, -0.073, 0.142] release ['A'] vert [] push ['A'] NO_HEADROOM no-gates {'release_ok': ['A'], 'vertical_ok': [], 'push_ok': ['A']}
+BEYOND_LIFT_TOP_long_edge_along_Y 38 0 2 2 [-0.564, -0.258, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 39 0 3 0 [-0.564, 0.112, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 40 0 3 1 [-0.564, -0.073, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 41 0 3 2 [-0.564, -0.258, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 42 0 4 0 [-0.564, 0.112, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 43 0 4 1 [-0.564, -0.073, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_Y 44 0 4 2 [-0.564, -0.258, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 0 2 0 0 [-0.955, 0.133, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 1 2 0 1 [-0.955, -0.01, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 2 2 0 2 [-0.955, -0.153, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 3 2 0 3 [-0.955, -0.296, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 4 2 1 0 [-0.955, 0.133, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 5 2 1 1 [-0.955, -0.01, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 6 2 1 2 [-0.955, -0.153, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 7 2 1 3 [-0.955, -0.296, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 8 2 2 0 [-0.955, 0.133, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 9 2 2 1 [-0.955, -0.01, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 10 2 2 2 [-0.955, -0.153, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 11 2 2 3 [-0.955, -0.296, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 12 2 3 0 [-0.955, 0.133, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 13 2 3 1 [-0.955, -0.01, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 14 2 3 2 [-0.955, -0.153, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 15 2 3 3 [-0.955, -0.296, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 16 2 4 0 [-0.955, 0.133, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 17 2 4 1 [-0.955, -0.01, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 18 2 4 2 [-0.955, -0.153, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 19 2 4 3 [-0.955, -0.296, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 20 1 0 0 [-0.77, 0.133, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 21 1 0 1 [-0.77, -0.01, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 22 1 0 2 [-0.77, -0.153, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 23 1 0 3 [-0.77, -0.296, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 24 1 1 0 [-0.77, 0.133, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 25 1 1 1 [-0.77, -0.01, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 26 1 1 2 [-0.77, -0.153, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 27 1 1 3 [-0.77, -0.296, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 28 1 2 0 [-0.77, 0.133, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 29 1 2 1 [-0.77, -0.01, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 30 1 2 2 [-0.77, -0.153, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 31 1 2 3 [-0.77, -0.296, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 32 1 3 0 [-0.77, 0.133, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 33 1 3 1 [-0.77, -0.01, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 34 1 3 2 [-0.77, -0.153, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 35 1 3 3 [-0.77, -0.296, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 36 1 4 0 [-0.77, 0.133, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 37 1 4 1 [-0.77, -0.01, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 38 1 4 2 [-0.77, -0.153, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 39 1 4 3 [-0.77, -0.296, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 40 0 0 0 [-0.585, 0.133, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 41 0 0 1 [-0.585, -0.01, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 42 0 0 2 [-0.585, -0.153, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 43 0 0 3 [-0.585, -0.296, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 44 0 1 0 [-0.585, 0.133, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 45 0 1 1 [-0.585, -0.01, 0.029] release ['A', 'B'] vert ['A', 'B'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 46 0 1 2 [-0.585, -0.153, 0.029] release ['A', 'B'] vert [] push [] NO_HEADROOM_AND_PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 47 0 1 3 [-0.585, -0.296, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 48 0 2 0 [-0.585, 0.133, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 49 0 2 1 [-0.585, -0.01, 0.142] release ['A', 'B'] vert [] push ['A', 'B'] NO_HEADROOM no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': ['A', 'B']}
+BEYOND_LIFT_TOP_long_edge_along_X 50 0 2 2 [-0.585, -0.153, 0.142] release ['A', 'B'] vert [] push ['A', 'B'] NO_HEADROOM no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': ['A', 'B']}
+BEYOND_LIFT_TOP_long_edge_along_X 51 0 2 3 [-0.585, -0.296, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 52 0 3 0 [-0.585, 0.133, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 53 0 3 1 [-0.585, -0.01, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 54 0 3 2 [-0.585, -0.153, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 55 0 3 3 [-0.585, -0.296, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 56 0 4 0 [-0.585, 0.133, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 57 0 4 1 [-0.585, -0.01, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 58 0 4 2 [-0.585, -0.153, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_long_edge_along_X 59 0 4 3 [-0.585, -0.296, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 0 1 0 0 [-0.874, 0.112, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 1 1 0 1 [-0.874, -0.073, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 2 1 0 2 [-0.874, -0.258, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 3 1 1 0 [-0.874, 0.112, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 4 1 1 1 [-0.874, -0.073, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 5 1 1 2 [-0.874, -0.258, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 6 1 2 0 [-0.874, 0.112, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 7 1 2 1 [-0.874, -0.073, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 8 1 2 2 [-0.874, -0.258, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 9 1 3 0 [-0.874, 0.112, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 10 1 3 1 [-0.874, -0.073, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 11 1 3 2 [-0.874, -0.258, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 12 1 4 0 [-0.874, 0.112, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 13 1 4 1 [-0.874, -0.073, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 14 1 4 2 [-0.874, -0.258, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 15 0 0 0 [-0.732, 0.112, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 16 0 0 1 [-0.732, -0.073, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 17 0 0 2 [-0.732, -0.258, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 18 0 1 0 [-0.732, 0.112, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 19 0 1 1 [-0.732, -0.073, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 20 0 1 2 [-0.732, -0.258, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 21 0 2 0 [-0.732, 0.112, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 22 0 2 1 [-0.732, -0.073, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 23 0 2 2 [-0.732, -0.258, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 24 0 3 0 [-0.732, 0.112, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 25 0 3 1 [-0.732, -0.073, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 26 0 3 2 [-0.732, -0.258, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 27 0 4 0 [-0.732, 0.112, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 28 0 4 1 [-0.732, -0.073, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_Y 29 0 4 2 [-0.732, -0.258, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 0 1 0 0 [-0.938, 0.133, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 1 1 0 1 [-0.938, -0.01, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 2 1 0 2 [-0.938, -0.153, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 3 1 0 3 [-0.938, -0.296, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 4 1 1 0 [-0.938, 0.133, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 5 1 1 1 [-0.938, -0.01, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 6 1 1 2 [-0.938, -0.153, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 7 1 1 3 [-0.938, -0.296, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 8 1 2 0 [-0.938, 0.133, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 9 1 2 1 [-0.938, -0.01, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 10 1 2 2 [-0.938, -0.153, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 11 1 2 3 [-0.938, -0.296, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 12 1 3 0 [-0.938, 0.133, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 13 1 3 1 [-0.938, -0.01, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 14 1 3 2 [-0.938, -0.153, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 15 1 3 3 [-0.938, -0.296, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 16 1 4 0 [-0.938, 0.133, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 17 1 4 1 [-0.938, -0.01, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 18 1 4 2 [-0.938, -0.153, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 19 1 4 3 [-0.938, -0.296, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 20 0 0 0 [-0.753, 0.133, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 21 0 0 1 [-0.753, -0.01, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 22 0 0 2 [-0.753, -0.153, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 23 0 0 3 [-0.753, -0.296, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 24 0 1 0 [-0.753, 0.133, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 25 0 1 1 [-0.753, -0.01, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 26 0 1 2 [-0.753, -0.153, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 27 0 1 3 [-0.753, -0.296, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 28 0 2 0 [-0.753, 0.133, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 29 0 2 1 [-0.753, -0.01, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 30 0 2 2 [-0.753, -0.153, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 31 0 2 3 [-0.753, -0.296, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 32 0 3 0 [-0.753, 0.133, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 33 0 3 1 [-0.753, -0.01, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 34 0 3 2 [-0.753, -0.153, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 35 0 3 3 [-0.753, -0.296, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 36 0 4 0 [-0.753, 0.133, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 37 0 4 1 [-0.753, -0.01, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 38 0 4 2 [-0.753, -0.153, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+ORIGINAL_STACK_long_edge_along_X 39 0 4 3 [-0.753, -0.296, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 0 0 0 0 [-0.564, 0.112, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 1 0 0 1 [-0.564, -0.073, -0.084] release ['A', 'B'] vert ['A', 'B'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 2 0 0 2 [-0.564, -0.258, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 3 0 1 0 [-0.564, 0.112, 0.029] release ['A', 'B'] vert ['A', 'B'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 4 0 1 1 [-0.564, -0.073, 0.029] release ['A', 'B'] vert ['A', 'B'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 5 0 1 2 [-0.564, -0.258, 0.029] release ['A', 'B'] vert [] push [] NO_HEADROOM_AND_PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 6 0 2 0 [-0.564, 0.112, 0.142] release ['A', 'B'] vert [] push ['A', 'B'] NO_HEADROOM no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': ['A', 'B']}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 7 0 2 1 [-0.564, -0.073, 0.142] release ['A', 'B'] vert [] push ['A', 'B'] NO_HEADROOM no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': ['A', 'B']}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 8 0 2 2 [-0.564, -0.258, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 9 0 3 0 [-0.564, 0.112, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 10 0 3 1 [-0.564, -0.073, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 11 0 3 2 [-0.564, -0.258, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 12 0 4 0 [-0.564, 0.112, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 13 0 4 1 [-0.564, -0.073, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y 14 0 4 2 [-0.564, -0.258, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 0 0 0 0 [-0.585, 0.133, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 1 0 0 1 [-0.585, -0.01, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 2 0 0 2 [-0.585, -0.153, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 3 0 0 3 [-0.585, -0.296, -0.084] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 4 0 1 0 [-0.585, 0.133, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 5 0 1 1 [-0.585, -0.01, 0.029] release ['A', 'B'] vert ['A', 'B'] push [] PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': ['A', 'B'], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 6 0 1 2 [-0.585, -0.153, 0.029] release ['A', 'B'] vert [] push [] NO_HEADROOM_AND_PUSH_BLOCKED no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 7 0 1 3 [-0.585, -0.296, 0.029] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 8 0 2 0 [-0.585, 0.133, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 9 0 2 1 [-0.585, -0.01, 0.142] release ['A', 'B'] vert [] push ['A', 'B'] NO_HEADROOM no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': ['A', 'B']}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 10 0 2 2 [-0.585, -0.153, 0.142] release ['A', 'B'] vert [] push ['A', 'B'] NO_HEADROOM no-gates {'release_ok': ['A', 'B'], 'vertical_ok': [], 'push_ok': ['A', 'B']}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 11 0 2 3 [-0.585, -0.296, 0.142] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 12 0 3 0 [-0.585, 0.133, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 13 0 3 1 [-0.585, -0.01, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 14 0 3 2 [-0.585, -0.153, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 15 0 3 3 [-0.585, -0.296, 0.256] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 16 0 4 0 [-0.585, 0.133, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 17 0 4 1 [-0.585, -0.01, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 18 0 4 2 [-0.585, -0.153, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}
+BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X 19 0 4 3 [-0.585, -0.296, 0.368] release [] vert [] push [] SLOT_UNREACHABLE no-gates {'release_ok': [], 'vertical_ok': [], 'push_ok': []}

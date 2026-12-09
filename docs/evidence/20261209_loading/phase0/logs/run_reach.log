@@ -1,0 +1,63 @@
+ray {'z_m': np.float64(-0.25), 'ik_r_max_m': 0.66, 'gated_r_max_m': None, 'clear_r_max_m': None}
+ray {'z_m': np.float64(-0.2), 'ik_r_max_m': 0.67, 'gated_r_max_m': None, 'clear_r_max_m': None}
+ray {'z_m': np.float64(-0.15), 'ik_r_max_m': 0.69, 'gated_r_max_m': None, 'clear_r_max_m': None}
+ray {'z_m': np.float64(-0.1), 'ik_r_max_m': 0.69, 'gated_r_max_m': 0.46, 'clear_r_max_m': None}
+ray {'z_m': np.float64(-0.05), 'ik_r_max_m': 0.69, 'gated_r_max_m': 0.54, 'clear_r_max_m': None}
+ray {'z_m': np.float64(-0.0), 'ik_r_max_m': 0.69, 'gated_r_max_m': 0.58, 'clear_r_max_m': 0.58}
+ray {'z_m': np.float64(0.05), 'ik_r_max_m': 0.68, 'gated_r_max_m': 0.61, 'clear_r_max_m': 0.61}
+ray {'z_m': np.float64(0.1), 'ik_r_max_m': 0.67, 'gated_r_max_m': 0.62, 'clear_r_max_m': 0.62}
+ray {'z_m': np.float64(0.15), 'ik_r_max_m': 0.65, 'gated_r_max_m': 0.62, 'clear_r_max_m': 0.62}
+ray {'z_m': np.float64(0.2), 'ik_r_max_m': 0.62, 'gated_r_max_m': 0.61, 'clear_r_max_m': 0.61}
+ray {'z_m': np.float64(0.25), 'ik_r_max_m': 0.59, 'gated_r_max_m': 0.58, 'clear_r_max_m': 0.58}
+ray {'z_m': np.float64(0.3), 'ik_r_max_m': 0.54, 'gated_r_max_m': 0.54, 'clear_r_max_m': 0.54}
+ray {'z_m': np.float64(0.35), 'ik_r_max_m': 0.48, 'gated_r_max_m': 0.48, 'clear_r_max_m': 0.48}
+ray {'z_m': np.float64(0.4), 'ik_r_max_m': 0.39, 'gated_r_max_m': 0.39, 'clear_r_max_m': 0.39}
+ray {'z_m': np.float64(0.45), 'ik_r_max_m': None, 'gated_r_max_m': None, 'clear_r_max_m': None}
+grid z -0.1 X0 done {'ik_s': 163.1116782524623, 'ik_calls': 6542, 'validate_s': 46.21328755305149, 'validate_calls': 655}
+grid z -0.1 X180 done {'ik_s': 175.2339464413235, 'ik_calls': 6981, 'validate_s': 55.277455013478175, 'validate_calls': 788}
+grid z -0.1 Y90 done {'ik_s': 188.86047557345591, 'ik_calls': 7420, 'validate_s': 63.323099501547404, 'validate_calls': 906}
+grid z -0.1 Y270 done {'ik_s': 200.68742282607127, 'ik_calls': 7859, 'validate_s': 71.56102291494608, 'validate_calls': 1039}
+grid z -0.05 X0 done {'ik_s': 210.39571335096844, 'ik_calls': 8298, 'validate_s': 84.98529088054784, 'validate_calls': 1274}
+grid z -0.05 X180 done {'ik_s': 221.01644211634994, 'ik_calls': 8737, 'validate_s': 99.33420696493704, 'validate_calls': 1509}
+grid z -0.05 Y90 done {'ik_s': 231.56674831034616, 'ik_calls': 9176, 'validate_s': 112.56596380507108, 'validate_calls': 1738}
+grid z -0.05 Y270 done {'ik_s': 242.24759675282985, 'ik_calls': 9615, 'validate_s': 126.38388483517338, 'validate_calls': 1973}
+grid z 0.0 X0 done {'ik_s': 251.86950929369777, 'ik_calls': 10054, 'validate_s': 144.9756948496215, 'validate_calls': 2291}
+grid z 0.0 X180 done {'ik_s': 263.07506241695955, 'ik_calls': 10493, 'validate_s': 165.0450886762701, 'validate_calls': 2604}
+grid z 0.0 Y90 done {'ik_s': 275.30831056588795, 'ik_calls': 10932, 'validate_s': 185.44405020121485, 'validate_calls': 2920}
+grid z 0.0 Y270 done {'ik_s': 285.9324382490013, 'ik_calls': 11371, 'validate_s': 204.95398853207007, 'validate_calls': 3238}
+grid z 0.05 X0 done {'ik_s': 295.67345949751325, 'ik_calls': 11799, 'validate_s': 225.1867874111049, 'validate_calls': 3548}
+grid z 0.05 X180 done {'ik_s': 305.06980346376076, 'ik_calls': 12227, 'validate_s': 245.24794830358587, 'validate_calls': 3858}
+grid z 0.05 Y90 done {'ik_s': 315.37519888195675, 'ik_calls': 12655, 'validate_s': 265.6218932319898, 'validate_calls': 4170}
+grid z 0.05 Y270 done {'ik_s': 324.95952098292764, 'ik_calls': 13083, 'validate_s': 286.13322112278547, 'validate_calls': 4484}
+grid z 0.1 X0 done {'ik_s': 334.22347670723684, 'ik_calls': 13498, 'validate_s': 307.23483248299453, 'validate_calls': 4809}
+grid z 0.1 X180 done {'ik_s': 346.20583717443515, 'ik_calls': 13913, 'validate_s': 336.28825139731634, 'validate_calls': 5134}
+grid z 0.1 Y90 done {'ik_s': 358.4237044835463, 'ik_calls': 14328, 'validate_s': 360.77666332456283, 'validate_calls': 5464}
+grid z 0.1 Y270 done {'ik_s': 369.80894588539377, 'ik_calls': 14743, 'validate_s': 385.6588652729988, 'validate_calls': 5794}
+grid z 0.15 X0 done {'ik_s': 382.87143285153434, 'ik_calls': 15132, 'validate_s': 416.27112733980175, 'validate_calls': 6116}
+grid z 0.15 X180 done {'ik_s': 394.0420041992329, 'ik_calls': 15521, 'validate_s': 441.3731398413656, 'validate_calls': 6438}
+grid z 0.15 Y90 done {'ik_s': 411.65407577098813, 'ik_calls': 15910, 'validate_s': 480.26571815949865, 'validate_calls': 6763}
+grid z 0.15 Y270 done {'ik_s': 424.37681971583515, 'ik_calls': 16299, 'validate_s': 508.6749191621784, 'validate_calls': 7089}
+grid z 0.2 X0 done {'ik_s': 436.59771222784184, 'ik_calls': 16653, 'validate_s': 534.7645439594053, 'validate_calls': 7399}
+grid z 0.2 X180 done {'ik_s': 449.79156264069024, 'ik_calls': 17007, 'validate_s': 567.9941384328995, 'validate_calls': 7709}
+grid z 0.2 Y90 done {'ik_s': 461.59493933652993, 'ik_calls': 17361, 'validate_s': 594.5917093543103, 'validate_calls': 8022}
+grid z 0.2 Y270 done {'ik_s': 471.5215624917764, 'ik_calls': 17715, 'validate_s': 619.9484577829717, 'validate_calls': 8336}
+grid z 0.25 X0 done {'ik_s': 481.9665937720565, 'ik_calls': 18030, 'validate_s': 648.3446832133923, 'validate_calls': 8613}
+grid z 0.25 X180 done {'ik_s': 492.9648905240465, 'ik_calls': 18345, 'validate_s': 677.1172802599613, 'validate_calls': 8890}
+grid z 0.25 Y90 done {'ik_s': 503.861584385857, 'ik_calls': 18660, 'validate_s': 705.8282457009191, 'validate_calls': 9168}
+grid z 0.25 Y270 done {'ik_s': 513.5839796938235, 'ik_calls': 18975, 'validate_s': 733.4320007847855, 'validate_calls': 9448}
+grid z 0.3 X0 done {'ik_s': 519.2002430727007, 'ik_calls': 19227, 'validate_s': 748.1192648527212, 'validate_calls': 9667}
+grid z 0.3 X180 done {'ik_s': 525.0559884785907, 'ik_calls': 19479, 'validate_s': 762.9005147928838, 'validate_calls': 9886}
+grid z 0.3 Y90 done {'ik_s': 533.2058804603294, 'ik_calls': 19731, 'validate_s': 783.7434843789088, 'validate_calls': 10091}
+grid z 0.3 Y270 done {'ik_s': 539.4572867180686, 'ik_calls': 19983, 'validate_s': 799.5863072498469, 'validate_calls': 10311}
+grid z 0.35 X0 done {'ik_s': 543.5047369048698, 'ik_calls': 20159, 'validate_s': 810.4452124475501, 'validate_calls': 10464}
+grid z 0.35 X180 done {'ik_s': 548.4445336244535, 'ik_calls': 20335, 'validate_s': 821.583453514264, 'validate_calls': 10609}
+grid z 0.35 Y90 done {'ik_s': 554.434309462551, 'ik_calls': 20511, 'validate_s': 836.991947618546, 'validate_calls': 10747}
+grid z 0.35 Y270 done {'ik_s': 558.6775957779028, 'ik_calls': 20687, 'validate_s': 847.8818163599353, 'validate_calls': 10901}
+grid z 0.4 X0 done {'ik_s': 560.8678103763377, 'ik_calls': 20769, 'validate_s': 852.5985321674962, 'validate_calls': 10968}
+grid z 0.4 X180 done {'ik_s': 563.1342004714534, 'ik_calls': 20851, 'validate_s': 857.2645961097442, 'validate_calls': 11035}
+grid z 0.4 Y90 done {'ik_s': 565.1894788470818, 'ik_calls': 20933, 'validate_s': 862.1247709437739, 'validate_calls': 11103}
+grid z 0.4 Y270 done {'ik_s': 567.5102167389123, 'ik_calls': 21015, 'validate_s': 867.1715490827337, 'validate_calls': 11174}
+grid z 0.45 X0 done {'ik_s': 567.5102167389123, 'ik_calls': 21015, 'validate_s': 867.1715490827337, 'validate_calls': 11174}
+grid z 0.45 X180 done {'ik_s': 567.5102167389123, 'ik_calls': 21015, 'validate_s': 867.1715490827337, 'validate_calls': 11174}
+grid z 0.45 Y90 done {'ik_s': 567.5102167389123, 'ik_calls': 21015, 'validate_s': 867.1715490827337, 'validate_calls': 11174}
+grid z 0.45 Y270 done {'ik_s': 567.5102167389123, 'ik_calls': 21015, 'validate_s': 867.1715490827337, 'validate_calls': 11174}

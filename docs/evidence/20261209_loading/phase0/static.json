@@ -1,0 +1,297 @@
+{
+ "premise": "STEP 20261127 design geometry with the CAD design transform (user 2026-11-27); lift at the chain state where BEZ01 is horizontal; not field data (task L1)",
+ "lift": {
+  "h_horizontal_m": 0.25822935642584155,
+  "overall_height_mm": 604.2,
+  "top_plate_top_above_ground_mm": 635.0,
+  "roles_machine_range_overall_mm": [
+   160,
+   300
+  ],
+  "roles_machine_range_h_m": [
+   -0.186,
+   -0.046
+  ],
+  "inside_roles_machine_range": false,
+  "belt_angle_deg": 0.0,
+  "slider_shift_m": 0.03452406488927606,
+  "slider_overhang_past_hg30_rail_end_mm": 59.1,
+  "field_h_m": -0.046,
+  "field_state": {
+   "belt_angle_deg": 18.02854029343855,
+   "slider_overhang_mm": 10.9
+  }
+ },
+ "belt": {
+  "part": {
+   "part_id": "layout_part_404",
+   "role": "BELT_INCLINED",
+   "name": "_BEZ01-B210-L1000--Q2-0_pdd^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整体模型",
+   "box_kind": "ANALYTIC_OBB",
+   "aabb_base_m": [
+    [
+     -0.1937,
+     -0.398,
+     -0.0838
+    ],
+    [
+     0.8387,
+     -0.1878,
+     0.0427
+    ]
+   ]
+  },
+  "frame": {
+   "part_id": "layout_part_191",
+   "role": "BELT_INCLINED",
+   "name": "_BEZ01-210-10000_kj^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整体模型",
+   "box_kind": "ANALYTIC_OBB",
+   "aabb_base_m": [
+    [
+     -0.1924,
+     -0.4181,
+     0.0089
+    ],
+    [
+     0.8376,
+     -0.1679,
+     0.039
+    ]
+   ]
+  },
+  "surface_z_m": 0.042699449662261066,
+  "frame_top_z_m": 0.039027161982455504,
+  "x_range_m": [
+   -0.19365333342353108,
+   0.8386987067023215
+  ],
+  "y_range_m": [
+   -0.39803433823801554,
+   -0.18784624940926947
+  ],
+  "width_m": 0.21018808882874607,
+  "centre_y_m": -0.2929402938236425,
+  "long_axis_base": [
+   0.999997,
+   0.00016,
+   -0.002631
+  ],
+  "conveying_direction_loading": [
+   -1,
+   0,
+   0
+  ],
+  "conveying_basis": "Loading feeds the trailer: from the +X end (outside, behind the robot) towards -X; implementer reading, L1",
+  "side_guides": "STEP has no part above the BEZ01 belt surface along its sides (no guide / stop modelled); L1 / L3",
+  "at_field_h": {
+   "part_id": "layout_part_404",
+   "role": "BELT_INCLINED",
+   "name": "_BEZ01-B210-L1000--Q2-0_pdd^BEZ01-B210-L1000-40-TA220-KMC-7.5-Q2-Z_整体模型",
+   "box_kind": "ANALYTIC_OBB",
+   "aabb_base_m": [
+    [
+     -0.1977,
+     -0.398,
+     -0.3878
+    ],
+    [
+     0.8225,
+     -0.1879,
+     0.0468
+    ]
+   ]
+  }
+ },
+ "lift_top_at_h": {
+  "aabb_base_m": [
+   [
+    -0.4876,
+    -0.4775,
+    -0.0692
+   ],
+   [
+    -0.147,
+    0.1815,
+    0.057
+   ]
+  ],
+  "top_plate": {
+   "part_id": "layout_part_499",
+   "role": "LIFT_TOP",
+   "name": "YLYJ-JC00-07_顶板",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.4771,
+     -0.3866,
+     -0.0531
+    ],
+    [
+     -0.177,
+     0.1735,
+     -0.0429
+    ]
+   ]
+  },
+  "transverse_belt": {
+   "part_id": "layout_part_356",
+   "role": "LIFT_TOP",
+   "name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-FZ-FX_整体模型",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.4416,
+     -0.1606,
+     -0.004
+    ],
+    [
+     -0.2416,
+     0.1815,
+     0.0382
+    ]
+   ]
+  },
+  "turning_belt": {
+   "part_id": "layout_part_387",
+   "role": "LIFT_TOP",
+   "name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.4876,
+     -0.3931,
+     -0.0041
+    ],
+    [
+     -0.1955,
+     -0.193,
+     0.0381
+    ]
+   ]
+  },
+  "turning_frame": {
+   "part_id": "layout_part_187",
+   "role": "LIFT_TOP",
+   "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.4866,
+     -0.4157,
+     -0.0031
+    ],
+    [
+     -0.1965,
+     -0.1555,
+     0.037
+    ]
+   ]
+  },
+  "transverse_frame": {
+   "part_id": "layout_part_155",
+   "role": "LIFT_TOP",
+   "name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-FZ-FX_整体模型",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.4642,
+     -0.1596,
+     -0.003
+    ],
+    [
+     -0.2041,
+     0.1805,
+     0.0371
+    ]
+   ]
+  },
+  "minus_x_edge_m": -0.48757821596506856
+ },
+ "cover": {
+  "part": {
+   "part_id": "layout_part_125",
+   "role": "FIXED",
+   "name": "上盖板",
+   "box_kind": "ANALYTIC_OBB",
+   "aabb_base_m": [
+    [
+     -0.8072,
+     -0.4973,
+     0.7999
+    ],
+    [
+     0.1929,
+     0.2099,
+     0.8081
+    ]
+   ]
+  },
+  "underside_z_m": 0.7998810996251523
+ },
+ "panels": {
+  "minus_y": {
+   "part_id": "layout_part_072",
+   "role": "FIXED",
+   "name": "侧边1^外部挡板框架",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.8071,
+     -0.5053,
+     -0.7001
+    ],
+    [
+     0.193,
+     -0.4968,
+     0.8079
+    ]
+   ]
+  },
+  "plus_y": {
+   "part_id": "layout_part_341",
+   "role": "FIXED",
+   "name": "侧边1^外部挡板框架",
+   "box_kind": "ANALYTIC_AABB",
+   "aabb_base_m": [
+    [
+     -0.8072,
+     0.2097,
+     -0.7
+    ],
+    [
+     0.1929,
+     0.2182,
+     0.8081
+    ]
+   ]
+  },
+  "inner_y_m": [
+   -0.4968372848043156,
+   0.2097281264672862
+  ],
+  "x_range_m": [
+   -0.8070635449786273,
+   0.19300405154461642
+  ],
+  "note": "part_072 / part_341 are the outer panel FRAMES (外部挡板框架); STEP has no panel beyond x -0.807"
+ },
+ "ground_z_m": -0.678,
+ "robot_mount": {
+  "part_id": "layout_part_006",
+  "role": "FIXED",
+  "name": "机械臂底面连接座",
+  "box_kind": "ANALYTIC_OBB",
+  "aabb_base_m": [
+   [
+    -0.0711,
+    -0.07,
+    -0.008
+   ],
+   [
+    0.0589,
+    0.07,
+    0.0
+   ]
+  ]
+ }
+}

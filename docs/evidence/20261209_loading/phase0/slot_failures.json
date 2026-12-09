@@ -1,0 +1,4170 @@
+{
+ "BEYOND_LIFT_TOP_long_edge_along_Y": [
+  {
+   "index": 0,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 0,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 30,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 30,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 31,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "3/18",
+   "point_m": [
+    -0.545,
+    -0.0728,
+    -0.0685
+   ],
+   "pairs": [
+    [
+     "part_024_rigid",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 31,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "part_027",
+     "placed_BEYOND_LIFT_TOP_long_edge_along_Y_19"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 32,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 32,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 33,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/18",
+   "point_m": [
+    -0.5258,
+    0.1122,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_Y_33",
+     "site_layout_layout_part_005"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 33,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "part_027",
+     "placed_BEYOND_LIFT_TOP_long_edge_along_Y_21"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 34,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/18",
+   "point_m": [
+    -0.5545,
+    -0.0728,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_Y_34",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 34,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "part_027",
+     "placed_BEYOND_LIFT_TOP_long_edge_along_Y_22"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 35,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    -0.2578,
+    0.1034
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 35,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/18",
+   "point_m": [
+    -0.5545,
+    -0.2578,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_Y_35",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 35,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "part_027",
+     "placed_BEYOND_LIFT_TOP_long_edge_along_Y_23"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 0,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 36,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "NO_IK",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    0.1122,
+    0.2164
+   ],
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 36,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "part_027",
+     "placed_BEYOND_LIFT_TOP_long_edge_along_Y_24"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 37,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "BRANCH_JUMP",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    -0.0728,
+    0.2164
+   ],
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 37,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "part_027",
+     "placed_BEYOND_LIFT_TOP_long_edge_along_Y_25"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 38,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 38,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 39,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 39,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 40,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 40,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 41,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 41,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 42,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 42,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 43,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 43,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 44,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 44,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  }
+ ],
+ "BEYOND_LIFT_TOP_long_edge_along_X": [
+  {
+   "index": 0,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 0,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 30,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 30,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 31,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 31,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 32,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 32,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 33,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 33,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 34,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 34,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 35,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 35,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 36,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 36,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 37,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 37,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 38,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 38,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 39,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 39,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 40,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 40,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 41,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 41,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 42,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 42,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 43,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 43,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 44,
+   "orientation": "A",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 44,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 45,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/22",
+   "point_m": [
+    -0.5461,
+    -0.0098,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_X_45",
+     "site_layout_layout_part_155"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 45,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/22",
+   "point_m": [
+    -0.5461,
+    -0.0098,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_X_45",
+     "site_layout_layout_part_155"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 46,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "13/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1625
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 46,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/22",
+   "point_m": [
+    -0.5753,
+    -0.1528,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_X_46",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 46,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "13/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1625
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 46,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/22",
+   "point_m": [
+    -0.5753,
+    -0.1528,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_long_edge_along_X_46",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 47,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 47,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 48,
+   "orientation": "A",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 0,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 48,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 49,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "5/14",
+   "point_m": [
+    -0.5851,
+    -0.0098,
+    0.1967
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 49,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "5/14",
+   "point_m": [
+    -0.5851,
+    -0.0098,
+    0.1967
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 50,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "2/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1672
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 50,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "2/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1672
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 51,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 51,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 52,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 52,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 53,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 53,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 54,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 54,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 55,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 55,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 56,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 56,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 57,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 57,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 58,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 58,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 59,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 59,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  }
+ ],
+ "ORIGINAL_STACK_long_edge_along_Y": [
+  {
+   "index": 0,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 0,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  }
+ ],
+ "ORIGINAL_STACK_long_edge_along_X": [
+  {
+   "index": 0,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 0,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 1,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 2,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 3,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 4,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 20,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 21,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 22,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 23,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 24,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 25,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 26,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 27,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 28,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 29,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 30,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 30,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 31,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 31,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 32,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 32,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 33,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 33,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 34,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 34,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 35,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 35,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 36,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 36,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 37,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 37,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 38,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 38,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 39,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 39,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  }
+ ],
+ "BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y": [
+  {
+   "index": 0,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 0,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 1,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "3/18",
+   "point_m": [
+    -0.545,
+    -0.0728,
+    -0.0685
+   ],
+   "pairs": [
+    [
+     "part_024_rigid",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 1,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "3/18",
+   "point_m": [
+    -0.545,
+    -0.0728,
+    -0.0685
+   ],
+   "pairs": [
+    [
+     "part_002_rigid",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 2,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 2,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 3,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/18",
+   "point_m": [
+    -0.5258,
+    0.1122,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y_3",
+     "site_layout_layout_part_005"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 3,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/18",
+   "point_m": [
+    -0.5258,
+    0.1122,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y_3",
+     "site_layout_layout_part_005"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 4,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/18",
+   "point_m": [
+    -0.5545,
+    -0.0728,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y_4",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 4,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/18",
+   "point_m": [
+    -0.5545,
+    -0.0728,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y_4",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    -0.2578,
+    0.1034
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/18",
+   "point_m": [
+    -0.5545,
+    -0.2578,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y_5",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    -0.2578,
+    0.1034
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/18",
+   "point_m": [
+    -0.5545,
+    -0.2578,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_Y_5",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 0,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "NO_IK",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    0.1122,
+    0.2164
+   ],
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "NO_IK",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    0.1122,
+    0.2164
+   ],
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "BRANCH_JUMP",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    -0.0728,
+    0.2164
+   ],
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 7,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "BRANCH_JUMP",
+   "at": "7/14",
+   "point_m": [
+    -0.5641,
+    -0.0728,
+    0.2164
+   ],
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 8,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 8,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 9,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 9,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 10,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  }
+ ],
+ "BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X": [
+  {
+   "index": 0,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 0,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 1,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 1,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 2,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 2,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 3,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 3,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 4,
+   "orientation": "A",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 4,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 5,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/22",
+   "point_m": [
+    -0.5461,
+    -0.0098,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X_5",
+     "site_layout_layout_part_155"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 5,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "5/22",
+   "point_m": [
+    -0.5461,
+    -0.0098,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X_5",
+     "site_layout_layout_part_155"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "13/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1625
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 6,
+   "orientation": "A",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/22",
+   "point_m": [
+    -0.5753,
+    -0.1528,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X_6",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "13/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1625
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 6,
+   "orientation": "B",
+   "stage": "push",
+   "status": "COLLISION",
+   "at": "2/22",
+   "point_m": [
+    -0.5753,
+    -0.1528,
+    0.0445
+   ],
+   "pairs": [
+    [
+     "carried_BEYOND_LIFT_TOP_ONE_WALL_long_edge_along_X_6",
+     "site_layout_layout_part_187"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 7,
+   "orientation": "A",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 7,
+   "orientation": "B",
+   "stage": "release",
+   "status": "POSTURE_GATED_OUT",
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 8,
+   "orientation": "A",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 0,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 8,
+   "orientation": "B",
+   "stage": "release",
+   "status": "COLLISION",
+   "pairs": [
+    [
+     "link_3",
+     "site_layout_layout_part_341"
+    ]
+   ],
+   "gate_removed": {
+    "upper_arm": 1,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 9,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "5/14",
+   "point_m": [
+    -0.5851,
+    -0.0098,
+    0.1967
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 9,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "5/14",
+   "point_m": [
+    -0.5851,
+    -0.0098,
+    0.1967
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 10,
+   "orientation": "A",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "2/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1672
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 10,
+   "orientation": "B",
+   "stage": "vertical",
+   "status": "POSTURE_GATED_OUT",
+   "at": "2/14",
+   "point_m": [
+    -0.5851,
+    -0.1528,
+    0.1672
+   ],
+   "pairs": [],
+   "gate_removed": {
+    "upper_arm": 2,
+    "arm_facing": 0,
+    "wrist_cluster": 0
+   }
+  },
+  {
+   "index": 11,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 11,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 12,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 13,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 14,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 15,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 16,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 17,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 18,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "A",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  },
+  {
+   "index": 19,
+   "orientation": "B",
+   "stage": "release",
+   "status": "NO_IK",
+   "pairs": [],
+   "gate_removed": null
+  }
+ ]
+}
