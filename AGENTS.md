@@ -32,6 +32,11 @@ unless named here. Branch `feat/eco65-direct-next-20261209` (from 80cbcbf); both
   `fix/eco65-standing-force-after-stop-20261209` (19a2cd3); field tree `/home/jd/eco65-field/20261209-a1fb97b`, variant
   `single_carton.field_obsR_20261209_direct_edge_press15.json` (= memory_press15 + both switches, dev20); start.sh points to
   it. Physical acceptance NOT_RUN.
+- Field 15:32-15:37 (no motion): user "防护要求的 4 GiB，这个先取消" and, for the execution process memory lock (job 1ccf5507:
+  MemoryError in the execution process with 7 GiB available, mlockall(MCL_FUTURE) against RLIMIT_MEMLOCK 3.87 GB), "一起关掉":
+  variant `single_carton.field_obsR_20261209_direct_edge_nolock.json` = direct_edge_press15 with memory_guard
+  start_min_available_gib null and lock_execution_memory false (preplan 2 GiB yield and oom_score_adj 500 kept);
+  start.sh and the tree's start-field.sh use it. Supersedes those two items of the "December 9 evening memory guard" section.
 
 # December 9 evening memory guard, approach 5 mm further (current active override)
 

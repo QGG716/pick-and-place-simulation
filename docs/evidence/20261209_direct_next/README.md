@@ -129,6 +129,28 @@
 - `worker_lock_check.py`：执行进程锁定成功，假提交被接受，余量 2.43 GB（`worker_lock_check-20261209-a1fb97b.json`）。
 - `/home/jd/eco65-field/start.sh` 已改指新树和新变体（备份 `start.sh.bak-20261209-ecfa1c1`），`start.sh --check` 通过：GPU 服务器、检测环境、配置都正常，没有打开界面。
 
+## 现场 15:32–15:37：机械臂没动，取消 4 GiB 门限并关掉执行进程锁内存
+
+经过（现场树 20261209-a1fb97b，配置 `_direct_edge_press15`）：
+- 作业 53cb7c36、c0b78a6c：启动循环前可用内存 2.1 / 1.9 GiB < 4 GiB，`MEMORY_AVAILABLE_LOW`，没发任何运动指令。
+- 内存占用：两个规划池 28 个 MoveIt 进程约 13 GB；Edge 5.6 GB；`/dev/shm` 里 12-01 以来残留的约 11,400 个 Fast DDS 共享内存段 5.9 GB（当前界面只用约 50 个）；16 GB 交换区已满。
+- 作业 1ccf5507：门限通过（7.07 GiB），但执行进程在接收轨迹（`pipe.recv`）时报 `MemoryError` 退出，它的机器人 UDP 反馈线程 `realman-udp` 也报 `MemoryError`。
+  - 原因判断：执行进程用 `mlockall(MCL_CURRENT|MCL_FUTURE|MCL_ONFAULT)` 锁内存，之后每段新映射都按整段计入 `RLIMIT_MEMLOCK`（3.87 GB）。真机连接后 SDK 和线程又申请新的映射段，超过上限后分配失败。
+  - 假设备检查（`worker_lock_check`）走不到这一步，所以没发现。
+- 用户决定："防护要求的 4 GiB，这个先取消"。问到锁内存时选"一起关掉"。
+
+改动：
+- 新变体 `single_carton.field_obsR_20261209_direct_edge_nolock.json`（`make_variant_nolock.py`）= `_direct_edge_press15`，只改 `memory_guard`：
+  - `start_min_available_gib: null`：不设门限，只记录；
+  - `lock_execution_memory: false`。
+- 保留：运动中可用内存 < 2 GiB 时取消预规划；规划进程 oom_score_adj 500。
+- 树内配置检查通过，执行配置里不再有 `memory_lock`。
+- `start.sh` 和树内 `start-field.sh` 已改用新变体，备份为 `start.sh.bak-20261209-a1fb97b-press15` 和 `start-field.sh.bak-press15`。
+
+待办：
+- 清理 `/dev/shm` 残留段（`fastdds shm clean`）等用户同意。
+- 用户提到相机连接也出了问题，内核日志里没有 USB 断开记录。重开界面后再看。
+
 ## 未运行 / 未验证
 
 - 真机未运行，物理验收 NOT_RUN。
