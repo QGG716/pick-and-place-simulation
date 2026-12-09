@@ -458,6 +458,8 @@ def issues(c):
         errors.append('loaded_return_above_release 仅 PYTHON 规划流程支持')
     from ..coordinates import field_correction_issues
     errors.extend(field_correction_issues(c.get('camera_extrinsics_field_correction')))
+    from .memory_guard import issues as memory_guard_issues
+    errors.extend(memory_guard_issues(c.get('memory_guard')))
     from .planner import APPROACH_VIA_ATTITUDES,RETURN_VIA_ATTITUDES
     for key,modes in (('approach_via_attitude',APPROACH_VIA_ATTITUDES),('loaded_return_via_attitude',RETURN_VIA_ATTITUDES)):
         v=c.get(key)
@@ -967,6 +969,10 @@ def load(path, code_defaults=True):
     for k in ('dino_directory','sam_directory'):c['detector'][k]=str((ROOT/c['detector'][k]).resolve())
     c['execution']=load_execution(c['execution_config'])
     c['execution']['record_root']=c['record_root']
+    # memory_guard.lock_execution_memory (user decision 2026-12-09): the execution process locks its memory.
+    guard=c.get('memory_guard')
+    if isinstance(guard,dict) and guard.get('mode')=='ENABLED' and guard.get('lock_execution_memory') is True:
+        c['execution']['memory_lock']=dict(mode='MLOCKALL_ON_FAULT_AND_FILE_MAPPINGS',basis=guard.get('basis'))
     if c.get('device_config') and Path(c['device_config']).is_file():
         device=json.loads(Path(c['device_config']).read_text())
         c['execution']['host']=device.get('robot_host',c['execution']['host'])

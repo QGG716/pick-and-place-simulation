@@ -270,3 +270,46 @@ def test_operator_button_mode_never_starts_a_standing_observer(monkeypatch, tmp_
         with pytest.raises(ValueError, match='STANDING_OBSERVATION_NOT_CONFIGURED'): plain.request_standing_refresh()
     finally:
         plain.closing.set()
+
+
+def test_forced_refresh_after_a_stopped_cycle_installs_the_new_observation(monkeypatch, tmp_path):
+    """Field 2026-12-09 14:24 (task b767173e, FAILED SDK_SEND_OVERRUN): after the stop, the operator's
+    "立即重新观测" and four new jobs never got a standing observation. The forced request passed the
+    pause rule, but the force flag was cleared before the build and the build's cancellation check
+    then saw the FAILED cycle again, so every forced build was dropped as cancelled."""
+    from unloading_sim.workbench.single_carton import standing
+    manager, obs, _ = standing_manager(monkeypatch, tmp_path)
+    result = manager.backend.vision.infer_standing()
+    def infer_standing(frame, generation, cancelled=lambda: False):
+        if cancelled(): raise ValueError('CANCELLED')      # as LiveVision.infer_standing while it waits
+        return result
+    manager.backend.vision.infer_standing = infer_standing
+    class Gate:
+        def __init__(self, *a, **k): self.generation = obs.generation; self.diagnostic = {}
+        def poll(self): return obs
+    monkeypatch.setattr(standing, 'FreezeGate', Gate)
+    try:
+        observer = manager.standing_observer
+        assert observer.thread is None                            # not started: the steps run here
+        manager.cycle = SimpleNamespace(active=False, state='FAILED')
+        observer._step()
+        assert manager.standing is None and observer.status.startswith('常驻观测暂停')   # reset start kept
+        manager.request_standing_refresh()
+        observer._step()
+        assert manager.standing is not None and manager.observation is obs, observer.status
+        assert manager.cycle is None                              # the operator gave the reset up
+        assert not observer.force.is_set()
+        # Without a new request the stopped cycle still pauses a build that has not been forced.
+        manager.cycle = SimpleNamespace(active=False, state='CANCELLED'); manager.standing = None
+        observer._step()
+        assert manager.standing is None and observer.status.startswith('常驻观测暂停')
+        # A forced request never passes a running cycle, a held load or an unconfirmed stop.
+        for cycle, holding in ((SimpleNamespace(active=True, state='APPROACH'), False),
+                               (SimpleNamespace(active=False, state='STOP_UNCONFIRMED'), False),
+                               (SimpleNamespace(active=False, state='FAILED'), True)):
+            manager.cycle = cycle; manager.vacuum.holding = holding; observer.force.set()
+            observer._step()
+            assert manager.standing is None and manager.cycle is cycle
+        manager.vacuum.holding = False
+    finally:
+        manager.closing.set()

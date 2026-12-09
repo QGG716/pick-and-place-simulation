@@ -92,9 +92,9 @@ class StandingObserver:
                 self.gate = None
                 self.status = f'常驻观测：等待（{type(e).__name__}: {e}）'
                 self.closing.wait(.2)
-    def _pause_reason(self):
+    def _pause_reason(self, forced=False):
         m = self.manager
-        reason = m.standing_pause_reason(force=self.force.is_set())
+        reason = m.standing_pause_reason(force=forced or self.force.is_set())
         if reason is None and m.vision() is None: reason = '持续视觉未启动'
         return reason
     def _needs_refresh(self, now):
@@ -156,14 +156,19 @@ class StandingObserver:
             return
         self.gate = None; forced = self.force.is_set(); self.force.clear()
         self._build(observation, forced)
-    def _cancelled(self, generation):
+    def _cancelled(self, generation, forced=False):
         m = self.manager
         return (self.closing.is_set() or generation != m.backend.observation_generation or
-                self._pause_reason() is not None)
+                self._pause_reason(forced) is not None)
     def _build(self, observation, forced):
         m = self.manager; generation = observation.generation
         started = timing.now(); t0 = time.monotonic()
-        cancelled = lambda: self._cancelled(generation)
+        # A forced build (operator "立即重新观测" or a job round) keeps its force until it is
+        # installed: _step cleared the flag, and without it a stopped (FAILED/CANCELLED) cycle
+        # paused, i.e. cancelled, every forced build (field 2026-12-09 14:24, task b767173e).
+        # The force only gives up the stopped cycle's reset start (install_standing(forced));
+        # a running cycle, a held load or an unconfirmed stop still cancel the build.
+        cancelled = lambda: self._cancelled(generation, forced)
         self.status = '常驻观测：已取景，同帧检测 / 分割与场景预计算进行中'
         records = RecordBuffer(); result = None
         target = type('Target', (), {})(); target.boxes = []; target.scene = None

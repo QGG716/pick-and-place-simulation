@@ -13,6 +13,7 @@ from .cycle import Cycle,TERMINAL
 from .geometry import candidate_contact_check,contact_candidates,seal_check
 from .size_policy import neighbor_depth_bound,size_policy,mark_incomplete_scene,NO_PRIOR_POLICIES
 from .perception import make_detector,freeze,reconstruct,unchanged,target_unchanged,same_session_start_and_camera
+from .memory_guard import MemoryAvailableLow
 from .. import timing
 
 
@@ -212,6 +213,10 @@ class TaskManager:
             # plan made here (batch head) run in the planning process; this process only sends them.
             from .planner import record_audit_runner
             if record_audit_runner(config or {})=='PLAN_PROCESS':planner.remote_record_audits=self.plan_process.record_audits
+        # memory_guard (user decision 2026-12-09; absent = unchanged): start gate, preplan yield, OOM order.
+        from .memory_guard import policy as memory_guard_policy,Guard as MemoryGuard
+        guard_setting=memory_guard_policy(config or {})
+        self.memory_guard=None if guard_setting is None else MemoryGuard(guard_setting)
         # ui_gc (round 3 task 3.2; absent = unchanged): collections of this process recorded, and
         # optionally one collection + freeze before each cycle starts (arm at rest).
         from .ui_gc import policy as ui_gc_policy
@@ -796,6 +801,7 @@ class TaskManager:
             if self.stop_event.is_set():raise ValueError('CANCELLED')
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             flush_task_records(self)
+            self._memory_gate()
             # ui_gc COLLECT_FREEZE_BEFORE_CYCLE (round 3 task 3.2): the arm is at rest (PLAN_READY);
             # one collection, then everything alive is frozen out of the collected generations.
             recorder=getattr(self,'gc_recorder',None)
@@ -817,11 +823,34 @@ class TaskManager:
                 with timing.span('execute.cycle_start'):self.cycle.start()
                 self.phase=self.cycle.state
         except Exception as e:
+            if isinstance(e,MemoryAvailableLow):raise   # nothing started; the plan stays valid for a retry
             self.planner.authority.invalidate()
             if self.cycle and self.cycle.active:self.cycle.stop(str(e))
             else:self.reject(e)
             raise
         finally:self.busy=False
+    def _memory_gate(self):
+        """memory_guard (user decision 2026-12-09): planning first in a global OOM, and no cycle start
+        while MemAvailable is below start_min_available_gib (arm at rest, nothing sent)."""
+        guard=getattr(self,'memory_guard',None)
+        if guard is None:return
+        if guard.setting.get('planning_oom_score_adj') is not None:
+            # The /proc walk takes ~9 ms (field PC): off the cycle-start path, recorded when done.
+            process=getattr(getattr(self,'plan_process',None),'process',None);journal=self.journal
+            def order():
+                try:result=guard.planning_oom_order(plan_process_pid=getattr(process,'pid',None))
+                except OSError as e:result=dict(error=f'{type(e).__name__}: {e}')
+                try:journal(kind='memory_guard',stage='PLANNING_OOM_ORDER',planning_oom_order=result)
+                except Exception:pass
+            threading.Thread(target=order,daemon=True,name='memory-guard-oom-order').start()
+        ok,evidence=guard.start_check()
+        self.journal(kind='memory_guard',stage='CYCLE_START',evidence=evidence,basis=guard.setting.get('basis'))
+        if ok:return
+        self.journal(kind='execution_refused',reason='MEMORY_AVAILABLE_LOW',evidence=evidence)
+        available=evidence.get('available_gib')
+        raise MemoryAvailableLow('MEMORY_AVAILABLE_LOW: 可用内存 '+('未知' if available is None else f'{available:.1f} GiB')
+                                 +f' < {guard.setting.get("start_min_available_gib")} GiB；请先关闭不用的程序（浏览器、飞书等）再执行'
+                                 '（计划仍有效）；未发送任何运动指令')
     def vacuum_reset_blockers(self):
         """Why the operator's vacuum reset may not run now (empty: allowed)."""
         b=[];c=self.cycle
@@ -1052,6 +1081,12 @@ class TaskManager:
                 deadline_remaining_s=None if deadline is None else deadline-time.monotonic(),
                 q_start=list(map(float,q_start)),selected=list(selected),boxes=[b['id'] for b in boxes],
                 predicted_scene=scene.get('batch_prediction'),physical_result='NOT_RUN')
+        # memory_guard (user decision 2026-12-09): the preplan is cancelled while MemAvailable is low.
+        guard=getattr(self,'memory_guard',None)
+        watch=None if guard is None else guard.preplan_watch()
+        if watch is not None:
+            outer=cancelled
+            cancelled=lambda:outer() or watch()
         try:
             from .planner import fast_planning
             # In-batch plans use the fast tier only (decision N): no slow fallback inside a batch.
@@ -1065,6 +1100,14 @@ class TaskManager:
                 pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
                                                      fast_only=fast_only,deadline=deadline)
         except Exception as e:
+            if watch is not None and watch.tripped is not None:
+                s=watch.tripped;limit=guard.setting['preplan_min_available_gib']
+                journal(kind='memory_guard',stage='PREPLAN_CANCELLED',evidence=dict(s,preplan_min_available_gib=limit),
+                        basis=guard.setting.get('basis'))
+                error=RuntimeError(f'MEMORY_GUARD_PREPLAN_CANCELLED: 可用内存 {s["available_gib"]:.1f} GiB < {limit:g} GiB，'
+                                   '下一箱留到下一次观测再规划')
+                journal(kind='rejected',reason=str(error),physical_result='NOT_RUN');journal.close()
+                raise error from e
             journal(kind='rejected',reason=str(e),evidence=getattr(e,'evidence',None),physical_result='NOT_RUN');journal.close()
             raise
         journal(kind='planning',duration_s=time.monotonic()-started,full_path='PASS',scope='BATCH_PREPLAN_STAGED_NOT_PUBLISHED')

@@ -192,7 +192,14 @@ def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
     pinned=pin_execution_process(config.get('execution_cpus'))
     switch=sender_switch_interval(config.get('sender_switch_interval_s'))
     gc_guard=GcGuard()
+    # memory_guard.lock_execution_memory (user decision 2026-12-09; absent = unchanged): this process's
+    # pages stay in RAM; a requested lock that was not obtained refuses every submit.
+    memory_lock=None
+    if config.get('memory_lock'):
+        from .memory_lock import ExecutionMemoryLock
+        memory_lock=ExecutionMemoryLock(config['memory_lock']);memory_lock.lock()
     transport=RealmanTransport(mapping,config);transport.external_stop=stop_event;events=SimpleQueue();record_file=None
+    if memory_lock is not None:transport.capabilities['memory_lock']=memory_lock.result
     transport.capabilities['sender_switch_interval']=switch
     transport.capabilities['execution_cpus']=pinned
     scheduling=transport.capabilities.setdefault('thread_scheduling',{})
@@ -292,6 +299,9 @@ def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
                     lap('task_json_write')
                     transport.check_limits(arg['prepared'])
                     lap('check_limits')
+                    if memory_lock is not None:
+                        memory_lock.refresh();memory_lock.require()   # libraries loaded since (the SDK at connect)
+                        lap('memory_lock')
                     if cancel_epoch is not None:
                         with cancel_epoch.get_lock():
                             if ticket!=cancel_epoch.value:raise RuntimeError('SUBMISSION_CANCELLED_BEFORE_MOTION')

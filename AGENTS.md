@@ -30,6 +30,32 @@ unless named here. Branch `feat/eco65-direct-next-20261209` (from 80cbcbf); both
   approach via, release edges 0.00 deg (multi_type -34..+43 deg); about 2.6-2.8 s saved per in-batch carton (one 11 s) because
   J4 turns about 130 deg from the tool-down release to the grasp. Physical acceptance NOT_RUN.
 
+# December 9 evening memory guard, approach 5 mm further (current active override)
+
+User decisions 2026-12-09: "一是内存耗尽导致停机这一点，要从软件上加防护，二是接近段需要吸盘再多压向箱体5mm，你改一下标定文件".
+- `memory_guard {mode: ENABLED, basis, lock_execution_memory, start_min_available_gib, preplan_min_available_gib,
+  planning_oom_score_adj}` (absent/DISABLED = unchanged): the execution process mlockall(CURRENT|FUTURE|ONFAULT) plus
+  every readable file mapping, refusing a submit when the lock is missing or its RLIMIT_MEMLOCK headroom < 512 MiB; no
+  cycle start below start_min_available_gib MemAvailable (nothing started, plan left valid); a batch preplan cancelled
+  below preplan_min_available_gib (batch NEXT_NOT_PLANNED); planning process and native workers oom_score_adj raised.
+  Field variant values 4 GiB / 2 GiB / 500 are the implementer's, pending user review. No monitor threshold changed.
+- `camera_extrinsics_field_correction.distance_m` 0.010 -> 0.015 (the extrinsics file unchanged; the whole measured scene
+  moves 15 mm farther along the camera heading, neighbours and supports included).
+- Variant `single_carton.field_obsR_20261209_memory_press15.json` (= multi_type + these two; generator and tree script
+  `docs/evidence/20261209_memory_guard`), field tree `/home/jd/eco65-field/20261209-ecfa1c1` (start.sh points to it).
+  Physical acceptance NOT_RUN.
+
+# December 9 forced standing observation after a stopped cycle (bug fix, always on)
+
+User report 2026-12-09 after field task b767173e (14:24, tree 20261208-bf91403): the approach stopped SDK_SEND_OVERRUN (one
+SDK call 2.83 ms > the unchanged 2 ms; the field PC was out of memory, OOM 4 s later; feedback and pressure on time), then
+"立即观测" and new jobs never got an observation. Decision "提交并建新现场树". `StandingObserver` now keeps a forced
+request's force through its build (it was cleared before the build, so a FAILED/CANCELLED cycle cancelled every forced
+build until the UI restarted); the force still only gives up the stopped cycle's reset start, never a running cycle, a
+held load or an unconfirmed stop. Branch `fix/eco65-standing-force-after-stop-20261209` (from 80cbcbf), field tree
+`/home/jd/eco65-field/20261209-5f64ab1` (start.sh points to it) = 20261208-bf91403's variant and dev20 unchanged; evidence
+`docs/evidence/20261209_standing_force`. No threshold changed; physical acceptance NOT_RUN.
+
 # December 8 evening: carton types, own supports, multi-layer unloading preparation (current active override)
 
 User decisions 2026-12-08 after the field jobs 18:12-18:23 of tree 20261208-a86f6eb (larger cartons all refused
