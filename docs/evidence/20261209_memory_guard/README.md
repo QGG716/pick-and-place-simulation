@@ -43,7 +43,14 @@ malloc 预留但从未用到的地址空间，按整段计入），memlock 上�
 `make_variant.py`：`single_carton.field_obsR_20261209_memory_press15.json` = multi_type 变体 + 上面两项，只有
 `camera_extrinsics_field_correction`、`memory_guard`、`variant_basis_20261209_memory_press15` 三个键不同（脚本里核对）。
 `make_field_tree.sh <提交>`：以 20261209-5f64ab1 为参考建树。`worker_lock_check.py`：在现场树里用现场配置 spawn 执行进程
-（假传输层，不连设备），读回连接后和一次假提交后的锁定记录。结果见 `docs/eco65_real_site.md` 2026-12-09 晚一节。
+（假传输层，不连设备），读回连接后和一次假提交后的锁定记录。
+
+建成 `/home/jd/eco65-field/20261209-ecfa1c1`（代码提交 ecfa1c1）：链接、连接文件、标定与 20261209-5f64ab1 相同；新变体与 multi_type
+只差上面三个键（外参路径各树自带），sha256 `c1b282e9eba21344…`。树内只读配置检查 exit 0（`single_carton_issues: []`），`--ui-smoke`
+（xvfb，不连设备）exit 0。`worker_lock_check.py`（`worker_lock_check-20261209-ecfa1c1.json`）：执行进程用现场配置锁定成功，
+文件映射 651 段 132 MB、常驻 168 MB、VmLck 1.47 GB → 假提交后 1.63 GB，memlock 上限 3.87 GB，余量 2.43 GB；假提交被接受，
+`controller.json` 里有 `memory_lock`。`/home/jd/eco65-field/start.sh` 改指新树和新变体（备份 `start.sh.bak-20261209-5f64ab1`），
+`start.sh --check` 通过。
 
 ## 测试
 

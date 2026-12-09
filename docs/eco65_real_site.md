@@ -3609,5 +3609,7 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   运动中 < 2 GiB 取消批量预规划（本批 NEXT_NOT_PLANNED，留到下一次观测）；规划进程和规划 worker 的 oom_score_adj 调到 500。
   取值是实施者的，待确认。2 ms 停机阈值不变。
 - 多压：`camera_extrinsics_field_correction.distance_m` 0.010 → 0.015 m（外参文件不改；所有测得的点沿相机朝向远 15 mm）。
-- 新变体 `single_carton.field_obsR_20261209_memory_press15.json` = multi_type + 这两项（只差三个键）；现场树见下。
+- 新变体 `single_carton.field_obsR_20261209_memory_press15.json` = multi_type + 这两项（只差三个键）；现场树
+  `/home/jd/eco65-field/20261209-ecfa1c1`（提交 ecfa1c1，dev20），`start.sh` 已指向它（备份 `start.sh.bak-20261209-5f64ab1`）。
+  树内配置检查、`--ui-smoke`、`start.sh --check` 通过；执行进程用现场配置真锁定成功（假传输层，不连设备）：常驻 168 MB，余量 2.4 GB。
 - 证据：`docs/evidence/20261209_memory_guard/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；门限没有在真实内存紧张时触发过。

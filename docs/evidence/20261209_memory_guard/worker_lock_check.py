@@ -52,7 +52,7 @@ def main():
     try:
         ok, caps = call('connect', ('fake', 0)); assert ok, caps
         out['after_start'] = dict(caps['memory_lock'])
-        points = [dict(q=[0.]*6), dict(q=[.01]*6)]
+        points = [dict(t=t, q=[q]*6, v=[0.]*6, a=[0.]*6) for t, q in [(0., 0.), (.13, .001), (.5, .002)]]
         limits = Limits((-3.,)*6, (3.,)*6, (.2,)*6, (1.,)*6)
         ok, task = call('submit', dict(prepared=prepare(points, limits, 10))); out['submit'] = 'ACCEPTED' if ok else task
         ok, status = call('feedback'); out['after_submit'] = dict(status['capabilities']['memory_lock'])

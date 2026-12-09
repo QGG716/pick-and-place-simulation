@@ -10,7 +10,8 @@ User decisions 2026-12-09: "一是内存耗尽导致停机这一点，要从软�
 - `camera_extrinsics_field_correction.distance_m` 0.010 -> 0.015 (the extrinsics file unchanged; the whole measured scene
   moves 15 mm farther along the camera heading, neighbours and supports included).
 - Variant `single_carton.field_obsR_20261209_memory_press15.json` (= multi_type + these two; generator and tree script
-  `docs/evidence/20261209_memory_guard`). Physical acceptance NOT_RUN.
+  `docs/evidence/20261209_memory_guard`), field tree `/home/jd/eco65-field/20261209-ecfa1c1` (start.sh points to it).
+  Physical acceptance NOT_RUN.
 
 # December 9 forced standing observation after a stopped cycle (bug fix, always on)
 
