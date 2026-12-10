@@ -102,7 +102,7 @@ def load_display_layout(config, lift_h_m=None, receiver_ids=()):
         if lift_h_m is not None and spec is not None:
             from .transverse_view import layout_at_lift
             kept_world, full_world, above = layout_at_lift(cfg, kept_world, full_world, float(lift_h_m))
-            note += (f' · 升降按方案 A 的 H_sync：h = {1000 * float(lift_h_m):.0f} mm'
+            note += (f' · 升降在方案 A 的高度：h = {1000 * float(lift_h_m):.0f} mm'
                      + (f'（剪叉顶板上表面离地 {above:.0f} mm）' if above is not None else ''))
         kept_ids = {o['id'] for o in kept_world}
         layout = dict(kept=kept_world, pruned=[o for o in full_world if o['id'] not in kept_ids],

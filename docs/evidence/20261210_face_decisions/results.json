@@ -1,0 +1,1451 @@
+{
+ "new20": [
+  {
+   "id": "sim_L11_C1",
+   "layer": 11,
+   "column": 1,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 67 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 66.67,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     14.87
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.41
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     14.1
+    ]
+   ]
+  },
+  {
+   "id": "sim_L11_C2",
+   "layer": 11,
+   "column": 2,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 47 s",
+   "how": "",
+   "motion_s": 47.49,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     21.09
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.45
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     2.65
+    ]
+   ]
+  },
+  {
+   "id": "sim_L11_C3",
+   "layer": 11,
+   "column": 3,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 73 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 72.83,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     21.38
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.61
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     8.85
+    ]
+   ]
+  },
+  {
+   "id": "sim_L10_C1",
+   "layer": 10,
+   "column": 1,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 65 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 65.09,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     13.15
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.5
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     12.53
+    ]
+   ]
+  },
+  {
+   "id": "sim_L10_C2",
+   "layer": 10,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 136 s · 升降 h 0.062 m，放到 part_387",
+   "how": "升降 h 0.062 m，放到 part_387",
+   "motion_s": 135.63,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     17.43
+    ]
+   ]
+  },
+  {
+   "id": "sim_L10_C3",
+   "layer": 10,
+   "column": 3,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 73 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 73.45,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     20.82
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.46
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     8.3
+    ]
+   ]
+  },
+  {
+   "id": "sim_L09_C1",
+   "layer": 9,
+   "column": 1,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 122 s · 升降 h -0.005 m，放到 part_387",
+   "how": "升降 h -0.005 m，放到 part_387",
+   "motion_s": 122.31,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     7.39
+    ]
+   ]
+  },
+  {
+   "id": "sim_L09_C2",
+   "layer": 9,
+   "column": 2,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 67 s",
+   "how": "",
+   "motion_s": 67.42,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     20.71
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.47
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     2.91
+    ]
+   ]
+  },
+  {
+   "id": "sim_L09_C3",
+   "layer": 9,
+   "column": 3,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 82 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 82.5,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     14.21
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.56
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     8.99
+    ]
+   ]
+  },
+  {
+   "id": "sim_L08_C1",
+   "layer": 8,
+   "column": 1,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 111 s · 升降 h 0.012 m，放到 part_387",
+   "how": "升降 h 0.012 m，放到 part_387",
+   "motion_s": 111.39,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     13.34
+    ]
+   ]
+  },
+  {
+   "id": "sim_L08_C2",
+   "layer": 8,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 113 s · 升降 h 0.162 m，放到 part_387",
+   "how": "升降 h 0.162 m，放到 part_387",
+   "motion_s": 112.89,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     25.56
+    ]
+   ]
+  },
+  {
+   "id": "sim_L08_C3",
+   "layer": 8,
+   "column": 3,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运碰 341",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 转运碰 341 / B顶吸 无逆解 顶吸 / A侧吸 无逆解 侧吸 / B侧吸 无逆解 侧吸",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     21.82
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.46
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     6.34
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     11.42
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     45.91
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     11.63
+    ]
+   ]
+  },
+  {
+   "id": "sim_L07_C1",
+   "layer": 7,
+   "column": 1,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A顶吸 无逆解 顶吸 / A正吸 ✓ · 运动 103 s · 升降 h 0.029 m，放到 part_387",
+   "how": "升降 h 0.029 m，放到 part_387",
+   "motion_s": 102.72,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     33.91
+    ],
+    [
+     "A",
+     "FRONT",
+     true,
+     12.03
+    ]
+   ]
+  },
+  {
+   "id": "sim_L07_C2",
+   "layer": 7,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸·抬2",
+   "detail": "A顶吸 ✓ · 运动 85 s · 脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "how": "脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "motion_s": 85.12,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     15.7
+    ]
+   ]
+  },
+  {
+   "id": "sim_L07_C3",
+   "layer": 7,
+   "column": 3,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸·抬2",
+   "detail": "A顶吸 ✓ · 运动 92 s · 脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "how": "脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "motion_s": 91.74,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     3.42
+    ]
+   ]
+  },
+  {
+   "id": "sim_L06_C1",
+   "layer": 6,
+   "column": 1,
+   "status": "NOT_UNLOADED",
+   "label": "✗上臂门 正吸 58°",
+   "detail": "A顶吸 上臂门 顶吸 64° / A正吸 上臂门 正吸 58° / B顶吸 上臂门 顶吸 64° / B正吸 上臂门 正吸 58° / A侧吸 上臂门 侧吸 91° / B侧吸 上臂门 侧吸 91°",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     1.89
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     2.03
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     0.84
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     0.86
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     2.59
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     1.27
+    ]
+   ]
+  },
+  {
+   "id": "sim_L06_C2",
+   "layer": 6,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸·抬2",
+   "detail": "A顶吸 ✓ · 运动 76 s · 脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "how": "脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "motion_s": 75.86,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     16.62
+    ]
+   ]
+  },
+  {
+   "id": "sim_L06_C3",
+   "layer": 6,
+   "column": 3,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸·抬2",
+   "detail": "A顶吸 ✓ · 运动 82 s · 脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "how": "脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "motion_s": 82.28,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     4.77
+    ]
+   ]
+  },
+  {
+   "id": "sim_L05_C1",
+   "layer": 5,
+   "column": 1,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运碰 072",
+   "detail": "A顶吸 放横带不过 顶吸 / A正吸 转运碰 072 / B顶吸 转运碰 072 / B正吸 转运碰 072 / A侧吸 无逆解 侧吸 / B侧吸 无逆解 侧吸",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     14.99
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     4.32
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     70.4
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     9.0
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     11.52
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     11.48
+    ]
+   ]
+  },
+  {
+   "id": "sim_L05_C2",
+   "layer": 5,
+   "column": 2,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运自碰 顶吸",
+   "detail": "A顶吸 放横带不过 顶吸 / A正吸 放横带不过 正吸 / B顶吸 转运自碰 顶吸 / B正吸 转运碰 211",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     33.6
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     2.16
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     54.31
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     2.76
+    ]
+   ]
+  },
+  {
+   "id": "sim_L05_C3",
+   "layer": 5,
+   "column": 3,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸",
+   "detail": "A顶吸 ✓ · 运动 84 s · 升降 h -0.087 m，放到 part_356",
+   "how": "升降 h -0.087 m，放到 part_356",
+   "motion_s": 84.38,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     2.59
+    ]
+   ]
+  },
+  {
+   "id": "sim_L04_C1",
+   "layer": 4,
+   "column": 1,
+   "status": "NOT_UNLOADED",
+   "label": "✗接触不出 顶吸",
+   "detail": "A顶吸 接触不出 顶吸 / A正吸 接触不出 正吸 / B顶吸 接触不出 顶吸 / B正吸 接触不出 正吸 / A侧吸 无逆解 侧吸 / B侧吸 无逆解 侧吸",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     2.49
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     1.3
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     2.37
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     1.16
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     11.47
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     11.47
+    ]
+   ]
+  },
+  {
+   "id": "sim_L04_C2",
+   "layer": 4,
+   "column": 2,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运自碰 顶吸",
+   "detail": "A顶吸 放横带不过 顶吸 / A正吸 接触不出 正吸 / B顶吸 转运自碰 顶吸 / B正吸 接触不出 正吸",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     22.33
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     1.2
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     69.34
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "sim_L04_C3",
+   "layer": 4,
+   "column": 3,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运自碰 顶吸",
+   "detail": "A顶吸 接近不出 顶吸 / A正吸 接触不出 正吸 / B顶吸 转运自碰 顶吸 / B正吸 接触不出 正吸 / A侧吸 无逆解 侧吸 / B侧吸 无逆解 侧吸",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     28.44
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     1.18
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     63.74
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     1.29
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     11.74
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     11.49
+    ]
+   ]
+  },
+  {
+   "id": "sim_L03_C1",
+   "layer": 3,
+   "column": 1,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C2",
+   "layer": 3,
+   "column": 2,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C3",
+   "layer": 3,
+   "column": 3,
+   "status": "BLOCKED",
+   "label": "固定结构",
+   "detail": "与固定结构重叠，摆不进去：part_113",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C1",
+   "layer": 2,
+   "column": 1,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C2",
+   "layer": 2,
+   "column": 2,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C3",
+   "layer": 2,
+   "column": 3,
+   "status": "BLOCKED",
+   "label": "固定结构",
+   "detail": "与固定结构重叠，摆不进去：part_113",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C1",
+   "layer": 1,
+   "column": 1,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C2",
+   "layer": 1,
+   "column": 2,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C3",
+   "layer": 1,
+   "column": 3,
+   "status": "BLOCKED",
+   "label": "固定结构",
+   "detail": "与固定结构重叠，摆不进去：part_113、part_300",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  }
+ ],
+ "newfull20": [
+  {
+   "id": "sim_L11_C1",
+   "layer": 11,
+   "column": 1,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 67 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 66.67,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     14.9
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.48
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     13.39
+    ]
+   ]
+  },
+  {
+   "id": "sim_L11_C2",
+   "layer": 11,
+   "column": 2,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 47 s",
+   "how": "",
+   "motion_s": 47.49,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     21.66
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.5
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     2.59
+    ]
+   ]
+  },
+  {
+   "id": "sim_L11_C3",
+   "layer": 11,
+   "column": 3,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 73 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 72.83,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     21.07
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.26
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     8.93
+    ]
+   ]
+  },
+  {
+   "id": "sim_L10_C1",
+   "layer": 10,
+   "column": 1,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 65 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 65.09,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     13.98
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.36
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     12.23
+    ]
+   ]
+  },
+  {
+   "id": "sim_L10_C2",
+   "layer": 10,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 136 s · 升降 h 0.062 m，放到 part_387",
+   "how": "升降 h 0.062 m，放到 part_387",
+   "motion_s": 135.63,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     5.36
+    ]
+   ]
+  },
+  {
+   "id": "sim_L10_C3",
+   "layer": 10,
+   "column": 3,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸·侧移6",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 73 s · 脱垛：先侧移 6 cm 再外拉",
+   "how": "脱垛：先侧移 6 cm 再外拉",
+   "motion_s": 73.45,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     20.21
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.44
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     8.26
+    ]
+   ]
+  },
+  {
+   "id": "sim_L09_C1",
+   "layer": 9,
+   "column": 1,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 122 s · 升降 h -0.005 m，放到 part_387",
+   "how": "升降 h -0.005 m，放到 part_387",
+   "motion_s": 122.31,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     7.11
+    ]
+   ]
+  },
+  {
+   "id": "sim_L09_C2",
+   "layer": 9,
+   "column": 2,
+   "status": "LONGITUDINAL",
+   "label": "✓纵带 正吸",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 ✓ · 运动 67 s",
+   "how": "",
+   "motion_s": 67.42,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     7.16
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.46
+    ],
+    [
+     "B",
+     "FRONT",
+     true,
+     2.8
+    ]
+   ]
+  },
+  {
+   "id": "sim_L09_C3",
+   "layer": 9,
+   "column": 3,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 136 s · 升降 h 0.145 m，放到 part_387",
+   "how": "升降 h 0.145 m，放到 part_387",
+   "motion_s": 135.96,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     11.91
+    ]
+   ]
+  },
+  {
+   "id": "sim_L08_C1",
+   "layer": 8,
+   "column": 1,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 111 s · 升降 h 0.012 m，放到 part_387",
+   "how": "升降 h 0.012 m，放到 part_387",
+   "motion_s": 111.39,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     12.77
+    ]
+   ]
+  },
+  {
+   "id": "sim_L08_C2",
+   "layer": 8,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A正吸 ✓ · 运动 113 s · 升降 h 0.162 m，放到 part_387",
+   "how": "升降 h 0.162 m，放到 part_387",
+   "motion_s": 112.89,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     true,
+     13.66
+    ]
+   ]
+  },
+  {
+   "id": "sim_L08_C3",
+   "layer": 8,
+   "column": 3,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运碰 341",
+   "detail": "A正吸 放横带不过 正吸 / A顶吸 无逆解 顶吸 / B正吸 转运碰 341 / B顶吸 无逆解 顶吸 / A侧吸 无逆解 侧吸 / B侧吸 无逆解 侧吸",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "FRONT",
+     false,
+     22.09
+    ],
+    [
+     "A",
+     "TOP",
+     false,
+     45.47
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     6.35
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     11.33
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     45.87
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     11.63
+    ]
+   ]
+  },
+  {
+   "id": "sim_L07_C1",
+   "layer": 7,
+   "column": 1,
+   "status": "TRANSVERSE",
+   "label": "✓横带 正吸",
+   "detail": "A顶吸 无逆解 顶吸 / A正吸 ✓ · 运动 103 s · 升降 h 0.029 m，放到 part_387",
+   "how": "升降 h 0.029 m，放到 part_387",
+   "motion_s": 102.72,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     33.93
+    ],
+    [
+     "A",
+     "FRONT",
+     true,
+     11.56
+    ]
+   ]
+  },
+  {
+   "id": "sim_L07_C2",
+   "layer": 7,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸·抬2",
+   "detail": "A顶吸 ✓ · 运动 85 s · 脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "how": "脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "motion_s": 85.12,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     3.3
+    ]
+   ]
+  },
+  {
+   "id": "sim_L07_C3",
+   "layer": 7,
+   "column": 3,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L06_C1",
+   "layer": 6,
+   "column": 1,
+   "status": "NOT_UNLOADED",
+   "label": "✗上臂门 正吸 58°",
+   "detail": "A顶吸 上臂门 顶吸 64° / A正吸 朝向门 正吸 / B顶吸 上臂门 顶吸 64° / B正吸 上臂门 正吸 58° / A侧吸 上臂门 侧吸 91° / B侧吸 上臂门 侧吸 91°",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     1.88
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     2.01
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     0.89
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     0.8
+    ],
+    [
+     "A",
+     "SIDE",
+     false,
+     2.57
+    ],
+    [
+     "B",
+     "SIDE",
+     false,
+     1.3
+    ]
+   ]
+  },
+  {
+   "id": "sim_L06_C2",
+   "layer": 6,
+   "column": 2,
+   "status": "TRANSVERSE",
+   "label": "✓横带 顶吸·抬2",
+   "detail": "A顶吸 ✓ · 运动 76 s · 脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "how": "脱垛：先抬 2 cm 再外拉；升降 h -0.088 m，放到 part_356",
+   "motion_s": 75.86,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     true,
+     4.56
+    ]
+   ]
+  },
+  {
+   "id": "sim_L06_C3",
+   "layer": 6,
+   "column": 3,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C1",
+   "layer": 5,
+   "column": 1,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L05_C2",
+   "layer": 5,
+   "column": 2,
+   "status": "NOT_UNLOADED",
+   "label": "✗转运碰 L06C1",
+   "detail": "A顶吸 放横带不过 顶吸 / A正吸 放横带不过 正吸 / B顶吸 转运碰 L06C1 / B正吸 转运碰 211",
+   "how": "",
+   "motion_s": null,
+   "attempts": [
+    [
+     "A",
+     "TOP",
+     false,
+     23.99
+    ],
+    [
+     "A",
+     "FRONT",
+     false,
+     2.45
+    ],
+    [
+     "B",
+     "TOP",
+     false,
+     54.65
+    ],
+    [
+     "B",
+     "FRONT",
+     false,
+     3.02
+    ]
+   ]
+  },
+  {
+   "id": "sim_L05_C3",
+   "layer": 5,
+   "column": 3,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C1",
+   "layer": 4,
+   "column": 1,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C2",
+   "layer": 4,
+   "column": 2,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L04_C3",
+   "layer": 4,
+   "column": 3,
+   "status": "ON_TOP",
+   "label": "上有箱 没试",
+   "detail": "上面还有没卸下的箱，没试",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C1",
+   "layer": 3,
+   "column": 1,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C2",
+   "layer": 3,
+   "column": 2,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L03_C3",
+   "layer": 3,
+   "column": 3,
+   "status": "BLOCKED",
+   "label": "固定结构",
+   "detail": "与固定结构重叠，摆不进去：part_113",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C1",
+   "layer": 2,
+   "column": 1,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C2",
+   "layer": 2,
+   "column": 2,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L02_C3",
+   "layer": 2,
+   "column": 3,
+   "status": "BLOCKED",
+   "label": "固定结构",
+   "detail": "与固定结构重叠，摆不进去：part_113",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C1",
+   "layer": 1,
+   "column": 1,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C2",
+   "layer": 1,
+   "column": 2,
+   "status": "SKIPPED",
+   "label": "按意见 不试",
+   "detail": "用户 12-10 第一条\"L1–L5够不着就算了，从够得着的地方开始搞\"：L1–L3 不试（留作障碍物）",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  },
+  {
+   "id": "sim_L01_C3",
+   "layer": 1,
+   "column": 3,
+   "status": "BLOCKED",
+   "label": "固定结构",
+   "detail": "与固定结构重叠，摆不进去：part_113、part_300",
+   "how": "",
+   "motion_s": null,
+   "attempts": []
+  }
+ ]
+}

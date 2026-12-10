@@ -36,17 +36,23 @@ sys.path.insert(0, str(ROOT/'src')); sys.path.insert(0, str(ROOT/'tools'))
 import view_plan_in_sim as vp  # noqa: E402
 
 BASE = ROOT/'outputs/sim-face-layers-20261209'
+BASE_20261210 = ROOT/'outputs/sim-face-layers-20261210'
+# key: (title, base folder, [(folder relative to base, only this layer or None)]); the 2026-12-10 groups (the user's ten
+# items: layers from L4, free release on both transverse belts, two-leg detach, side grips, longer pulls, larger
+# longitudinal region, no upper-arm gate on L4 / L5) first.
 RUNS = {
-    'layers20': ('箱堆离剪叉 20 mm · 逐层（每层单独试，上面各层当作已卸）',
+    'new20': ('12-10 十条意见 · 20 mm · 逐层（L4–L11，每层单独试）', BASE_20261210, [(f'layers-gap20/L{n:02d}', None) for n in range(4, 12)]),
+    'newfull20': ('12-10 十条意见 · 20 mm · 从顶往下连续卸（L4 起）', BASE_20261210, [('full-gap20', None)]),
+    'layers20': ('12-09 · 20 mm · 逐层（每层单独试，上面各层当作已卸）', BASE,
                  [(f'layer-probe/L{n:02d}', None) for n in range(1, 11)] + [('full-gap20', 11)]),
-    'full20': ('箱堆离剪叉 20 mm · 从顶往下连续卸（现场顺序）', [('full-gap20', None)]),
-    'layers120': ('箱堆离剪叉 120 mm · 逐层（每层单独试）', [(f'layer-probe-gap120/L{n:02d}', None) for n in range(1, 12)]),
+    'full20': ('12-09 · 20 mm · 从顶往下连续卸（现场顺序）', BASE, [('full-gap20', None)]),
+    'layers120': ('12-09 · 120 mm · 逐层（每层单独试）', BASE, [(f'layer-probe-gap120/L{n:02d}', None) for n in range(1, 12)]),
 }
 COLOURS = dict(TRANSVERSE='#3ddc84', LONGITUDINAL='#4aa3ff', NOT_UNLOADED='#ff5a5a', ON_TOP='#7d8590', BLOCKED='#7a2734',
-               NOT_IN_RUN='#3a4450')
+               SKIPPED='#4b5563', NOT_IN_RUN='#3a4450')
 STATUS_CN = dict(TRANSVERSE='横带卸下', LONGITUDINAL='纵带卸下', NOT_UNLOADED='规划不出', ON_TOP='上面还有箱·没试',
-                 BLOCKED='与固定结构重叠', NOT_IN_RUN='这组没有')
-GRIP_CN = dict(FRONT='正吸', TOP='顶吸')
+                 BLOCKED='与固定结构重叠', SKIPPED='按意见不试', NOT_IN_RUN='这组没有')
+GRIP_CN = dict(FRONT='正吸', TOP='顶吸', SIDE='侧吸')
 PLAN_CN = dict(A='方案 A（横带）', B='方案 B（纵带）')
 OVERVIEW_CAMERA = dict(lookat=(-.56, -.5, .12), distance=3.3, azimuth=180., elevation=-6.)
 
@@ -87,17 +93,17 @@ def rgba(hex_colour, alpha=.92):
 
 def load_run(key):
     """dict(title, stack, blocked, rows {id: (row, folder)}, gap_m, front_x)."""
-    title, sources = RUNS[key]
+    title, base, sources = RUNS[key]
     rows, stack, blocked, meta = {}, None, {}, {}
     for rel, layer in sources:
-        folder = BASE/rel; f = folder/'simulation-report.json'
+        folder = base/rel; f = folder/'simulation-report.json'
         if not f.is_file(): continue
         rep = json.loads(f.read_text(encoding='utf-8'))
         stack = stack or rep['stack']; blocked.update(rep.get('blocked_by_fixed_structure') or {})
         meta = dict(gap_m=rep.get('gap_m'), front_x=rep.get('stack_front_x_m'), floor_z=rep.get('floor_z_m'))
         for row in rep['results']:
             if layer is None or row['layer'] == layer: rows[row['id']] = (row, folder)
-    if stack is None: raise SystemExit(f'{BASE} 里没有 {key} 的仿真结果')
+    if stack is None: raise SystemExit(f'{base} 里没有 {key} 的仿真结果')
     return dict(key=key, title=title, stack=stack, blocked=blocked, rows=rows, **meta)
 
 
@@ -157,7 +163,9 @@ def attempt_short(adir, cid, attempt):
     best = dict(rank=(0, 0), line='规划不出', token=None)
     for f in fails:
         reason = f['reason']; k = f.get('candidate')
-        if 'POSTURE_GATE_REJECTED' in reason:
+        if 'PLAN_A_FREE_RELEASE_NO_RECEIVER_PASSED' in reason and 'ALL_PROFILES_REJECTED' not in reason:
+            got = dict(rank=(7, 0), line=f'放横带不过\n{g}', token='放到')
+        elif 'POSTURE_GATE_REJECTED' in reason:
             angle = _min_gate_angle(dirs, cid)
             m = re.search(r'"upper_from_up_deg":\s*([-\d.eE]+)', reason)
             angle = angle if angle is not None else (float(m.group(1)) if m else None)
@@ -170,6 +178,12 @@ def attempt_short(adir, cid, attempt):
             for _, text in vp.detach_profiles(reason):
                 t = vp._plain(text); pair = vp._pair(t)
                 others, other = vp.pair_others(pair, cid)
+                if t.startswith('PLAN_A_FREE_RELEASE_NO_RECEIVER_PASSED'):
+                    # transverse.free_release (2026-12-10): the transfer onto every belt failed; name what it hit.
+                    cand = dict(rank=(7, 0), line=(f'放横带碰\n{_short_name(other)}' if other else f'放横带不过\n{g}'),
+                                token=vp.short_id(other) if other else '放到')
+                    if cand['rank'] >= got['rank']: got = cand
+                    continue
                 if ('TRANSFER_LINE' in t or 'SENT_PATH_REJECTED' in t) and other:
                     if all(vp.robot_part(p) for p in pair):
                         got = dict(rank=(7, 0), line=f'转运自碰\n{g}', token='间隙不足' if 'TRANSFER' in t else '审计撞')
@@ -200,6 +214,8 @@ def carton_status(run, spec):
     if got is None: return 'NOT_IN_RUN', '—', '这组没有试这个箱', None
     row, folder = got
     if row.get('result') == 'NOT_ATTEMPTED_CARTON_ON_TOP': return 'ON_TOP', '上有箱\n没试', '上面还有没卸下的箱，没试', None
+    if row.get('result') == 'NOT_ATTEMPTED_USER_SKIPPED_LOW_LAYER':
+        return 'SKIPPED', '按意见\n不试', '用户 12-10 第一条"L1–L5够不着就算了，从够得着的地方开始搞"：L1–L3 不试（留作障碍物）', None
     parts = []
     for a in row.get('attempts') or []:
         parts.append((attempt_short(attempt_folder(folder, cid, a), cid, a), a))
@@ -207,11 +223,44 @@ def carton_status(run, spec):
     if row.get('result') == 'UNLOADED':
         a = next(x for x in row['attempts'] if x.get('success'))
         status = 'TRANSVERSE' if row['plan'] == 'A' else 'LONGITUDINAL'
-        return (status, f"✓{'横带' if row['plan'] == 'A' else '纵带'}\n{GRIP_CN[row['grip']]}", f"{detail} · 运动 {a.get('motion_s', 0):.0f} s",
-                (row['plan'], row['grip'], None))
+        how = success_how(folder, cid, a)
+        return (status, f"✓{'横带' if row['plan'] == 'A' else '纵带'}\n{GRIP_CN[row['grip']]}{('·' + how['short']) if how['short'] else ''}",
+                f"{detail} · 运动 {a.get('motion_s', 0):.0f} s" + (f" · {how['line']}" if how['line'] else ''), (row['plan'], row['grip'], None))
     b = [x for x in parts if x[1]['plan'] == 'B'] or parts
     x, a = max(b, key=lambda t: t[0]['rank']) if b else (dict(line='规划不出', token=None), dict(plan=None, grip=None))
     return 'NOT_UNLOADED', '✗' + x['line'], detail, (a['plan'], a['grip'], x['token'])
+
+
+_HOW = {}
+
+
+def success_how(folder, cid, attempt):
+    """dict(short, line) of a successful plan: its detach profile (not the first straight pull) and, for plan A, the lift
+    height and the belt; read from plan.json by text search (the files are large)."""
+    adir = attempt_folder(folder, cid, attempt)
+    key = str(adir)
+    if key in _HOW: return _HOW[key]
+    out = dict(short='', line='')
+    f = None if adir is None else adir/'plan.json'
+    if f is not None and f.is_file():
+        text = f.read_text(encoding='utf-8')
+        m = re.search(r'"detach_profile":\s*"([A-Z0-9_]+)"', text)
+        profile = m.group(1) if m else 'OUTWARD'
+        parts = []
+        if profile != 'OUTWARD':
+            name = vp.profile_name(profile)
+            out['short'] = name.replace('先侧移 ', '侧移').replace(' 再外拉', '').replace('先抬 ', '抬').replace('外拉（余量 ', '拉+').replace(' cm）', '').replace(' cm', '')
+            parts.append('脱垛：' + name)
+        if attempt['plan'] == 'A':
+            try:
+                pa = json.loads(text).get('plan_a') or {}
+                rel = pa.get('release') or {}
+                parts.append(f"升降 h {pa.get('h_m', 0):.3f} m，放到 {vp.short_id(rel.get('support_id') or '')}")
+            except ValueError:
+                pass
+        out['line'] = '；'.join(parts)
+    _HOW[key] = out
+    return out
 
 
 def target_box(world, cid):
@@ -301,7 +350,7 @@ def reach_state(state, model, policy, cache):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--run', choices=sorted(RUNS), default='layers20')
+    parser.add_argument('--run', choices=sorted(RUNS), default='new20')
     parser.add_argument('--carton', help='carton shown first (default: the face overview)')
     parser.add_argument('--view', type=int, help='view of that carton (0 = first)')
     parser.add_argument('--screenshot', type=Path, help='write <stem>-<run>-<carton>-v<k>.png for every --shots entry, then exit')
@@ -318,7 +367,7 @@ def main():
     from unloading_sim.workbench.ui import load_mapping, URDF, URDF_SHA
     from unloading_sim.workbench.coordinates import Installation, CoordinateModel
     from unloading_sim.workbench.single_carton import transverse_view as tv
-    runs = {k: load_run(k) for k in RUNS if (BASE/RUNS[k][1][0][0]/'simulation-report.json').is_file()}
+    runs = {k: load_run(k) for k in RUNS if any((RUNS[k][1]/rel/'simulation-report.json').is_file() for rel, _ in RUNS[k][2])}
     config_file = next(iter(sorted(BASE.glob('*/sim-config.json'))))
     config = load(config_file)
     installation = Installation.load(config['execution']['installation'])
@@ -377,9 +426,12 @@ def main():
     def carton_lines(run, cid):
         row, _ = run['rows'][cid]; spec = next(s for s in run['stack'] if s['id'] == cid)
         status, _, detail, _ = carton_status(run, spec)
-        return [f"● {run['title']}",
-                f"● L{spec['layer']} C{spec['column']}（{cid}）· 箱底离地 {row.get('bottom_above_ground_mm', 0):.0f} mm · {STATUS_CN[status]}",
-                f"● 尝试：{detail}"]
+        out = [f"● {run['title']}",
+               f"● L{spec['layer']} C{spec['column']}（{cid}）· 箱底离地 {row.get('bottom_above_ground_mm', 0):.0f} mm · {STATUS_CN[status]}",
+               f"● 尝试：{detail}"]
+        if row.get('posture_override'):
+            out.append('● 这层按 12-10 第九条去掉了 45° 大臂门（软偏好、朝向门和其余检查不变），顶吸优先')
+        return out
 
     def overview_manager(run):
         decor, labels, counts = [], [], {}
@@ -390,7 +442,7 @@ def main():
         m = vp.record_manager(None, dict(world=[]), [], [
             f"● {run['title']} · 整面总览（{len(run['stack'])} 箱，前面 x = {run['front_x']:.3f} m）",
             '● ' + ' · '.join(f"{STATUS_CN[k]} {counts[k]}" for k in COLOURS if counts.get(k)),
-            '● 颜色：绿 = 横带卸下 · 蓝 = 纵带卸下 · 红 = 规划不出 · 灰 = 上面还有箱、没试 · 暗红 = 与固定结构重叠',
+            '● 颜色：绿 = 横带卸下 · 蓝 = 纵带卸下 · 红 = 规划不出 · 灰 = 上面还有箱、没试 · 暗红 = 与固定结构重叠 · 深灰 = 按 12-10 意见不试（L1–L3）',
             '● 左边的箱位图可点选单个箱子；总览默认隐藏机器人和 STEP 零件（升降机构挡住下面几层；上方勾选框可打开）',
             '◎ 离线仿真结果（OFFLINE_SIMULATION_NOT_EXECUTABLE），不连接设备'])
         m.observation.q_start = q_obs; m.phase = 'FACE_OVERVIEW'; m.display_decor = decor; m.display_labels = labels
@@ -462,7 +514,7 @@ def main():
             y = top + (layers - layer + .5) * cell_h
             face.create_text(left - 4, y, anchor='e', fill='#c8d6e2', text=f"L{layer}\n{above:.0f}mm", font=('Noto Sans CJK SC', 8), justify='right')
         y = h - bottom + 8
-        for i, k in enumerate(('TRANSVERSE', 'LONGITUDINAL', 'NOT_UNLOADED', 'ON_TOP', 'BLOCKED')):
+        for i, k in enumerate(('TRANSVERSE', 'LONGITUDINAL', 'NOT_UNLOADED', 'ON_TOP', 'BLOCKED', 'SKIPPED')):
             x = 8 + (i % 2) * 145; yy = y + (i // 2) * 18
             face.create_rectangle(x, yy, x + 12, yy + 12, fill=COLOURS[k], outline='')
             face.create_text(x + 17, yy + 6, anchor='w', fill='#c8d6e2', text=STATUS_CN[k], font=('Noto Sans CJK SC', 8))

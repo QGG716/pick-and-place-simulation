@@ -508,7 +508,7 @@ def contact_search_settings(value):
     keys={'reference_face_roll_deg','j6_rotation_deg','lift_offsets_m','max_candidates','basis'}
     # Optional precontact standoff (2026-11-21, field cda4e336: at 30 mm the
     # joint-space approach arc swept overhanging cup lips past the envelope).
-    optional={'precontact_m','single_contact','seal_contour','top_contact'}
+    optional={'precontact_m','single_contact','seal_contour','top_contact','side_contact'}
     if (not isinstance(value,dict) or not keys<=set(value)<=keys|optional or value['reference_face_roll_deg'] not in (0,90,180,270)
             or value['j6_rotation_deg']!=180 or type(value['max_candidates']) is not int or not 1<=value['max_candidates']<=128
             or not isinstance(value['basis'],str) or not value['basis'].strip()):
@@ -545,8 +545,91 @@ def contact_search_settings(value):
                 or type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=60):
             raise ValueError('CONTACT_SINGLE_CONTACT_INVALID')
     if 'top_contact' in value:top_contact_settings(value['top_contact'])
+    if 'side_contact' in value:side_contact_settings(value['side_contact'])
     seal_contour_policy(value)
     return dict(value)
+
+
+# contact_search.side_contact (user 2026-12-10 items 3 / 6 / 8, "或者吸箱子的右侧面", "或者吸箱子的左侧面", "L6和C1，有没有试一下
+# 顶吸和吸右侧面"; absent = no side-face grip, unchanged): the box's bound face (local +Z, the native binding) is a side face
+# - horizontal within max_normal_from_horizontal_deg, its normal closer to base Y than to base X. The connected cup array
+# is centred on the face, its long side along the face's longer side, one candidate per listed direction (the face's
+# long side is vertical for the field carton on its length-width face, 133 x 113 mm: +Z / -Z); every seal and contact
+# check is the single contact's (passive cups whose openings miss the face stay closed).
+SIDE_CONTACT_MODE='SIDE_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH'
+SIDE_CONTACT_TOWARD=('+Z','-Z','+X','-X')
+
+
+def side_contact_settings(value):
+    if (not isinstance(value,dict) or value.get('mode')!=SIDE_CONTACT_MODE or not str(value.get('basis','')).strip()
+            or not set(value)<={'mode','long_side_toward','max_normal_from_horizontal_deg','basis'}
+            or not isinstance(value.get('long_side_toward'),list) or not value['long_side_toward']
+            or any(x not in SIDE_CONTACT_TOWARD for x in value['long_side_toward'])
+            or len(set(value['long_side_toward']))!=len(value['long_side_toward'])):
+        raise ValueError('CONTACT_SIDE_CONTACT_INVALID')
+    tilt=value.get('max_normal_from_horizontal_deg',20.)
+    if type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=45:raise ValueError('CONTACT_SIDE_CONTACT_INVALID')
+    return dict(value,max_normal_from_horizontal_deg=float(tilt))
+
+
+def bound_side_face(box,search):
+    """The box's bound face (local +Z) when contact_search.side_contact is set and it is an observed side face, else None."""
+    side=(search or {}).get('side_contact')
+    if not side:return None
+    R=np.asarray(box['pose'],float)[:3,:3];z=R[:,2]
+    limit=np.sin(np.deg2rad(side_contact_settings(side)['max_normal_from_horizontal_deg']))
+    for face in box['faces']:
+        n=np.asarray(face['normal'],float);n=n/np.linalg.norm(n)
+        if face.get('observed') and np.linalg.norm(n-z)<1e-7 and abs(n[2])<=limit and abs(n[1])>abs(n[0]):return face
+    return None
+
+
+def side_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_points,center,normal,physical,projections,
+                                passive,margin_m,precontact_m,face_tree,seal_lists=None):
+    """contact_search.side_contact (see side_contact_settings): one candidate per listed long-side direction."""
+    side=side_contact_settings(search['side_contact'])
+    n=np.asarray(face['normal'],float);n=n/np.linalg.norm(n)
+    size=np.asarray(face['size_m'],float);long_dir=np.asarray(face['u'] if size[0]>=size[1] else face['v'],float)
+    Yp=long_dir-n*(n@long_dir);Yp/=np.linalg.norm(Yp)
+    axis=2 if abs(Yp[2])>=abs(Yp[0]) else 0
+    extent=np.ptp(projections[:,:2],axis=0)
+    if abs(extent[0]-extent[1])<1e-6:raise ValueError('SIDE_CONTACT_CUP_ARRAY_HAS_NO_LONG_SIDE')
+    long_physical=0 if extent[0]>extent[1] else 1
+    a=-n;tree=face_tree(face);found=[];skipped=[]
+    record={k:v for k,v in search.items() if k not in ('single_contact','top_contact')}
+    for toward in side['long_side_toward']:
+        if 'X_Z'.index(toward[1])!=axis:
+            skipped.append(dict(long_side_toward=toward,reason='LONG_SIDE_NOT_CLOSEST_TO_THIS_BASE_AXIS'));continue
+        long_world=Yp*np.sign(Yp[axis])*(1. if toward[0]=='+' else -1.)
+        ux=long_world if long_physical==0 else np.cross(long_world,a)
+        R=np.column_stack((ux,np.cross(a,ux),a))@physical.T
+        T=np.eye(4);T[:3,:3]=R;T[:3,3]=np.asarray(face['center_m'],float)-R@center
+        ok=valid_cups(T,face,rings,normal,margin_m,support_tree=tree,batch=batch)
+        sealing={k:p for k,p in rings.items() if ok[k]}
+        if not sealing or (not passive and len(sealing)!=len(rings)):
+            skipped.append(dict(long_side_toward=toward,reason='CONNECTED_CUP_SEALS_DO_NOT_FIT_SIDE_FACE'));continue
+        evidence=seal_check(T,face,sealing,normal,margin_m,support_tree=tree)
+        pre=T.copy();pre[:3,3]+=n*precontact_m
+        short_world=R@physical[:,1-long_physical]
+        candidate=dict(tcp_pose=T.tolist(),precontact_pose=pre.tolist(),face=face,active_ids=list(sealing),seal_check=evidence,
+            rings_tcp={k:(seal_lists or ring_lists)[k] for k in sealing},suction_normal_tcp=normal.tolist(),
+            pneumatic_mode='COMMON_VALVE_PASSIVE_SELF_CLOSING' if passive else 'COMMON_VALVE_ALL_SEAL',
+            target_lip_contact_ids=ids,target_lip_rings_tcp=dict(ring_lists),passive_lip_contact_ids=[i for i in ids if i not in sealing],
+            commanded_cup_ids=ids,expected_passively_closed_ids=[i for i in ids if i not in sealing],
+            contact_search=dict(record,reference_tcp_pose=T.tolist(),lift_along_face_m=0.,base_z_lift_m=0.,
+                                side_contact=dict(side,long_side_toward=toward,long_side_world=long_world.tolist(),
+                                                  short_side_world=short_world.tolist(),face_normal=n.tolist(),
+                                                  array_centre_at_face_centre=True,grip='SIDE_FACE')))
+        check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)
+        if not check['valid']:
+            skipped.append(dict(long_side_toward=toward,reason='SIDE_CONTACT_CONTACT_CHECK_FAILED',
+                                detail=json.dumps(check.get('reason') or check.get('failure'),ensure_ascii=False,default=str)[:200]));continue
+        candidate['contact_search']['side_contact']['skipped']=list(skipped)
+        found.append(candidate)
+    if not found:
+        raise ValueError('SIDE_CONTACT_NO_CANDIDATE: 侧面中心、阵列长边沿侧面长边的吸取位姿都不可用：'
+                         +json.dumps(skipped,ensure_ascii=False)[:300])
+    return found
 
 
 TOP_CONTACT_MODE='TOP_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH'
@@ -639,6 +722,16 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
             seal_lists={k:p.tolist() for k,p in seal_rings.items()};seal_batch=ring_batch(seal_rings)
         return top_face_center_candidates(box,top_face,search,ids,seal_rings,ring_lists,seal_batch,lip_points,center,normal,
                                           physical,projections,passive,margin_m,precontact_m,face_tree,seal_lists)
+    side_face=bound_side_face(box,search)
+    if side_face is not None:
+        # contact_search.side_contact (user 2026-12-10): the box is bound to a side face.
+        seal_rings,seal_lists,seal_batch=rings,None,batch
+        opening=seal_contour_policy(search)
+        if opening:
+            seal_rings={k:opening_ring(p,opening['opening_radius_m']) for k,p in rings.items()}
+            seal_lists={k:p.tolist() for k,p in seal_rings.items()};seal_batch=ring_batch(seal_rings)
+        return side_face_center_candidates(box,side_face,search,ids,seal_rings,ring_lists,seal_batch,lip_points,center,normal,
+                                           physical,projections,passive,margin_m,precontact_m,face_tree,seal_lists)
     if search and search.get('single_contact'):
         seal_rings,seal_lists,seal_batch=rings,None,batch
         opening=seal_contour_policy(search)

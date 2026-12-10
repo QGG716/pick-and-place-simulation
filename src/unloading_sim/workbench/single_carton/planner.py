@@ -248,6 +248,101 @@ def pull_extent(box,candidate,mode='LARGEST_EXTENT'):
     return float(np.sum(np.abs(n@R)*np.asarray(box['size_m'],float))),'ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL'
 
 
+# detach_two_leg_profiles (user 2026-12-10, on the full-face simulation: item 3 "L11和L10的C1，这俩都撞左壁，可以尝试
+# 吸附后先沿+Y运动再沿+X脱垛，或者吸箱子的右侧面，高层靠厢体两侧的箱子，在直线脱垛失败后，都可以用此规则", item 6 "L8的C3，
+# 可以尝试吸附后先沿-Y运动再沿+X脱垛，或者吸箱子的左侧面"; item 7 asked why L7 C2 / C3 top grips were not released onto the
+# transverse belt: their straight lift along the top-face normal ran out of reach). Absent or OFF: unchanged. Detach
+# profiles of two straight LINs joined at rest in the one detach segment (plan_lin_legs), tried after the configured
+# profiles:
+#   LATERAL_<mm>MM_THEN_OUT: a front-face grip whose envelope is within near_wall_m of a side wall (side_walls_y_m) is
+#     first moved away from that wall along the horizontal across the stack (lateral_shift_m, with lateral_rise_m up),
+#     then pulled out of the stack along out_of_stack_base_xy by its envelope extent along that direction plus
+#     pull_clearance_m; a side-face grip (contact_search.side_contact) is first moved along its face normal (into the
+#     free neighbour slot), then pulled out the same way - its own straight pull along the face normal is not used;
+#   LIFT_<mm>MM_THEN_OUT: a top-face grip is lifted top_lift_m, then pulled out of the stack the same way.
+# The legs keep every check of a detach (full attached carton, the detach rules, the sent-path audit of the whole
+# segment); shifts, rise, lift and wall reach are the implementer's values pending user review. PYTHON flow only.
+TWO_LEG_MODE='LATERAL_OR_LIFT_THEN_OUT_OF_STACK'
+TWO_LEG_KEYS={'mode','out_of_stack_base_xy','side_walls_y_m','near_wall_m','lateral_shift_m','lateral_rise_m','top_lift_m',
+              'pull_clearance_m','basis'}
+TWO_LEG_PREFIXES=('LATERAL_','LIFT_')
+
+
+def detach_two_leg_policy(site):
+    value=(site or {}).get('detach_two_leg_profiles')
+    if value is None or (isinstance(value,dict) and value.get('mode')=='OFF'):return None
+    def numbers(v,lo,hi,n=4):
+        return isinstance(v,list) and 0<len(v)<=n and all(type(x) in (int,float) and lo<=x<=hi for x in v) and len(set(v))==len(v)
+    if (not isinstance(value,dict) or value.get('mode')!=TWO_LEG_MODE or not set(value)<=TWO_LEG_KEYS
+            or not str(value.get('basis','')).strip()
+            or not isinstance(value.get('out_of_stack_base_xy'),list) or len(value['out_of_stack_base_xy'])!=2
+            or not numbers(value.get('side_walls_y_m'),-2.,2.,2) or len(value['side_walls_y_m'])!=2
+            or type(value.get('near_wall_m')) not in (int,float) or not 0<=value['near_wall_m']<=.5
+            or not numbers(value.get('lateral_shift_m'),.01,.30)
+            or type(value.get('lateral_rise_m',0.)) not in (int,float) or not 0<=value.get('lateral_rise_m',0.)<=.03
+            or ('top_lift_m' in value and not numbers(value['top_lift_m'],.005,.10))
+            or type(value.get('pull_clearance_m')) not in (int,float) or not .005<=value['pull_clearance_m']<=.30):
+        raise ValueError('DETACH_TWO_LEG_PROFILES_INVALID: {mode: '+TWO_LEG_MODE+', out_of_stack_base_xy, side_walls_y_m [lo, hi], '
+                         'near_wall_m, lateral_shift_m, lateral_rise_m, top_lift_m, pull_clearance_m, basis}')
+    d=np.asarray(value['out_of_stack_base_xy'],float)
+    if not np.isfinite(d).all() or np.linalg.norm(d)<1e-9:raise ValueError('DETACH_TWO_LEG_OUT_OF_STACK_INVALID')
+    return dict(value)
+
+
+def is_two_leg_profile(name):
+    return str(name).startswith(TWO_LEG_PREFIXES)
+
+
+def two_leg_out_of_stack(policy):
+    d=np.r_[np.asarray(policy['out_of_stack_base_xy'],float),0.];return d/np.linalg.norm(d)
+
+
+def two_leg_extent(box,direction):
+    """The envelope's extent along ``direction`` (the pull of the second leg)."""
+    R=rigid(box['pose'])[:3,:3]
+    return float(np.sum(np.abs(np.asarray(direction,float)@R)*np.asarray(box['size_m'],float)))
+
+
+def grip_kind(candidate):
+    """TOP (face normal > 45 deg from horizontal, up; the split detach_profile_policy uses), SIDE (horizontal normal closer
+    to base Y than to base X) or FRONT."""
+    n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
+    if n[2]>=np.sin(np.deg2rad(45.)):return 'TOP'
+    return 'SIDE' if abs(n[1])>abs(n[0]) else 'FRONT'
+
+
+def two_leg_detach_goals(actual,box,candidate,policy):
+    """[(name, dict(legs=[goal 1, goal 2], kind, straight_min_m, ...))] of detach_two_leg_profiles for this candidate."""
+    if policy is None:return []
+    T0=rigid(actual);out=two_leg_out_of_stack(policy);up=np.array([0.,0.,1.])
+    extent=two_leg_extent(box,out);pull=extent+float(policy['pull_clearance_m'])
+    kind=grip_kind(candidate);goals=[]
+    def entry(name,first,record):
+        G1=T0.copy();G1[:3,3]+=first;G2=G1.copy();G2[:3,3]+=out*pull
+        goals.append((name,dict(legs=[G1,G2],kind=kind,straight_min_m=extent,pull_m=pull,out_of_stack=out.tolist(),
+                                first_leg_m=np.asarray(first,float).tolist(),**record)))
+    if kind=='TOP':
+        for lift in policy.get('top_lift_m') or []:
+            entry(f'LIFT_{int(round(lift*1000)):03d}MM_THEN_OUT',up*float(lift),dict(rule='TOP_GRIP_LIFT_THEN_OUT_OF_STACK'))
+        return goals
+    across=np.array([-out[1],out[0],0.])
+    if kind=='SIDE':
+        n=np.asarray(candidate['face']['normal'],float);lateral=n-up*(n@up);lateral/=np.linalg.norm(lateral)
+        rule='SIDE_GRIP_ALONG_ITS_FACE_NORMAL_THEN_OUT_OF_STACK';wall=None
+    else:
+        y=np.asarray(box['corners_m'],float)[:,1];lo,hi=sorted(map(float,policy['side_walls_y_m']))
+        gaps=dict(LOW=float(y.min()-lo),HIGH=float(hi-y.max()));wall=min(gaps,key=gaps.get)
+        if gaps[wall]>float(policy['near_wall_m']):return []
+        lateral=np.array([0.,1.,0.]) if wall=='LOW' else np.array([0.,-1.,0.])
+        if abs(lateral@across)<.5:return []          # the walls are not across the pull
+        rule='FRONT_GRIP_AWAY_FROM_THE_NEARER_SIDE_WALL_THEN_OUT_OF_STACK'
+        wall=dict(side=wall,gap_m=gaps[wall],walls_y_m=[lo,hi])
+    rise=float(policy.get('lateral_rise_m',0.))
+    for shift in policy['lateral_shift_m']:
+        entry(f'LATERAL_{int(round(shift*1000)):03d}MM_THEN_OUT',lateral*float(shift)+up*rise,dict(rule=rule,wall=wall,lateral=lateral.tolist()))
+    return goals
+
+
 def pull_extent_record(site,box,candidate):
     mode=detach_pull_extent(site);extent,rule=pull_extent(box,candidate,mode)
     out=dict(mode=mode,extent_m=extent,rule=rule,largest_extent_m=float(max(box['size_m'])))
@@ -3415,6 +3510,68 @@ class SinglePlanner(EmptyPlanner):
             evidence['rule']='VIAS_BLENDED_SCREENED_PATH_TOPP_ONE_SEGMENT_FULL_SENT_PATH_AUDIT'
         elif blended is None and getattr(self,'_last_blend',None):evidence['blend']=self._last_blend
         return dict(legs[-1],points=points,native_output_status=status,approach_via=evidence)
+    def plan_lin_legs(self,context,legs,stage,scale,folder,progress,cancelled=None,record=None,client=None,profile=None):
+        """detach_two_leg_profiles (2026-12-10): straight LINs through the leg goals in order, each a native Pilz LIN (the
+        configured LIN ladder) from the previous leg's end in the same scene and context, each timed along its own line
+        (PATH_TOPP when configured, else the native profile), joined at rest; then the unchanged prepare() and the checks
+        of plan_segment (_finish_segment) on the one segment, whose sent path is audited in full like any segment.
+        The native result carries the last leg's waypoints (``points``, the straight pull a merged detach_transfer turns
+        out of) and the earlier legs' timed knots (``two_leg_prefix``)."""
+        record=record or stage;progress(f'原生规划 {record}（{len(legs)} 段直线）')
+        preparers=self.send_preparers(client)
+        q=list(map(float,context['q_start']));points=[];legs_record=[];req=result=None;last=None
+        for n,goal in enumerate(legs,1):
+            req=self.plan_request(dict(context,q_start=q),goal,True);rec=f'{record}-leg{n}'
+            if self.site.get('native_lin_ladder'):
+                result=self.native_call(dict(req,lin_retry_scales=list(LIN_RETRY_SCALES)),folder,rec+'-pilz-ladder',120,cancelled,client)
+                ladder=result.get('lin_retry') or {}
+                if 'final_velocity_scale' in ladder:
+                    req.update(velocity_scale=float(ladder['final_velocity_scale']),acceleration_scale=float(ladder['final_acceleration_scale']))
+            else:
+                result=self.native_call(req,folder,rec+'-pilz',120,cancelled,client)
+                for factor in LIN_RETRY_SCALES:
+                    if result.get('status')=='SUCCESS' or str(result.get('status','')).startswith('INVALID_START'):break
+                    req.update(velocity_scale=factor,acceleration_scale=factor)
+                    result=self.native_call(req,folder,f'{rec}-pilz-s{factor:g}',120,cancelled,client)
+            self.write_evidence(folder/(rec+'-native.json'),dict(request=req,result=result,two_leg_profile=profile),'segment-native.json')
+            accepted={'PASS'}|({DEFERRED_OUTPUT} if req.get('defer_output_check_to_sent_path') else set())
+            if n>1 and str(result.get('status','')).startswith('INVALID_START'):
+                # The end of an earlier leg collides (its Pilz waypoints are checked only in the sent-path audit): this
+                # profile fails. Never the detach start's "carton blocked at rest" (that is the first leg's start).
+                raise SegmentRejected(stage,f'{stage}:TWO_LEG_EARLIER_LEG_ENDS_IN_COLLISION:'+str(result.get('failure',result.get('status')))
+                                      +f':LEG_{n}_OF_{len(legs)}',dict(result,status='TWO_LEG_EARLIER_LEG_ENDS_IN_COLLISION',
+                                                                     native_status=result.get('status'),two_leg=dict(leg=n,record=rec)))
+            if result.get('status')!='SUCCESS' or result.get('native_output_status') not in accepted or len(result.get('points') or [])<2:
+                raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:'+str(result.get('failure',result.get('status')))+f':LEG_{n}_OF_{len(legs)}',
+                                      dict(result,two_leg=dict(leg=n,record=rec)))
+            if req.get('solution_path_check')==SOLUTION_CHECK_DEFERRED and (result.get('solution_path_check') or {}).get('mode')!=SOLUTION_CHECK_DEFERRED:
+                raise RuntimeError('SOLUTION_CHECK_DEFERRAL_NOT_CONFIRMED_BY_WORKER:'+str(result.get('solution_path_check')))
+            waypoints,_=merge_coincident_knots(result['points']);timing_info=None;knots=waypoints
+            if (self.site.get('lin_time_parametrization') or {}).get('mode')=='PATH_TOPP':
+                from .lin_retiming import RetimingUnavailable
+                try:knots,timing_info=self.retime_line(waypoints)
+                except ValueError as error:
+                    if not isinstance(error,RetimingUnavailable):raise
+                    knots=waypoints;timing_info=dict(fallback=str(error)[:200])
+            if points and np.max(abs(np.asarray(points[-1]['q'])-np.asarray(knots[0]['q'])))>1e-6:
+                raise SegmentRejected(stage,f'{stage}:TWO_LEG_JOINT_MISMATCH:LEG_{n}',dict(status='TWO_LEG_JOINT_MISMATCH'))
+            offset=float(points[-1]['t']) if points else 0.
+            if n==len(legs):prefix=[dict(p) for p in points]
+            points+=[dict(p,t=float(p['t'])+offset-float(knots[0]['t'])) for p in (knots if not points else knots[1:])]
+            legs_record.append(dict(record=rec,status=result.get('status'),velocity_scale=req['velocity_scale'],waypoints=len(waypoints),
+                                    knots=len(knots),duration_s=float(knots[-1]['t'])-float(knots[0]['t']),timing=timing_info,
+                                    goal_tcp=np.asarray(goal,float).tolist()))
+            q=list(map(float,knots[-1]['q']));last=waypoints
+        payload_reach=0.
+        if context.get('attachment'):
+            a=context['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
+        prepared=self.prepare_send(points,stage,record,folder,progress,scale,self.reach_bound+payload_reach,preparers)
+        native=dict(result,points=[dict(p) for p in last],two_leg_prefix=prefix,
+                    two_leg=dict(profile=profile,legs=legs_record,rule='STRAIGHT_LINS_JOINED_AT_REST_ONE_SEGMENT_FULL_SENT_PATH_AUDIT'))
+        self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=native),'segment-native.json')
+        segment=self._finish_segment(context,stage,record,req,native,prepared,dict(legs=[l['timing'] for l in legs_record]),scale,False,folder,progress,
+                                     extra_planner=dict(two_leg_detach=native['two_leg']))
+        return segment
     def blend_via_path(self,context,knots,folder,record,progress,cancelled=None,client=None):
         """via_blend (via_blend.py): (points, evidence) of the corner-rounded,
         screened and retimed path through the vias, or None (joined at rest)."""
@@ -3800,14 +3957,21 @@ class SinglePlanner(EmptyPlanner):
         else:
             goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
                    self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
+        two=[] if _strategy_rule else two_leg_detach_goals(actual,box,candidate,detach_two_leg_policy(self.site))
         if getattr(self,'_plan_a',None) is not None and not _strategy_rule:
             from . import transverse_plan
-            return transverse_plan.detach_goals(self,goals,actual,box,candidate)
+            return transverse_plan.detach_goals(self,goals,actual,box,candidate,two_leg=two)
+        if two and grip_kind(candidate)=='SIDE':
+            # detach_two_leg_profiles: a side-face grip's straight pull along its face normal would push the carton
+            # across the whole neighbour slot; only its two-leg profiles are used.
+            return two
         policy=detach_profile_policy(self.site)
-        if policy is None:return goals
+        if policy is None:return goals+two
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
-        if float(np.degrees(np.arcsin(min(1.,abs(n[2])))))>float(policy.get('max_normal_from_horizontal_deg',45.)):return goals
-        return [(name,goal) for name,goal in goals if name=='OUTWARD' or name.startswith('OUTWARD_')]
+        if float(np.degrees(np.arcsin(min(1.,abs(n[2])))))>float(policy.get('max_normal_from_horizontal_deg',45.)):return goals+two
+        # detach_two_leg_profiles (user 2026-12-10 items 3 / 6) supersede "正吸的脱离方案只能是走直线" (2026-11-28) for the
+        # front grips beside a side wall, after their straight profiles.
+        return [(name,goal) for name,goal in goals if name=='OUTWARD' or name.startswith('OUTWARD_')]+two
     def screen_candidate(self,q,world,box,candidate,sub,cancelled=None,solutions=None,client=None):
         """Loaded q_start endpoint (rejecting) and task endpoints (ranking)."""
         tcp=rigid(candidate['tcp_pose']);flange=tcp@np.linalg.inv(self.coordinate_model.tool.matrix)
@@ -3975,7 +4139,13 @@ class SinglePlanner(EmptyPlanner):
             # Each profile is a new native LIN in the same scene with the full
             # attached box; the first whose whole chain passes is used.
             record='detach' if name=='OUTWARD' else 'detach-'+name.lower()
-            try:extraction=plan(self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original']),goal,'detach',scale,sub,progress,True,cancelled,record)
+            try:
+                ctx=self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original'])
+                if isinstance(goal,dict):
+                    # detach_two_leg_profiles (2026-12-10): two straight LINs joined at rest, one detach segment.
+                    extraction=self.plan_lin_legs(ctx,goal['legs'],'detach',scale,sub,progress,cancelled,record,client=primary,
+                                                  profile=dict({k:v for k,v in goal.items() if k!='legs'},name=name))
+                else:extraction=plan(ctx,goal,'detach',scale,sub,progress,True,cancelled,record)
             except SegmentRejected as e:
                 failure=(e.native_result or {}).get('failure')
                 if str((e.native_result or {}).get('status','')).startswith('INVALID_START') and self.payload_world_blocked(failure,box,world):
@@ -4754,14 +4924,18 @@ class SinglePlanner(EmptyPlanner):
             def tcp_many(Q):
                 frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
                 return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
-        if self.native_detach_transfer_scope(client) is None:
+        prefix=extraction['native_result'].get('two_leg_prefix') or []
+        if self.native_detach_transfer_scope(client) is None and not prefix:
             # candidate_loop_implementation slice DETACH_TRANSFER: the loop below, the at-rest join and the
             # preparation in one sc_detach_transfer request; records, rows and checks as below.
             chosen,tries,knots,timed,prepared,scale=self.native_detach_transfer(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
                                                                               cartesian,fraction,extraction,vmax,amax)
         else:
+            # detach_two_leg_profiles (2026-12-10): the earlier legs, timed from rest to rest, come first in the segment;
+            # the turn leaves the last (straight) leg as it leaves a one-leg pull.
             chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
-                                                                               cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries)
+                                                                               cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries,
+                                                                               prefix=prefix)
         q_split=knots[timed['split_knot']]['q']
         try:k=lm.split_state(prepared['collision_path'],q_split)
         except lm.MergeUnavailable as error:raise ValueError(str(error)) from error
@@ -4818,6 +4992,10 @@ class SinglePlanner(EmptyPlanner):
         turn may start once the carton is out by its extent along the pull (that profile pulls exactly
         that plus the clearance); the other profiles keep the largest extent."""
         mode=detach_pull_extent(getattr(self,'site',None))
+        if is_two_leg_profile(profile) and detach_two_leg_policy(getattr(self,'site',None)) is not None:
+            # detach_two_leg_profiles: the last leg pulls the envelope's extent along the out-of-stack direction plus the
+            # clearance; the turn starts once the carton is out by that extent.
+            return two_leg_extent(box,two_leg_out_of_stack(detach_two_leg_policy(self.site)))
         if mode!='LARGEST_EXTENT' and str(profile).startswith('OUTWARD'):return float(pull_extent(box,candidate,mode)[0])
         return float(max(box['size_m']))
     def native_detach_transfer_scope(self,client):
@@ -4991,7 +5169,7 @@ class SinglePlanner(EmptyPlanner):
                         speed_at_turn_rad_s=t['speed_at_turn_rad_s'],detach_timing=retimed(t['detach_timing']),transfer_timing=retimed(t['transfer_timing']))
         return retimed(t)
     def _detach_transfer_python(self,lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,vmax,amax,
-                                topp_impl,tcp_many,tries):
+                                topp_impl,tcp_many,tries,prefix=()):
         """plan_detach_transfer's turn loop, at-rest join and preparation (the Python reference)."""
         from . import loaded_merge as lm
         tcp=self.coordinate_model.tcp;chosen=None;knots=None
@@ -5028,6 +5206,16 @@ class SinglePlanner(EmptyPlanner):
         else:
             progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（转弯 {chosen["back_m"]*100:.1f} cm，'
                      f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
+        if prefix:
+            # detach_two_leg_profiles: the earlier legs' knots (rest to rest) before the merged path, which starts at rest
+            # where they end; the split (turn) moves by the prefix.
+            if np.max(abs(np.asarray(prefix[-1]['q'])-np.asarray(knots[0]['q'])))>1e-6:
+                raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_TWO_LEG_JOINT_MISMATCH',dict(status='DETACH_TRANSFER_TWO_LEG_JOINT_MISMATCH'))
+            t0=float(prefix[-1]['t'])-float(knots[0]['t'])
+            knots=[dict(p) for p in prefix]+[dict(p,t=float(p['t'])+t0) for p in knots[1:]]
+            timed=dict(timed,split_knot=int(timed['split_knot'])+len(prefix)-1,split_time_s=float(timed['split_time_s'])+t0,
+                       duration_s=float(timed['duration_s'])+float(prefix[-1]['t'])-float(prefix[0]['t']),
+                       two_leg_prefix=dict(knots=len(prefix),duration_s=float(prefix[-1]['t'])-float(prefix[0]['t'])))
         a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
         scale=self.site['time_scale']
         prepared=self.prepare_send(knots,'detach_transfer',record,sub,progress,scale,self.reach_bound+payload_reach,self.send_preparers(client))

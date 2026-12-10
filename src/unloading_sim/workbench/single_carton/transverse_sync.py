@@ -68,6 +68,15 @@ TOP_SUCTION_LIFT = ('CLAMP_TO_RANGE', 'SYNC_NOT_CLAMPED')
 # detach_profile_policy uses between front-face and top-face grips (max_normal_from_horizontal_deg 45, 2026-11-28).
 TOP_GRIP_MIN_NORMAL_Z = float(np.sin(np.deg2rad(45.)))
 RAISED_TRANSVERSE_BELT = 'RAISED_TRANSVERSE_BELT'
+# transverse.free_release (user 2026-12-10, on the full-face simulation: item 2 "L10、L11升降超程，放置位不必固定在纵带的固定位，
+# 放到横带和纵带（x坐标小于机械臂基座的位置）上都行", item 5 "L9的C3 ... 若是放横带（优先），可以直线脱垛后放横带", item 10 "沿着y轴
+# 方向的两段传送带都是横带"): plan A for every grip face. The lift goes to the synchronised height (belt = rest bottom -
+# sync_drop) clamped into the lift range, then lowered by each lift offset (never LIFT_OUT_OF_RANGE); the carton, at its kept
+# attitude, is carried from the end of its detach by one straight transfer LIN onto any listed belt (each receiver part
+# pattern, a part on the top plate), its lowest corner sync_drop above the belt surface, moved across / along that belt
+# by the least amount that puts it inside (fit_top_release, "就近内边界"); receivers in the order of the release's distance
+# from the detach end. Offsets are the implementer's values pending user review. Absent: unchanged.
+FREE_RELEASE_MODE = 'ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_CLAMPED'
 OUTFEED_CORRIDOR = 'outfeed_corridor'
 # Numerical slack of "pulled until it just enters": the extra pull / shift is rounded up by this much so the
 # projected corners lie inside after floating-point composition (far below every physical tolerance).
@@ -113,7 +122,7 @@ def settings(c):
             'edge_reserve_m', 'edge_reserve_basis', 'sync_drop_m', 'sync_drop_basis', 'belt_speed_m_s', 'belt_speed_basis',
             'turning_part_pattern', 'turning_speed_m_s', 'turning_speed_basis', 'clearing_margin_s', 'clearing_margin_basis',
             'lift_range'}
-    missing = sorted(keys - set(t)); unknown = sorted(set(t) - keys - {'top_suction'})
+    missing = sorted(keys - set(t)); unknown = sorted(set(t) - keys - {'top_suction', 'free_release'})
     if missing:
         raise ValueError('RELEASE_STRATEGY_TRANSVERSE_MISSING:' + ','.join(missing))
     if unknown:
@@ -156,6 +165,22 @@ def settings(c):
         if not isinstance(top, dict) or set(top) != {'lift', 'basis'} or top.get('lift') not in TOP_SUCTION_LIFT:
             raise ValueError('RELEASE_STRATEGY_TOP_SUCTION: {lift: ' + '|'.join(TOP_SUCTION_LIFT) + ', basis}')
         out['transverse']['top_suction'] = dict(lift=top['lift'], basis=_basis(top['basis'], 'transverse.top_suction.basis'))
+    free = t.get('free_release')
+    if free is not None:
+        offsets = free.get('lift_offsets_m') if isinstance(free, dict) else None
+        patterns = free.get('receiver_part_patterns') if isinstance(free, dict) else None
+        if (not isinstance(free, dict) or free.get('mode') != FREE_RELEASE_MODE
+                or set(free) != {'mode', 'receiver_part_patterns', 'lift_offsets_m', 'basis'}
+                or not isinstance(patterns, list) or not patterns or len(patterns) > 4 or len(set(patterns)) != len(patterns)
+                or any(not isinstance(x, str) or not x.strip() for x in patterns)
+                or not isinstance(offsets, list) or not offsets or len(offsets) > 5 or len(set(offsets)) != len(offsets)
+                or any(type(x) not in (int, float) or not -1. <= x <= 1. for x in offsets)):
+            raise ValueError('RELEASE_STRATEGY_FREE_RELEASE: {mode: ' + FREE_RELEASE_MODE + ', receiver_part_patterns, lift_offsets_m, basis}')
+        for x in patterns:
+            re.compile(x)
+        out['transverse']['free_release'] = dict(mode=FREE_RELEASE_MODE, receiver_part_patterns=list(patterns),
+                                                 lift_offsets_m=[float(x) for x in offsets],
+                                                 basis=_basis(free['basis'], 'transverse.free_release.basis'))
     home = value.get('home_lift')
     if not isinstance(home, dict) or set(home) != {'h_m', 'basis'}:
         raise ValueError('RELEASE_STRATEGY_HOME_LIFT: {h_m, basis}')
@@ -286,6 +311,31 @@ def fit_top_release(carton_pose, size, frame, reserve_m, bottom_z):
         raise ValueError(RECEIVER_FIT_FAILED + ':NOT_INSIDE_AFTER_SHIFT:' + json.dumps(final['shortfall_m']))
     return dict(shift_x_m=float(dx), shift_y_m=float(dy), dz_m=dz, pose=Q, first=first, containment=final,
                 kind='TOP_GRIP_CARRIED_ONTO_BELT')
+
+
+def free_release(policy):
+    """transverse.free_release or None."""
+    return ((policy or {}).get('transverse') or {}).get('free_release')
+
+
+FREE_HEIGHT_MIN_STEP_M = 0.02      # heights closer than this to an earlier one are not tried again (implementer's value)
+
+
+def free_heights(z_rest_bottom, policy, belt_top_z_at_h0, h_lo_hi):
+    """[(h, H, record)] of transverse.free_release: the synchronised height (belt = rest bottom - sync_drop) clamped into
+    the lift range, plus each lift offset, clamped again; a height within FREE_HEIGHT_MIN_STEP_M of an earlier one once."""
+    free = free_release(policy)
+    target = float(z_rest_bottom) - policy['transverse']['sync_drop_m'] - float(belt_top_z_at_h0)
+    lo, hi = h_lo_hi; out = []
+    sync = float(min(max(target, lo), hi))
+    for offset in free['lift_offsets_m']:
+        want = sync + offset; h = float(min(max(want, lo), hi))
+        if any(abs(h - x[0]) < FREE_HEIGHT_MIN_STEP_M for x in out):
+            continue
+        clamped = None if h == target else ('LOWER_LIMIT' if h == lo else 'UPPER_LIMIT' if h == hi else None)
+        out.append((h, float(belt_top_z_at_h0) + h, dict(rule=FREE_RELEASE_MODE, sync_h_m=target, sync_clamped_h_m=sync, offset_m=offset,
+                                                         clamped=clamped, basis=free['basis'])))
+    return out
 
 
 def fit_release(carton_pose, size, normal, frame, reserve_m):

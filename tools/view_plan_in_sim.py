@@ -391,10 +391,71 @@ def detach_profile_states(add, cdir, target, tname, k, reason, code_line, index,
     tool_robot_clearance = clearance[1] if isinstance(clearance, tuple) else None
     clearance = clearance[0] if isinstance(clearance, tuple) else clearance
     profiles = detach_profiles(reason)
+
+    def lin_reach_state(native, seg_key, pname, head, extra=''):
+        """The straight segment of ``native`` as far as continuous IK follows it (display only); False when not drawable."""
+        seg = STAGES.get(seg_key, seg_key)
+        req = json.loads(native.read_text()).get('request') or {}
+        if req.get('q_start') is None or req.get('goal_pose') is None: return False
+        q0 = np.asarray(req['q_start'], float); ftcp = _flange_from_tcp(req)
+        F0 = _flange(model, q0); F1 = np.asarray(req['goal_pose'], float) @ np.linalg.inv(ftcp)
+        reach = line_reach(model, q0, F0, F1)
+        length = float(np.linalg.norm(F1[:3, 3] - F0[:3, 3]))
+        tcp0, goal = (F0 @ ftcp)[:3, 3], np.asarray(req['goal_pose'], float)[:3, 3]
+        decor = [('line', tcp0, goal, .003, LINE_RGBA), ('sphere', goal, .012, GOAL_RGBA)]
+        labels = [(goal + [0, 0, .04], f'{seg}直线的目标 TCP')]
+        pose = carried_pose(cdir, model, reach['q'], box) if seg_key != 'withdraw' else None; hide = False
+        if pose is not None:
+            decor.append(('box', pose, np.asarray(box['size_m'], float) / 2, CARRIED_RGBA)); hide = True
+        released = carried_pose(cdir, model, q0, box) if seg_key == 'withdraw' else None
+        if released is not None:     # the withdraw starts after the release: the carton where it was let go
+            decor.append(('box', released, np.asarray(box['size_m'], float) / 2, RELEASED_RGBA)); hide = True
+            labels.append((released[:3, 3] - [0, 0, .09], '已释放的箱（画在释放位、落带前）'))
+        joint = {'LIMIT': f"，J{(reach['joint'] or 0) + 1} 到 {reach['limit_deg'] or 0:.0f}° 限位", 'JUMP': '，再往前要换逆解分支（关节突变）',
+                 'OUT_OF_REACH': '，再往前没有连续逆解（伸到头或奇异）'}.get(reach.get('why'), '')
+        attempts = len((((json.loads(native.read_text()).get('result') or {}).get('lin_retry') or {}).get('attempts')) or ())
+        whole = reach['fraction'] >= 1. - 1e-9
+        add('LIN_REACH', f"{pname}：{seg}{extra}直线" + ('数值逆解能走完（规划仍失败）' if whole else f"只能走到 {100 * reach['fraction']:.0f}%{joint}"),
+            q=reach['q'].tolist(), decor=decor, labels=labels,
+            final=True, hide_target=hide, q_source=f'沿{seg}直线的连续数值逆解（显示用，不是规划结果）',
+            lines=[head, f"◎ {seg}{extra}直线 {1000 * length:.0f} mm（姿态不变）：Pilz LIN {attempts} 档速度都规划不出（NATIVE_PLANNING_FAILED，来源 {native.name}）",
+                   (f"◎ 显示用的连续数值逆解能沿直线走完（不查碰撞），失败原因不在关节限位；机器人画在直线终点" if whole else
+                    f"◎ 显示用的连续数值逆解从该段起点沿直线走，只能走到 {100 * reach['fraction']:.0f}%（约 {1000 * length * reach['fraction']:.0f} mm）{joint}；"
+                    f"机器人{'和带着的箱' if pose is not None else ''}画在走到的最远处，黄线 = 整条直线"), code_line])
+        return True
+
     for n, (profile, text) in enumerate(profiles):
-        plain = _plain(text); pname = {'OUTWARD': '外拉', 'DIAGONAL_45': '斜 45°', 'LIFT_FIRST': '先抬', 'VERTICAL_CLEARANCE': '竖直让位',
-                                       'VERTICAL_FULL_HEIGHT': '竖直全高'}.get(profile, profile)
+        plain = _plain(text); pname = profile_name(profile)
         head = f"◎ 候选 {k} · 脱离方案 {n + 1}/{len(profiles)}「{pname}」（{profile}）"
+        leg = re.search(r':LEG_(\d+)_OF_(\d+)', plain)
+        if leg and 'NATIVE_PLANNING_FAILED' in plain:
+            # detach_two_leg_profiles (2026-12-10): the leg whose LIN was not planned.
+            native = cdir/f"detach-{str(profile).lower()}-leg{leg.group(1)}-native.json"
+            if native.is_file() and lin_reach_state(native, 'detach', pname, head, f"第 {leg.group(1)}/{leg.group(2)} 段"):
+                made += 1
+            continue
+        if plain.startswith('PLAN_A_FREE_RELEASE_NO_RECEIVER_PASSED'):
+            # transverse.free_release (2026-12-10): one state per receiver tried.
+            try:
+                rows = json.loads(plain.split(':', 1)[1])
+            except ValueError:
+                rows = []
+            for row in rows:
+                why = _plain(str(row.get('reason') or '')); rec = row.get('record') or ''
+                where = f"放到 {short_id(row.get('receiver'))}"
+                if 'NATIVE_PLANNING_FAILED' in why and (cdir/f'{rec}-native.json').is_file():
+                    made += bool(lin_reach_state(cdir/f'{rec}-native.json', 'transfer', f'{pname} {where}', head))
+                elif _pair(why) and _q_any(why):
+                    pair = _pair(why); q = _q_any(why); others, other = pair_others(pair, target)
+                    pose = carried_pose(cdir, model, q, box) if target in pair else None
+                    decor = [('box', pose, np.asarray(box['size_m'], float) / 2, CARRIED_RGBA)] if pose is not None else []
+                    add('COLLISION', f"{pname} {where}：撞 {short_id(pair[0])} ↔ {short_id(pair[1])}", q=q,
+                        hits=[(p, part_label(p, index)) for p in others], decor=decor, final=True, hide_target=pose is not None,
+                        lines=[head, f"◎ {where}：{why[:200]}", code_line]); made += 1
+                else:
+                    add('INFO', f"{pname} {where}：{why.split(':')[0]}:{(why.split(':') + [''])[1]}", q=None, final=True,
+                        lines=[head, f"◎ {where}：{why[:300]}", code_line]); made += 1
+            continue
         if 'TRANSFER_LINE' in plain:
             region = _profile_file(cdir, profile, 'release-region', '.json')
             region = cdir/f"release-region-{str(profile).lower()}.json" if not region.is_file() else region
@@ -452,39 +513,26 @@ def detach_profile_states(add, cdir, target, tname, k, reason, code_line, index,
                        + (f"（位置 {100 * _number(plain, 'fraction'):.0f}% ）" if _number(plain, 'fraction') is not None else ''), code_line])
             made += 1
         elif 'NATIVE_PLANNING_FAILED' in plain and plain.split(':')[0] in ('detach', 'transfer', 'withdraw'):
-            seg_key = plain.split(':')[0]; seg = STAGES.get(seg_key, seg_key)
+            seg_key = plain.split(':')[0]
             native = next((f for f in (_profile_file(cdir, profile, seg_key, '-native.json'), _profile_file(cdir, profile, seg_key + '-plan-a', '-native.json'))
                            if f.is_file()), None)       # plan A's loaded transfer LIN: transfer-plan-a-native.json
-            if native is None: continue
-            req = json.loads(native.read_text()).get('request') or {}
-            if req.get('q_start') is None or req.get('goal_pose') is None: continue
-            q0 = np.asarray(req['q_start'], float); ftcp = _flange_from_tcp(req)
-            F0 = _flange(model, q0); F1 = np.asarray(req['goal_pose'], float) @ np.linalg.inv(ftcp)
-            reach = line_reach(model, q0, F0, F1)
-            length = float(np.linalg.norm(F1[:3, 3] - F0[:3, 3]))
-            tcp0, goal = (F0 @ ftcp)[:3, 3], np.asarray(req['goal_pose'], float)[:3, 3]
-            decor = [('line', tcp0, goal, .003, LINE_RGBA), ('sphere', goal, .012, GOAL_RGBA)]
-            labels = [(goal + [0, 0, .04], f'{seg}直线的目标 TCP')]
-            pose = carried_pose(cdir, model, reach['q'], box) if seg_key != 'withdraw' else None; hide = False
-            if pose is not None:
-                decor.append(('box', pose, np.asarray(box['size_m'], float) / 2, CARRIED_RGBA)); hide = True
-            released = carried_pose(cdir, model, q0, box) if seg_key == 'withdraw' else None
-            if released is not None:     # the withdraw starts after the release: the carton where it was let go
-                decor.append(('box', released, np.asarray(box['size_m'], float) / 2, RELEASED_RGBA)); hide = True
-                labels.append((released[:3, 3] - [0, 0, .09], '已释放的箱（画在释放位、落带前）'))
-            joint = {'LIMIT': f"，J{(reach['joint'] or 0) + 1} 到 {reach['limit_deg'] or 0:.0f}° 限位", 'JUMP': '，再往前要换逆解分支（关节突变）',
-                     'OUT_OF_REACH': '，再往前没有连续逆解（伸到头或奇异）'}.get(reach.get('why'), '')
-            attempts = len((((json.loads(native.read_text()).get('result') or {}).get('lin_retry') or {}).get('attempts')) or ())
-            whole = reach['fraction'] >= 1. - 1e-9
-            add('LIN_REACH', f"{pname}：{seg}直线" + ('数值逆解能走完（规划仍失败）' if whole else f"只能走到 {100 * reach['fraction']:.0f}%{joint}"),
-                q=reach['q'].tolist(), decor=decor, labels=labels,
-                final=True, hide_target=hide, q_source=f'沿{seg}直线的连续数值逆解（显示用，不是规划结果）',
-                lines=[head, f"◎ {seg}直线 {1000 * length:.0f} mm（姿态不变）：Pilz LIN {attempts} 档速度都规划不出（NATIVE_PLANNING_FAILED，来源 {native.name}）",
-                       (f"◎ 显示用的连续数值逆解能沿直线走完（不查碰撞），失败原因不在关节限位；机器人画在直线终点" if whole else
-                        f"◎ 显示用的连续数值逆解从该段起点沿直线走，只能走到 {100 * reach['fraction']:.0f}%（约 {1000 * length * reach['fraction']:.0f} mm）{joint}；"
-                        f"机器人{'和带着的箱' if pose is not None else ''}画在走到的最远处，黄线 = 整条直线"), code_line])
-            made += 1
+            if native is not None and lin_reach_state(native, seg_key, pname, head):
+                made += 1
     return made
+
+
+def profile_name(profile):
+    """Chinese name of a detach profile (OUTWARD_160MM = the straight pull 10 cm longer than the first 6 cm; the two-leg
+    profiles of 2026-12-10)."""
+    fixed = {'OUTWARD': '外拉', 'DIAGONAL_45': '斜 45°', 'LIFT_FIRST': '先抬', 'VERTICAL_CLEARANCE': '竖直让位', 'VERTICAL_FULL_HEIGHT': '竖直全高'}
+    if profile in fixed: return fixed[profile]
+    m = re.fullmatch(r'OUTWARD_(\d+)MM', str(profile))
+    if m: return f'外拉（余量 {int(m.group(1)) / 10:g} cm）'
+    m = re.fullmatch(r'LATERAL_(\d+)MM_THEN_OUT', str(profile))
+    if m: return f'先侧移 {int(m.group(1)) / 10:g} cm 再外拉'
+    m = re.fullmatch(r'LIFT_(\d+)MM_THEN_OUT', str(profile))
+    if m: return f'先抬 {int(m.group(1)) / 10:g} cm 再外拉'
+    return str(profile)
 
 
 def plan_a_failure_states(folder, strategies, boxes=(), config=None, model=None):

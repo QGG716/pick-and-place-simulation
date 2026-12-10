@@ -143,3 +143,8 @@ M710_MOVEIT_INSTALL_PREFIX=$PWD/install/moveit-dev19 PYTHONPATH=src .venv-workbe
   （VA/cd9da9ce、VA/f11ee239）现在画出直线走到 77–78% 处并保留已释放的箱。`scene_view.SCENE_COLOURS` 加了任务场景纸箱的颜色
   （以前用默认深灰，仿真箱几乎看不见；现场的实测箱照旧从 boxes 画黄色）。
 - 只显示：读已存的仿真目录，不规划、不连设备；数值逆解和直线逆解是显示用的，不是规划结果。
+
+## 7. 12-10 按十条意见重跑
+
+见 `docs/evidence/20261210_face_decisions/README.md`：两段式脱垛、侧面吸、方案 A 自由放置到两段横带、L4/L5 去大臂门；
+20 mm 逐层 L4–L11 卸下 17/24，从顶往下连续 14/33。

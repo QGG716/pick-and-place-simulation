@@ -87,7 +87,10 @@ def strategy_lines(plan):
     r = a.get('release') or {}; fit = r.get('fit') or {}
     kind = {'EXTRA_PULL_THEN_SHIFT': '续拉后横移', 'EXTRA_PULL': '续拉', 'SHIFT_ALONG_BELT': '沿带横移', 'AT_PULL_END': '直拉末端已在带内'}.get(fit.get('kind'), fit.get('kind'))
     drop = r.get('drop_envelope_m'); measured = r.get('drop_measured_m')
-    lines = ['◎ 方案 A：放到横带、升降同步、保持抓取姿态 · 离线规划，执行层拒绝（升降接口未接，不可执行）',
+    free = str(r.get('rule', '')).startswith('PLAN_A_FREE_RELEASE')
+    head = ('◎ 方案 A：放到横带（12-10 自由放置：升降夹到行程内再往下试，保持抓取姿态搬到任一段横带上方 5 cm）'
+            if free else '◎ 方案 A：放到横带、升降同步、保持抓取姿态')
+    lines = [head + ' · 离线规划，执行层拒绝（升降接口未接，不可执行）',
              f"◎ 升降 h = {1000 * float(a['h_m']):.0f} mm · 横带面 z = {float(a.get('belt_top_z_m', np.nan)):.3f} m"
              + (f" · 释放：{kind}" if kind else '')
              + (f"（续拉 {1000 * fit['extra_pull_m']:.0f} mm" if fit.get('extra_pull_m') else '')

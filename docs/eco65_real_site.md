@@ -3601,3 +3601,14 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 `tools/view_face_layers_in_sim.py`：左边整面箱位图（可点选），右边三维视图回放成功的计划、画出每次失败尝试的失败状态
 （姿态门、转运直线停下的位置、直线走到的最远处、没有逆解及不受门限时最近的姿态、升降超程）。说明见
 `docs/evidence/20261209_top_suction_face_layers/README.md` 第 6 节。只显示，不改场景、计划、开关和现场配置；实物验收 NOT_RUN。
+
+## 2026-12-10 整面分层仿真按十条意见重跑（用户 12-10 的十条意见）
+
+- 新开关（显式，缺省关，只在 PYTHON 规划流程；现场路径和现场配置没改）：`detach_two_leg_profiles`（两段直线脱垛：靠侧板的正吸先离开侧板侧移，
+  侧吸先沿面法向侧移，顶吸先微抬，再沿出垛方向拉出；排在原有直线方案之后）、`contact_search.side_contact`（吸箱子的侧面）、
+  `release_strategy.transverse.free_release`（方案 A 所有吸法：升降夹到行程内再往下试，保持姿态搬到任一段横带上方 5 cm）。
+- 仿真 `tools/simulate_eco65_face_release_layers.py --decisions-20261210`：L1–L3 不试，L4/L5 顶吸优先、去掉 45° 大臂门，外拉余量多两档，
+  纵带释放区放大（x < 0），沿 Y 的两段带（part_356、part_387）都当横带。
+- 结果（20 mm）：逐层 L4–L11 卸下 17/24（横带 10、纵带 7），从顶往下连续 14/33。证据 `docs/evidence/20261210_face_decisions`，
+  三维查看器默认打开这两组。
+- 没做：120 mm 没重跑；实物 NOT_RUN；方案 A 不可执行。

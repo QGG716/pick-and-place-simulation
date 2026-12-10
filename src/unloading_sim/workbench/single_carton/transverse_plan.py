@@ -135,10 +135,51 @@ def top_fit_for(planner, policy, h, box, candidate, actual):
     return fit, detach, release, n, frame
 
 
-def detach_goals(planner, goals, actual, box, candidate):
+def free_receivers(planner, h):
+    """[(part id, frame)] of transverse.free_release's receiver patterns at lift h."""
+    mech, T, _, _ = mechanism(planner)
+    out = []
+    for pattern in ts.free_release(planner.release_strategy)['receiver_part_patterns']:
+        frame = ts.mechanism_part_frame(mech, T, pattern, h)
+        out.append((frame['id'], frame))
+    return out
+
+
+def free_detach_goals(planner, goals, actual, box, candidate, two_leg):
+    """transverse.free_release (2026-12-10): plan A's detach profiles - the configured straight pull (OUTWARD; not for a
+    side-face grip) and the two-leg profiles (detach_two_leg_profiles) - each with its releases on every receiver
+    (fit_top_release: kept attitude, lowest corner sync_drop above the belt, the least move inside), nearest first."""
+    st = planner._plan_a; policy = st['strategy']
+    from .planner import grip_kind
+    T0 = np.asarray(actual, float); P = np.asarray(box['pose'], float); size = box['size_m']
+    profiles = [] if grip_kind(candidate) == 'SIDE' else [('OUTWARD', outward_goal(planner, T0, box, candidate))]
+    profiles += list(two_leg or [])
+    out = []; failed = []
+    for name, goal in profiles:
+        end = np.asarray(goal['legs'][-1] if isinstance(goal, dict) else goal, float)
+        fits = []
+        for rid, frame in st['receivers']:
+            try:
+                fit = ts.fit_top_release(P, size, frame, policy['transverse']['edge_reserve_m'], frame['top_z'] + policy['transverse']['sync_drop_m'])
+            except ValueError as e:
+                failed.append(dict(profile=name, receiver=rid, reason=str(e)[:200])); continue
+            release = T0.copy(); release[:3, 3] += fit['pose'][:3, 3] - P[:3, 3]
+            fits.append(dict(receiver_id=rid, frame=frame, fit=dict(fit, kind='FREE_RELEASE_CARRIED_ONTO_BELT', extra_pull_m=0.),
+                             release_tcp=release, distance_m=float(np.linalg.norm(release[:3, 3] - end[:3, 3]))))
+        fits.sort(key=lambda f: f['distance_m'])
+        if fits:
+            st['fits'][(candidate_key(candidate), name)] = fits
+            out.append((name, goal))
+    st.setdefault('fit_failures', []).extend(failed)
+    return out
+
+
+def detach_goals(planner, goals, actual, box, candidate, two_leg=()):
     """Plan A's only detach goal: the straight pull continued to the release line (minus the transfer tail); for a
-    top-face grip the straight lift (top_fit_for)."""
+    top-face grip the straight lift (top_fit_for). Under transverse.free_release: free_detach_goals."""
     st = planner._plan_a
+    if st.get('free'):
+        return free_detach_goals(planner, goals, actual, box, candidate, two_leg)
     if ts.is_top_grip(candidate['face']['normal']):
         fit, detach, release, n, frame = top_fit_for(planner, st['strategy'], st['h_m'], box, candidate, actual)
         st['fits'][candidate_key(candidate)] = dict(fit=fit, release_tcp=release, transfer_delta=release[:3, 3] - detach[:3, 3],
@@ -163,6 +204,15 @@ def transfer(planner, q, qe, r, name, world, box, candidate, sub, progress, canc
     if any(t.get('profile') == name for t in r.get('region_tried') or []):
         # A rejected transfer / withdraw / return audit: plan A has no other release point.
         r['rejected'].append(dict(profile=name, reason='PLAN_A_RELEASE_REJECTED_BY_AUDIT:' + str(r['region_tried'][-1].get('reason'))[:300]))
+        return None
+    if st.get('free'):
+        tried = []
+        for k, f in enumerate(st['fits'].get((candidate_key(candidate), name)) or []):
+            out = _transfer_to(planner, q, qe, r, name, world, box, candidate, sub, progress, cancelled, plan, scale, release_supports, f,
+                               f'transfer-plan-a-r{k}', tried)
+            if out is not None:
+                return out
+        r['rejected'].append(dict(profile=name, reason='PLAN_A_FREE_RELEASE_NO_RECEIVER_PASSED:' + json.dumps(tried, default=str)[:600]))
         return None
     f = st['fits'].get(candidate_key(candidate))
     if f is None:
@@ -222,6 +272,64 @@ def transfer(planner, q, qe, r, name, world, box, candidate, sub, progress, canc
             r.pop(key, None)
         r['rejected'].append(dict(profile=name, reason=str(e)[:400])); return None
     st['release_records'][candidate_key(candidate)] = record
+    return seg
+
+
+def _transfer_to(planner, q, qe, r, name, world, box, candidate, sub, progress, cancelled, plan, scale, release_supports, f, record, tried):
+    """transverse.free_release: the transfer LIN from the detach end to one receiver's release (kept attitude), the
+    release check on that receiver, the withdraw and the empty return; the segment or None (``tried`` gets the reason)."""
+    st = planner._plan_a; policy = st['strategy']
+    from .planner import SegmentRejected
+    from . import posture
+    Te = planner.coordinate_model.tcp(np.asarray(qe, float))
+    goal = np.asarray(Te, float).copy(); goal[:3, 3] = np.asarray(f['release_tcp'], float)[:3, 3]
+    context = planner.context(qe, world, box, candidate, 'transfer', r['attachment'], release_supports)
+    row = dict(receiver=f['receiver_id'], record=record)
+    try:
+        seg = plan(context, goal, 'transfer', scale, sub, progress, True, cancelled, record)
+    except SegmentRejected as e:
+        tried.append(dict(row, reason=str(e)[:300])); return None
+    states = np.asarray(seg['prepared']['collision_path'], float)
+    if posture.front_only(planner.posture_policy):
+        from .native_kernels import implementation as kernel_impl
+        over = posture.reach_over_violation(planner.posture_policy, implementation=kernel_impl(planner.site, 'reach_over_implementation'),
+                                            states=states)
+        if over:
+            tried.append(dict(row, reason='transfer:PLAN_A_TRANSFER_REACH_OVER:' + json.dumps(over, default=float)[:200])); return None
+    check_layout = getattr(planner, 'check_payload_layout_clearance', None)
+    verdict = None if check_layout is None else check_layout(seg, world, box, r['attachment'])
+    if verdict is not None and verdict['status'] not in ('PREFERRED', 'MINIMUM_ONLY'):
+        tried.append(dict(row, reason='transfer:PAYLOAD_LAYOUT_CLEARANCE:' + json.dumps(verdict, default=str)[:200])); return None
+    qR = np.asarray(seg['prepared']['points'][-1]['q'], float)
+    release = planner.release_check(qR, r['attachment'], box, world)
+    pose = np.asarray(release['pose'], float)
+    TR = planner.coordinate_model.tcp(qR)
+    try:
+        landing, drop = cycle_structure.landing_pose(pose, box['size_m'], world, exclude={box['id']})
+        measured = (box.get('measured_box') or {}).get('size_m')
+        record_ = ts.release_record(pose, box['size_m'], f['frame'], drop, [f['receiver_id']], r['actual'], TR, policy, measured_size=measured)
+    except ValueError as e:
+        tried.append(dict(row, reason='release:' + str(e)[:300])); return None
+    fit = f['fit']
+    record_.update(h_m=st['h_m'], belt_top_z_m=float(f['frame']['top_z']), receiver_id=f['receiver_id'], detach_profile=name,
+                   fit=dict(kind=fit['kind'], extra_pull_m=0., shift_x_m=fit['shift_x_m'], shift_y_m=fit['shift_y_m'], dz_m=fit['dz_m'],
+                            first=fit['first']),
+                   release_tcp_position_error_m=float(np.linalg.norm(TR[:3, 3] - goal[:3, 3])), landing_pose=landing.tolist(),
+                   rule='PLAN_A_FREE_RELEASE_SYNC_DROP_ABOVE_ANY_TRANSVERSE_BELT_KEEP_ATTITUDE', lift=st.get('lift'),
+                   grasp=st.get('grasp'))
+    r.update(q_release=qR.tolist(), release=release)
+    check = dict(valid=True, rule='PLAN_A_TRANSVERSE_RELEASE_KEEP_GRASP_ATTITUDE', lowered_by_m=0.,
+                 attitude_change_rad=record_['attitude_change_rad'], position_error_m=record_['release_tcp_position_error_m'])
+    r['release_region'] = dict(chosen=dict(point=[float(pose[0, 3]), float(pose[1, 3])], q_release=qR.tolist(),
+                                           release_point_m=TR[:3, 3].tolist(), goal_tcp=goal.tolist(), check=check),
+                               plan_a_release=record_, policy='TRANSVERSE_SYNC_KEEP_GRASP')
+    try:
+        r['empty'] = planner.plan_empty_return(q, world, box, candidate, r, sub, progress, cancelled, plan, scale)
+    except SegmentRejected as e:
+        for key in ('empty', 'release_region'):
+            r.pop(key, None)
+        tried.append(dict(row, reason=str(e)[:300])); return None
+    st['release_records'][candidate_key(candidate)] = record_
     return seg
 
 
@@ -317,10 +425,19 @@ def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filte
     except ValueError as e:
         a.update(status='NO_PLAN', reasons=[dict(code=ts.PLAN_A_NO_SEGMENT, stage='candidates', cause=str(e)[:200])]); return None
     groups = {}
+    free = ts.free_release(policy)
     for i, c in enumerate(candidates):
         if candidate_filter is not None and i not in candidate_filter:
             continue
         lift = None; top = ts.is_top_grip(c['face']['normal'])
+        if free is not None:
+            # transverse.free_release (2026-12-10): every grip face; the synchronised height plus the offsets, clamped.
+            from .planner import grip_kind
+            z_rest = float(ts.corners(np.asarray(box['pose'], float), box['size_m'])[:, 2].min())
+            for h, H, lift in ts.free_heights(z_rest, policy, belt_top0, lo_hi):
+                g = groups.setdefault(round(h, 9), dict(h=h, H=H, z_b=z_rest, candidates=[], grasp=grip_kind(c) + '_FACE', lift=lift))
+                g['candidates'].append(i)
+            continue
         try:
             if top:
                 # Top-face grip (user decisions 2026-12-09): belt at the rest bottom - sync_drop, clamped into the lift
@@ -350,13 +467,17 @@ def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filte
         sub = folder / (box['id'] + f'-plan-a-{k}'); sub.mkdir(exist_ok=True)
         state = dict(strategy=policy, policy=ts.plan_a_policy(planner.cycle_policy), world=world_a, h_m=g['h'], H_m=g['H'],
                      receiver_id=frame0['id'], fits={}, release_records={}, accepted=False, lift=g['lift'])
+        if free is not None:
+            state.update(free=True, receivers=free_receivers(planner, g['h']), grasp=g['grasp'])
         if planner.enabled('scene_handles'):
             planner.register_scene(world_a, sub, 'native-scene-' + box['id'] + '-plan-a.json')
         raised = ts.lift_part_ids(world_a)
         group = dict(h_m=g['h'], belt_top_z_m=g['H'], z_b_release_m=g['z_b'], candidates=g['candidates'],
                      top_plate_above_ground_mm=(top0 - policy['transverse']['lift_range']['ground_cad_y_m'] + g['h']) * 1000,
                      folder=sub.name, scene_objects=len(world_a))
-        if g['grasp'] == 'TOP_FACE':
+        if free is not None:
+            group.update(grasp=g['grasp'], lift=g['lift'], free_release=dict(receivers=[rid for rid, _ in state['receivers']]))
+        elif g['grasp'] == 'TOP_FACE':
             group.update(grasp=g['grasp'], lift=g['lift'])     # front-grip records unchanged
         a['groups'].append(group)
         progress(f"方案 A：升降到 h {g['h']:.3f} m（带面 z {g['H']:.3f} m），在该场景里规划")
@@ -366,6 +487,8 @@ def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filte
             if found is not None:
                 state['accepted'] = True
         group['failures'] = classify(failures, raised)
+        if state.get('fit_failures'):
+            group['receiver_fit_failures'] = state['fit_failures'][:12]
         a['reasons'] += group['failures']
         if found is not None:
             rec = state['release_records'].get(candidate_key(found['candidate']))

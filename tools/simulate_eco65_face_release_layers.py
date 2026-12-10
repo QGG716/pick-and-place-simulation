@@ -59,9 +59,65 @@ TOP_CONTACT = dict(mode='TOP_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH', long_side
                          'along the carton length (2026-11-28 simulation rule); both directions of the long side tried')
 
 
+# User decisions of 2026-12-10 on the full-face simulation ("我的意见。一是L1–L5够不着就算了，从够得着的地方开始搞，二是L10、L11升降
+# 超程，放置位不必固定在纵带的固定位，放到横带和纵带（x坐标小于机械臂基座的位置）上都行，三是L11和L10的C1，这俩都撞左壁，可以尝试吸附后先
+# 沿+Y运动再沿+X脱垛，或者吸箱子的右侧面，高层靠厢体两侧的箱子，在直线脱垛失败后，都可以用此规则，四是L11、L10和L9的C3，这三在转运段都撞
+# 下箱。若是放纵带，则可以尝试脱垛后多沿+X方向运动一段。五是L9的C3，可以直线脱垛后，若是放横带（优先），可以直线脱垛后放横带；若是放纵带，
+# 则可以尝试脱垛后多沿+X方向运动一段，六是L8的C3，可以尝试吸附后先沿-Y运动再沿+X脱垛，或者吸箱子的左侧面，七是L7的C2和C3，他们俩都可以
+# 顶吸后放到横带上，为什么没有放呢，八是L6和C1，有没有试一下顶吸和吸右侧面，九是L4和L5，这些低层箱，首选顶吸放横带，再把对大臂和小臂的
+# 构型限制去掉。十是，沿着y轴方向的两段传送带都是横带"), applied with --decisions-20261210:
+REQUEST_20261210 = ('2026-12-10 十条意见：从够得着的层开始（L4 起）；L10/L11 横带、纵带不固定放置位；靠侧板的箱先侧移再 +X 脱垛或吸内侧面；'
+                    '放纵带时脱垛后多拉 +X；L9 C3 横带优先；L7 顶吸放横带；L6 C1 顶吸和右侧面；L4/L5 顶吸优先、去掉大臂构型限制；沿 Y 的两段带都是横带')
+MIN_LAYER_20261210 = 4               # item 1 (L1-L3 not attempted; L4/L5 by item 9)
+FREE_ARM_LAYERS_20261210 = (4, 5)    # item 9: the 45 deg upper-arm gate removed for these layers
+FREE_RELEASE = dict(mode='ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_CLAMPED',
+                    receiver_part_patterns=['BAS01-B200-L300.*_pdd', 'BAS01-B200-L250.*_pdd'],
+                    lift_offsets_m=[0.0, -0.15, -0.30, -0.45],
+                    basis='User 2026-12-10 items 2 / 5 / 10 ("放置位不必固定 ... 放到横带 ... 上都行", "若是放横带（优先），可以直线脱垛后放横带", '
+                          '"沿着y轴方向的两段传送带都是横带"): both belts along Y (STEP layout_part_356 on the lift, layout_part_387 behind it), '
+                          'the lift at the synchronised height clamped into its range, then 15 / 30 / 45 cm lower (offsets: implementer values)')
+SIDE_CONTACT = dict(mode='SIDE_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH', long_side_toward=['+Z', '-Z'], max_normal_from_horizontal_deg=20.,
+                    basis='User 2026-12-10 items 3 / 6 / 8 ("吸箱子的右侧面", "吸箱子的左侧面"): the inner side face of a carton beside a side '
+                          'panel, array centred, long side along the longer (vertical) side of the face, both directions')
+TWO_LEG = dict(mode='LATERAL_OR_LIFT_THEN_OUT_OF_STACK', out_of_stack_base_xy=[1.0, 0.0], side_walls_y_m=list(face.PANEL_Y), near_wall_m=0.06,
+               lateral_shift_m=[0.06, 0.12], lateral_rise_m=0.01, top_lift_m=[0.02], pull_clearance_m=0.06,
+               basis='User 2026-12-10 items 3 / 6 ("吸附后先沿+Y运动再沿+X脱垛", "先沿-Y运动再沿+X脱垛"; side-panel cartons after their straight '
+                     'detach fails) and item 7 (L7 top grips: the 19 cm straight lift ran out of reach): first leg 6 / 12 cm away from the '
+                     'nearer panel with 1 cm rise (front grips within 6 cm of a panel; side grips along their face normal), or a 2 cm lift '
+                     '(top grips); second leg out of the stack along base +X by the extent + 6 cm (the configured clearance); shifts, '
+                     'rise, lift and wall reach are implementer values')
+OUTWARD_CLEARANCES = [0.06, 0.16, 0.26]   # item 4 ("多沿+X方向运动一段"): +10 / +20 cm straight profiles (implementer's values)
+REGION_20261210 = dict(x_m=[-0.18, -0.02], y_m=[-0.34, -0.26], step_m=0.02,
+                       basis='User 2026-12-10 item 2 ("放置位不必固定在纵带的固定位 ... 纵带（x坐标小于机械臂基座的位置）"): the tool-down release '
+                             'anywhere over the longitudinal belt STEP layout_part_404 (lower end x >= -0.197, y -0.398..-0.188) with the TCP at '
+                             'x < 0 (in front of the base), carton inside the belt width; 2 cm grid (45 points; bounds: implementer values)')
+
+
 def sim_box(spec, grip, index):
-    """face.sim_box with the grip named as the planner names it."""
-    return face.sim_box(spec, 'FRONT' if grip == 'FRONT' else 'TOP', index)
+    """face.sim_box with the grip named as the planner names it; SIDE binds the carton's inner side face (the one away
+    from the nearer side panel; user 2026-12-10)."""
+    if grip != 'SIDE':
+        return face.sim_box(spec, 'FRONT' if grip == 'FRONT' else 'TOP', index)
+    box = face.sim_box(spec, 'FRONT', index)
+    c = np.asarray(spec['centre'], float); ext = face.extent_of(spec)
+    n = np.array([0., 1., 0.]) if inner_side(spec) > 0 else np.array([0., -1., 0.])
+    u, v = (np.eye(3)[2], np.eye(3)[0]) if n[1] > 0 else (np.eye(3)[0], np.eye(3)[2])
+    R = np.column_stack((u, v, n)); size = np.abs(R.T @ ext)
+    T = np.eye(4); T[:3, :3] = R; T[:3, 3] = c
+    f = face.face(c + n * size[2] / 2, n, u, v, size[:2])
+    geom = dict(pose=T.tolist(), size_m=size.tolist(), corners_m=box['corners_m'], faces=[f])
+    box.update(deepcopy(geom), measured_box=deepcopy(geom), measured_size_m=size.tolist(),
+               collision_envelope={k: geom[k] for k in ('pose', 'size_m', 'corners_m')}, observed_faces=['sim_known_side'])
+    return box
+
+
+def inner_side(spec):
+    """+1 when the carton's inner side is +Y (it stands nearer the -Y panel), -1 for the +Y panel; 0 = middle."""
+    lo, hi = face.PANEL_Y; c = float(spec['centre'][1]); half = float(face.extent_of(spec)[1]) / 2
+    gaps = (c - half - lo, hi - c - half)
+    if min(gaps) > TWO_LEG['near_wall_m']:
+        return 0
+    return 1 if gaps[0] < gaps[1] else -1
 
 
 def preference(spec, layers):
@@ -84,6 +140,9 @@ def build_parser():
     p.add_argument('--max-cartons', type=int)
     p.add_argument('--grips', default='FRONT,TOP', help='grips tried (FRONT, TOP); order per carton by the layer rule')
     p.add_argument('--plans', default='A,B', help='release plans in order (A = transverse, B = longitudinal)')
+    p.add_argument('--decisions-20261210', action='store_true',
+                   help='apply the user decisions of 2026-12-10 (layers from L4, free release on both transverse belts, two-leg '
+                        'detach, side grips, longer straight pulls, larger longitudinal region, no upper-arm gate on L4/L5)')
     p.add_argument('--output', required=True)
     return p
 
@@ -103,6 +162,13 @@ def site_config(a, out):
     rs['transverse']['lift_range'] = dict(rs['transverse']['lift_range'], ground_cad_y_m=GROUND_CAD_Y_M, ground_basis=GROUND_BASIS)
     rs['transverse']['top_suction'] = dict(TOP_SUCTION)
     cfg['contact_search'] = dict(cfg['contact_search'], top_contact=dict(TOP_CONTACT))
+    if getattr(a, 'decisions_20261210', False):
+        rs['transverse']['free_release'] = deepcopy(FREE_RELEASE)
+        cfg['contact_search']['side_contact'] = deepcopy(SIDE_CONTACT)
+        cfg['detach_two_leg_profiles'] = deepcopy(TWO_LEG)
+        cfg['detach_outward_clearance_m'] = list(OUTWARD_CLEARANCES)
+        cfg['detach_outward_clearance_basis'] = 'User 2026-12-10 item 4 "若是放纵带，则可以尝试脱垛后多沿+X方向运动一段": 6 cm, then 16 / 26 cm'
+        cfg['release_pose'] = dict(cfg['release_pose'], position_region=deepcopy(REGION_20261210))
     cfg['native_ompl_budget_s'] = a.ompl_budget_s
     cfg['native_ompl_budget_basis'] = f'SIMULATION 2026-12-09: OMPL fallback budget {a.ompl_budget_s} s (a search setting only)'
     path = out / 'sim-config.json'; path.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
@@ -128,7 +194,9 @@ def main():
     a = build_parser().parse_args()
     if a.gap_m < .020 - 1e-9: raise SystemExit('GAP_BELOW_USER_MINIMUM_20_MM')
     grips = [g for g in a.grips.split(',') if g]; plans = [p for p in a.plans.split(',') if p]
-    if not set(grips) <= {'FRONT', 'TOP'} or not grips: raise SystemExit('GRIPS: FRONT, TOP')
+    if a.decisions_20261210 and 'SIDE' not in grips: grips.append('SIDE')
+    if not set(grips) <= {'FRONT', 'TOP', 'SIDE'} or not grips: raise SystemExit('GRIPS: FRONT, TOP, SIDE')
+    if 'SIDE' in grips and not a.decisions_20261210: raise SystemExit('SIDE_GRIP_NEEDS_DECISIONS_20261210')
     if not set(plans) <= {'A', 'B'} or not plans: raise SystemExit('PLANS: A, B')
     out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
     path, bounds, cfg = site_config(a, out)
@@ -153,6 +221,13 @@ def main():
     q0 = np.deg2rad(np.asarray(cfg['observation_start']['q_deg'], float)); q = q0.copy()
     remaining = {s['id']: s for s in specs if s['id'] not in blocked and (a.start_layer is None or s['layer'] <= a.start_layer)}
     todo = face.order([s for s in specs if s['id'] in remaining])
+    skipped_low = []
+    if a.decisions_20261210:
+        # Item 1 "L1–L5够不着就算了，从够得着的地方开始搞" with item 9 (L4 / L5 still tried, top grip first, no arm gate): the
+        # cartons below L4 are not attempted; they stay as obstacles.
+        skipped_low = [s['id'] for s in todo if s['layer'] < MIN_LAYER_20261210]
+        todo = [s for s in todo if s['layer'] >= MIN_LAYER_20261210]
+    gate_policy = deepcopy(pl.posture_policy)
     if a.only: todo = [s for s in todo if s['id'] in a.only.split(',')]
     if a.layer: todo = [s for s in todo if s['layer'] == a.layer]
     if a.max_cartons: todo = todo[:a.max_cartons]
@@ -170,54 +245,62 @@ def main():
                 print(f'[{n + 1}/{len(todo)}] {spec["id"]} skipped: {above} on top', flush=True)
                 (out / 'progress.json').write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding='utf-8'); continue
             order = [g for g in preference(spec, grid['layers']) if g in grips]
-            row['grip_preference'] = order
+            if a.decisions_20261210 and spec['layer'] in FREE_ARM_LAYERS_20261210:
+                order = [g for g in ('TOP', 'FRONT') if g in grips]          # item 9: top grip first
+            side = 'SIDE' in grips and inner_side(spec) != 0
+            row['grip_preference'] = order + (['SIDE'] if side else [])
+            # item 9: L4 / L5 without the 45 deg upper-arm gate (the soft preference, the arm-facing rule and every other
+            # check unchanged); every other layer keeps the configured policy.
+            free_arm = a.decisions_20261210 and spec['layer'] in FREE_ARM_LAYERS_20261210 and gate_policy is not None
+            pl.posture_policy = ({k: v for k, v in gate_policy.items() if k != 'upper_arm_max_from_vertical_deg'} if free_arm
+                                 else deepcopy(gate_policy))
+            if free_arm: row['posture_override'] = 'UPPER_ARM_GATE_REMOVED_USER_2026_12_10_ITEM_9'
+            attempts_order = [(plan, grip) for plan in plans for grip in order] + ([(plan, 'SIDE') for plan in plans] if side else [])
             others = [face.obstacle(o) for o in remaining.values() if o['id'] != spec['id']]
             world = deepcopy(world0) + face.walls(bounds) + others
             found = None
-            for plan in plans:
-                for grip in order:
-                    box = sim_box(spec, grip, n)
-                    world_t = world + [dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
-                    folder = out / f'{n:02d}-{spec["id"]}-{plan.lower()}-{grip.lower()}'; folder.mkdir()
-                    pl.site['contact_search'] = deepcopy(search_contact)
-                    pl.strategy_plans = (plan,); pl.q_release = None; pl.release_for = None
-                    failures = []; t0 = time.monotonic(); error = None; got = None
-                    print(f'[{n + 1}/{len(todo)}] {spec["id"]} plan {plan} {grip} (bottom {row["bottom_above_ground_mm"]:.0f} mm above ground)', flush=True)
-                    progress = lambda text, t0=t0: print(f'  [{time.monotonic() - t0:6.1f}s] {text}', flush=True)
-                    try:
-                        pl.deadline = time.monotonic() + a.budget_s; pl.deadline_reference = time.monotonic()
-                        pl.start_task_services(world_t, folder); pl.start_main_worker(folder); pl.acquire_workers(folder, [box])
-                        got = pl.bounded_search(q, world_t, box, folder, progress, lambda: False, failures, None)
-                        if pl.evidence is not None: pl.evidence.flush(timeout=60.)
-                    except Exception as e:   # recorded; the next attempt / carton continues
-                        import traceback
-                        error = f'{type(e).__name__}: {e}'[:800]; (folder / 'error.txt').write_text(traceback.format_exc(), encoding='utf-8')
-                    finally:
-                        try: pl.release_workers(folder)
-                        except Exception as e: error = (error or '') + f' | release_workers {type(e).__name__}: {e}'[:300]
-                    (folder / 'planning-failures.json').write_text(json.dumps(failures, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
-                    attempt = dict(plan=plan, grip=grip, seconds=round(time.monotonic() - t0, 2), success=got is not None, error=error,
-                                   strategy=strategy_summary(folder, box['id']),
-                                   failures=[dict(candidate=f.get('candidate'), reason=str(f.get('reason'))[:400]) for f in failures][:8])
-                    try:
-                        cands = json.loads((folder / (box['id'] + '-candidates.json')).read_text(encoding='utf-8'))
-                        attempt['contacts'] = [dict(index=c.get('index'), sealing=len(c.get('active_ids') or []),
-                                                    tcp_m=np.asarray(c['tcp_pose'])[:3, 3].round(4).tolist()) for c in cands]
-                    except (OSError, ValueError, KeyError): pass
-                    if got is not None:
-                        segs = got['segments']
-                        attempt['motion_s'] = round(sum(len(s['prepared']['points']) for s in segs) * 0.005, 2)
-                        attempt['segments'] = [dict(stage=s['stage'], seconds=round(len(s['prepared']['points']) * 0.005, 2)) for s in segs]
-                        try: attempt['posture'] = face.plan_posture(pl, got)
-                        except Exception as e: attempt['posture_error'] = f'{type(e).__name__}: {e}'
-                        (folder / 'plan.json').write_text(json.dumps({k: v for k, v in got.items() if k != 'plan_a'} | dict(
-                            plan_a={k: v for k, v in (got.get('plan_a') or {}).items() if k != 'world'}),
-                            default=lambda x: x.tolist() if hasattr(x, 'tolist') else str(x)), encoding='utf-8')
-                        attempt['plan_file'] = str((folder / 'plan.json').relative_to(out))
-                        found = (plan, grip, got)
-                    row['attempts'].append(attempt)
-                    print(f'  -> plan {plan} {grip}: {"OK" if got is not None else "no plan"} ({attempt["seconds"]} s)', flush=True)
-                    if found: break
+            for plan, grip in attempts_order:
+                box = sim_box(spec, grip, n)
+                world_t = world + [dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
+                folder = out / f'{n:02d}-{spec["id"]}-{plan.lower()}-{grip.lower()}'; folder.mkdir()
+                pl.site['contact_search'] = deepcopy(search_contact)
+                pl.strategy_plans = (plan,); pl.q_release = None; pl.release_for = None
+                failures = []; t0 = time.monotonic(); error = None; got = None
+                print(f'[{n + 1}/{len(todo)}] {spec["id"]} plan {plan} {grip} (bottom {row["bottom_above_ground_mm"]:.0f} mm above ground)', flush=True)
+                progress = lambda text, t0=t0: print(f'  [{time.monotonic() - t0:6.1f}s] {text}', flush=True)
+                try:
+                    pl.deadline = time.monotonic() + a.budget_s; pl.deadline_reference = time.monotonic()
+                    pl.start_task_services(world_t, folder); pl.start_main_worker(folder); pl.acquire_workers(folder, [box])
+                    got = pl.bounded_search(q, world_t, box, folder, progress, lambda: False, failures, None)
+                    if pl.evidence is not None: pl.evidence.flush(timeout=60.)
+                except Exception as e:   # recorded; the next attempt / carton continues
+                    import traceback
+                    error = f'{type(e).__name__}: {e}'[:800]; (folder / 'error.txt').write_text(traceback.format_exc(), encoding='utf-8')
+                finally:
+                    try: pl.release_workers(folder)
+                    except Exception as e: error = (error or '') + f' | release_workers {type(e).__name__}: {e}'[:300]
+                (folder / 'planning-failures.json').write_text(json.dumps(failures, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+                attempt = dict(plan=plan, grip=grip, seconds=round(time.monotonic() - t0, 2), success=got is not None, error=error,
+                               strategy=strategy_summary(folder, box['id']),
+                               failures=[dict(candidate=f.get('candidate'), reason=str(f.get('reason'))[:400]) for f in failures][:8])
+                try:
+                    cands = json.loads((folder / (box['id'] + '-candidates.json')).read_text(encoding='utf-8'))
+                    attempt['contacts'] = [dict(index=c.get('index'), sealing=len(c.get('active_ids') or []),
+                                                tcp_m=np.asarray(c['tcp_pose'])[:3, 3].round(4).tolist()) for c in cands]
+                except (OSError, ValueError, KeyError): pass
+                if got is not None:
+                    segs = got['segments']
+                    attempt['motion_s'] = round(sum(len(s['prepared']['points']) for s in segs) * 0.005, 2)
+                    attempt['segments'] = [dict(stage=s['stage'], seconds=round(len(s['prepared']['points']) * 0.005, 2)) for s in segs]
+                    try: attempt['posture'] = face.plan_posture(pl, got)
+                    except Exception as e: attempt['posture_error'] = f'{type(e).__name__}: {e}'
+                    (folder / 'plan.json').write_text(json.dumps({k: v for k, v in got.items() if k != 'plan_a'} | dict(
+                        plan_a={k: v for k, v in (got.get('plan_a') or {}).items() if k != 'world'}),
+                        default=lambda x: x.tolist() if hasattr(x, 'tolist') else str(x)), encoding='utf-8')
+                    attempt['plan_file'] = str((folder / 'plan.json').relative_to(out))
+                    found = (plan, grip, got)
+                row['attempts'].append(attempt)
+                print(f'  -> plan {plan} {grip}: {"OK" if got is not None else "no plan"} ({attempt["seconds"]} s)', flush=True)
                 if found: break
             if found:
                 plan, grip, got = found
@@ -230,12 +313,22 @@ def main():
     finally:
         try: pl.close()
         except Exception: pass
+    for cid in skipped_low:
+        spec = next(s for s in specs if s['id'] == cid)
+        summary.append(dict(id=cid, layer=spec['layer'], column=spec['column'], centre=spec['centre'], extent_m=face.extent_of(spec).tolist(),
+                            bottom_z_m=bottom_z(spec), result='NOT_ATTEMPTED_USER_SKIPPED_LOW_LAYER',
+                            basis='User 2026-12-10 item 1 "L1–L5够不着就算了，从够得着的地方开始搞" (L4 / L5 tried by item 9)'))
     counts = {}
     for r in summary:
         key = r['result'] if r['result'] != 'UNLOADED' else f"UNLOADED_{r['release_to']}_{r['grip']}"
         counts[key] = counts.get(key, 0) + 1
+    decisions = dict(ground=GROUND_BASIS, top_suction=TOP_SUCTION, top_contact=TOP_CONTACT)
+    if a.decisions_20261210:
+        decisions.update(request_20261210=REQUEST_20261210, min_layer=MIN_LAYER_20261210, free_arm_layers=list(FREE_ARM_LAYERS_20261210),
+                         free_release=FREE_RELEASE, side_contact=SIDE_CONTACT, two_leg=TWO_LEG, outward_clearances=OUTWARD_CLEARANCES,
+                         longitudinal_region=REGION_20261210)
     report = dict(scope='OFFLINE_SIMULATION_NOT_EXECUTABLE', hardware_execution='NOT_RUN', user_request=REQUEST, config=a.config,
-                  decisions=dict(ground=GROUND_BASIS, top_suction=TOP_SUCTION, top_contact=TOP_CONTACT),
+                  decisions=decisions,
                   gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, floor_z_m=face.FLOOR_Z, grid=grid,
                   carton_size_lwh_m=list(face.CARTON_SIZE_LWH), budget_s=a.budget_s, ompl_budget_s=a.ompl_budget_s,
                   grips=grips, plans=plans, blocked_by_fixed_structure=blocked, order=[s['id'] for s in todo], results=summary,

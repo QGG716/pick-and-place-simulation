@@ -1,3 +1,41 @@
+# December 10 full-face simulation by the user's ten items (current active override)
+
+User 2026-12-10 on the face-layer 3D viewer, ten items (quoted in docs/evidence/20261210_face_decisions/README.md): L1-L5
+"够不着就算了，从够得着的地方开始搞"; L10 / L11 "放置位不必固定在纵带的固定位，放到横带和纵带（x坐标小于机械臂基座的位置）上都行";
+side-panel cartons "吸附后先沿+Y运动再沿+X脱垛，或者吸箱子的右侧面 ... 在直线脱垛失败后，都可以用此规则" (and -Y / left face for
+L8 C3); C3 of L9-L11 "若是放纵带，则可以尝试脱垛后多沿+X方向运动一段"; L9 C3 "放横带（优先）"; questions on L7 C2 / C3 top grips
+and L6 C1; L4 / L5 "首选顶吸放横带，再把对大臂和小臂的构型限制去掉"; "沿着y轴方向的两段传送带都是横带". Everything of the sections
+below stays in force unless named here. All explicit switches, default off, PYTHON flow only; the field path and configuration
+are unchanged.
+
+- `detach_two_leg_profiles {mode: LATERAL_OR_LIFT_THEN_OUT_OF_STACK, out_of_stack_base_xy, side_walls_y_m, near_wall_m,
+  lateral_shift_m, lateral_rise_m, top_lift_m, pull_clearance_m, basis}` (planner.py): detach profiles of two straight
+  LINs joined at rest in the one detach segment (`plan_lin_legs`; the sent path audited in full), after the configured
+  profiles: a front grip within near_wall_m of a side wall first moves away from it (LATERAL_<mm>MM_THEN_OUT), a side grip
+  along its face normal (its own straight pull is not used), a top grip lifts (LIFT_<mm>MM_THEN_OUT); then out of the
+  stack by the envelope extent along that direction + the clearance. In a merged detach_transfer the turn leaves the last
+  leg. Supersedes, under this switch and after the straight profiles, "正吸的脱离方案只能是走直线" (2026-11-28).
+- `contact_search.side_contact {mode: SIDE_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH, long_side_toward, ...}` (geometry.py):
+  a box bound to a side face (horizontal normal closer to base Y): array centred, long side along the face's longer side.
+- `release_strategy.transverse.free_release {mode: ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_CLAMPED, receiver_part_patterns,
+  lift_offsets_m, basis}` (transverse_sync / transverse_plan): plan A for every grip face; lift at the synchronised height
+  clamped into the range, then lower by each offset (never LIFT_OUT_OF_RANGE); the carton, attitude kept, carried by one LIN
+  from the detach end onto any listed belt, 5 cm above it (least move inside, 10 mm reserve). Supersedes, under this switch,
+  "H_sync never clamped" (12-07) and the single receiver; the simulation lists both belts along Y (layout_part_356 on the
+  lift, layout_part_387 behind it).
+- Simulation `tools/simulate_eco65_face_release_layers.py --decisions-20261210`: the above with the implementer's values
+  (shift 6 / 12 cm with 1 cm rise, top lift 2 cm, walls within 6 cm, lift offsets 0 / -15 / -30 / -45 cm), L1-L3 not
+  attempted, L4 / L5 top grip first without the 45 deg upper-arm gate (soft preference, arm-facing rule and every other check
+  unchanged; supersedes "偏竖直 >45° 不尝试" for these two layers in this simulation only), straight pull clearances
+  6 / 16 / 26 cm, longitudinal region TCP x -0.18..-0.02, y -0.34..-0.26, side grips for C1 / C3 after front and top.
+  Results at 20 mm (docs/evidence/20261210_face_decisions): layer by layer L4-L11 17 of 24 (10 transverse, 7 longitudinal;
+  12-09: 9), top-down 14 of 33 (12-09: 4). "Lateral 6 cm then out" saved the L11 / L10 / L9 corner cartons (longitudinal),
+  "lift 2 cm then out" the L7 / L6 top grips (transverse); side grips and the longer pulls saved none. Still failing:
+  L8 C3 (panel 341, link_2 / link_5 self clearance), L6 C1 (45 deg gate for every grip; L6 not in item 9), L5 C1 / C2 and
+  L4 (lift parts and arm-tool clearance; IK exists without the gate). Plan A front grips take 103-136 s (two 39 s wrist
+  turns). Bug fixed on the way: a colliding second-leg start was taken for "carton blocked at rest" (L5 C1 rerun). The 3D
+  viewer opens these runs first. Physical acceptance NOT_RUN.
+
 # December 9 top suction and the full face by release layers (current active override)
 
 User request 2026-12-09 "一是加入顶吸，二是按'改正后的分层大致是这样'，看能否把一面箱子都卸完" (after the review of plan A on
