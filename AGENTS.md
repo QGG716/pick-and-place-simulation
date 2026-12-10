@@ -30,6 +30,10 @@ default off.
   branch J4 turns ~280 deg (limit +/-178 deg) and lifts the carton to 0.80-0.85 m against the top cover layout_part_125
   (z 0.800 m); with the J5-positive branch the carton sweeps sideways into the left neighbour not yet taken (102f3c75)
   or ~6 mm seam fragments left by the taken ones (466f306f). Physical acceptance NOT_RUN.
+- 3D viewer (user "把现在成功和失败的，都做到三维查看器里", display only): `tools/view_field_failures_in_sim.py` replays, for a
+  failed carton, each kind of line its search rejected (stage + object hit, from its own records, `tools/viewer_failure_paths.py`)
+  up to the failing state with the hit object red, and for a planned carton its plan with the detach neighbours orange and
+  the record-only findings; each carton in its own search world. Command in `docs/evidence/20261210_neighbour_detach/README.md`.
 
 # December 9 night: lower top edge and side-by-side seams, failure reasons in the 3D viewer, field timing (current active override)
 

@@ -3699,3 +3699,11 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
     0.80–0.85 m，碰上盖板 layout_part_125（底面 z 0.800 m）；J5 为正的分支横扫过去，碰到左边还没拿走的箱子（102f3c75）或已拿走
     箱子留下的缝里小块点云（466f306f）。
 - 证据：`docs/evidence/20261210_neighbour_detach/README.md`。未运行 / 未验证：真机，物理验收 NOT_RUN；还没建现场树。
+- 三维查看器（用户 2026-12-10 "把现在成功和失败的，都做到三维查看器里"）：`tools/view_field_failures_in_sim.py` 加了失败线路回放
+  （`tools/viewer_failure_paths.py`）。失败箱多一个"失败线路"下拉框，每类被否掉的线路（段 + 碰到的对象）可以回放，播到失败的那一刻为止，
+  碰到的对象（挡板、上盖板、临箱、点云块、吸盘唇边）标红；成功箱回放计划，脱垛段允许接触的临箱标橙，并写出静止重叠（只记录）和去掉许可的
+  复查结果；每箱显示它自己搜索时用的场景。只读，不连设备，失败线路是规划器否掉的线路，从未下发。命令：
+
+  ```bash
+  M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev21 .venv/bin/python tools/view_field_failures_in_sim.py --config outputs/workbench/single_carton.field_obsR_20261210_neighbour_detach.json --replay "outputs/neighbour-detach-20261210/new=改后" --replay "outputs/neighbour-detach-20261210/branch1=只用第一分支（探查）" --records outputs/neighbour-detach-20261210/records
+  ```

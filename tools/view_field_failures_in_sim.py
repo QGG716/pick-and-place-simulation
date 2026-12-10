@@ -15,9 +15,24 @@ Selecting a carton highlights in the 3D view what stopped it: the carton itself 
 at rest red (labelled with the overlap in mm), the layout part its transfer line came closest to red. The right panel
 is the frame's colour image with every detection labelled by its outcome. Click it for a larger window.
 
+Since 2026-12-10 (user "把现在成功和失败的，都做到三维查看器里"):
+
+- a failed carton has a third list, 失败线路: every kind of line its search checked and rejected (stage + object hit, e.g.
+  "转运直线 · 上盖板 · 19/21 个点"), from its own search records (``tools/viewer_failure_paths.py``). Choosing one replays
+  that line in the 3D view up to the state where it failed (the carton on the tool for a loaded line), the object hit
+  red (layout parts and robot / tool parts too). A line that never got a path (an OMPL timeout, a Pilz contact line
+  that could not be generated) shows its start and end joined by a joint-space line, labelled as such;
+- a planned carton shows, besides its plan, the neighbours its carried carton was allowed to touch in the detach
+  (payload_neighbour_contact, orange), the at-rest overlaps recorded only and, with ``--records`` (a replay run with
+  the record-only audits inline), the detach re-check without that permission;
+- each carton is shown in the world its own search used (``native-scene-<target>.json`` when the record has it);
+- ``--replay DIR=标签`` names a replay; ``只看失败`` keeps only the batch entries with a failed carton.
+
 Display only: reads records, no device import or connection, no permit, no motion or valve command; every plan shown
-is the record's (or an offline replay's) planning result, not robot feedback and not physical acceptance.
-``--screenshot PREFIX`` writes the window for each round and target and exits.
+is the record's (or an offline replay's) planning result, not robot feedback and not physical acceptance; a failed line
+is a line the planner rejected, never sent.
+``--screenshot PREFIX`` writes the window for each round and target (a failed one at its first failed line's failing
+state) and exits.
 """
 import argparse
 import collections
@@ -34,9 +49,10 @@ sys.path.insert(0, str(ROOT/'src'))
 sys.path.insert(0, str(ROOT/'tools'))
 
 import view_multi_type_in_sim as M  # noqa: E402  (helpers: colours, RGB fonts, camera placement, type colouring)
+import viewer_failure_paths as FP  # noqa: E402
 
-OVERLAP, TARGET_CAT, CLOSE = '静止重叠的对象', '没规划出来的这一箱', '转运线最近的挡板'
-EXTRA_COLOURS = {OVERLAP: '#ff2e2e', TARGET_CAT: '#ff4fd8', CLOSE: '#ff2e2e'}
+OVERLAP, TARGET_CAT, CLOSE, NEIGHBOUR = '静止重叠的对象', '没规划出来的这一箱', '碰到 / 间距不足的对象', '脱垛段允许接触的临箱'
+EXTRA_COLOURS = {OVERLAP: '#ff2e2e', TARGET_CAT: '#ff4fd8', CLOSE: '#ff2e2e', NEIGHBOUR: '#ff9f1c'}
 PAYLOAD_REST_DEPTH_M = .001
 MORE_REASONS = {'NO_TRUSTWORTHY_DOMINANT_VISIBLE_PLANE': '找不到可靠的主可见平面', 'DUPLICATE_OF_NESTED_INSTANCE_SAME_MEASURED_BOX': '与另一检测是同一箱',
                 'OUTSIDE_WORKSPACE_IGNORED': '在工作空间外（忽略）'}
@@ -45,7 +61,8 @@ STAGE = dict(approach='接近段', contact='接触段', detach='脱垛', transfe
 CODE = {'NATIVE_SOLVER_BUDGET_EXHAUSTED': '原生规划超时', 'ALL_PROFILES_REJECTED': '所有外拉方案都被否',
         'IK_NOT_FOUND': '找不到逆解', 'NATIVE_IK_FAILED': '找不到逆解', 'CLEARANCE_INSUFFICIENT': '间隙不足',
         'HOLDING_CAPACITY_INSUFFICIENT': '吸附力余量不足', 'FAST_TIER_TIME_BOX': '快速档超时（未搜完）',
-        'NO_CONTACT_CANDIDATE': '没有可用的吸附位置', 'SENT_PATH': '下发路径审核没过', 'J1_DIRECTION_REJECTED': 'J1 方向不符'}
+        'NO_CONTACT_CANDIDATE': '没有可用的吸附位置', 'SENT_PATH': '下发路径审核没过', 'J1_DIRECTION_REJECTED': 'J1 方向不符',
+        'NATIVE_PLANNING_FAILED': '原生规划失败', 'NO_RELEASE_REGION_POINT_PASSED': '没有一个释放点通过'}
 
 
 def tree_of_start(default=Path('/home/jd/eco65-field/start.sh')):
@@ -184,31 +201,40 @@ def main():
     parser.add_argument('--tree', type=Path, default=None)
     parser.add_argument('--job', default=None, help='job id (prefix); default the newest job with rounds')
     parser.add_argument('--config', type=Path, default=None, help='configuration for the 3D model (default: the tree\'s start.sh variant)')
-    parser.add_argument('--replay', type=Path, action='append', default=[],
-                        help='offline batch replays (tools/batch_feasibility.py outputs: <dir>/<frame>/batch-feasibility.json); '
-                             'may be given twice (e.g. 改前 base and 改后 new) - each carton k of each frame is one entry'),
+    parser.add_argument('--replay', action='append', default=[],
+                        help='offline batch replays (tools/batch_feasibility.py outputs: <dir>/<frame>/batch-feasibility.json), '
+                             'DIR or DIR=标签; may be given several times (e.g. 改前 / 改后) - each carton k of each frame is one entry')
+    parser.add_argument('--records', type=Path, default=None,
+                        help='a replay of the same frames run with the record-only audits inline (<dir>/<frame>/carton-k/...): '
+                             'its detach re-check without the neighbour permission is shown for planned cartons')
     parser.add_argument('--size', default='1600x1000')
     parser.add_argument('--screenshot', type=Path)
     args = parser.parse_args()
     tree = args.tree or tree_of_start()
     records = tree/'outputs/single_carton'
-    items = []
+    items = []; totals = []
     if args.replay:
-        for root_dir in args.replay:
+        for spec in args.replay:
+            root_dir, _, name = str(spec).partition('=')
+            root_dir = Path(root_dir); name = name or root_dir.name
+            planned = queued = 0
             for summary_path in sorted(root_dir.glob('*/batch-feasibility.json')):
                 d = M.read_json(summary_path, {}) or {}
                 geo = Path(d['record'])
+                planned += int(d.get('batch_size') or 0); queued += len(d.get('queue') or [])
                 for c in d.get('cartons') or []:
                     k = int(c['carton'])
-                    rnd = dict(round=k, task_id=f"{summary_path.parent.name}/carton-{k}", plan_source=f"离线 {root_dir.name} · {summary_path.parent.name}",
+                    rnd = dict(round=k, task_id=f"{summary_path.parent.name}/carton-{k}", plan_source=f"离线 {name} · {summary_path.parent.name}",
                                target_order=d.get('order'), batch_queue=c.get('remaining'), planning=c.get('outcome'),
                                target_detection_index=c.get('detection_index'), reason=c.get('error'),
                                observation_id=d.get('observation_id'))
                     folder = summary_path.parent/f'carton-{k}'
                     rows, marks = round_rows(records, rnd, folder, geo)
                     taken = [x.get('target') for x in d['cartons'] if int(x['carton']) < k and x.get('target')]
-                    items.append(dict(rnd=rnd, task=rnd['task_id'], dir=folder, geo=geo, rows=rows, marks=marks, taken=taken,
-                                      time=f"{root_dir.name} {summary_path.parent.name} 批内第 {k} 箱", kind=rnd['plan_source']))
+                    recheck = args.records/summary_path.parent.name/f'carton-{k}' if args.records else None
+                    items.append(dict(rnd=rnd, task=rnd['task_id'], dir=folder, geo=geo, rows=rows, marks=marks, taken=taken, recheck=recheck,
+                                      time=f"{name} {summary_path.parent.name} 批内第 {k} 箱", kind=rnd['plan_source']))
+            totals.append(f"{name}：第一层同帧规划出 {planned}/{queued} 箱")
         job = dict(id='离线重放', job={})
     else:
         all_jobs = jobs(records)
@@ -241,8 +267,10 @@ def main():
     from unloading_sim.workbench.controlled.trajectory import Authority
     from unloading_sim.workbench.ui import load_mapping, URDF, URDF_SHA
     from unloading_sim.workbench.coordinates import Installation, CoordinateModel
+    from unloading_sim.workbench.single_carton import scene_motion
     SCENE_COLOURS.update(EXTRA_COLOURS)
-    state = dict(item=items[0], row=0, view=None, highlight=dict(target=None, overlap=set(), close=set()))
+    state = dict(item=items[0], row=0, line=0, view=None, painted=[], cache={},
+                 highlight=dict(target=None, overlap=set(), close=set(), neighbour=set()))
     typed = M.typed_task_objects(scene_gpu.task_objects)
 
     def highlighted(manager, hide=None):
@@ -255,21 +283,99 @@ def main():
             elif oid in h['overlap'] or oid in h['close']:
                 cat = OVERLAP if oid in h['overlap'] else CLOSE
                 item = (oid, item[1] + ' · ' + cat, item[2], item[3], _rgba(EXTRA_COLOURS[cat], .95))
+            elif oid in h['neighbour']:
+                item = (oid, item[1] + ' · ' + NEIGHBOUR, item[2], item[3], _rgba(EXTRA_COLOURS[NEIGHBOUR], .9))
             out.append(item)
         return out
     scene_gpu.task_objects = highlighted
+
+    class FailureTimeline(scene_motion.PlanTimeline):
+        """A failed line (``display_only_failure``): the carton on the tool from its first state, no vacuum / release pause."""
+        def carton_state(self, t):
+            if self.carton is not None and self.plan.get('display_only_failure'):
+                return 'carried'
+            return super().carton_state(t)
+
+        def label(self, t):
+            if self.plan.get('display_only_failure'):
+                return f"失败线路 · {self.plan.get('failure_label', '')}（播到失败的那一刻为止）"
+            return super().label(t)
+    scene_motion.PlanTimeline = FailureTimeline
+
+    def paint(view):
+        """Layout parts and robot / tool parts named by the highlight (task objects are coloured by ``highlighted``)."""
+        d = getattr(view, 'display', None)
+        if d is None:
+            return
+        for g in state['painted']:
+            d.model.geom_rgba[g] = d.base_rgba[g]
+        state['painted'] = []
+        h = state['highlight']
+        for colour, ids in ((EXTRA_COLOURS[CLOSE], h['close'] | h['overlap']), (EXTRA_COLOURS[NEIGHBOUR], h['neighbour'])):
+            for oid in ids:
+                for g in d.ids(oid) + d.ids('robot:' + str(oid)):
+                    d.model.geom_rgba[g] = _rgba(colour, .95); state['painted'].append(g)
+
+    def decorate(view):
+        """Once per 3D view: the failed-line wording of the playback line, the highlight painter."""
+        motion = getattr(view, 'motion', None)
+        if motion is not None:
+            original = motion.frame
+
+            def frame(manager, fallback):
+                f = original(manager, fallback)
+                tl = motion.timeline
+                if tl is not None and tl.plan.get('display_only_failure'):
+                    f['lines'] = [x.replace('▶ 规划回放（规划结果，不是机器人反馈）', '▶ 失败线路回放（规划器检查过并否掉的线路，不是计划，不会下发）')
+                                   .replace('计划路径已显示', '失败线路已显示').replace('点“▶ 回放计划”查看', '点“▶ 回放计划”重播')
+                                  for x in f['lines']]
+                return f
+            motion.frame = frame
+        update = getattr(view, '_update_model', None)
+        if update is not None:
+            def update_model():
+                out = update(); paint(view); return out
+            view._update_model = update_model
+
     config = load_config(config_path)
     installation = Installation.load(config['execution']['installation'])
     model = CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
     planner = SinglePlanner(config, load_mapping(config['execution']['mapping']), Authority('eco65_single_carton_segment_v1'), model)
 
+    def frame_world(item):
+        scene = M.read_json(item['geo']/'site-scene.json', {}) or {}
+        taken = set(item.get('taken') or [])
+        return scene, [o for o in scene.get('world', []) if o.get('id') not in taken]
+
+    def target_world(item, target):
+        """The world the target's own search used, when the record has it (else None)."""
+        f = item['dir']/f'native-scene-{target}.json' if target else None
+        return (M.read_json(f, {}) or {}).get('world') if f is not None and f.exists() else None
+
+    def views_of(item, target, world):
+        key = (str(item['dir']), target)
+        if key not in state['cache']:
+            try:
+                state['cache'][key] = FP.failure_views(item['dir'], target, world)
+            except Exception as e:      # display only: a record this reader does not understand is shown, not hidden
+                state['cache'][key] = [dict(label='读失败记录出错', text=f'读失败记录出错 {type(e).__name__}: {e}', path=None, hit_ids=[],
+                                            stage='?', attachment=None, kind='ERROR', target=target)]
+        return state['cache'][key]
+
+    def failed(item):
+        return any(r[2] == 'FAILED' for r in item['rows'])
+
+    def item_label(i):
+        return (f"{i['time']} · {i['task'][:8] if not args.replay else ''} · {i['kind'] if not args.replay else ''} · {i['rnd'].get('planning', '')}"
+                + (f" → {i['rnd'].get('target_detection_index')} 号" if i['rnd'].get('planning') == 'PLAN_READY' else '')
+                + (' · 有失败' if failed(i) else ''))
+    by_label = {item_label(i): i for i in items}
+
     root = tk.Tk(); root.geometry(args.size)
-    labels = [f"{i['time']} · {i['task'][:8] if not args.replay else ''} · {i['kind'] if not args.replay else ''} · {i['rnd'].get('planning', '')}"
-              + (f" → {i['rnd'].get('target_detection_index')} 号" if i['rnd'].get('planning') == 'PLAN_READY' else '') for i in items]
     top = ttk.Frame(root); top.pack(side='top', fill='x', padx=6, pady=(6, 0))
     ttk.Label(top, text=f"作业 {job['id'][:8]}（{tree.name}）" if not args.replay else '离线批量重放').pack(side='left', padx=(0, 6))
-    rvar = tk.StringVar(value=labels[0])
-    rbox = ttk.Combobox(top, textvariable=rvar, values=labels, state='readonly', width=56); rbox.pack(side='left')
+    rvar = tk.StringVar(value=item_label(items[0]))
+    rbox = ttk.Combobox(top, textvariable=rvar, values=list(by_label), state='readonly', width=64); rbox.pack(side='left')
     ttk.Label(top, text='箱').pack(side='left', padx=(10, 2))
     tvar = tk.StringVar()
     tbox = ttk.Combobox(top, textvariable=tvar, values=[], state='readonly', width=70); tbox.pack(side='left')
@@ -277,16 +383,35 @@ def main():
         M.FIELD = state['item']['geo'].parent
         return state['view'] is not None and M.camera_view(state['view'], state['item']['geo'].name, state['view'].manager.boxes) and state['view'].draw()
     ttk.Button(top, text='相机视角', command=camera).pack(side='left', padx=(10, 0))
+    top2 = ttk.Frame(root); top2.pack(side='top', fill='x', padx=6, pady=(4, 0))
+    ttk.Label(top2, text='失败线路').pack(side='left', padx=(0, 2))
+    pvar = tk.StringVar()
+    pbox = ttk.Combobox(top2, textvariable=pvar, values=[], state='readonly', width=64); pbox.pack(side='left')
+    only_failed = tk.BooleanVar(value=False)
+
+    def refilter():
+        values = [k for k, i in by_label.items() if not only_failed.get() or failed(i)]
+        rbox.configure(values=values)
+        if values and rvar.get() not in values:
+            show(by_label[values[0]], first_row(by_label[values[0]]))
+    ttk.Checkbutton(top2, text='只看有失败的', variable=only_failed, command=refilter).pack(side='left', padx=(12, 0))
+    if totals:
+        ttk.Label(top2, text='  ·  '.join(totals), foreground='#2a6').pack(side='left', padx=(16, 0))
     panel = ttk.Frame(root); panel.pack(side='top', fill='x', padx=6, pady=(4, 0))
-    text = tk.Label(panel, anchor='nw', justify='left', font=('Noto Sans CJK SC', 9), wraplength=900, bd=2, relief='groove', padx=6, pady=4)
+    text = tk.Label(panel, anchor='nw', justify='left', font=('Noto Sans CJK SC', 9), wraplength=980, bd=2, relief='groove', padx=6, pady=4)
     text.grid(row=0, column=0, sticky='nsew'); panel.columnconfigure(0, weight=1)
     rgb_label = tk.Label(panel, cursor='hand2', bd=2, relief='groove'); rgb_label.grid(row=0, column=1, sticky='ne', padx=(6, 0))
-    ttk.Label(root, foreground='#556', text='品红 = 选中的这一箱 · 红 = 它静止时包络重叠的对象 / 转运线最近的挡板 · 黄 原箱 / 蓝 大箱 · '
-              'RGB：绿 = 本轮规划成功 · 红 = 规划失败 · 灰蓝 = 本轮没搜 · 浅紫 = 下层被压 · 灰 = 被拒 · 只读，回放的是记录里的计划').pack(fill='x', padx=8)
+    ttk.Label(root, foreground='#556', text='品红 = 选中的失败箱 · 红 = 它碰到 / 间距不足的对象（挡板、上盖板、临箱、点云块、吸盘唇边）或静止重叠的对象 · '
+              '橙 = 成功箱脱垛段允许接触的临箱 · 黄 原箱 / 蓝 大箱 · RGB：绿 成功 · 红 失败 · 灰蓝 没搜 · 浅紫 被压 · 灰 被拒 · '
+              '只读：成功箱回放记录里的计划，失败箱回放被否掉的线路（播到失败那一刻）').pack(fill='x', padx=8)
 
     OUT_RGB = dict(PLANNED=(61, 220, 132), FAILED=(255, 70, 70), NOT_SEARCHED=(120, 160, 220), OTHER_LAYER=(120, 160, 220),
                    SKIPPED=M.LOWER_RGB, LOWER=M.LOWER_RGB, REFUSED=(170, 170, 170))
     OUT_TEXT = dict(PLANNED='成功', FAILED='失败', NOT_SEARCHED='未搜', OTHER_LAYER='本批外', SKIPPED='被压', LOWER='被压', REFUSED='拒')
+
+    def first_row(item):
+        """The first failed row of an entry (else its first row)."""
+        return next((k for k, r in enumerate(item['rows']) if r[2] == 'FAILED'), 0) if only_failed.get() else 0
 
     def rgb(scale):
         from PIL import Image, ImageDraw
@@ -311,7 +436,7 @@ def main():
 
     def show_rgb():
         from PIL import ImageTk
-        pil = rgb(.55)
+        pil = rgb(.5)
         if pil is None:
             rgb_label.configure(image='', text='没有这一帧的 RGB'); return
         photo = ImageTk.PhotoImage(pil); rgb_label.configure(image=photo, text=''); rgb_label.image = photo
@@ -324,45 +449,75 @@ def main():
         photo = ImageTk.PhotoImage(pil); lab = tk.Label(win, image=photo); lab.image = photo; lab.pack()
     rgb_label.bind('<Button-1>', enlarge)
 
-    def show(item, row):
+    def show(item, row, line=0):
         new = state['item'] is not item or state['view'] is None
-        state.update(item=item, row=row)
+        state.update(item=item, row=row, line=line)
         rows = item['rows']
         tlabels = [f"{r[0]} 号 · {OUT_TEXT[r[2]]} · {r[3][:60]}" for r in rows]
         tbox.configure(values=tlabels); tvar.set(tlabels[row] if tlabels else '')
-        rvar.set(labels[items.index(item)])
+        rvar.set(item_label(item))
         sel = rows[row] if rows else None
-        marks = item['marks'].get(sel[1], dict(overlap=[], close=[])) if sel and sel[1] else dict(overlap=[], close=[])
-        state['highlight'] = dict(target=sel[1] if sel and sel[2] != 'PLANNED' else None, overlap=set(marks['overlap']),
-                                  close={c if str(c).startswith('site_layout') else 'site_layout_' + str(c) for c in marks['close']} | set(marks['close']))
-        d, geo = item['dir'], item['geo']
-        path = M.plan_file(d)
-        plan = plan_record.load(path) if path is not None and sel and sel[2] == 'PLANNED' else None
-        scene = M.read_json(geo/'site-scene.json', {}) or {}
-        taken = set(item.get('taken') or [])
-        scene = dict(scene, world=[o for o in scene.get('world', []) if o.get('id') not in taken])
-        boxes = [b for b in (M.read_json(geo/'geometry.json', {}) or {}).get('boxes') or [] if b.get('id') not in taken]
+        target = sel[1] if sel else None
+        frame_scene, frame_objects = frame_world(item)
+        world = target_world(item, target)
+        names = {o['id']: o for o in frame_scene.get('world', [])}
+        boxes = [b for b in (M.read_json(item['geo']/'geometry.json', {}) or {}).get('boxes') or [] if b.get('id') not in set(item.get('taken') or [])]
+        box_ids = {b.get('id') for b in boxes}
+        if world is None:
+            world_note = '显示的是这一帧的场景（去掉本批已取的箱）'
+            world = frame_objects
+        else:
+            world_note = '显示的是这一箱搜索时用的场景（native-scene）'
+            names.update({o['id']: o for o in world})
+            world = [o for o in world if not (o.get('category') == 'carton' and o.get('id') in box_ids)]
+        marks = item['marks'].get(target, dict(overlap=[], close=[])) if target else dict(overlap=[], close=[])
+        lines = views_of(item, target, list(names.values())) if sel and sel[2] == 'FAILED' and target else []
+        line = min(line, max(len(lines) - 1, 0)); state['line'] = line
+        current = lines[line] if lines else None
+        pbox.configure(values=[v['label'] for v in lines])
+        pvar.set(current['label'] if current else ('（成功箱：看上面的计划回放）' if sel and sel[2] == 'PLANNED' else '（这一箱没有失败线路记录）'))
+        neighbour = FP.neighbour_info(item['dir'], target, item.get('recheck')) if sel and sel[2] == 'PLANNED' and target else None
+        close = {c if str(c).startswith('site_layout') else 'site_layout_' + str(c) for c in marks['close']} | set(marks['close'])
+        if current:
+            close |= set(current.get('hit_ids') or [])
+        state['highlight'] = dict(target=target if sel and sel[2] != 'PLANNED' else None, overlap=set(marks['overlap']), close=close,
+                                  neighbour=set(neighbour['ids']) if neighbour else set())
+        plan = None
+        if sel and sel[2] == 'PLANNED':
+            path = M.plan_file(item['dir'])
+            plan = plan_record.load(path) if path is not None else None
+        elif current is not None and current.get('path'):
+            try:
+                plan = FP.failure_plan(current, model)
+            except Exception as e:
+                current = dict(current, text=current['text'] + f'（回放构造失败 {type(e).__name__}: {e}）')
+        scene = dict(frame_scene, world=world)
         manager = SimpleNamespace(plan=plan, reset=None, scene=scene, boxes=boxes, cycle=None, phase='PLAN_READY' if plan else 'NO_PLAN',
                                   observation=SimpleNamespace(q_start=np.asarray(plan['q_start'], float) if plan else None),
                                   vacuum=SimpleNamespace(holding=False))
         view = state['view']
         if view is None:
             view = make_scene_view(root, config=config, planner=planner, model=model, manager=manager, backend=SimpleNamespace(joint=None), standalone=True)
-            view.pack(fill='both', expand=True, padx=6, pady=6); view.load(); state['view'] = view
+            view.pack(fill='both', expand=True, padx=6, pady=6); view.load(); state['view'] = view; decorate(view)
         else:
             view.manager = manager
             if hasattr(view, '_args'): view._args['manager'] = manager
         if new:
-            M.FIELD = geo.parent; M.camera_view(view, geo.name, boxes)
+            M.FIELD = item['geo'].parent; M.camera_view(view, item['geo'].name, boxes)
         rnd = item['rnd']
-        head = [f"{item['time']} · 任务 {item['task'][:8]} · {rnd.get('plan_source', '')} · 观测 {str(rnd.get('observation_id', ''))[:8]}",
+        head = [f"{item['time']} · {rnd.get('plan_source', '')} · 观测 {str(rnd.get('observation_id', ''))[:8]} · {world_note}",
                 f"顺序 {(rnd.get('target_order') or {}).get('order')} · 本批 {rnd.get('batch_queue')} · 结果 {rnd.get('planning')}"
-                + (f" → {rnd.get('target_detection_index')} 号" if rnd.get('planning') == 'PLAN_READY' else '')
-                + (f" · 原因 {str(rnd.get('reason'))[:120]}" if rnd.get('reason') else '')]
-        body = [f"{'▶ ' if k == row else '  '}{r[0]} 号 {OUT_TEXT[r[2]]}：{r[3]}" for k, r in enumerate(rows)]
-        text.configure(text='\n'.join(head + body))
+                + (f" → {rnd.get('target_detection_index')} 号" if rnd.get('planning') == 'PLAN_READY' else '')]
+        body = [f"{'▶ ' if k == row else '  '}{r[0]} 号 {OUT_TEXT[r[2]]}：{r[3][:200]}" for k, r in enumerate(rows)]
+        extra = []
+        if lines:
+            extra.append(f"{sel[0]} 号的失败线路（{len(lines)} 类，在“失败线路”里选一类回放）：")
+            extra += [f"{'▶ ' if k == line else '  '}{v['text']}" for k, v in enumerate(lines)]
+        if neighbour is not None:
+            extra += FP.neighbour_words(neighbour, names)
+        text.configure(text='\n'.join(head + body + extra))
         view._sig = None; view.refresh(); view.draw(); show_rgb()
-        root.title(f"三维仿真 · 规划不出来的原因 · 作业 {job['id'][:8]} · {item['time']} · {sel[0] if sel else ''} 号（只读）")
+        root.title(f"三维仿真 · 规划成功与失败 · {item['time']} · {sel[0] if sel else ''} 号（只读）")
         if plan is not None and args.screenshot is None:
             def autoplay(tries=0):
                 cur = state['view']
@@ -371,8 +526,9 @@ def main():
                 elif tries < 600: root.after(200, lambda: autoplay(tries + 1))
             root.after(800, autoplay)
 
-    rbox.bind('<<ComboboxSelected>>', lambda _: show(items[labels.index(rvar.get())], 0))
+    rbox.bind('<<ComboboxSelected>>', lambda _: show(by_label[rvar.get()], first_row(by_label[rvar.get()])))
     tbox.bind('<<ComboboxSelected>>', lambda _: show(state['item'], list(tbox.cget('values')).index(tvar.get())))
+    pbox.bind('<<ComboboxSelected>>', lambda _: show(state['item'], state['row'], list(pbox.cget('values')).index(pvar.get())))
 
     def tick():
         try:
@@ -392,6 +548,9 @@ def main():
             if r[2] not in ('PLANNED', 'FAILED'):
                 continue
             show(item, k)
+            tl = getattr(getattr(view, 'motion', None), 'timeline', None)
+            if r[2] == 'FAILED' and tl is not None and tl.plan.get('display_only_failure'):
+                view.motion.seek(tl.total); view._sig = None; view.refresh()    # the failing state
             for _ in range(15): root.update(); time.sleep(.03)
             out = args.screenshot.with_name(f"{args.screenshot.stem}-{item['task'].replace('/', '-')[:20]}-{r[0]}.png")
             try:
