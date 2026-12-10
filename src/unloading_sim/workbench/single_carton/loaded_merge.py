@@ -81,7 +81,7 @@ def _line(a, b, step=SAMPLE_STEP_RAD):
     return [a+(b-a)*k/n for k in range(n+1)]
 
 
-def blended_path(waypoints, tcp, q_release, back_m, straight_min_m):
+def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False):
     """Dense joint samples of straight part + turn + joint line, and where the turn starts and ends.
 
     ``straight_min_m``: the straight part may not end before this TCP distance
@@ -121,9 +121,54 @@ def blended_path(waypoints, tcp, q_release, back_m, straight_min_m):
     split = len(straight)-1; joined = split+len(turn)
     corner = (1/8)*B[0]+(3/8)*B[1]+(3/8)*B[2]+(1/8)*B[3]
     return dict(samples=samples, split=split, turn_end=joined, back_m=back, straight_m=at, pull_m=length,
-                line_start=start.tolist(), line_axis=axis.tolist(), joint_turn_rad=d1,
+                line_start=start.tolist(), line_axis=axis.tolist(), joint_turn_rad=d1, **({'curved': True} if curved else {}),
                 corner_offset_deg=float(np.degrees(np.linalg.norm(corner-qe))),
                 turn_angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.)))))
+
+
+# side_detach (user decision 2026-12-10 "按这个做"): the rounded corner between the side step LIN and the outward
+# LIN starts this far (TCP distance) before the side step's end and ends as far after the outward LIN's start, at most
+# a third of either line (implementer's value).
+CORNER_BACK_M = .01
+
+
+def corner_path(side_waypoints, outward_waypoints, tcp, back_m=CORNER_BACK_M):
+    """Dense joint samples of: the side step LIN up to the corner, a cubic Bezier in joint space tangent to both
+    lines (control polygon of the quadratic corner arc with the junction as its control point, the tangents taken
+    from the LINs), the outward LIN from the corner on. The two LINs meet at rest only in their own plans; here the
+    corner is passed without stopping. Returns dict(samples, ...) for retime (whole path ``curved``)."""
+    sa, lam_a, start, _, len_a = straight_line(side_waypoints, tcp)
+    sb, lam_b, _, axis_b, len_b = straight_line(outward_waypoints, tcp)
+    qa_end = np.asarray(side_waypoints, float)[-1]; qb_start = np.asarray(outward_waypoints, float)[0]
+    if float(np.max(np.abs(qa_end-qb_start))) > 1e-7:
+        raise MergeUnavailable('CORNER_LINES_DO_NOT_MEET')
+    back = float(min(back_m, len_a/3, len_b/3))
+    if back <= 1e-4:
+        raise MergeUnavailable('CORNER_LINES_TOO_SHORT')
+    def dense(spline, lam, a, b):
+        fine = np.linspace(a, b, 4*len(lam)+1)
+        joint = np.r_[0., np.cumsum(np.linalg.norm(np.diff(spline(fine), axis=0), axis=1))]
+        count = max(2, int(np.ceil(joint[-1]/SAMPLE_STEP_RAD)))
+        return spline(np.interp(np.linspace(0., joint[-1], count+1), joint, fine))
+    first = dense(sa, lam_a, 0., len_a-back)
+    last = dense(sb, lam_b, back, len_b)
+    p1, p2 = first[-1], last[0]
+    t1 = sa(len_a-back, 1); t1 = t1/max(np.linalg.norm(t1), 1e-12)
+    t2 = sb(back, 1); t2 = t2/max(np.linalg.norm(t2), 1e-12)
+    c1 = float(np.linalg.norm(qa_end-p1)); c2 = float(np.linalg.norm(p2-qb_start))
+    B = [p1, p1+t1*(2/3)*c1, p2-t2*(2/3)*c2, p2]
+    polygon = sum(float(np.linalg.norm(B[k+1]-B[k])) for k in range(3))
+    n = max(8, int(np.ceil(polygon/SAMPLE_STEP_RAD)))
+    x = np.linspace(0., 1., n+1)[1:-1, None]
+    turn = (1-x)**3*B[0]+3*(1-x)**2*x*B[1]+3*(1-x)*x**2*B[2]+x**3*B[3]
+    samples = np.r_[first, turn, last]
+    keep = np.r_[True, np.linalg.norm(np.diff(samples, axis=0), axis=1) > 1e-12]
+    samples = samples[keep]
+    P = np.array([np.asarray(tcp(q), float)[:3, 3] for q in (p1, (1/8)*B[0]+(3/8)*B[1]+(3/8)*B[2]+(1/8)*B[3], p2)])
+    junction = np.asarray(tcp(qa_end), float)[:3, 3]
+    return dict(samples=samples, split=len(samples)-1, line_start=start.tolist(), line_axis=axis_b.tolist(), curved=True,
+                side_m=len_a, outward_m=len_b, corner_back_m=back, corner_cut_m=float(np.linalg.norm(P[1]-junction)),
+                corner_angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.)))))
 
 
 def _topp(s, Q1, Q2, vmax, amax, xcap, implementation='PYTHON'):
@@ -209,11 +254,19 @@ def path_grid(path, tcp, grid_points=None, tcp_many=None):
         Plo, Pmid, Phi = T[:m, :3, 3], T[m:2*m, :3, 3], T[2*m:3*m, :3, 3]
         poses = T[3*m:]
         d1 = (Phi-Plo)/(hi-lo)[:, None]; d2 = 4*(Phi-2*Pmid+Plo)/((hi-lo)**2)[:, None]
-        T1[:i_split+1] = d1@axis; T2[:i_split+1] = d2@axis; speed[:i_split+1] = np.linalg.norm(d1, axis=1)
+        if path.get('curved'):
+            # A detach with a side step and a rounded corner (side_detach, 2026-12-10): the LIN Cartesian limits
+            # along the path's own tangent (TCP speed along the path, its tangential acceleration). On a straight
+            # line this is the same as along its axis; straight detaches never set ``curved``.
+            norm = np.linalg.norm(d1, axis=1)
+            T1[:i_split+1] = norm; T2[:i_split+1] = np.einsum('ij,ij->i', d2, d1)/np.maximum(norm, 1e-12)
+        else:
+            T1[:i_split+1] = d1@axis; T2[:i_split+1] = d2@axis
+        speed[:i_split+1] = np.linalg.norm(d1, axis=1)
         turn = np.array([_rotation_angle(poses[k][:3, :3], poses[k+1][:3, :3]) for k in range(i_split)])
         rate[:i_split+1] = np.interp(at_, (s[:i_split]+s[1:i_split+1])/2, turn/np.diff(at_))
     return dict(s=s, i_split=i_split, positions=spline(s), q1=spline(s, 1), q2=spline(s, 2), T1=T1, T2=T2, rate=rate, tcp_speed=speed,
-                samples=len(q), length=length, start=start, axis=axis)
+                samples=len(q), length=length, start=start, axis=axis, curved=bool(path.get('curved')))
 
 
 def _timed(grid, tcp, velocity, acceleration, cartesian, velocity_fraction, acceleration_fraction, implementation='PYTHON'):
@@ -278,8 +331,10 @@ def retime(path, tcp, velocity, acceleration, cartesian, fraction=.95, grid_poin
             vf = vf*.99/pv
     index = info.pop('index')
     straight = [i for i in index if i <= grid['i_split']] if grid['i_split'] > 1 else []
-    deviation = max((_line_deviation(tcp, grid['positions'][i], grid['start'], grid['axis']) for i in straight), default=None)
+    deviation = (None if grid['curved'] else
+                 max((_line_deviation(tcp, grid['positions'][i], grid['start'], grid['axis']) for i in straight), default=None))
     return points, dict(info, method='PATH_TOPP_JOINT_ARC_LENGTH_CARTESIAN_LIMITS_ON_STRAIGHT_PART', grid_points=len(grid['s']),
+                        **({'cartesian_limits_along': 'PATH_TANGENT_CURVED_DETACH'} if grid['curved'] else {}),
                         joint_limit_fraction=fraction, velocity_fraction=vf, acceleration_fraction=af, fraction_tries=tries,
                         cartesian_limits=dict(cartesian), straight_knot_max_line_deviation_m=deviation,
                         joint_path_length_rad=grid['length'])
@@ -290,8 +345,9 @@ def _line_deviation(tcp, q, start, axis):
     return float(np.linalg.norm(r-np.dot(r, axis)*axis))
 
 
-def straight_path(waypoints, tcp):
-    """The whole detach LIN as a path (split at its end): the at-rest join's first part."""
+def straight_path(waypoints, tcp, curved=False):
+    """The whole detach LIN as a path (split at its end): the at-rest join's first part (``curved``: a detach with
+    a side step and a rounded corner, Cartesian limits along its tangent)."""
     spline, lam, start, axis, length = straight_line(waypoints, tcp)
     fine = np.linspace(0., length, 4*len(lam)+1)
     joint = np.r_[0., np.cumsum(np.linalg.norm(np.diff(spline(fine), axis=0), axis=1))]
@@ -300,7 +356,8 @@ def straight_path(waypoints, tcp):
     grid = grid[np.r_[True, np.diff(grid) > 1e-6]]
     grid = np.r_[grid[grid < length-1e-6], length]
     samples = spline(grid)
-    return dict(samples=samples, split=len(samples)-1, line_start=start.tolist(), line_axis=axis.tolist(), pull_m=length)
+    return dict(samples=samples, split=len(samples)-1, line_start=start.tolist(), line_axis=axis.tolist(), pull_m=length,
+                **({'curved': True} if curved else {}))
 
 
 def line_path(q_from, q_to):
@@ -309,11 +366,12 @@ def line_path(q_from, q_to):
                 line_start=[0., 0., 0.], line_axis=[1., 0., 0.])
 
 
-def joined_at_rest(waypoints, tcp, q_release, velocity, acceleration, cartesian, fraction=.95, tcp_many=None, implementation='PYTHON'):
+def joined_at_rest(waypoints, tcp, q_release, velocity, acceleration, cartesian, fraction=.95, tcp_many=None, implementation='PYTHON',
+                   curved=False):
     """Fallback when no turn passes: the straight detach (TCP limits on it) and the
     joint line to q_release, each timed from rest to rest exactly as retime()
     times a path, joined at rest at the detach end; the knot index of the junction."""
-    first, a = retime(straight_path(waypoints, tcp), tcp, velocity, acceleration, cartesian, fraction, tcp_many=tcp_many,
+    first, a = retime(straight_path(waypoints, tcp, curved), tcp, velocity, acceleration, cartesian, fraction, tcp_many=tcp_many,
                       implementation=implementation)
     qe = np.asarray(first[-1]['q'], float)
     second, b = retime(line_path(qe, q_release), tcp, velocity, acceleration, cartesian, fraction, implementation=implementation)

@@ -499,14 +499,9 @@ def issues(c):
     if isinstance(dp,dict) and dp.get('mode')=='FRONT_FACE_STRAIGHT_OUTWARD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('detach_profile_policy 仅 PYTHON 规划流程支持')
     av=c.get('approach_via_point')
-    if av is not None and (not isinstance(av,dict) or av.get('mode') not in ('DISABLED','J1_AND_WRIST_FIRST') or set(av)-{'mode','basis','back_tilts_deg'}
+    if av is not None and (not isinstance(av,dict) or av.get('mode') not in ('DISABLED','J1_AND_WRIST_FIRST') or set(av)-{'mode','basis'}
                            or (av.get('mode')=='J1_AND_WRIST_FIRST' and not str(av.get('basis','')).strip())):
         errors.append('approach_via_point：mode 为 DISABLED 或 J1_AND_WRIST_FIRST，后者需非空 basis')
-    if isinstance(av,dict) and av.get('back_tilts_deg') is not None:
-        # back_tilts_deg (user decision 2026-12-10 "接近段大臂往后倒按你说的来"): only these tilts, in this order.
-        from .planner import approach_via_tilts_issue
-        issue=approach_via_tilts_issue(av['back_tilts_deg'])
-        if issue:errors.append('approach_via_point.back_tilts_deg：'+issue)
     if isinstance(av,dict) and av.get('mode')=='J1_AND_WRIST_FIRST' and c.get('planning_module')=='NATIVE':
         errors.append('approach_via_point 仅 PYTHON 规划流程支持')
     tc=c.get('target_cup_approach_contact')
@@ -529,6 +524,17 @@ def issues(c):
         errors.append('payload_support_contact 仅 PYTHON 规划流程支持')
     # User decision 2026-12-10 ("脱垛段允许被抓箱与其临箱接触"): in the detach the carried carton may touch its
     # neighbouring cartons; recorded, not rejected (payload_neighbour.py).
+    # detach_side_step (user decision 2026-12-10 "按这个做"): side step away from the wall, then the outward pull.
+    ds=c.get('detach_side_step')
+    if ds is not None:
+        from .side_detach import issues as side_issues
+        issue=side_issues(ds)
+        if issue:errors.append('detach_side_step：'+issue)
+        elif isinstance(ds,dict) and ds.get('mode')!='DISABLED':
+            cs=c.get('cycle_structure') or {}
+            if c.get('planning_module')=='NATIVE':errors.append('detach_side_step 仅 PYTHON 规划流程支持')
+            if cs.get('mode')!='OBSERVATION_RELEASE_SEPARATE' or cs.get('loaded_motion')!='DETACH_TRANSFER_ONE_SEGMENT':
+                errors.append('detach_side_step 需要 cycle_structure OBSERVATION_RELEASE_SEPARATE 与 loaded_motion DETACH_TRANSFER_ONE_SEGMENT')
     from .payload_neighbour import issues as payload_neighbour_issues,MODE as PAYLOAD_NEIGHBOUR_MODE
     pn=c.get('payload_neighbour_contact')
     errors.extend(payload_neighbour_issues(pn))

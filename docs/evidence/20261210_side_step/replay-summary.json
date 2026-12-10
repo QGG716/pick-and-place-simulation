@@ -1,0 +1,139 @@
+{
+ "frames": [
+  {
+   "frame": "102f3c75",
+   "before": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-cart"
+     }
+    ],
+    "plans": [],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   },
+   "after": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-cart"
+     }
+    ],
+    "plans": [],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   }
+  },
+  {
+   "frame": "96cc70b2",
+   "before": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-cart"
+     }
+    ],
+    "plans": [],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   },
+   "after": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-cart"
+     }
+    ],
+    "plans": [],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   }
+  },
+  {
+   "frame": "fd7b6a12",
+   "before": {
+    "queue": [
+     0,
+     2
+    ],
+    "planned": 1,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 2,
+      "planning_s": 50.17,
+      "approach_via": null
+     }
+    ],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   },
+   "after": {
+    "queue": [
+     0,
+     2
+    ],
+    "planned": 1,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 2,
+      "planning_s": 118.48,
+      "approach_via": null
+     }
+    ],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   }
+  }
+ ],
+ "total": {
+  "before": [
+   1,
+   6
+  ],
+  "after": [
+   1,
+   6
+  ]
+ }
+}

@@ -19,6 +19,7 @@ from .config import release_policy_evidence,start_joint_check,execution_lock,too
 from .. import timing
 from . import posture
 from . import cycle_structure
+from . import side_detach
 from .native_kernels import implementation as kernel_impl
 from .passive_cups import cup_bodies,policy as passive_cup_policy,facing as passive_cups_facing
 
@@ -712,32 +713,6 @@ def approach_via_enabled(site):
     +13.2 cm beyond the 0 deg via; docs/evidence/20261126_j2_sign_via_fix)."""
     value=(site or {}).get('approach_via_point')
     return isinstance(value,dict) and value.get('mode')=='J1_AND_WRIST_FIRST' and screen_policy(site) is not None
-
-
-def approach_via_tilts(site):
-    """approach_via_point.back_tilts_deg (user decision 2026-12-10 "接近段大臂往后倒按你说的来", on the left-carton batch
-    heads whose approach from the observation start brought a cup lip within 1.5 mm of side panel 072): only these
-    back tilts of the upper arm, in this order (the implementer's 5 / 10 / 15 deg proposal); None = every tilt of the
-    APPROACH_VIA_STEP_DEG grid from 0 up to the official J2 bound (unchanged)."""
-    value=((site or {}).get('approach_via_point') or {}).get('back_tilts_deg')
-    return None if value is None else [float(x) for x in value]
-
-
-def select_via_tilts(vias,tilts):
-    """``vias`` ((tilt_deg, via) of approach_vias) restricted to ``tilts`` in their order; all of them for None. A tilt
-    past the official J2 bound has no via and is left out."""
-    if tilts is None:return list(vias)
-    by_tilt={round(back,9):(back,v) for back,v in vias}
-    return [by_tilt[round(t,9)] for t in tilts if round(t,9) in by_tilt]
-
-
-def approach_via_tilts_issue(value):
-    """'' when ``value`` is a valid back_tilts_deg list, else the reason."""
-    if (not isinstance(value,(list,tuple)) or not value or any(isinstance(x,bool) or not isinstance(x,(int,float)) for x in value)):
-        return '非空的角度列表（度）'
-    if any(not 0<=x<=90 or abs(x/APPROACH_VIA_STEP_DEG-round(x/APPROACH_VIA_STEP_DEG))>1e-9 for x in value) or len(set(value))!=len(value):
-        return f'每个在 0..90 度、是 {APPROACH_VIA_STEP_DEG:g} 度的整数倍、不重复'
-    return ''
 
 
 # A via held at an official joint bound sits this far inside it (1e-6 rad =
@@ -2049,8 +2024,7 @@ class SinglePlanner(EmptyPlanner):
                     if not status['clear'] and approach_via_enabled(self.site):
                         tag='approach-via'+label+('' if not notes else f'-b{len(notes)}')
                         keep=qa if approach_via_attitude(self.site)=='KEEP_TARGET_ATTITUDE' else None
-                        vias=select_via_tilts(approach_vias(q,qa,*self.limits.arrays()[:2],keep_attitude_of=keep),approach_via_tilts(self.site))
-                        for back,v in vias:
+                        for back,v in approach_vias(q,qa,*self.limits.arrays()[:2],keep_attitude_of=keep):
                             first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}-{back:g}-1',cancelled,client)
                             second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}-{back:g}-2',cancelled,client) if first['clear'] else None
                             clear=bool(first['clear'] and second and second['clear'])
@@ -4076,12 +4050,23 @@ class SinglePlanner(EmptyPlanner):
             if not self.next_release(r,world,box,candidate,release_supports,sub,cancelled,primary,str(reuse.get('switch_release'))):
                 r['rejected'].append(dict(profile=r['profile'],reason=str(reuse.get('switch_release'))[:400]))
         excluded={x['profile'] for x in r['rejected']}
-        for name,goal in self.allowed_detach_goals(r['actual'],box,candidate):
+        profiles=list(self.allowed_detach_goals(r['actual'],box,candidate))
+        side_setting=side_detach.policy(self.site) if (observation_cycle(self) and cycle_structure.merged_loaded(self.cycle_policy)) else None
+        if side_setting is not None:
+            # detach_side_step (user decision 2026-12-10 "按这个做"): after every straight profile, a wall-side carton
+            # may first step away from the wall, then be pulled out (rounded corner, no stop).
+            if r.get('side_step') is None:r['side_step']=side_detach.side_step(world,box,candidate,side_setting)
+            if r['side_step'].get('applies'):profiles.append((side_detach.PROFILE,None))
+        for name,goal in profiles:
             if name in excluded:continue
             # Each profile is a new native LIN in the same scene with the full
             # attached box; the first whose whole chain passes is used.
             record='detach' if name=='OUTWARD' else 'detach-'+name.lower()
-            try:extraction=plan(self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original']),goal,'detach',scale,sub,progress,True,cancelled,record)
+            try:
+                if name==side_detach.PROFILE:
+                    extraction=self.plan_side_detach(r,world,box,candidate,r['side_step'],scale,sub,progress,cancelled,plan,primary)
+                else:
+                    extraction=plan(self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original']),goal,'detach',scale,sub,progress,True,cancelled,record)
             except SegmentRejected as e:
                 failure=(e.native_result or {}).get('failure')
                 if str((e.native_result or {}).get('status','')).startswith('INVALID_START') and self.payload_world_blocked(failure,box,world):
@@ -4841,6 +4826,64 @@ class SinglePlanner(EmptyPlanner):
         failure=reply.get('path_failure') or reply.get('failure')
         if isinstance(failure,dict):failure=dict(failure,precheck='DETACH_END_EDGE_BEFORE_RELEASE_REGION',edge_in_path=len(path)-2+int(failure.get('edge',0)))
         return SegmentRejected('detach','detach:SENT_PATH_REJECTED:'+str(failure),record)
+    def plan_side_detach(self,r,world,box,candidate,side,scale,sub,progress,cancelled,plan,client=None):
+        """detach_side_step (user decision 2026-12-10 "按这个做"): the side step LIN (TCP moved ``side['step_m']`` along
+        ``side['direction']``, attitude kept) and the outward LIN from its end (the OUTWARD profile's pull: extent along
+        the pull + the first clearance, with its rise), both native, joined by a rounded corner without stopping
+        (loaded_merge.corner_path) and timed as one path. Returns the detach segment ``detach-side`` (the profile's own
+        detach, audited in full under the detach rules like a straight detach LIN; it joins the transfer as one)."""
+        from . import loaded_merge as lm
+        from .native_kernels import implementation as kernel_implementation
+        tcp=self.coordinate_model.tcp;record='detach-side'
+        direction=np.asarray(side['direction'],float);step=float(side['step_m'])
+        context=self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original'])
+        side_goal=rigid(r['actual']).copy();side_goal[:3,3]+=direction*step
+        progress(f'脱垛 横移 {step*100:.1f} cm（离开{"左" if side.get("wall")=="LEFT" else "右"}壁）再外拉')
+        first=plan(context,side_goal,'detach',scale,sub,progress,True,cancelled,record+'-step')
+        qa=first['prepared']['points'][-1]['q'];actual_a=tcp(qa)
+        mode=detach_pull_extent(self.site)
+        pull=float(pull_extent(box,candidate,mode)[0]) if mode!='LARGEST_EXTENT' else float(max(box['size_m']))
+        outward=np.asarray(candidate['face']['normal'],float)
+        far=rigid(actual_a).copy();far[:3,3]+=outward*(pull+detach_outward_clearances(self.site)[0])
+        add_outward_rise(far,actual_a,box,detach_outward_rise(self.site))
+        second=plan(self.context(qa,world,box,candidate,'detach',r['attachment'],r['original']),far,'detach',scale,sub,progress,True,
+                    cancelled,record+'-outward')
+        wa=[p['q'] for p in merge_coincident_knots(first['native_result']['points'])[0]]
+        wb=[p['q'] for p in merge_coincident_knots(second['native_result']['points'])[0]]
+        reject=lambda status,reason:SegmentRejected('detach',f'detach:{status}:{reason}',dict(status=status,failure=dict(reason=reason)))
+        try:path=lm.corner_path(wa,wb,tcp)
+        except lm.MergeUnavailable as error:raise reject('SIDE_STEP_CORNER',str(error)) from error
+        _,_,vmax,amax=self.limits.arrays()
+        fraction=float((self.site.get('lin_time_parametrization') or {}).get('joint_limit_fraction',.95))
+        try:
+            cartesian=self.lin_cartesian_limits()
+            knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,implementation=kernel_implementation(self.site,'topp_implementation'))
+        except (ValueError,lm.MergeUnavailable) as error:raise reject('SIDE_STEP_NOT_TIMED',str(error)) from error
+        a=context['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
+        prepared=self.prepare_send(knots,'detach',record,sub,progress,scale,self.reach_bound+payload_reach,self.send_preparers(client))
+        if self.wrist_limits and self.wrist_reference is not None:
+            violation=wrist_branch_violation(self.wrist_limits,self.wrist_reference,prepared['collision_path'])
+            if violation:raise reject('WRIST_BRANCH_REJECTED',json.dumps(violation))
+        if posture.front_only(self.posture_policy):
+            violation=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),
+                                                   states=np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
+                                                                np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
+            if violation:raise reject('ARM_FACING_REACH_OVER_STATE',json.dumps(violation))
+        corner={k:path[k] for k in ('side_m','outward_m','corner_back_m','corner_cut_m','corner_angle_deg')}
+        evidence=dict(side,corner=corner,step_record=first['record'],outward_record=second['record'],
+                      rule='SIDE_STEP_LIN_ROUNDED_CORNER_OUTWARD_LIN_NO_STOP_AUDITED_AS_ONE_DETACH')
+        planner=dict(pipeline_id='SIDE_STEP_LIN_CORNER_OUTWARD_LIN',planner_id=timed.get('method'),
+                     velocity_scale=float(timed.get('velocity_fraction',fraction)),acceleration_scale=float(timed.get('acceleration_fraction',fraction)),
+                     goal='POSE',configured_time_scale=scale,send_time_scale=prepared['time_scale'],
+                     native_output_check=second['planner'].get('native_output_check'),side_step=evidence,
+                     side_step_timing={k:v for k,v in timed.items() if k!='index'})
+        segment=dict(stage='detach',record=record,prepared=prepared,context=context,planner=planner,side_step=evidence,
+                     native_result=dict(status='SUCCESS',native_output_status=second['native_result'].get('native_output_status'),
+                                        points=knots,rule='COMPOSED_FROM_THE_SIDE_STEP_LIN_AND_THE_OUTWARD_LIN_ROUNDED_CORNER'))
+        self.write_evidence(sub/(record+'-side-step.json'),dict(evidence,timing=planner['side_step_timing']),'detach-side-step.json')
+        hook=getattr(self,'segment_ready_hook',None)
+        if hook is not None and getattr(_LOOP_REFERENCE,'planner',None)!=id(self):hook(sub,segment)
+        return segment
     def plan_detach_transfer(self,extraction,r,qR,world,box,candidate,release_supports,sub,progress,cancelled=None,client=None,
                              record='detach-transfer',profile=None):
         """cycle_structure.loaded_motion DETACH_TRANSFER_ONE_SEGMENT (user decision
@@ -4876,6 +4919,12 @@ class SinglePlanner(EmptyPlanner):
         except ValueError as error:raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_'+str(error)) from error
         transfer=lambda q:self.context(list(map(float,q)),world,box,candidate,'transfer',r['attachment'],release_supports)
         straight_min=self.detach_transfer_straight_min(box,candidate,profile);tries=[];chosen=None;knots=None
+        side=extraction.get('side_step')
+        if side is not None:
+            # detach_side_step (2026-12-10): the turn into the transfer never starts before the side step plus the
+            # pull extent along the pull (the composed detach's own path length counts the side step).
+            straight_min=float(side['corner']['side_m'])+float(pull_extent(box,candidate,detach_pull_extent(self.site))[0]
+                                                                if detach_pull_extent(self.site)!='LARGEST_EXTENT' else max(box['size_m']))
         pull_mode=detach_pull_extent(self.site)
         from .native_kernels import implementation as kernel_implementation
         topp_impl=kernel_implementation(self.site,'topp_implementation')
@@ -4886,14 +4935,15 @@ class SinglePlanner(EmptyPlanner):
             def tcp_many(Q):
                 frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
                 return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
-        if self.native_detach_transfer_scope(client) is None:
+        if side is None and self.native_detach_transfer_scope(client) is None:
             # candidate_loop_implementation slice DETACH_TRANSFER: the loop below, the at-rest join and the
             # preparation in one sc_detach_transfer request; records, rows and checks as below.
             chosen,tries,knots,timed,prepared,scale=self.native_detach_transfer(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
                                                                               cartesian,fraction,extraction,vmax,amax)
         else:
             chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
-                                                                               cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries)
+                                                                               cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries,
+                                                                               curved=side is not None)
         q_split=knots[timed['split_knot']]['q']
         try:k=lm.split_state(prepared['collision_path'],q_split)
         except lm.MergeUnavailable as error:raise ValueError(str(error)) from error
@@ -4918,6 +4968,7 @@ class SinglePlanner(EmptyPlanner):
                                         timing={k:v for k,v in timed.items() if k not in ('detach_timing','transfer_timing')},
                                         straight_part_probe_states=[0,k],transfer_part_probe_states=[k,len(prepared['collision_path'])-1],
                                         detach_record=extraction['record'],q_release=qR.tolist(),
+                                        **({} if side is None else dict(side_step=side,straight_min_m=straight_min)),
                                         rule='STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT'))
         if chosen is None:planner['loaded_motion']['at_rest_timing']={k:timed[k] for k in ('detach_timing','transfer_timing')}
         if pull_mode!='LARGEST_EXTENT':
@@ -5123,13 +5174,13 @@ class SinglePlanner(EmptyPlanner):
                         speed_at_turn_rad_s=t['speed_at_turn_rad_s'],detach_timing=retimed(t['detach_timing']),transfer_timing=retimed(t['transfer_timing']))
         return retimed(t)
     def _detach_transfer_python(self,lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,vmax,amax,
-                                topp_impl,tcp_many,tries):
+                                topp_impl,tcp_many,tries,curved=False):
         """plan_detach_transfer's turn loop, at-rest join and preparation (the Python reference)."""
         from . import loaded_merge as lm
         tcp=self.coordinate_model.tcp;chosen=None;knots=None
         for back in lm.BLEND_BACK_M:
             row=dict(back_m=back)
-            try:path=lm.blended_path(lin,tcp,qR,back,straight_min)
+            try:path=lm.blended_path(lin,tcp,qR,back,straight_min,curved=curved)
             except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
             row.update({k:path[k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
             states=[list(map(float,x)) for x in path['samples'][path['split']:path['turn_end']+1]]
@@ -5152,7 +5203,7 @@ class SinglePlanner(EmptyPlanner):
             except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));knots=None;continue
             chosen=dict(row,conclusion='USED');tries.append(chosen);break
         if chosen is None:
-            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
+            try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl,curved=curved)
             except lm.MergeUnavailable as error:
                 raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_NOT_TIMED:'+str(error),
                                       dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error

@@ -1,5 +1,6 @@
-"""User decisions 2026-12-10 "一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右，三是接近段大臂往后倒按你说的来":
-continuous_job.batch.taken_carton_pieces, target_order.two_carton_layer, approach_via_point.back_tilts_deg."""
+"""User decisions 2026-12-10 "一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右": continuous_job.batch.taken_carton_pieces,
+target_order.two_carton_layer. (Item three, the approach via with the upper arm leaned back, was withdrawn the same day: "到后倒点
+停一下，这不可接受，我会手动调整初始时的姿态，让直线接近不会再撞到左壁".)"""
 from copy import deepcopy
 
 import numpy as np
@@ -7,9 +8,6 @@ import pytest
 
 from unloading_sim.workbench.continuous import job as J
 from unloading_sim.workbench.single_carton import batch as B
-from unloading_sim.workbench.single_carton.config import issues
-from unloading_sim.workbench.single_carton.planner import (APPROACH_VIA_STEP_DEG, approach_via_tilts, approach_via_tilts_issue,
-                                                            approach_vias, select_via_tilts)
 
 PIECES = dict(mode='REMOVED_WITH_TAKEN_CARTON', max_distance_m=.01, basis='SYNTHETIC')
 
@@ -106,34 +104,3 @@ def test_two_carton_layer_setting_is_validated_and_kept(tmp_path):
         J.settings(c3)
     c4 = deepcopy(c); c4['continuous_job']['batch'] = dict(mode='SINGLE_VIEW_BATCH', basis='B', taken_carton_pieces=PIECES)
     assert J.settings(c4)['batch']['taken_carton_pieces'] == PIECES
-
-
-def test_approach_via_back_tilts():
-    assert approach_via_tilts({}) is None and approach_via_tilts(dict(approach_via_point=dict(mode='J1_AND_WRIST_FIRST'))) is None
-    assert approach_via_tilts(dict(approach_via_point=dict(back_tilts_deg=[5, 10, 15]))) == [5., 10., 15.]
-    assert approach_via_tilts_issue([5, 10, 15]) == ''
-    for bad in ([], [7], [5, 5], [-5], [95], [True], 'x'):
-        assert approach_via_tilts_issue(bad), bad
-    lower, upper = np.deg2rad([-178, -130, -160, -178, -130, -360]), np.deg2rad([178, 130, 135, 178, 130, 360])
-    q = np.deg2rad([92.4, 60, -110, 30, 90, -87.3]); qa = np.deg2rad([24, 10, -60, 120, 60, -80])
-    vias = approach_vias(q, qa, lower, upper, keep_attitude_of=qa)
-    assert [b for b, _ in vias][:4] == [0, 5, 10, 15]
-    chosen = select_via_tilts(vias, [5, 10, 15])
-    assert [b for b, _ in chosen] == [5, 10, 15]
-    for back, v in chosen:                          # upper arm tilted back (J2 +), forearm direction kept (J3 -)
-        assert abs(np.rad2deg(v[1] - q[1]) - back) < 1e-9 and abs(np.rad2deg(v[2] - q[2]) + back) < 1e-9
-        assert abs(v[0] - qa[0]) < 1e-12 and np.allclose(v[4:], qa[4:])
-    assert select_via_tilts(vias, None) == vias
-    assert [b for b, _ in select_via_tilts(vias, [15, 5])] == [15, 5]
-    near_bound = approach_vias(np.deg2rad([92.4, 120, -110, 30, 90, -87.3]), qa, lower, upper)
-    assert [b for b, _ in select_via_tilts(near_bound, [5, 10, 15])] == [5, 10]      # 15 deg would pass the J2 bound
-
-
-def test_variant_keys_are_validated():
-    from test_single_carton_candidate_strategy import example
-    c = example()
-    ok = dict(mode='J1_AND_WRIST_FIRST', back_tilts_deg=[5, 10, 15], basis='B')
-    assert not any('approach_via_point' in e for e in issues(dict(c, approach_via_point=ok)))
-    assert any('back_tilts_deg' in e for e in issues(dict(c, approach_via_point=dict(ok, back_tilts_deg=[7]))))
-    assert any('approach_via_point' in e for e in issues(dict(c, approach_via_point=dict(ok, other=1))))
-    assert APPROACH_VIA_STEP_DEG == 5.

@@ -1,3 +1,35 @@
+# December 10 night: side step before the outward pull for a wall-side carton; field tree (current active override)
+
+User decision 2026-12-10, on the proposal "靠箱壁的左箱或右箱，若走直线会碰到箱壁，可以考虑先沿着y轴横向移动再沿+x脱垛。以左箱为例，
+可以先向+Y运动再沿+X脱垛" and the implementer's reply (the straight pull never touched the wall in the records; a backup
+after the straight profiles, 3 cm away from the wall within the free gap, the corner rounded without stopping): "按这个做，
+然后生成新的现场树，做真机测试". Everything below stays in force unless named here. Branch `feat/eco65-direct-next-20261209`;
+explicit switch, default off; no native change (install/moveit-dev21 as neighbour_detach).
+
+- `detach_side_step {mode: AWAY_FROM_SIDE_WALL_THEN_OUTWARD, step_m, min_step_m, margin_m, walls_base_y_m, walls_basis, basis}`
+  (side_detach.py; OBSERVATION_RELEASE_SEPARATE + DETACH_TRANSFER_ONE_SEGMENT, PYTHON only): after every straight outward
+  profile failed, a carton with no measured carton between it and its nearer side wall (left inner face y -0.497, right
+  +0.210, STEP parts 072 / 341) first moves along the gripped face's horizontal in-plane axis away from that wall by
+  min(step_m 0.03, free gap - margin_m 0.005) - the gap to the nearest scene object on that side whose depth and height
+  ranges overlap the carton's by >= 2 cm; not tried below min_step_m 0.01 or when one of the carton's own adjacent
+  contact planes is on that side (the native 0.4 mm rule) - then is pulled out like OUTWARD (extent along the pull +
+  clearance, same rise). Both legs are native Pilz LINs joined by a joint-space Bezier corner 1 cm before / after the
+  junction without stopping (loaded_merge.corner_path), timed as one path (joint limits; LIN Cartesian limits along the
+  path tangent - unchanged for straight detaches), audited in full as the detach (`detach-side`), and joined to the
+  transfer as one segment (turn not before side step + extent along the pull). Supersedes, for this backup profile only,
+  the 11-28 code default "正吸的脱离方案只能是走直线". All values are the implementer's.
+- Variant `single_carton.field_obsR_20261210_side_step.json` = `_order_pieces` + this switch
+  (`docs/evidence/20261210_side_step/make_variant.py`). Replays of the 3 frames still failing: unchanged (1/6; where the
+  side step was tried an own adjacent plane refused it, now judged before). Of 47 searched cartons only 1 qualifies
+  (d2cb0744 carton 3); a forced diagnostic replay (straight profiles removed for that carton only) planned 3/3 with the
+  side step, corner and turn without a stop and every audit passing.
+- Native request timeouts in replays (contact Pilz ladder 120 s, PIPELINED_AUDIT_WORKERS_EXCEED_POOL) happened only while
+  another session's simulation workers ran in the same default ROS domain 0 (workers hung after loading the robot
+  model); with an own ROS_DOMAIN_ID the same frames planned normally. The new field tree's start-field.sh sets
+  ROS_DOMAIN_ID=42 (the UI, camera and robot use no ROS; workers talk to the UI over standard input / output).
+- Field tree built by `docs/evidence/20261210_side_step/make_field_tree.sh` from 20261209-a1fb97b (variant chain
+  rest_seam -> neighbour_detach -> order_pieces -> side_step, install/moveit-dev21). Physical acceptance NOT_RUN.
+
 # December 10 evening: taken cartons' seam pieces removed, two-carton layer left first (current active override)
 
 User decisions 2026-12-10 on the analysis of the 6 cartons still unplanned after neighbour_detach (and the proposals made
