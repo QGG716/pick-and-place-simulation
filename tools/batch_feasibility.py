@@ -116,6 +116,8 @@ def main():
     camera = np.asarray(obs['T_world_camera'], float)[:3, 3]
     # continuous_job.batch.hidden_behind_taken of the configuration (user decision 2026-12-06; absent = OBSTACLE)
     hidden_behind = B.hidden_behind_settings(((config.get('continuous_job') or {}).get('batch') or {}).get('hidden_behind_taken'))
+    # continuous_job.batch.taken_carton_pieces (user decision 2026-12-10 "删掉已取箱的残块"; absent = KEPT)
+    taken_pieces = B.taken_pieces_settings(((config.get('continuous_job') or {}).get('batch') or {}).get('taken_carton_pieces'))
     order_settings = dict(mode='TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT', layer_tolerance_m=0.05, basis='B7 (offline 0f)',
                           facing_base_xy=list(a.facing), facing_basis='offline 0f: stack at base -X')
     # The configuration's own job order when it has one (e.g. middle_tie RIGHT of the field variants, 2026-12-07); the
@@ -138,6 +140,7 @@ def main():
     cache = planner.job_cache_begin('offline-0f-' + record.name[:8]) if a.job_cache else None
     rows = []; taken = []; prev = None; stop = None; remaining = list(queue); repeats = 0; last = None
     report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q, hidden_behind_taken=hidden_behind['mode'],
+                  taken_carton_pieces='KEPT' if taken_pieces is None else taken_pieces['mode'],
                   next_carton_start='RELEASE_POSE_DIRECT' if direct else 'OBSERVATION_START',
                   order=order, queue=queue, membership=membership, fast=a.fast, scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
     try:
@@ -154,7 +157,7 @@ def main():
                 start = q
             else:
                 world_scene, world_boxes, prediction = B.predicted_scene(scene, boxes, [b['id'] for b in taken], camera,
-                                                                         hidden_behind=hidden_behind)
+                                                                         hidden_behind=hidden_behind, taken_pieces=taken_pieces)
                 start = prev['plan'].get('q_return') or prev['plan']['q_start']
                 if direct:
                     start = prev['plan']['q_release']; return_j1 = float(prev['plan']['q_return'][0])

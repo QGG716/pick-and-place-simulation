@@ -62,6 +62,14 @@ DEFAULT_HIDDEN_EXTENT_M = 0.40
 # (equal to 0.1 mm: the left one). 0.02 m is the implementer's value pending user review.
 MIDDLE_TIE_SIDES = ('RIGHT', 'LEFT')
 MIDDLE_TIE_MAX_TOLERANCE_M = 0.05
+# User decision 2026-12-10 "若一层只有两箱，那就先左后右" (offline replays of the 12-09 field frames 102f3c75 / 96cc70b2:
+# two cartons side by side, the middle tie took the right one first and its loaded transfer to the belt on the left had
+# the untaken left carton in the way - with one grasp branch it swept into it, with the other J4 turned ~280 deg and
+# lifted the carton into the top cover): ``target_order.two_carton_layer`` {order: LEFT_THEN_RIGHT, basis}. A layer with
+# exactly two detected cartons (its height band, measured or not) is taken left first, then right; it supersedes, for
+# such a layer, the middle rule and the 2026-12-07 middle tie "先右后左". Layers of one or of three and more cartons are
+# unchanged. Absent = unchanged.
+TWO_CARTON_LAYER_ORDERS = ('LEFT_THEN_RIGHT',)
 # User decision 2026-12-07 "吸附失败的箱子下一轮就跳过，继续下一箱": ``grip_failed_target``
 # {mode: SKIP_REST_OF_JOB, match_tolerance_m, basis}. A carton whose grip was not confirmed
 # (grip_failure_policy) stays on the stack and is kept as an obstacle, but is not searched again in
@@ -202,6 +210,11 @@ def settings(config):
                 or not str(tie.get('basis', '')).strip()):
             raise ValueError('TARGET_ORDER_MIDDLE_TIE_INVALID: middle_tie={prefer: RIGHT|LEFT, tolerance_m 0-0.05, basis}'
                              ' (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT only)')
+    two = order.get('two_carton_layer')
+    if two is not None and (not isinstance(two, dict) or order['mode'] != 'TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT' or set(two) - {'order', 'basis'}
+                            or two.get('order') not in TWO_CARTON_LAYER_ORDERS or not str(two.get('basis', '')).strip()):
+        raise ValueError('TARGET_ORDER_TWO_CARTON_LAYER_INVALID: two_carton_layer={order: LEFT_THEN_RIGHT, basis}'
+                         ' (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT only)')
     failed_target = value.get('grip_failed_target')
     if failed_target is not None:
         match = failed_target.get('match_tolerance_m', DEFAULT_GRIP_FAILED_MATCH_M) if isinstance(failed_target, dict) else None
@@ -240,8 +253,11 @@ def settings(config):
                 raise ValueError('CONTINUOUS_BATCH_TAKEN_PRESENCE_INVALID: {mode: REQUIRE_GONE|OFF, basis}')
             presence = dict(mode=presence['mode'], basis=str(presence['basis']))
         # User decision 2026-12-06: the unseen space behind a taken carton is not added (absent = OBSTACLE, unchanged).
-        from ..single_carton.batch import hidden_behind_settings
+        from ..single_carton.batch import hidden_behind_settings, taken_pieces_settings
         behind = None if batch.get('hidden_behind_taken') is None else hidden_behind_settings(batch['hidden_behind_taken'])
+        # User decision 2026-12-10 "删掉已取箱的残块": taken_carton_pieces {mode: REMOVED_WITH_TAKEN_CARTON|KEPT, max_distance_m,
+        # basis} (absent / KEPT = unchanged).
+        pieces = taken_pieces_settings(batch.get('taken_carton_pieces'))
         # User decision 2026-12-09 "前箱释放完，直接去下一箱": next_carton_start {mode: RELEASE_POSE_DIRECT|OBSERVATION_START, basis}
         # (absent = OBSERVATION_START, unchanged).
         start = batch.get('next_carton_start')
@@ -253,7 +269,8 @@ def settings(config):
                                                         **({} if start is None else dict(next_carton_start=start)),
                                                         **({} if presence is None else dict(taken_presence=presence)),
                                                         **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)),
-                                                        **({} if behind is None else dict(hidden_behind_taken=behind)))
+                                                        **({} if behind is None else dict(hidden_behind_taken=behind)),
+                                                        **({} if pieces is None else dict(taken_carton_pieces=pieces)))
     timeout = value.get('observation_timeout_s', 90.)
     if type(timeout) not in (int, float) or not 10 <= timeout <= 600:
         raise ValueError('CONTINUOUS_OBSERVATION_TIMEOUT_INVALID: 10-600 s')
@@ -272,6 +289,7 @@ def settings(config):
                                                                     facing_basis=str(order['facing_basis']))),
                                   **({} if tie is None else dict(middle_tie=dict(prefer=tie['prefer'], tolerance_m=float(tie['tolerance_m']),
                                                                                  basis=str(tie['basis'])))),
+                                  **({} if two is None else dict(two_carton_layer=dict(order=two['order'], basis=str(two['basis'])))),
                                   **({} if footprint is None else dict(lone_face_footprint=footprint))),
                 max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)),
                 **({} if failed_target is None else dict(grip_failed_target=failed_target)))
@@ -416,11 +434,13 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
             lateral_axis = np.asarray(line['left_axis_base_xy'], float); middle = line['middle_m']
             offset = lambda x: float(np.dot(x['centre'], lateral_axis)) - middle
             rule = {}
-            ranked = middle_left_right_order(layer['items'], offset, order_settings.get('middle_tie'), record=rule)
+            ranked = middle_left_right_order(layer['items'], offset, order_settings.get('middle_tie'), record=rule,
+                                             two=order_settings.get('two_carton_layer'), layer_count=len(band))
             layer_records.append(dict(top_m=round(layer['top'], 4), lateral_middle_m=round(middle, 4), line=line, middle_rule=rule,
                                       band_detections=sorted(o['detection_index'] for o in band),
                                       order=[x['detection_index'] for x in ranked],
-                                      side={x['detection_index']: 'MIDDLE' if i == 0 else ('LEFT' if offset(x) >= 0 else 'RIGHT')
+                                      side={x['detection_index']: (('LEFT', 'RIGHT')[i] if rule.get('rule') == TWO_CARTON_RULE else
+                                                                   'MIDDLE' if i == 0 else 'LEFT' if offset(x) >= 0 else 'RIGHT')
                                             for i, x in enumerate(ranked)},
                                       lateral_offset_m={x['detection_index']: round(offset(x), 4) for x in ranked}))
             order += [x['detection_index'] for x in ranked]
@@ -495,7 +515,10 @@ def layer_line(top, band, order_settings, layers_state=None):
     return line
 
 
-def middle_left_right_order(items, offset, tie=None, record=None):
+TWO_CARTON_RULE = 'TWO_CARTON_LAYER_LEFT_THEN_RIGHT'
+
+
+def middle_left_right_order(items, offset, tie=None, record=None, two=None, layer_count=None):
     """Middle (nearest the line; equal distances: the left one) first, then the
     left side near to far, then the right side near to far (implementer's
     reading of B7, user may change). Ties go to the lower detection index.
@@ -504,9 +527,19 @@ def middle_left_right_order(items, offset, tie=None, record=None):
     every item within ``tolerance_m`` of the nearest distance is a tie for the
     middle, and the nearest tied item on the ``prefer`` side is the middle (none
     there: the nearest tied item). The order after the middle is unchanged.
-    ``record`` (a dict) receives the rule applied."""
+    ``record`` (a dict) receives the rule applied.
+
+    ``two`` (``target_order.two_carton_layer``, user decision 2026-12-10 "若一层只有两箱，那就先左后右"): when the
+    layer has exactly two cartons (``layer_count``, every detection of its height band; default ``len(items)``), the
+    left one (larger left offset) is first, then the right one; the middle rule and ``tie`` do not apply."""
     if not items:
         return []
+    if two is not None and (len(items) if layer_count is None else layer_count) == 2:
+        ranked = sorted(items, key=lambda x: (-round(offset(x), 4), x['detection_index']))
+        if record is not None:
+            record.update(rule=TWO_CARTON_RULE, layer_count=2, basis=two['basis'], middle=None,
+                          left_first=ranked[0]['detection_index'])
+        return ranked
     if tie is None:
         key = lambda x: (round(abs(offset(x)), 4), 0 if offset(x) >= 0 else 1, x['detection_index'])
         middle = min(items, key=key)
@@ -1136,7 +1169,8 @@ class ContinuousJob:
             axis = np.asarray(layer['line']['left_axis_base_xy'], float); middle = layer['line']['middle_m']
             items = [_item_from_box(b) for b in boxes if b['detection_index'] in members] + band
             offset = lambda x: float(np.dot(x['centre'], axis)) - middle
-            ranked = middle_left_right_order(items, offset, self.settings['target_order'].get('middle_tie'))
+            ranked = middle_left_right_order(items, offset, self.settings['target_order'].get('middle_tie'),
+                                             two=self.settings['target_order'].get('two_carton_layer'), layer_count=len(items))
             queue = []
             for x in ranked:
                 if not x['resolved']:
@@ -1185,7 +1219,8 @@ class ContinuousJob:
         m = self.manager
         camera = np.asarray(head['observation'].world_camera, float)[:3, 3]
         scene, boxes, prediction = B.predicted_scene(head['scene'], head['boxes'], [b['id'] for b in taken], camera,
-                                                     hidden_behind=self.settings['batch'].get('hidden_behind_taken'))
+                                                     hidden_behind=self.settings['batch'].get('hidden_behind_taken'),
+                                                     taken_pieces=self.settings['batch'].get('taken_carton_pieces'))
         return_j1 = None
         if direct:
             q_start = current_plan['q_release']

@@ -714,6 +714,32 @@ def approach_via_enabled(site):
     return isinstance(value,dict) and value.get('mode')=='J1_AND_WRIST_FIRST' and screen_policy(site) is not None
 
 
+def approach_via_tilts(site):
+    """approach_via_point.back_tilts_deg (user decision 2026-12-10 "接近段大臂往后倒按你说的来", on the left-carton batch
+    heads whose approach from the observation start brought a cup lip within 1.5 mm of side panel 072): only these
+    back tilts of the upper arm, in this order (the implementer's 5 / 10 / 15 deg proposal); None = every tilt of the
+    APPROACH_VIA_STEP_DEG grid from 0 up to the official J2 bound (unchanged)."""
+    value=((site or {}).get('approach_via_point') or {}).get('back_tilts_deg')
+    return None if value is None else [float(x) for x in value]
+
+
+def select_via_tilts(vias,tilts):
+    """``vias`` ((tilt_deg, via) of approach_vias) restricted to ``tilts`` in their order; all of them for None. A tilt
+    past the official J2 bound has no via and is left out."""
+    if tilts is None:return list(vias)
+    by_tilt={round(back,9):(back,v) for back,v in vias}
+    return [by_tilt[round(t,9)] for t in tilts if round(t,9) in by_tilt]
+
+
+def approach_via_tilts_issue(value):
+    """'' when ``value`` is a valid back_tilts_deg list, else the reason."""
+    if (not isinstance(value,(list,tuple)) or not value or any(isinstance(x,bool) or not isinstance(x,(int,float)) for x in value)):
+        return '非空的角度列表（度）'
+    if any(not 0<=x<=90 or abs(x/APPROACH_VIA_STEP_DEG-round(x/APPROACH_VIA_STEP_DEG))>1e-9 for x in value) or len(set(value))!=len(value):
+        return f'每个在 0..90 度、是 {APPROACH_VIA_STEP_DEG:g} 度的整数倍、不重复'
+    return ''
+
+
 # A via held at an official joint bound sits this far inside it (1e-6 rad =
 # 0.00006 deg; the bound itself is unchanged): rounding in the send grid must
 # not carry a state past the bound.
@@ -2023,7 +2049,8 @@ class SinglePlanner(EmptyPlanner):
                     if not status['clear'] and approach_via_enabled(self.site):
                         tag='approach-via'+label+('' if not notes else f'-b{len(notes)}')
                         keep=qa if approach_via_attitude(self.site)=='KEEP_TARGET_ATTITUDE' else None
-                        for back,v in approach_vias(q,qa,*self.limits.arrays()[:2],keep_attitude_of=keep):
+                        vias=select_via_tilts(approach_vias(q,qa,*self.limits.arrays()[:2],keep_attitude_of=keep),approach_via_tilts(self.site))
+                        for back,v in vias:
                             first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}-{back:g}-1',cancelled,client)
                             second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}-{back:g}-2',cancelled,client) if first['clear'] else None
                             clear=bool(first['clear'] and second and second['clear'])

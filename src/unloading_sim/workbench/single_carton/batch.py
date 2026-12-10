@@ -34,6 +34,74 @@ HIDDEN_NOT_ADDED_BASIS = ('USER_DECISION_2026_12_06_UNSEEN_SPACE_BEHIND_A_TAKEN_
                           '且箱间复核先不做")')
 
 
+# User decision 2026-12-10 "删掉已取箱的残块" (offline replays of the 12-09 field frames: the transfer of the last carton of
+# 466f306f / 5303a106 was rejected at 6 % of every direct line by a 6 x 2 x 7 mm piece of observed returns in the seam with
+# the middle carton taken earlier in the batch, bound to the target as its adjacent contact; the carton those returns
+# belonged to was gone). Explicit switch continuous_job.batch.taken_carton_pieces {mode: REMOVED_WITH_TAKEN_CARTON | KEPT,
+# max_distance_m, basis}, absent = KEPT (unchanged). In the batch predicted scene an adjacent-contact piece made from
+# observed returns, bound to a carton that is still on the stack, is removed when the nearest measured carton of the
+# batch-head frame to it (other than the carton it is bound to) is a taken one, within max_distance_m of that carton's
+# envelope: the piece is that touching neighbour's returns at the contact plane (adjacent_contact.tag_neighbours), and
+# the neighbour is gone. Pieces bound to a taken carton, pieces cut from neighbour shadows or measured cartons, and every
+# other object are unchanged. 0.01 m is the implementer's value pending user review.
+TAKEN_PIECE_MODES = ('KEPT', 'REMOVED_WITH_TAKEN_CARTON')
+TAKEN_PIECE_DISTANCE_M = .01
+TAKEN_PIECE_DISTANCE_LIMITS_M = (0., .02)
+
+
+def taken_pieces_settings(value):
+    """Validated ``continuous_job.batch.taken_carton_pieces`` -> {mode, max_distance_m, basis} or None (KEPT, unchanged)."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or value.get('mode') not in TAKEN_PIECE_MODES or set(value) - {'mode', 'max_distance_m', 'basis'}:
+        raise ValueError('CONTINUOUS_BATCH_TAKEN_CARTON_PIECES_INVALID: {mode: REMOVED_WITH_TAKEN_CARTON|KEPT, max_distance_m 0-0.02, basis}')
+    if value['mode'] == 'KEPT':
+        return None
+    distance = value.get('max_distance_m', TAKEN_PIECE_DISTANCE_M)
+    if (type(distance) not in (int, float) or not TAKEN_PIECE_DISTANCE_LIMITS_M[0] <= distance <= TAKEN_PIECE_DISTANCE_LIMITS_M[1]
+            or not str(value.get('basis', '')).strip()):
+        raise ValueError('CONTINUOUS_BATCH_TAKEN_CARTON_PIECES_INVALID: {mode: REMOVED_WITH_TAKEN_CARTON|KEPT, max_distance_m 0-0.02, basis}')
+    return dict(mode=value['mode'], max_distance_m=float(distance), basis=str(value['basis']))
+
+
+def _vertices(o):
+    if 'convex_mesh' in o:
+        T = np.asarray(o.get('pose', np.eye(4)), float)
+        return np.asarray(o['convex_mesh']['vertices'], float) @ T[:3, :3].T + T[:3, 3]
+    if 'size' in o and 'pose' in o:
+        return _obb_corners(o['pose'], o['size'])
+    return None
+
+
+def _distance_to_box(points, box):
+    """Smallest distance of ``points`` to ``box``'s envelope (0 inside). Over vertices only: never smaller than the
+    true distance of their hull, so a piece is never attributed to a carton it does not reach."""
+    T = np.asarray(box['pose'], float); h = np.asarray(box['size_m'], float) / 2
+    local = (np.asarray(points, float) - T[:3, 3]) @ T[:3, :3]
+    return float(np.min(np.linalg.norm(np.maximum(np.abs(local) - h, 0.), axis=1)))
+
+
+def taken_carton_piece(o, boxes, taken, max_distance_m):
+    """None, or the record of an adjacent-contact piece of observed returns that belongs to a taken carton."""
+    if o.get('category') != 'adjacent_contact' or o.get('original_category') != 'observed':
+        return None
+    bound = o.get('supports_target_id')
+    if bound is None or bound in taken:
+        return None
+    points = _vertices(o)
+    if points is None:
+        return None
+    distances = sorted((_distance_to_box(points, b), b['id']) for b in boxes if b['id'] != bound)
+    if not distances:
+        return None
+    nearest, owner = distances[0]
+    if owner not in taken or nearest > max_distance_m + 1e-12:
+        return None
+    if len(distances) > 1 and distances[1][1] not in taken and distances[1][0] <= nearest + 1e-9:
+        return None                       # as near to a carton still on the stack: not attributed
+    return dict(id=o['id'], bound_to=bound, taken_carton=owner, distance_m=nearest, original_id=o.get('original_id'))
+
+
 def hidden_behind_settings(value):
     """Validated ``continuous_job.batch.hidden_behind_taken`` -> {mode, basis}; absent -> OBSTACLE (unchanged)."""
     if value is None:
@@ -122,7 +190,7 @@ def clip_support_to_footprint(o, box):
     return out, record
 
 
-def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EXTENT_M, hidden_behind=None):
+def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EXTENT_M, hidden_behind=None, taken_pieces=None):
     """(scene, boxes, evidence) of the batch-head frame after ``taken_ids`` were picked.
 
     - the taken measured boxes leave ``boxes`` (their envelopes, uncertainty
@@ -139,9 +207,14 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
     - the taken boxes' geometry is carried as ``batch_taken_boxes`` so that the
       planner keeps applying the 11-26 shared-lower rule to their support
       bodies (user decision 2026-12-05; planner.target_world);
+    - with ``taken_pieces={'mode': 'REMOVED_WITH_TAKEN_CARTON', ...}`` (user
+      decision 2026-12-10 "删掉已取箱的残块") an adjacent-contact piece of
+      observed returns whose nearest other measured carton is a taken one is
+      removed with it (``taken_carton_piece``);
     - every other object (measured support pieces, adjacent pieces, layout,
       boundaries, shadows, unknown policy) is kept unchanged.
     """
+    pieces = taken_pieces_settings(taken_pieces)
     taken = set(taken_ids)
     gone = [b for b in boxes if b['id'] in taken]
     if len(gone) != len(taken):
@@ -151,7 +224,13 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
     world = []
     removed = []
     clipped = []
+    residues = []
     for o in scene['world']:
+        if pieces is not None:
+            residue = taken_carton_piece(o, boxes, taken, pieces['max_distance_m'])
+            if residue is not None:
+                residues.append(residue)
+                continue
         if _support_body(o) and o['supports_target_id'] in by_id:
             o, record = clip_support_to_footprint(o, by_id[o['supports_target_id']])
             clipped.append(record)
@@ -181,6 +260,9 @@ def predicted_scene(scene, boxes, taken_ids, camera_position, extent_m=HIDDEN_EX
                                    taken_support_bodies=clipped, taken_support_rule='CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT',
                                    taken_shared_lower_rule='SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS',
                                    taken_shared_lower_basis=TAKEN_SHARED_LOWER_BASIS)
+    if pieces is not None:
+        out['batch_prediction'].update(taken_carton_pieces=dict(pieces, rule='OBSERVED_ADJACENT_PIECES_NEAREST_A_TAKEN_CARTON_REMOVED',
+                                                                removed=residues))
     # User decision 2026-12-05: the planner keeps applying the 11-26
     # shared-lower rule to a taken carton's support body
     # (planner.target_world); only the geometry that rule reads is carried.

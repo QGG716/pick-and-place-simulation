@@ -499,9 +499,14 @@ def issues(c):
     if isinstance(dp,dict) and dp.get('mode')=='FRONT_FACE_STRAIGHT_OUTWARD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('detach_profile_policy 仅 PYTHON 规划流程支持')
     av=c.get('approach_via_point')
-    if av is not None and (not isinstance(av,dict) or av.get('mode') not in ('DISABLED','J1_AND_WRIST_FIRST') or set(av)-{'mode','basis'}
+    if av is not None and (not isinstance(av,dict) or av.get('mode') not in ('DISABLED','J1_AND_WRIST_FIRST') or set(av)-{'mode','basis','back_tilts_deg'}
                            or (av.get('mode')=='J1_AND_WRIST_FIRST' and not str(av.get('basis','')).strip())):
         errors.append('approach_via_point：mode 为 DISABLED 或 J1_AND_WRIST_FIRST，后者需非空 basis')
+    if isinstance(av,dict) and av.get('back_tilts_deg') is not None:
+        # back_tilts_deg (user decision 2026-12-10 "接近段大臂往后倒按你说的来"): only these tilts, in this order.
+        from .planner import approach_via_tilts_issue
+        issue=approach_via_tilts_issue(av['back_tilts_deg'])
+        if issue:errors.append('approach_via_point.back_tilts_deg：'+issue)
     if isinstance(av,dict) and av.get('mode')=='J1_AND_WRIST_FIRST' and c.get('planning_module')=='NATIVE':
         errors.append('approach_via_point 仅 PYTHON 规划流程支持')
     tc=c.get('target_cup_approach_contact')
