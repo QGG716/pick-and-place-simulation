@@ -27,6 +27,11 @@ clamped" for top grips only, under the switch below). Everything of the sections
   layer (L7-L11, all front grips onto the longitudinal belt). L1-L5 have no IK within the 45 deg upper-arm gate for
   either grip: a full face is not unloadable with this layout. No threshold, clearance or criterion changed; physical
   acceptance NOT_RUN.
+- 3D viewer `tools/view_face_layers_in_sim.py` (user 2026-12-10 "先在三维里看"): clickable face map (released transverse /
+  longitudinal / no plan / not tried / fixed structure, short reason) and, per carton, the plan playback or each failed
+  attempt's states from its own records (gate-rejected joints, carried carton where the direct transfer line first lost
+  the clearance, straight line as far as continuous numeric IK follows it, pose without IK with the nearest pose without
+  the gate, lift beyond its range). Display only; numeric IK there is display, not planning.
 
 # December 7 release onto the transverse belt with the lift synchronised, grasp attitude kept; longitudinal belt as fallback (current active override)
 

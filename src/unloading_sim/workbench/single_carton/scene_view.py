@@ -54,7 +54,8 @@ def highlight_part(layout):
 ROLE_COLOURS = dict(FIXED='#8d99ae', LIFT_TOP='#6c9a8b', BELT_INCLINED='#5b8fb9', BELT_SLIDER='#b08968',
                     LIFT_INTERIOR='#7f7f7f')
 SCENE_COLOURS = dict(observed='#4f6d7a', confirmed_stack_support='#8a6d3b', observed_support='#8a6d3b',
-                     neighbor_shadow='#5c4b6b', unresolved_carton_volume='#7a4b4b', adjacent_contact='#6b5b3b')
+                     neighbor_shadow='#5c4b6b', unresolved_carton_volume='#7a4b4b', adjacent_contact='#6b5b3b',
+                     carton='#c79a5b')     # a carton of the task scene not drawn from the measured boxes (e.g. a simulated stack)
 
 
 RECEIVER_COLOUR = '#c77dff'

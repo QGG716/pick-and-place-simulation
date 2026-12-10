@@ -154,6 +154,339 @@ def _flange_from_tcp(request):
     return np.asarray(M, float) if M is not None else np.eye(4)
 
 
+CARRIED_RGBA = [1., .35, .3, .55]; LINE_RGBA = [1., .84, .4, 1.]; NEED_RGBA = [1., .55, .2, 1.]
+
+
+def _plain(text):
+    """A failure reason with the escapes of its nested JSON removed (pairs, joints and numbers of inner reasons readable)."""
+    return str(text or '').replace('\\', '')
+
+
+def _pair(text):
+    m = PAIR.search(_plain(text))
+    return list(m.groups()) if m else None
+
+
+Q_ANY = re.compile(r"""["'](?:q|q_rad)["']:\s*\[([^\]]+)\]""")
+
+
+def _q_any(text):
+    m = Q_ANY.search(_plain(text))
+    return [float(x) for x in m.group(1).split(',')] if m else None
+
+
+def _number(text, key):
+    m = re.search(r"""["']""" + key + r"""["']:\s*([-\d.eE]+)""", _plain(text))
+    return float(m.group(1)) if m else None
+
+
+def robot_part(key):
+    """A robot link or a tool part (not a STEP part, not a carton)."""
+    key = str(key)
+    return key in LINK_NAMES or (key.startswith('part_') and not key.startswith('site_layout'))
+
+
+def pair_others(pair, target):
+    """(members of a pair other than the target, the one named in a title: the environment object first)."""
+    others = [p for p in pair or () if p != target]
+    return others, next((p for p in others if not robot_part(p)), others[0] if others else None)
+
+
+def detach_profiles(reason):
+    """[(profile, reason)] of a ``detach:ALL_PROFILES_REJECTED:[...]`` reason (the list may be cut short)."""
+    text = str(reason or '').split('ALL_PROFILES_REJECTED:', 1)
+    if len(text) < 2: return []
+    try:
+        return [(x.get('profile'), str(x.get('reason'))) for x in json.loads(text[1])]
+    except ValueError:
+        return [(m.group(1), m.group(2)) for m in re.finditer(r'"profile":\s*"(\w+)",\s*"reason":\s*"((?:[^"\\]|\\.)*)', text[1])]
+
+
+def _profile_file(cdir, profile, stem, suffix):
+    """The record of a detach profile: ``detach-native.json`` for OUTWARD, ``detach-<profile>-native.json`` else."""
+    tag = '' if profile in (None, 'OUTWARD') else '-' + str(profile).lower()
+    return cdir/f'{stem}{tag}{suffix}'
+
+
+def carried_pose(cdir, model, q, box):
+    """Pose of the target carton carried rigidly from the planned contact to joints ``q`` (contact native goal), or None."""
+    c = _native(cdir, 'contact')
+    if c is None or box is None or (c.get('request') or {}).get('goal_pose') is None: return None
+    F_contact = np.asarray(c['request']['goal_pose'], float) @ np.linalg.inv(_flange_from_tcp(c['request']))
+    return _flange(model, q) @ np.linalg.inv(F_contact) @ np.asarray(box['pose'], float)
+
+
+def line_reach(model, q0, F0, F1, steps=120):
+    """How far a straight flange line from ``F0`` to ``F1`` (fixed orientation of ``F1``) can be followed by a continuous
+    numeric IK from ``q0`` inside the official joint limits: dict(fraction, q, joint (index at a limit or None),
+    limit_deg, why: LIMIT | JUMP (the next point needs another IK branch) | OUT_OF_REACH | None = the whole line).
+    Display only (the planner's own Pilz LIN result decides)."""
+    from scipy.optimize import least_squares
+    from scipy.spatial.transform import Rotation
+    lim = np.asarray(model.robot.joint_limits, float); W = np.asarray(getattr(model, 'world_from_base', np.eye(4)), float)
+    R1 = np.asarray(F1, float)[:3, :3]; p0, p1 = np.asarray(F0, float)[:3, 3], np.asarray(F1, float)[:3, 3]
+    q = np.clip(np.asarray(q0, float), lim[:, 0], lim[:, 1]); last = dict(fraction=0., q=q.copy(), joint=None, limit_deg=None, why=None)
+    for k in range(1, steps + 1):
+        f = k / steps; target = p0 + f * (p1 - p0)
+
+        def res(x):
+            F = W @ model.frames(x)['link_6']
+            return np.r_[F[:3, 3] - target, .1 * Rotation.from_matrix(F[:3, :3].T @ R1).as_rotvec()]
+        r = least_squares(res, q, bounds=(lim[:, 0], lim[:, 1]), xtol=1e-12, ftol=1e-12, max_nfev=200)
+        jump = np.max(np.abs(r.x - q)) > .35
+        if np.linalg.norm(r.fun[:3]) > 2e-4 or np.linalg.norm(r.fun[3:]) > 2e-4 or jump:
+            at = np.flatnonzero((r.x - lim[:, 0] < 2e-3) | (lim[:, 1] - r.x < 2e-3))
+            if len(at) == 0:
+                at = np.flatnonzero((q - lim[:, 0] < 5e-3) | (lim[:, 1] - q < 5e-3))
+            if len(at):
+                j = int(at[0]); last.update(joint=j, limit_deg=float(np.rad2deg(lim[j, 0] if q[j] - lim[j, 0] < lim[j, 1] - q[j] else lim[j, 1])), why='LIMIT')
+            else:
+                last.update(why='JUMP' if jump else 'OUT_OF_REACH')
+            return last
+        q = r.x; last = dict(fraction=f, q=q.copy(), joint=None, limit_deg=None, why=None)
+    return last
+
+
+def candidate_failure_states(gdir, target, candidates, failures, world, layout, head, h_m, box_of=None, model=None, config=None, plan='方案 A'):
+    """The failure states of one searched candidate set (a plan A H_sync group, or a plan B search): (states, reasons).
+
+    ``failures`` are dict(stage, code, candidate, reason); candidate folders are ``<gdir>/<target>-<k>``. Sources: each
+    candidate's endpoint-precheck.json, the failure reasons, the failed segment's native request/result, the release
+    region screens and line checks of a rejected detach profile (all the record's own); joints of a reached straight
+    pull are a display-only continuation (``line_reach``)."""
+    box_of = box_of or {}
+    tname = '-'.join(str(target).split('-')[-2:]) if target else '?'
+    index = {o['id']: o for o in world or ()}
+    group_states, group_reasons = [], []
+    clearance = ((((config or {}).get('pair_clearance') or {}).get('clearance_m')),
+                 (((config or {}).get('tool_robot_clearance') or {}).get('clearance_m')))   # every pair / tool vs robot
+
+    def add(kind, title, q=None, hits=(), lines=(), decor=(), labels=(), final=False, hide_target=False, q_source=None, key=None):
+        st = dict(kind=kind, title=title, final=final, target=target, layout=layout, world=world, q=q, hits=list(hits),
+                  decor=list(decor), labels=list(labels), lines=[head] + list(lines), hide_target=hide_target,
+                  q_source=q_source or '记录里的关节角（规划数据，不是实测）', camera=None, h_m=h_m, key=key)
+        group_states.append(st); return st
+
+    for k in candidates or []:
+        cdir = gdir/f'{target}-{k}'
+        pre = json.loads((cdir/'endpoint-precheck.json').read_text()) if (cdir/'endpoint-precheck.json').is_file() else []
+        for r in pre:
+            pair = (r.get('failure') or {}).get('pair')
+            if r.get('q') is not None and pair:
+                stage = STAGES.get(r.get('stage'), r.get('stage'))
+                add('COLLISION', f"{stage}位（终态预检）撞 {short_id(pair[0])} ↔ {short_id(pair[1])}", q=r['q'],
+                    hits=[(p, part_label(p, index)) for p in pair],
+                    lines=[f"◎ 碰撞：{part_label(pair[0], index)} ↔ {part_label(pair[1], index)}"
+                           f"（{(r.get('failure') or {}).get('reason', '')}，要求间隙 {1000 * float((r.get('failure') or {}).get('required_pair_clearance_m', 0)):.1f} mm）",
+                           f"◎ 来源：候选 {k} 的终态预检 endpoint-precheck.json，{stage}位的一个 IK 分支（结论 {r.get('conclusion')}）"],
+                    key=('pre', k, r.get('stage'), tuple(np.round(r['q'], 6))))
+        for r in pre:
+            gate = GATE_NAMES.get(r.get('stage'), r.get('stage'))
+            for x in r.get('removed') or []:
+                angle = x.get('upper_from_up_deg')
+                add('GATE', f"{gate}去掉的 IK 分支（上臂离竖直 {angle:.0f}°）" if angle is not None else f"{gate}去掉的 IK 分支",
+                    q=x['q'], lines=[f"◎ 姿态门：{gate}去掉这个 IK 分支" + (f"：上臂离竖直 {angle:.1f}°，门限 {r.get('max_from_vertical_deg', 45)}°" if angle is not None else ''),
+                                     f"◎ 来源：候选 {k} 的终态预检 endpoint-precheck.json（{r.get('stage')}）"],
+                    key=('gate', k, tuple(np.round(x['q'], 6))))
+    for f in failures or []:
+        group_reasons.append(f)
+        reason = f.get('reason') or ''; stage = f.get('stage'); k = f.get('candidate')
+        gate = re.search(r'"gate":\s*"(\w+)"', reason)
+        code_line = (f"★ 最终原因：{STAGES.get(stage, stage)} {f.get('code')} · "
+                     + re.sub(r'[\[{].*', '', reason).rstrip(':')[:110] + (f'（{gate.group(1)}）' if gate else ''))
+        if 'POSTURE_GATE_REJECTED' in reason:
+            q = _q(reason)
+            same = next((s for s in group_states if s['kind'] == 'GATE' and _same_q(s['q'], q)), None)
+            if same is None:
+                m = re.search(r'"upper_from_up_deg":\s*([-\d.eE]+)', reason)
+                same = add('GATE', f"接近位姿目标被姿态门拒绝（上臂离竖直 {float(m.group(1)):.0f}°）" if m else '接近位姿目标被姿态门拒绝', q=q)
+            same.update(final=True); same['lines'].append(code_line)
+            continue
+        if 'ARM_FACING_REACH_OVER_STATE' in reason:
+            facing, limit = _number(reason, 'arm_facing_deg'), _number(reason, 'max_arm_facing_deg')
+            add('GATE', f"{STAGES.get(stage, stage)}路径上手腕绕到机械臂背后（朝向 {facing:.0f}°）" if facing is not None else '朝向门拒绝',
+                q=_q_any(reason), final=True,
+                lines=[f"◎ 朝向门：{STAGES.get(stage, stage)}路径上的一个状态，手腕中心离机械臂正前方 {facing:.1f}°（超过 90° = 从机械臂背后够）"
+                       + (f"，这条路径最大 {limit:.0f}°" if limit is not None else '') + '；机器人画在该状态', code_line])
+            continue
+        if k is None or stage in ('search', 'candidates'):
+            other = re.search(r'与 (\S+?) 的模型包络重叠 ([\d.]+) mm', reason)
+            hits = [(target, '目标箱 ' + tname)] + ([(other.group(1), f"重叠的箱 {'-'.join(other.group(1).split('-')[-2:])} · {other.group(2)} mm")] if other else [])
+            add('NO_SEARCH', '没搜索候选：' + reason.split(':')[0][:40], hits=hits, final=True,
+                q_source='观测起点 q_start（这一步没有机器人状态）',
+                lines=[code_line, f'◎ 目标的保守包络和别的箱子重叠，{plan} 没搜索候选和路径；机器人画在 q_start'])
+            continue
+        if stage == 'release':
+            add('RELEASE', '释放位不合：' + reason.split(':')[1][:40] if ':' in reason else reason[:40], final=True,
+                q_source='观测起点 q_start（释放位检查没有机器人状态）', lines=[code_line])
+            continue
+        cdir = gdir/f'{target}-{k}'
+        if 'ALL_PROFILES_REJECTED' in reason and model is not None:
+            made = detach_profile_states(add, cdir, target, tname, k, reason, code_line, index, box_of, model, clearance)
+            if made: continue
+        segment = 'withdraw' if 'withdraw:' in reason else stage
+        d = _native(cdir, segment)
+        if d is None:
+            add('INFO', f"{STAGES.get(stage, stage)} {f.get('code')}", final=True, lines=[code_line, f'◎ 没找到 {segment}-native.json，机器人画在 q_start'],
+                q_source='观测起点 q_start（没有该段的记录）')
+            continue
+        req, res = d.get('request') or {}, d.get('result') or {}
+        q = req.get('q_start'); status = str(res.get('status'))
+        pair = (res.get('failure') or {}).get('pair')
+        if pair is None:
+            m = PAIR.search(reason); pair = list(m.groups()) if m else None
+        seg = STAGES.get(segment, segment)
+        if pair:
+            same = next((s for s in group_states if s['kind'] == 'COLLISION' and _same_q(s['q'], q)), None)
+            where = '该段起点（上一段的终点）' if 'START' in status else '该段'
+            text = f"◎ {seg}段 {status}：{where}撞 {part_label(pair[0], index)} ↔ {part_label(pair[1], index)}（来源 {segment}-native.json）"
+            if same is not None:
+                same.update(final=True); same['lines'] += [text, code_line]
+            else:
+                add('COLLISION', f"{seg}段起点撞 {short_id(pair[0])} ↔ {short_id(pair[1])}", q=q,
+                    hits=[(p, part_label(p, index)) for p in pair], final=True, lines=[text, code_line])
+            continue
+        decor, labels, extra, hide = [], [], [], False
+        goal = np.asarray(req['goal_pose'], float) if req.get('goal_pose') is not None else None
+        if goal is not None:
+            decor.append(('sphere', goal[:3, 3], .012, GOAL_RGBA)); labels.append((goal[:3, 3] + [0, 0, .04], f'{seg}直线的目标 TCP'))
+            if model is not None and q is not None:
+                try:
+                    tcp = _flange(model, q) @ _flange_from_tcp(req)
+                    decor.append(('line', tcp[:3, 3], goal[:3, 3], .003, GOAL_RGBA))
+                    extra.append(f"◎ 黄线 = 规划不出的直线：TCP 从当前位置到目标 {1000 * np.linalg.norm(goal[:3, 3] - tcp[:3, 3]):.0f} mm")
+                except Exception as e:
+                    extra.append(f'◎ 当前 TCP 算不出：{type(e).__name__}: {e}')
+        if segment in ('withdraw', 'return_empty') and model is not None and q is not None and target in box_of:
+            c = _native(cdir, 'contact')
+            if c is not None and (c.get('request') or {}).get('goal_pose') is not None:
+                F_contact = np.asarray(c['request']['goal_pose'], float) @ np.linalg.inv(_flange_from_tcp(c['request']))
+                G = _flange(model, q) @ np.linalg.inv(F_contact)
+                b = box_of[target]; pose = G @ np.asarray(b['pose'], float)
+                decor.append(('box', pose, np.asarray(b['size_m'], float) / 2, RELEASED_RGBA)); hide = True
+                labels.append((pose[:3, 3] - [0, 0, .09], '已释放的箱（画在释放位、落带前）'))
+                extra.append('◎ 绿色箱 = 释放时的箱位（吸具接触时的相对位姿搬到释放位；落到横带后的位置没有记录）')
+        pre = json.loads((cdir/'endpoint-precheck.json').read_text()) if (cdir/'endpoint-precheck.json').is_file() else []
+        no_ik = next((r for r in pre if r.get('stage') == segment and str(r.get('conclusion', '')).startswith('IK_NOT_FOUND')), None)
+        if no_ik is not None:
+            seeds = (no_ik.get('ik') or {}).get('seeds')
+            st = add('NO_IK', f"{seg}位没有逆解（{seeds} 个种子）", q=q, decor=decor, labels=labels, final=True,
+                     lines=[f"◎ 终态预检：{seg}位 {seeds} 个种子都没有逆解（{no_ik.get('conclusion')}），"
+                            f"{seg}段的 Pilz/OMPL 在预算内也没找到路径（{status}）；机器人画在该段起点，黄球 = {seg}位的 TCP 目标",
+                            *extra, code_line])
+            if goal is not None: st['reach_goal'] = goal @ np.linalg.inv(_flange_from_tcp(req))
+            continue
+        attempts = len(((res.get('lin_retry') or {}).get('attempts')) or ())
+        add('NO_PATH', f"{seg}直线规划不出（{status}）", q=q, decor=decor, labels=labels, final=True, hide_target=hide,
+            lines=[f"◎ {seg}段：{'Pilz LIN ' + str(attempts) + ' 档速度都' if attempts else ''} {status}，原生没给碰撞对；机器人画在该段起点",
+                   *extra, code_line])
+    return group_states, group_reasons
+
+
+def detach_profile_states(add, cdir, target, tname, k, reason, code_line, index, box_of, model, clearance):
+    """One state per rejected detach profile: the carried carton where its transfer line first lost the clearance,
+    the audited loaded state that collided, or the straight pull as far as continuous IK follows it. Returns the
+    number of states made (0 = none could be drawn)."""
+    box = box_of.get(target); made = 0
+    tool_robot_clearance = clearance[1] if isinstance(clearance, tuple) else None
+    clearance = clearance[0] if isinstance(clearance, tuple) else clearance
+    profiles = detach_profiles(reason)
+    for n, (profile, text) in enumerate(profiles):
+        plain = _plain(text); pname = {'OUTWARD': '外拉', 'DIAGONAL_45': '斜 45°', 'LIFT_FIRST': '先抬', 'VERTICAL_CLEARANCE': '竖直让位',
+                                       'VERTICAL_FULL_HEIGHT': '竖直全高'}.get(profile, profile)
+        head = f"◎ 候选 {k} · 脱离方案 {n + 1}/{len(profiles)}「{pname}」（{profile}）"
+        if 'TRANSFER_LINE' in plain:
+            region = _profile_file(cdir, profile, 'release-region', '.json')
+            region = cdir/f"release-region-{str(profile).lower()}.json" if not region.is_file() else region
+            if not region.is_file(): continue
+            rec = json.loads(region.read_text())
+            row = next((x for x in rec.get('screened') or () if (x.get('screen') or {}).get('transfer_line')), None)
+            if row is None or row.get('q_release') is None: continue
+            line = row['screen']['transfer_line']; frac = float(line.get('fraction', 0.)); pair = line.get('pair') or []
+            others, other = pair_others(pair, target)
+            start = None
+            for f in sorted(cdir.glob(f"release-region-transfer-line-{str(profile).lower()}-*-native.json")):
+                path = (json.loads(f.read_text()).get('request') or {}).get('probe_path')
+                if path and np.allclose(path[-1], row['q_release'], atol=1e-9): start = path[0]; break
+            if start is None:
+                probe = _profile_file(cdir, profile, 'detach', '-probe-path.npy')
+                if probe.is_file(): start = np.load(probe)[-1]
+            if start is None: continue
+            q0, q1 = np.asarray(start, float), np.asarray(row['q_release'], float); q = q0 + frac * (q1 - q0)
+            d = line.get('surface_distance_m')
+            tool_robot = any(p in LINK_NAMES for p in pair) and any(robot_part(p) and p not in LINK_NAMES for p in pair)
+            need = tool_robot_clearance if tool_robot else clearance
+            decor, labels, hide = [], [], False
+            pose = carried_pose(cdir, model, q, box)
+            if pose is not None:
+                decor.append(('box', pose, np.asarray(box['size_m'], float) / 2, CARRIED_RGBA)); hide = True
+                labels.append((pose[:3, 3] + [0, 0, .1], f"带着的箱（转运直线 {100 * frac:.1f}% 处）"))
+            try:
+                ftcp = _flange_from_tcp((_native(cdir, 'contact') or {}).get('request') or {})
+                xyz = [(_flange(model, q0 + s * (q1 - q0)) @ ftcp)[:3, 3] for s in np.linspace(0, 1, 25)]
+                decor += [('line', xyz[i], xyz[i + 1], .0025, LINE_RGBA) for i in range(len(xyz) - 1)]
+            except Exception:
+                pass
+            who = '带着的箱' if target in pair else ' ↔ '.join(short_id(p) for p in pair)
+            add('TRANSFER', f"{pname}：转运直线 {100 * frac:.0f}% 处{who}贴近 {short_id(other)}" if target in pair else
+                f"{pname}：转运直线 {100 * frac:.0f}% 处 {who} 间隙不足", q=q.tolist(),
+                hits=[(p, part_label(p, index)) for p in others], decor=decor, labels=labels, final=True, hide_target=hide,
+                q_source='转运关节直线上按记录比例插值的关节角（规划数据，不是实测）',
+                lines=[head,
+                       f"◎ 脱离后直接走关节直线到纵带释放点 {row.get('point')}（12-02 规则，不加过渡点）；黄线 = 这条直线的 TCP 轨迹",
+                       f"◎ 直线检查在 {100 * frac:.1f}% 处停下：{part_label(pair[0], index) if pair[0] != target else '带着的箱'} ↔ {part_label(pair[1], index) if pair[1] != target else '带着的箱'} 间隙 {1000 * float(d):.2f} mm"
+                       + (f"（要求 ≥ {1000 * need:.1f} mm）" if need else '') + '，检查到第一个不够的状态就停，之后可能更近',
+                       f"◎ 释放区 {rec.get('points')} 个点都没过（{rec.get('result')}，来源 {region.name}）", code_line])
+            made += 1
+        elif 'SENT_PATH_REJECTED' in plain and _pair(plain) and _q_any(plain):
+            pair = _pair(plain); q = _q_any(plain); others, other = pair_others(pair, target)
+            seg = re.search(r'AUDIT:(\w+):SENT_PATH_REJECTED', plain); seg = STAGES.get(seg.group(1), seg.group(1)) if seg else '路径'
+            decor, labels, hide = [], [], False
+            pose = carried_pose(cdir, model, q, box) if target in pair else None
+            if pose is not None:
+                decor.append(('box', pose, np.asarray(box['size_m'], float) / 2, CARRIED_RGBA)); hide = True
+                labels.append((pose[:3, 3] + [0, 0, .1], '带着的箱'))
+            add('COLLISION', f"{pname}：{seg}发送路径审计撞 {short_id(pair[0])} ↔ {short_id(pair[1])}", q=q,
+                hits=[(p, part_label(p, index)) for p in others], decor=decor, labels=labels, final=True, hide_target=hide,
+                lines=[head, f"◎ {seg}的发送路径审计在这个状态拒绝：{part_label(pair[0], index)} ↔ {part_label(pair[1], index)}"
+                       + (f"（位置 {100 * _number(plain, 'fraction'):.0f}% ）" if _number(plain, 'fraction') is not None else ''), code_line])
+            made += 1
+        elif 'NATIVE_PLANNING_FAILED' in plain and plain.split(':')[0] in ('detach', 'transfer', 'withdraw'):
+            seg_key = plain.split(':')[0]; seg = STAGES.get(seg_key, seg_key)
+            native = next((f for f in (_profile_file(cdir, profile, seg_key, '-native.json'), _profile_file(cdir, profile, seg_key + '-plan-a', '-native.json'))
+                           if f.is_file()), None)       # plan A's loaded transfer LIN: transfer-plan-a-native.json
+            if native is None: continue
+            req = json.loads(native.read_text()).get('request') or {}
+            if req.get('q_start') is None or req.get('goal_pose') is None: continue
+            q0 = np.asarray(req['q_start'], float); ftcp = _flange_from_tcp(req)
+            F0 = _flange(model, q0); F1 = np.asarray(req['goal_pose'], float) @ np.linalg.inv(ftcp)
+            reach = line_reach(model, q0, F0, F1)
+            length = float(np.linalg.norm(F1[:3, 3] - F0[:3, 3]))
+            tcp0, goal = (F0 @ ftcp)[:3, 3], np.asarray(req['goal_pose'], float)[:3, 3]
+            decor = [('line', tcp0, goal, .003, LINE_RGBA), ('sphere', goal, .012, GOAL_RGBA)]
+            labels = [(goal + [0, 0, .04], f'{seg}直线的目标 TCP')]
+            pose = carried_pose(cdir, model, reach['q'], box) if seg_key != 'withdraw' else None; hide = False
+            if pose is not None:
+                decor.append(('box', pose, np.asarray(box['size_m'], float) / 2, CARRIED_RGBA)); hide = True
+            released = carried_pose(cdir, model, q0, box) if seg_key == 'withdraw' else None
+            if released is not None:     # the withdraw starts after the release: the carton where it was let go
+                decor.append(('box', released, np.asarray(box['size_m'], float) / 2, RELEASED_RGBA)); hide = True
+                labels.append((released[:3, 3] - [0, 0, .09], '已释放的箱（画在释放位、落带前）'))
+            joint = {'LIMIT': f"，J{(reach['joint'] or 0) + 1} 到 {reach['limit_deg'] or 0:.0f}° 限位", 'JUMP': '，再往前要换逆解分支（关节突变）',
+                     'OUT_OF_REACH': '，再往前没有连续逆解（伸到头或奇异）'}.get(reach.get('why'), '')
+            attempts = len((((json.loads(native.read_text()).get('result') or {}).get('lin_retry') or {}).get('attempts')) or ())
+            whole = reach['fraction'] >= 1. - 1e-9
+            add('LIN_REACH', f"{pname}：{seg}直线" + ('数值逆解能走完（规划仍失败）' if whole else f"只能走到 {100 * reach['fraction']:.0f}%{joint}"),
+                q=reach['q'].tolist(), decor=decor, labels=labels,
+                final=True, hide_target=hide, q_source=f'沿{seg}直线的连续数值逆解（显示用，不是规划结果）',
+                lines=[head, f"◎ {seg}直线 {1000 * length:.0f} mm（姿态不变）：Pilz LIN {attempts} 档速度都规划不出（NATIVE_PLANNING_FAILED，来源 {native.name}）",
+                       (f"◎ 显示用的连续数值逆解能沿直线走完（不查碰撞），失败原因不在关节限位；机器人画在直线终点" if whole else
+                        f"◎ 显示用的连续数值逆解从该段起点沿直线走，只能走到 {100 * reach['fraction']:.0f}%（约 {1000 * length * reach['fraction']:.0f} mm）{joint}；"
+                        f"机器人{'和带着的箱' if pose is not None else ''}画在走到的最远处，黄线 = 整条直线"), code_line])
+            made += 1
+    return made
+
+
 def plan_a_failure_states(folder, strategies, boxes=(), config=None, model=None):
     """The plan A failure states of a record, each drawable in the 3D view: dict(title, kind, final, target,
     layout (load_display_layout kwargs), world (plan A scene or None = the record's scene), q (None = q_start),
@@ -175,115 +508,25 @@ def plan_a_failure_states(folder, strategies, boxes=(), config=None, model=None)
             gdir = folder/g['folder']; h = float(g['h_m'])
             scene_file = next(iter(sorted(glob.glob(str(gdir/'native-scene-*-plan-a.json')))), None)
             world = json.loads(Path(scene_file).read_text())['world'] if scene_file else None
-            index = {o['id']: o for o in world or ()}
             layout = dict(lift_h_m=h, receiver_ids=(a.get('receiver_id'),) if a.get('receiver_id') else ())
-            head = (f"◎ 方案 A · {tname} · 升降 h = {1000 * h:.0f} mm（剪叉顶板离地 {g.get('top_plate_above_ground_mm', float('nan')):.0f} mm，"
+            grasp = '顶吸 · ' if g.get('grasp') == 'TOP_FACE' else ''
+            clamp = ((g.get('lift') or {}).get('clamped'))
+            head = (f"◎ 方案 A · {grasp}{tname} · 升降 h = {1000 * h:.0f} mm"
+                    + (f"（夹到行程{'下' if clamp == 'LOWER_LIMIT' else '上'}限）" if clamp else '')
+                    + f"（剪叉顶板离地 {g.get('top_plate_above_ground_mm', float('nan')):.0f} mm，"
                     f"横带面 z = {g.get('belt_top_z_m', float('nan')):.3f} m）· 场景 = 方案 A 实际规划用的场景"
                     + (f"（{Path(scene_file).name}）" if scene_file else '（没找到场景文件，按观测场景画）'))
-            group_states = []
-
-            def add(kind, title, q=None, hits=(), lines=(), decor=(), labels=(), final=False, hide_target=False, q_source=None, key=None):
-                st = dict(kind=kind, title=title, final=final, target=target, layout=layout, world=world, q=q, hits=list(hits),
-                          decor=list(decor), labels=list(labels), lines=[head] + list(lines), hide_target=hide_target,
-                          q_source=q_source or '记录里的关节角（规划数据，不是实测）', camera=None, h_m=h, key=key)
-                group_states.append(st); return st
-
-            for k in g.get('candidates') or []:
-                cdir = gdir/f'{target}-{k}'
-                pre = json.loads((cdir/'endpoint-precheck.json').read_text()) if (cdir/'endpoint-precheck.json').is_file() else []
-                for r in pre:
-                    pair = (r.get('failure') or {}).get('pair')
-                    if r.get('q') is not None and pair:
-                        stage = STAGES.get(r.get('stage'), r.get('stage'))
-                        add('COLLISION', f"{stage}位（终态预检）撞 {short_id(pair[0])} ↔ {short_id(pair[1])}", q=r['q'],
-                            hits=[(p, part_label(p, index)) for p in pair],
-                            lines=[f"◎ 碰撞：{part_label(pair[0], index)} ↔ {part_label(pair[1], index)}"
-                                   f"（{(r.get('failure') or {}).get('reason', '')}，要求间隙 {1000 * float((r.get('failure') or {}).get('required_pair_clearance_m', 0)):.1f} mm）",
-                                   f"◎ 来源：候选 {k} 的终态预检 endpoint-precheck.json，{stage}位的一个 IK 分支（结论 {r.get('conclusion')}）"],
-                            key=('pre', k, r.get('stage'), tuple(np.round(r['q'], 6))))
-                for r in pre:
-                    gate = GATE_NAMES.get(r.get('stage'), r.get('stage'))
-                    for x in r.get('removed') or []:
-                        angle = x.get('upper_from_up_deg')
-                        add('GATE', f"{gate}去掉的 IK 分支（上臂离竖直 {angle:.0f}°）" if angle is not None else f"{gate}去掉的 IK 分支",
-                            q=x['q'], lines=[f"◎ 姿态门：{gate}去掉这个 IK 分支" + (f"：上臂离竖直 {angle:.1f}°，门限 {r.get('max_from_vertical_deg', 45)}°" if angle is not None else ''),
-                                             f"◎ 来源：候选 {k} 的终态预检 endpoint-precheck.json（{r.get('stage')}）"],
-                            key=('gate', k, tuple(np.round(x['q'], 6))))
-            for f in g.get('failures') or []:
-                group_reasons.append(f)
-                reason = f.get('reason') or ''; stage = f.get('stage'); k = f.get('candidate')
-                gate = re.search(r'"gate":\s*"(\w+)"', reason)
-                code_line = (f"★ 最终原因（release-strategy.json）：{STAGES.get(stage, stage)} {f.get('code')} · "
-                             + re.sub(r'[\[{].*', '', reason).rstrip(':')[:110] + (f'（{gate.group(1)}）' if gate else ''))
-                if 'POSTURE_GATE_REJECTED' in reason:
-                    q = _q(reason)
-                    same = next((s for s in group_states if s['kind'] == 'GATE' and _same_q(s['q'], q)), None)
-                    if same is None:
-                        m = re.search(r'"upper_from_up_deg":\s*([-\d.eE]+)', reason)
-                        same = add('GATE', f"接近位姿目标被姿态门拒绝（上臂离竖直 {float(m.group(1)):.0f}°）" if m else '接近位姿目标被姿态门拒绝', q=q)
-                    same.update(final=True); same['lines'].append(code_line)
-                    continue
-                if k is None or stage in ('search', 'candidates'):
-                    other = re.search(r'与 (\S+?) 的模型包络重叠 ([\d.]+) mm', reason)
-                    hits = [(target, '目标箱 ' + tname)] + ([(other.group(1), f"重叠的箱 {'-'.join(other.group(1).split('-')[-2:])} · {other.group(2)} mm")] if other else [])
-                    add('NO_SEARCH', '没搜索候选：' + reason.split(':')[0][:40], hits=hits, final=True,
-                        q_source='观测起点 q_start（这一步没有机器人状态）',
-                        lines=[code_line, '◎ 目标的保守包络和别的箱子重叠，方案 A 没搜索候选和路径；机器人画在 q_start'])
-                    continue
-                if stage == 'release':
-                    add('RELEASE', '释放位不合：' + reason.split(':')[1][:40] if ':' in reason else reason[:40], final=True,
-                        q_source='观测起点 q_start（释放位检查没有机器人状态）', lines=[code_line])
-                    continue
-                cdir = gdir/f'{target}-{k}'
-                segment = 'withdraw' if 'withdraw:' in reason else stage
-                d = _native(cdir, segment)
-                if d is None:
-                    add('INFO', f"{STAGES.get(stage, stage)} {f.get('code')}", final=True, lines=[code_line, f'◎ 没找到 {segment}-native.json，机器人画在 q_start'],
-                        q_source='观测起点 q_start（没有该段的记录）')
-                    continue
-                req, res = d.get('request') or {}, d.get('result') or {}
-                q = req.get('q_start'); status = str(res.get('status'))
-                pair = (res.get('failure') or {}).get('pair')
-                if pair is None:
-                    m = PAIR.search(reason); pair = list(m.groups()) if m else None
-                seg = STAGES.get(segment, segment)
-                if pair:
-                    same = next((s for s in group_states if s['kind'] == 'COLLISION' and _same_q(s['q'], q)), None)
-                    where = '该段起点（上一段的终点）' if 'START' in status else '该段'
-                    text = f"◎ {seg}段 {status}：{where}撞 {part_label(pair[0], index)} ↔ {part_label(pair[1], index)}（来源 {segment}-native.json）"
-                    if same is not None:
-                        same.update(final=True); same['lines'] += [text, code_line]
-                    else:
-                        add('COLLISION', f"{seg}段起点撞 {short_id(pair[0])} ↔ {short_id(pair[1])}", q=q,
-                            hits=[(p, part_label(p, index)) for p in pair], final=True, lines=[text, code_line])
-                    continue
-                decor, labels, extra, hide = [], [], [], False
-                goal = np.asarray(req['goal_pose'], float) if req.get('goal_pose') is not None else None
-                if goal is not None:
-                    decor.append(('sphere', goal[:3, 3], .012, GOAL_RGBA)); labels.append((goal[:3, 3] + [0, 0, .04], f'{seg}直线的目标 TCP'))
-                    if model is not None and q is not None:
-                        try:
-                            tcp = _flange(model, q) @ _flange_from_tcp(req)
-                            decor.append(('line', tcp[:3, 3], goal[:3, 3], .003, GOAL_RGBA))
-                            extra.append(f"◎ 黄线 = 规划不出的直线：TCP 从当前位置到目标 {1000 * np.linalg.norm(goal[:3, 3] - tcp[:3, 3]):.0f} mm")
-                        except Exception as e:
-                            extra.append(f'◎ 当前 TCP 算不出：{type(e).__name__}: {e}')
-                if segment in ('withdraw', 'return_empty') and model is not None and q is not None and target in box_of:
-                    c = _native(cdir, 'contact')
-                    if c is not None and (c.get('request') or {}).get('goal_pose') is not None:
-                        F_contact = np.asarray(c['request']['goal_pose'], float) @ np.linalg.inv(_flange_from_tcp(c['request']))
-                        G = _flange(model, q) @ np.linalg.inv(F_contact)
-                        b = box_of[target]; pose = G @ np.asarray(b['pose'], float)
-                        decor.append(('box', pose, np.asarray(b['size_m'], float) / 2, RELEASED_RGBA)); hide = True
-                        labels.append((pose[:3, 3] - [0, 0, .09], '已释放的箱（画在释放位、落带前）'))
-                        extra.append('◎ 绿色箱 = 释放时的箱位（吸具接触时的相对位姿搬到释放位；落到横带后的位置没有记录）')
-                attempts = len(((res.get('lin_retry') or {}).get('attempts')) or ())
-                add('NO_PATH', f"{seg}直线规划不出（{status}）", q=q, decor=decor, labels=labels, final=True, hide_target=hide,
-                    lines=[f"◎ {seg}段：{'Pilz LIN ' + str(attempts) + ' 档速度都' if attempts else ''} {status}，原生没给碰撞对；机器人画在该段起点",
-                           *extra, code_line])
-            states += group_states
+            failures = [dict(r, reason=r.get('reason') or '') for r in g.get('failures') or []]
+            got, used = candidate_failure_states(gdir, target, g.get('candidates'), failures, world, layout, head, h, box_of, model, config)
+            for st in got:      # the record's own reason lines keep naming their file
+                st['lines'] = [x.replace('★ 最终原因：', '★ 最终原因（release-strategy.json）：') for x in st['lines']]
+            states += got; group_reasons += [r for r in g.get('failures') or []]
         for r in a.get('reasons') or []:
-            if r in group_reasons or r.get('code') != 'RECEIVER_FIT_FAILED': continue
+            if r in group_reasons: continue
+            if r.get('code') == 'LIFT_OUT_OF_RANGE':
+                states.append(lift_range_state(r, target, tname, a, box_of.get(target), config))
+                continue
+            if r.get('code') != 'RECEIVER_FIT_FAILED': continue
             reason = r.get('reason') or ''
             m = re.search(r'\{.*', reason); detail = {}
             try: detail = json.loads(m.group(0)) if m else {}
@@ -319,6 +562,39 @@ def plan_a_failure_states(folder, strategies, boxes=(), config=None, model=None)
     for st in states:
         st['lines'].append('◎ 只显示规划记录里的失败状态：不可执行，不连接设备')
     return states
+
+
+def lift_range_state(r, target, tname, a, box, config):
+    """A plan A LIFT_OUT_OF_RANGE reason: the lift at the range limit nearest the needed h, the needed belt surface
+    drawn as an orange rectangle over the belt (the belt's own outline at that limit, raised or lowered)."""
+    reason = r.get('reason') or ''; m = re.search(r'\{.*', reason); d = {}
+    try: d = json.loads(m.group(0)) if m else {}
+    except ValueError: d = {}
+    h, lo_hi = d.get('h_m'), d.get('range_m') or [None, None]
+    rid = a.get('receiver_id')
+    st = dict(kind='LIFT_RANGE', title='升降超出行程（没搜索）', final=True, target=target, world=None, q=None,
+              q_source='观测起点 q_start（方案 A 没走到机器人规划）', hits=[], decor=[], labels=[], hide_target=False, camera=None,
+              h_m=None, key=None, layout=dict(receiver_ids=(rid,)) if rid else {})
+    lines = [f"★ 最终原因（release-strategy.json）：LIFT_OUT_OF_RANGE · 方案 A · {tname}"]
+    if h is None or lo_hi[0] is None:
+        st['lines'] = lines + [reason[:160]]; return st
+    edge = min(max(float(h), lo_hi[0]), lo_hi[1]); side = '上' if h > lo_hi[1] else '下'
+    st['layout'] = dict(st['layout'], lift_h_m=edge); st['h_m'] = edge
+    lines.append(f"◎ 箱底（正吸保持姿态）z = {d.get('z_b_m', float('nan')):.3f} m，横带要在它下面 5 cm：需要横带面 z = {d.get('belt_top_z_m', float('nan')):.3f} m，"
+                 f"即 h = {1000 * float(h):.0f} mm；行程 {1000 * lo_hi[0]:.0f} … {1000 * lo_hi[1]:.0f} mm，超出{side}限 {1000 * abs(float(h) - edge):.0f} mm")
+    lines.append(f"◎ 画法：升降停在行程{side}限（h = {1000 * edge:.0f} mm），橙框 = 需要的横带面高度；正吸不夹到行程内（只有顶吸夹，12-09 决定）")
+    if config is not None and box is not None:
+        try:
+            from unloading_sim.workbench.single_carton.transverse_view import receiver_fit_sketch
+            sk = receiver_fit_sketch(config, box, edge)
+            ring = np.asarray(sk['belt'], float).copy(); ring[:, 2] = float(d['belt_top_z_m'])
+            st['decor'] = [('line', ring[i], ring[(i + 1) % 4], .004, NEED_RGBA) for i in range(4)]
+            st['decor'] += [('line', sk['belt'][i], ring[i], .002, NEED_RGBA) for i in range(4)]
+            st['labels'] = [(ring.mean(0) + [0, 0, .05], f"需要的横带面 z = {float(d['belt_top_z_m']):.3f} m（差 {1000 * abs(float(h) - edge):.0f} mm）")]
+        except Exception as e:
+            lines.append(f'◎ 示意图画不出：{type(e).__name__}: {e}')
+    st['lines'] = lines
+    return st
 
 
 def default_state(states):
