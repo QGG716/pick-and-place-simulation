@@ -82,3 +82,13 @@ d2cb0744 的 3 号箱直线方案本来就能过。诊断时临时去掉它的�
 ## 未运行 / 未验证
 
 - 横移方案只在强制诊断里完整走过一次，没有在正常流程里被用上；真机没跑，物理验收 NOT_RUN。
+
+## 现场树（用户 "生成新的现场树，做真机测试"）
+
+- `/home/jd/eco65-field/20261210-0ad9b02`，由 `make_field_tree.sh 0ad9b02` 从 20261209-a1fb97b 建出：
+  - 链接、标定照旧；
+  - 变体依次生成 rest_seam → neighbour_detach → order_pieces → side_step，与主目录变体逐键一致（只差树路径）；
+  - 原生 `install/moveit-dev21`，`ROS_DOMAIN_ID=42`。
+- 只读检查（不连设备、不动机械臂）：`--check-config` 两类问题清单都为空，`--ui-smoke` 退出码 0、无报错、无残留进程。
+- `/home/jd/eco65-field/start.sh` 改为启动这棵树：树路径、变体、dev21、ROS 域 42；旧入口备份为 `start.sh.bak-20261210-a1fb97b`。
+- GPU 服务器连通检查没有替用户跑（要 SSH 到服务器），`start.sh` 启动时会先查。
