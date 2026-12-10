@@ -1,6 +1,6 @@
 """Why a carton was not planned, in the 3D view (user 2026-12-09 "把规划不出来的原因做到三维查看器里").
 
-    M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 python tools/view_field_failures_in_sim.py [--tree DIR] [--job ID]
+    M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 .venv/bin/python tools/view_field_failures_in_sim.py [--tree DIR] [--job ID]
 
 Opens a field job of a field tree (default: the tree /home/jd/eco65-field/start.sh starts and its newest job with
 rounds). For each round (one task record) the search order of that round is listed with each carton's outcome:

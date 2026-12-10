@@ -3051,7 +3051,7 @@ physical acceptance NOT_RUN.
 - 计划变化、观测作废、或真机开始执行（循环或复位）时，回放自动结束并回到实时。
 - **真机同步**：执行期间机器人按实测关节显示，数据取自循环监视线程已有的 50 Hz 反馈（`cycle.last_feedback.actual_q`），视图自己不发任何设备请求；空闲时仍用机械臂视图的 10 Hz 采样。执行期间刷新 10 Hz（原 5 Hz），回放约 30 Hz。浮层显示当前阶段、本段已发送比例、最大跟踪误差；规划路径上有指令进度点，实测 TCP 轨迹以白线画在规划路径旁。
 - 吸附确认后目标箱按计划的附着变换画在吸具上（不是实测箱位），从冻结场景的原位置隐藏；压力确认释放后留在释放时的位置（之后去向未建模）。停止不释放：只要“可能持箱”标志还在，箱子一直画在吸具上。空载演练（不吸附）时箱子不随动。
-- **离线查看已存记录**：`python tools/view_plan_in_sim.py <task_id> --config <现场配置>` 打开同一视图并回放该记录的 `complete-plan.json`，不导入也不连接设备；`--screenshot` 按时间点导出画面。
+- **离线查看已存记录**：`.venv/bin/python tools/view_plan_in_sim.py <task_id> --config <现场配置>` 打开同一视图并回放该记录的 `complete-plan.json`，不导入也不连接设备；`--screenshot` 按时间点导出画面。
 - 实现：`workbench/single_carton/scene_motion.py`（时间轴、实机跟随、每帧显示状态，不依赖 Tk 和 MuJoCo）、`scene_gpu.py`（第二套半透明机器人、路径线与箱体作为每帧装饰几何）、`scene_view.py`（回放条；无 EGL GPU 时的 Tk 画布视图同样支持，实测位置画成线框）。
 - 实现者的显示取值，待用户确认：建立真空和释放在回放里各停 1 s（示意，实际按压力判定）；不做物理仿真；执行期间 10 Hz 刷新。
 - 检查（`docs/evidence/20261129_sim_playback_sync/report.json`）：用 11-26 的完整计划记录 cc2546c8 在虚拟显示里回放——4 段、运动 93.7 s；吸附瞬间随动箱位与目标箱位差 3e-12，释放后箱位与计划释放位姿差 3e-15；时间轴构建 30–60 ms（每个计划一次），每帧渲染中位 27 ms。实机同步只用假循环对象驱动检查过（无设备）。连续抓放入口 `--ui-smoke` 通过。截图在 `outputs/viz/sim_playback_sync_20261129/`（含现场 CAD，不入库）。

@@ -1,7 +1,7 @@
 """3D comparison viewer of the 2026-12-08 evening work (user 2026-12-08 "把你的改动弄到三维查看器里给我看", "三维查看器里，
 要把rgb图像附上", and on the 3D view "我要的是连续规划，按层从上到下，把一面箱子都卸完").
 
-    M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 python tools/view_multi_type_in_sim.py [--first 37ddd327]
+    M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 .venv/bin/python tools/view_multi_type_in_sim.py [--first 37ddd327]
 
 The workbench's 3D simulation view (STEP static layer, task scene, measured cartons, robot with tool and mast,
 playback bar) on the field frames of 2026-12-08 (tree 20261208-a86f6eb, 18:12-18:23), with a switch that keeps the

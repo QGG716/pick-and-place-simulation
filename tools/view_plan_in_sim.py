@@ -1,6 +1,6 @@
 """Open the 3D simulation environment on one saved task record and replay its complete plan.
 
-    python tools/view_plan_in_sim.py <task id | record folder> --config <single-carton config>
+    .venv/bin/python tools/view_plan_in_sim.py <task id | record folder> --config <single-carton config>
 
 The same view as the workbench's "三维仿真环境" (STEP static layer of the given
 configuration, the record's task scene and measured cartons, robot with tool and

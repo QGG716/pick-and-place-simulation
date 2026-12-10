@@ -78,9 +78,9 @@
 三维查看器截图：`viewer/改前-d2cb0744-2号失败.png`（品红是 2 号，红色是和它静止重叠的 4 号和下层 0 号）、`viewer/改后-d2cb0744-第1箱2号.png`。
 
 ```bash
-M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 python tools/view_field_failures_in_sim.py                      # 当前现场树最新作业
-M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 python tools/view_field_failures_in_sim.py --job 9bfd2c65       # 指定作业
-M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 python tools/view_field_failures_in_sim.py --replay outputs/rest-seam-20261209/base --replay outputs/rest-seam-20261209/new
+M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 .venv/bin/python tools/view_field_failures_in_sim.py                      # 当前现场树最新作业
+M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 .venv/bin/python tools/view_field_failures_in_sim.py --job 9bfd2c65       # 指定作业
+M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 .venv/bin/python tools/view_field_failures_in_sim.py --replay outputs/rest-seam-20261209/base --replay outputs/rest-seam-20261209/new
 ```
 
 ## 测试
