@@ -228,6 +228,39 @@ class SingleCartonContact {
         allowed.push_back(J::array({target,oid}));
       }
     }
+    // payload_neighbour_record_only (user decision 2026-12-10 "脱垛段允许被抓箱与其临箱接触，这可以解决
+    // 重叠、相交的问题。现实中的箱子，是不可能出现重叠、相交的"): in the detach stage only, the carried
+    // carton may touch or pass through the named neighbouring cartons - measured cartons, their clipped
+    // adjacent-contact pieces, unresolved carton volumes and neighbour shadows. Each is an allowed pair
+    // with the carried carton, appended after the payload support pairs, and carries no support-plane
+    // rule (it is not in "supports"). Robot, tool and cups keep every rule; the caller re-checks the
+    // detach sent path without this permission as a record only. Capability payload_neighbour_record_only_v1.
+    if(spec_.contains("payload_neighbour_record_only")) {
+      const auto& pn=spec_.at("payload_neighbour_record_only");
+      if(!pn.is_object() || !pn.contains("basis") || !pn.at("basis").is_string() || pn.at("basis").get<std::string>().empty())
+        throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_BASIS_REQUIRED");
+      if(!loaded_ || !req.contains("stage") || req.at("stage")!="detach")
+        throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_STAGE_INVALID");
+      if(!pn.contains("object_ids") || !pn.at("object_ids").is_array())
+        throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID");
+      std::set<std::string> named;
+      for(const auto& support:spec_.at("supports"))named.insert(support.at("id").get<std::string>());
+      if(spec_.contains("payload_support_record_only"))
+        for(const auto& oid:spec_.at("payload_support_record_only").at("object_ids"))named.insert(oid.get<std::string>());
+      const std::set<std::string> kinds={"carton","adjacent_contact","unresolved_carton_volume","neighbor_shadow"};
+      for(const auto& oid:pn.at("object_ids")) {
+        if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second)
+          throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID");
+        bool found=false;
+        for(const auto& object:req.at("world"))if(object.at("id")==oid) {
+          if(!kinds.count(object.value("category",std::string())))
+            throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID");
+          found=true;
+        }
+        if(!found)throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_UNKNOWN");
+        allowed.push_back(J::array({target,oid}));
+      }
+    }
     // neighbor_lip_contact (user decision 2026-11-24, "允许吸盘碰到邻箱"): the
     // flexible terminal lip of every connected cup may touch the named
     // neighbouring-carton objects; rigid inserts, the tool body and the robot

@@ -1,0 +1,714 @@
+{
+ "frames": [
+  {
+   "frame": "02fe9ad0",
+   "before": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.75,
+     8.22,
+     6.09
+    ]
+   },
+   "after": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.33,
+     7.76,
+     5.59
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "09e91ca0",
+   "before": {
+    "queue": [
+     2,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-2",
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 7fae1edd-ee98-4d2b-90ee-1a6698bc009f-carton-8 的模型包络重叠 1.588 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+     }
+    ],
+    "planning_s": [
+     13.65
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     1
+    ],
+    "planned": 2,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.29,
+     7.82
+    ]
+   },
+   "neighbour_records": [
+    {
+     "kind": "AT_REST",
+     "file": "carton-1/7fae1edd-ee98-4d2b-90ee-1a6698bc009f-carton-2-payload-rest-check.json",
+     "overlaps": [
+      {
+       "id": "ee-1a6698bc009f-carton-8",
+       "mm": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "frame": "102f3c75",
+   "before": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-cart"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "planning_s": [
+     14.12
+    ]
+   },
+   "after": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-cart"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "planning_s": [
+     12.86
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "1be3f247",
+   "before": {
+    "queue": [
+     2,
+     5,
+     6
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.86,
+     8.03,
+     5.45
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     5,
+     6
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     4.52,
+     6.17,
+     4.18
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "28a66842",
+   "before": {
+    "queue": [
+     2,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.47,
+     9.01,
+     5.96
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     4.86,
+     6.98,
+     4.53
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "466f306f",
+   "before": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-4",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"bdebce1c-e8a8-4b11-b4b1-89b394897b28-cart"
+     }
+    ],
+    "planning_s": [
+     7.08,
+     8.0,
+     10.42
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-4",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"bdebce1c-e8a8-4b11-b4b1-89b394897b28-cart"
+     }
+    ],
+    "planning_s": [
+     5.62,
+     7.1,
+     8.71
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "4a954eb4",
+   "before": {
+    "queue": [
+     2,
+     5,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.56,
+     7.37,
+     5.36
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     5,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.4,
+     6.13,
+     4.57
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "5303a106",
+   "before": {
+    "queue": [
+     0,
+     3,
+     2
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 760, 'fraction': 0.5, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['f55559b1-d2a9-4896-b229-f60404a81add-carton-0', 'rgbd"
+     },
+     {
+      "target": "-carton-3",
+      "reason": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+     },
+     {
+      "target": "-carton-2",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"f55559b1-d2a9-4896-b229-f60404a81add-cart"
+     }
+    ],
+    "planning_s": [
+     28.34
+    ]
+   },
+   "after": {
+    "queue": [
+     0,
+     3,
+     2
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-2",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"f55559b1-d2a9-4896-b229-f60404a81add-cart"
+     }
+    ],
+    "planning_s": [
+     4.97,
+     6.54,
+     8.24
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "62c18414",
+   "before": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST: 保守不确定性包络与 56f2543b-3b8c-443e-9017-969c42b5828e-carton-7 相交；当前观测尚不能证明带载路径安全，不代表实物相交或全部箱体假设均无解（终态预检）"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED"
+     }
+    ],
+    "planning_s": [
+     14.23
+    ]
+   },
+   "after": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 2,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.91,
+     7.51
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "67e09be3",
+   "before": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST: 保守不确定性包络与 2f6392b5-b20c-4ca1-b955-2bb65bdfce08-carton-6 相交；当前观测尚不能证明带载路径安全，不代表实物相交或全部箱体假设均无解（终态预检）"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "planning_s": [
+     4.31
+    ]
+   },
+   "after": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 2,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.85,
+     7.54
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "77591877",
+   "before": {
+    "queue": [
+     2,
+     6,
+     8
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.85,
+     18.59,
+     5.69
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     6,
+     8
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     4.8,
+     6.41,
+     4.53
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "94a9c244",
+   "before": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.01,
+     5.86,
+     5.08
+    ]
+   },
+   "after": {
+    "queue": [
+     1,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.78,
+     5.37,
+     4.5
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "96cc70b2",
+   "before": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-cart"
+     },
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "planning_s": [
+     16.31
+    ]
+   },
+   "after": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-cart"
+     },
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "planning_s": [
+     17.3
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "d00257b5",
+   "before": {
+    "queue": [
+     3,
+     8,
+     7
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.13,
+     7.64,
+     5.2
+    ]
+   },
+   "after": {
+    "queue": [
+     3,
+     8,
+     7
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.71,
+     8.36,
+     5.32
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "d2cb0744",
+   "before": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.65,
+     6.82,
+     16.13
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     4.66,
+     5.3,
+     4.76
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "e04a89d7",
+   "before": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 68dd3550-f1f6-426c-8e29-da71f2c33c6b-carton-1 的模型包络重叠 25.349 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"68dd3550-f1f6-426c-8e29-da71f2c33c6b-cart"
+     }
+    ],
+    "planning_s": [
+     8.84
+    ]
+   },
+   "after": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 2,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     8.65,
+     9.19
+    ]
+   },
+   "neighbour_records": [
+    {
+     "kind": "AT_REST",
+     "file": "carton-1/68dd3550-f1f6-426c-8e29-da71f2c33c6b-carton-0-payload-rest-check.json",
+     "overlaps": [
+      {
+       "id": "29-da71f2c33c6b-carton-1",
+       "mm": 25.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "frame": "f67badbf",
+   "before": {
+    "queue": [
+     4,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.88,
+     7.6,
+     14.4
+    ]
+   },
+   "after": {
+    "queue": [
+     4,
+     6,
+     5
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     4.48,
+     5.78,
+     4.42
+    ]
+   },
+   "neighbour_records": []
+  },
+  {
+   "frame": "f8d71076",
+   "before": {
+    "queue": [
+     2,
+     1,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     6.86,
+     10.57,
+     13.86
+    ]
+   },
+   "after": {
+    "queue": [
+     2,
+     1,
+     3
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "planning_s": [
+     5.67,
+     6.44,
+     5.53
+    ]
+   },
+   "neighbour_records": []
+  }
+ ],
+ "total": {
+  "before": [
+   32,
+   48
+  ],
+  "after": [
+   42,
+   48
+  ]
+ }
+}

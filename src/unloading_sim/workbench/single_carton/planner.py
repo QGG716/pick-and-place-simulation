@@ -1882,9 +1882,15 @@ class SinglePlanner(EmptyPlanner):
         anything closer is left to the native clearance checks.
         """
         supports={s['id'] for s in self.detach_supports(world,box)};hits=[]
+        # payload_neighbour_contact (user decision 2026-12-10): an overlap with a neighbouring carton at rest is the
+        # start of the detach, where the carried carton may touch it; recorded, not refused.
+        neighbours={i for i,_,_ in self.payload_neighbour_objects(world,box)} if self.payload_neighbour_setting() else set()
+        allowed=[]
         for o in world:
             if o['id']==box['id'] or o['id'] in supports or 'size' not in o:continue
             depth=obb_overlap_depth(box['pose'],np.asarray(box['size_m'])/2,o['pose'],np.asarray(o['size'])/2)
+            if depth>PAYLOAD_REST_DEPTH_M and o['id'] in neighbours:
+                allowed.append(dict(id=o['id'],category=o.get('category'),overlap_depth_m=depth));continue
             if depth>PAYLOAD_REST_DEPTH_M:hits.append(dict(id=o['id'],category=o.get('category'),overlap_depth_m=depth,
                 geometry_uncertain=bool(o.get('geometry_uncertain') or o.get('category') in {'unresolved_carton_volume','neighbor_shadow'})))
         bounds=(self.site.get('site') or {}).get('workspace_bounds_m')
@@ -1893,6 +1899,8 @@ class SinglePlanner(EmptyPlanner):
             lo,hi=np.asarray(bounds,float);c=np.asarray(box['corners_m'],float)
             outside=bool(np.any(c<lo) or np.any(c>hi))
         result=dict(intersections=sorted(hits,key=lambda h:-h['overlap_depth_m']),outside_workspace=outside,supports=sorted(supports))
+        if allowed:result['payload_neighbour_contact']=dict(policy=dict(self.payload_neighbour_setting()),status='RECORD_ONLY_NOT_A_DECISION',
+                                                         overlaps=sorted(allowed,key=lambda h:-h['overlap_depth_m']))
         if box.get('uncertainty') or any(h['geometry_uncertain'] for h in hits):
             result.update(geometry_basis='CONSERVATIVE_UNCERTAINTY_ENVELOPE',
                           measured_volume_overlap_proven=False,all_hypotheses_infeasible_proven=False)
@@ -2184,6 +2192,24 @@ class SinglePlanner(EmptyPlanner):
                  single_carton_contact=spec)
         out.pop('payload_support_record_only',None)
         return out
+    @staticmethod
+    def loaded_record_rows(parts):
+        """Rows of a loaded segment's record re-check, one per chunk: the chunk's own first state the unchanged rules
+        reject (``first``), or PASS. Every chunk request starts from the segment start and the worker checks that start
+        state first (its ``failure`` when ``path_failure`` is None): a start in contact is the segment's state 0, kept
+        once as ``start_state`` and never attributed to a later chunk's first state (record content only)."""
+        rows=[]
+        for a,b,r in parts:
+            own=r.get('path_failure');start=r.get('failure') if own is None else None
+            clean=own is None and (start is not None or (r.get('native_valid') and r.get('legacy_intersection_valid')))
+            rows.append(dict(states=[a,b],result='PASS' if clean else 'CONTACT_OR_CLEARANCE_SHORTFALL',
+                             first=None if own is None and start is None or own is None and a>0 else
+                             (lambda f,state:dict(pair=f.get('pair'),support=f.get('support'),surface_distance_m=f.get('surface_distance_m'),
+                                                  reason=f.get('reason'),state=state,fraction=f.get('fraction'),q_rad=f.get('q_rad')))(
+                                 own if own is not None else start,a+int((own or {}).get('edge',0))),
+                             **({} if start is None else dict(start_state=dict(pair=start.get('pair'),reason=start.get('reason'),
+                                                                               surface_distance_m=start.get('surface_distance_m'))))))
+        return rows
     def record_payload_support_contacts(self,segment,folder,cancelled=None):
         """A loaded segment's sent path checked again WITH the unchanged support rules (pair
         clearance and support plane), in parallel chunks: each chunk reports its first state that
@@ -2203,12 +2229,7 @@ class SinglePlanner(EmptyPlanner):
             audit,chunks=self.sent_check_chunks(dict(segment,context=strip(context),record=record+'-payload-support-record',audit_parts=parts),folder,
                                                 max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
             parts=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
-            rows=[]
-            for a,b,r in parts:
-                f=r.get('path_failure') or r.get('failure')
-                rows.append(dict(states=[a,b],result='PASS' if f is None and r.get('native_valid') and r.get('legacy_intersection_valid') else 'CONTACT_OR_CLEARANCE_SHORTFALL',
-                                 first=None if f is None else dict(pair=f.get('pair'),support=f.get('support'),surface_distance_m=f.get('surface_distance_m'),
-                                     reason=f.get('reason'),state=a+int(f.get('edge',0)),fraction=f.get('fraction'),q_rad=f.get('q_rad'))))
+            rows=self.loaded_record_rows(parts)
             out=dict(policy=dict(self.payload_support_setting() or {}),status='RECORD_ONLY_NOT_A_DECISION',audit=audit,
                      scope='FIRST_STATE_PER_CHUNK_REJECTED_BY_THE_UNCHANGED_SUPPORT_RULES',chunks=rows,
                      any_contact=any(r['first'] is not None for r in rows),wall_s=time.monotonic()-started)
@@ -2216,9 +2237,53 @@ class SinglePlanner(EmptyPlanner):
             out=dict(policy=dict(self.payload_support_setting() or {}),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
         self.write_evidence(folder/(record+'-payload-support-contact.json'),out,'payload-support-contact.json')
         return out
+    def payload_neighbour_setting(self):
+        """payload_neighbour_contact (user decision 2026-12-10 "脱垛段允许被抓箱与其临箱接触"): the policy when on,
+        else None (payload_neighbour.py)."""
+        from .payload_neighbour import policy
+        return policy(getattr(self,'site',None))
+    def payload_neighbour_objects(self,world,box):
+        """[(id, category, gap_m)] of the target's neighbouring cartons under payload_neighbour_contact (objects of the
+        neighbour categories within reach_m of its envelope at rest), without its own supports and support bodies."""
+        from .payload_neighbour import neighbours
+        key=(id(world),len(world),box['id'],tuple(np.asarray(box['pose'],float).ravel()),tuple(box['size_m']))
+        cache=getattr(self,'_payload_neighbour_cache',None)
+        if cache is not None and cache[0]==key:return cache[1]
+        try:own={s['id'] for s in self.detach_supports(world,box)}
+        except ValueError:own=set()
+        if self.payload_support_setting() is not None:own|=set(self.payload_support_ids(world,box))
+        out=neighbours(world,box,self.payload_neighbour_setting(),own)
+        self._payload_neighbour_cache=(key,out)
+        return out
+    def record_payload_neighbour_contacts(self,segment,folder,cancelled=None):
+        """A detach sent path (or the detach part of a detach_transfer segment) checked again WITHOUT the neighbour
+        permission (unchanged rules), in parallel chunks: each chunk reports its first state that the unchanged rules
+        reject, or PASS. A record only: it never changes the plan or its decision."""
+        from .payload_neighbour import RECORD_KEY,without_permission
+        context=segment.get('context') or segment['evidence']['context']
+        parts=segment.get('audit_parts') or segment.get('record_audit_parts')
+        if RECORD_KEY not in context and not any(RECORD_KEY in (x.get('context') or {}) for x in parts or []):return None
+        record=segment.get('record') or segment['stage']
+        started=time.monotonic()
+        try:
+            parts=None if not parts else [dict(x,context=without_permission(x['context'])) for x in parts]
+            audit,chunks=self.sent_check_chunks(dict(segment,context=without_permission(context),record=record+'-payload-neighbour-record',audit_parts=parts),folder,
+                                                max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
+            parts=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
+            rows=self.loaded_record_rows(parts)
+            named=sorted({i for c in [context]+[x['context'] for x in segment.get('audit_parts') or segment.get('record_audit_parts') or []]
+                          for i in ((c or {}).get(RECORD_KEY) or {}).get('object_ids') or []})
+            out=dict(policy=dict(self.payload_neighbour_setting() or {}),status='RECORD_ONLY_NOT_A_DECISION',audit=audit,neighbour_ids=named,
+                     scope='FIRST_STATE_PER_CHUNK_REJECTED_WITHOUT_THE_NEIGHBOUR_PERMISSION',chunks=rows,
+                     any_contact=any(r['first'] is not None for r in rows),wall_s=time.monotonic()-started)
+        except Exception as e:
+            out=dict(policy=dict(self.payload_neighbour_setting() or {}),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
+        self.write_evidence(folder/(record+'-payload-neighbour-contact.json'),out,'payload-neighbour-contact.json')
+        return out
     def record_runner(self,kind):
         return {'target_cup_approach_contact':self.record_target_cup_contacts,'mast_contact':self.record_mast_contacts,
-                'payload_support_contact':self.record_payload_support_contacts}[kind]
+                'payload_support_contact':self.record_payload_support_contacts,
+                'payload_neighbour_contact':self.record_payload_neighbour_contacts}[kind]
     TARGET_CUP_MODE='CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY'
     def target_cup_setting(self):
         setting=(getattr(self,'site',{}) or {}).get('target_cup_approach_contact')
@@ -2289,6 +2354,17 @@ class SinglePlanner(EmptyPlanner):
             pairs += [[box['id'],s['id']] for s in kept]+[[box['id'],i] for i in object_ids]
             supports=kept
         else:pairs += [[box['id'],s['id']] for s in supports]
+        neighbour_record=None
+        if loaded and stage=='detach' and self.payload_neighbour_setting() is not None:
+            # payload_neighbour_contact (user decision 2026-12-10 "脱垛段允许被抓箱与其临箱接触"): in the detach the
+            # carried carton vs every neighbouring carton is allowed (the worker adds these pairs after the payload
+            # support pairs, native capability payload_neighbour_record_only_v1); the record re-check drops them.
+            named={s['id'] for s in supports}|set((support_record or {}).get('object_ids') or [])
+            ids=[i for i,_,_ in self.payload_neighbour_objects(world,box) if i not in named]
+            if ids:
+                setting=self.payload_neighbour_setting()
+                neighbour_record=dict(basis=setting['basis'],object_ids=ids,reach_m=setting['reach_m'])
+                pairs += [[box['id'],i] for i in ids]
         neighbor_lips=self.neighbor_lip_objects(world,box)
         if neighbor_lips is not None:
             connected=self.contact_geometry['connected_cup_ids']
@@ -2313,6 +2389,8 @@ class SinglePlanner(EmptyPlanner):
                   allow_contact=contact,supports=list(supports))
         if support_record is not None:
             spec['payload_support_record_only']=dict(basis=support_record['basis'],object_ids=list(support_record['object_ids']))
+        if neighbour_record is not None:
+            spec['payload_neighbour_record_only']=dict(basis=neighbour_record['basis'],object_ids=list(neighbour_record['object_ids']))
         if box.get('uncertainty'):spec['geometry_uncertainty']=box['uncertainty']
         if neighbor_lips is not None:
             spec['neighbor_lip_contact']=dict(object_ids=neighbor_lips,basis=self.site['neighbor_lip_contact']['basis'])
@@ -2342,6 +2420,7 @@ class SinglePlanner(EmptyPlanner):
         # pair list for an identical scene / allowed pairs / attachment / policy.
         if self.site.get('workspace_pair_cache'):context['workspace_pair_cache']=True
         if support_record is not None:context['payload_support_record_only']=support_record
+        if neighbour_record is not None:context['payload_neighbour_record_only']=neighbour_record
         return context
     # -- step 4: evidence writer and scene handles --------------------------------------
     def write_evidence(self,path,value,name,**options):
@@ -2626,6 +2705,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_NEIGHBOR_CUP_BODY')
         if self.payload_support_setting() and not capabilities.get('payload_support_record_only_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY')
+        if self.payload_neighbour_setting() and not capabilities.get('payload_neighbour_record_only_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_NEIGHBOUR_RECORD_ONLY')
         if self.target_cup_setting() and not capabilities.get('target_cup_approach_contact_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):
@@ -3576,7 +3657,7 @@ class SinglePlanner(EmptyPlanner):
             segment.pop('audit_parts',None);segment['audit_parts_checked']=checked['audit_parts']
             # payload_support_contact: the record re-check needs the parts' own contexts; plan_cycle
             # hands them to the record job and drops them before the plan is built.
-            if self.payload_support_setting() is not None:segment['record_audit_parts']=spec
+            if self.payload_support_setting() is not None or self.payload_neighbour_setting() is not None:segment['record_audit_parts']=spec
         segment['evidence']=dict(native_plan='PASS',sent_path_collision='PASS' if recorded is None else 'COLLISION_RECORDED_NOT_VETOED',
                                  **({} if recorded is None else dict(collision_recorded=recorded)),planner=segment['planner'],
                                  native_result=segment['native_result'],collision_result=checked,context=context,hardware_execution='NOT_RUN')
@@ -5776,8 +5857,19 @@ class SinglePlanner(EmptyPlanner):
                         else:
                             with timing.span('plan_cycle.payload_support_record',stage=segment['stage']):
                                 segment['evidence']['payload_support_contact']=self.record_payload_support_contacts(segment,folder)
+                # payload_neighbour_contact: record (never decide) where a detach's carried carton breaks the
+                # unchanged rules against its neighbouring cartons.
+                if self.payload_neighbour_setting():
+                    for segment in segments:
+                        ctx=segment.get('context') or segment['evidence'].get('context') or {}
+                        if not ('payload_neighbour_record_only' in ctx or any('payload_neighbour_record_only' in (x.get('context') or {})
+                                                                           for x in segment.get('audit_parts') or segment.get('record_audit_parts') or [])):continue
+                        if deferred:record_jobs.append(('payload_neighbour_contact',segment))
+                        else:
+                            with timing.span('plan_cycle.payload_neighbour_record',stage=segment['stage']):
+                                segment['evidence']['payload_neighbour_contact']=self.record_payload_neighbour_contacts(segment,folder)
                 record_jobs=[(kind,dict(stage=s['stage'],record=s.get('record'),context=s.get('context'),
-                                         audit_parts=s.get('audit_parts') or (s.get('record_audit_parts') if kind=='payload_support_contact' else None),
+                                         audit_parts=s.get('audit_parts') or (s.get('record_audit_parts') if kind in ('payload_support_contact','payload_neighbour_contact') else None),
                                          prepared=s['prepared'],evidence=s['evidence'])) for kind,s in record_jobs]
                 for segment in segments:segment.pop('record_audit_parts',None)     # never in the plan
                 for segment in segments:

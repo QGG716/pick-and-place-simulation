@@ -1,0 +1,43 @@
+Record-only re-check of payload_neighbour_contact: same variant with record_only_audits INLINE (decisions unchanged), dev21.
+Per detach (or detach part of detach_transfer): the neighbours allowed, then per chunk of the sent path re-checked WITHOUT the permission its first rejected state.
+===== 09e91ca0 planned 2 / 2 QUEUE_DONE (same as the main replay)
+   carton-1/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact True
+      neighbours allowed: d2b-90ee-1a6698bc009f-carton-8
+      chunk [0, 3010] first rejected state 0 pair ['90ee-1a6698bc009f-carton-2', '90ee-1a6698bc009f-carton-8'] distance mm -1000.0 INTERSECTION_OR_CONTACT
+      chunks PASS 12 of 13
+   carton-2/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact False
+      neighbours allowed: rgbd_neighbor_shadow_5_11_9, rgbd_neighbor_shadow_6_11_9
+      chunks PASS 13 of 13
+===== 5303a106 planned 2 / 3 NO_PLAN_FOR_REMAINING_QUEUE (same as the main replay)
+   carton-1/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact True
+      neighbours allowed: rgbd_observed_8_19_11_s0_adj2, rgbd_observed_8_19_13_s1_adj2
+      chunk [0, 2906] first rejected state 554 pair ['b229-f60404a81add-carton-0', 'd_observed_8_19_11_s0_adj2'] distance mm 1.5 CLEARANCE_INSUFFICIENT
+      chunk [2906, 5813] first rejected state 2906 pair ['b229-f60404a81add-carton-0', 'd_observed_8_19_11_s0_adj2'] distance mm 1.4 CLEARANCE_INSUFFICIENT
+      chunk [5813, 8719] first rejected state 5813 pair ['b229-f60404a81add-carton-0', 'd_observed_8_19_11_s0_adj2'] distance mm 1.4 CLEARANCE_INSUFFICIENT
+      chunks PASS 10 of 13
+===== 62c18414 planned 2 / 2 QUEUE_DONE (same as the main replay)
+   carton-1/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact True
+      neighbours allowed: 43e-9017-969c42b5828e-carton-7
+      chunk [0, 2972] first rejected state 0 pair ['9017-969c42b5828e-carton-0', '9017-969c42b5828e-carton-7'] distance mm -1000.0 INTERSECTION_OR_CONTACT
+      chunks PASS 12 of 13
+   carton-2/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact False
+      neighbours allowed: rgbd_neighbor_shadow_5_11_9, rgbd_neighbor_shadow_6_11_9, rgbd_neighbor_shadow_7_11_10
+      chunks PASS 13 of 13
+===== 67e09be3 planned 2 / 2 QUEUE_DONE (same as the main replay)
+   carton-1/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact True
+      neighbours allowed: ca1-b955-2bb65bdfce08-carton-6
+      chunk [0, 2977] first rejected state 0 pair ['b955-2bb65bdfce08-carton-0', 'b955-2bb65bdfce08-carton-6'] distance mm -1000.0 INTERSECTION_OR_CONTACT
+      chunks PASS 12 of 13
+   carton-2/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact False
+      neighbours allowed: rgbd_neighbor_shadow_5_11_9, rgbd_neighbor_shadow_6_11_9, rgbd_neighbor_shadow_7_11_10
+      chunks PASS 13 of 13
+===== e04a89d7 planned 2 / 2 QUEUE_DONE (same as the main replay)
+   carton-1/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact True
+      neighbours allowed: 26c-8e29-da71f2c33c6b-carton-1, 26c-8e29-da71f2c33c6b-carton-7, ghbor_shadow_6_15_7_clip0_adj0, ghbor_shadow_6_15_7_clip1_adj0, d_neighbor_shadow_6_17_7_clip0, ghbor_shadow_7_15_7_clip0_adj0, ghbor_shadow_7_15_7_clip1_adj0, ghbor_shadow_7_16_5_clip1_adj0, d_neighbor_shadow_7_17_7_clip0
+      chunk [0, 2991] first rejected state 0 pair ['8e29-da71f2c33c6b-carton-0', '8e29-da71f2c33c6b-carton-1'] distance mm -1000.0 INTERSECTION_OR_CONTACT
+      chunk [2991, 5983] first rejected state 2991 pair ['8e29-da71f2c33c6b-carton-0', '8e29-da71f2c33c6b-carton-1'] distance mm -1000.0 INTERSECTION_OR_CONTACT
+      chunk [5983, 8974] first rejected state 5983 pair ['8e29-da71f2c33c6b-carton-0', '8e29-da71f2c33c6b-carton-1'] distance mm -1000.0 INTERSECTION_OR_CONTACT
+      chunks PASS 10 of 13
+   carton-2/detach_transfer-payload-neighbour-contact.json RECORD_ONLY_NOT_A_DECISION any_contact False
+      neighbours allowed: rgbd_neighbor_shadow_5_10_3, d_neighbor_shadow_6_12_4_clip0, d_neighbor_shadow_7_12_5_clip0
+      chunks PASS 13 of 13

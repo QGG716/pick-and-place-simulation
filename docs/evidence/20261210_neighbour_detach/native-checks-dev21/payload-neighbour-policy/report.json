@@ -1,0 +1,40 @@
+{
+ "scope": "OFFLINE_NATIVE_POLICY_CHECK_SYNTHETIC",
+ "hardware_execution": "NOT_RUN",
+ "capability": true,
+ "results": [
+  {
+   "case": "detach with the neighbour permission",
+   "replied": true,
+   "status": "SUCCESS",
+   "error": null,
+   "native_valid": false,
+   "as_expected": true
+  },
+  {
+   "case": "the same permission in the transfer stage",
+   "replied": false,
+   "error": "MoveItUnavailable: SINGLE_CARTON_PAYLOAD_NEIGHBOUR_STAGE_INVALID",
+   "as_expected": true
+  },
+  {
+   "case": "an observed return named as a neighbour",
+   "replied": false,
+   "error": "MoveItUnavailable: SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID",
+   "as_expected": true
+  },
+  {
+   "case": "the target named as its own neighbour",
+   "replied": false,
+   "error": "MoveItUnavailable: SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID",
+   "as_expected": true
+  },
+  {
+   "case": "an extra pair beside the named neighbours",
+   "replied": false,
+   "error": "MoveItUnavailable: SINGLE_CARTON_EXTRA_COLLISION_PERMISSION",
+   "as_expected": true
+  }
+ ],
+ "status": "PASS"
+}

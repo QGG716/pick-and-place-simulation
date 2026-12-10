@@ -1,0 +1,45 @@
+Offline probe: neighbour_detach variant with detach_failure_next_branch DISABLED (first IK branch only), dev21
+===== 102f3c75 carton-0 detach end deg [-17.9, -1.0, -131.5, 131.8, 105.4, -90.1]
+  point [-0.1, -0.3] release J1 60.8 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.19 mm 1.50
+  point [-0.12, -0.3] release J1 57.7 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.18 mm 1.49
+  point [-0.1, -0.32] release J1 62.5 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.17 mm 1.50
+  point [-0.1, -0.28] release J1 58.9 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.22 mm 1.50
+  point [-0.08, -0.3] release J1 64.1 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.20 mm 1.50
+  point [-0.12, -0.32] release J1 59.5 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.16 mm 1.50
+  point [-0.12, -0.28] release J1 55.7 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.21 mm 1.50
+  point [-0.08, -0.32] release J1 65.7 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.18 mm 1.50
+  point [-0.08, -0.28] release J1 62.4 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.23 mm 1.50
+  point [-0.14, -0.3] release J1 54.7 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.17 mm 1.49
+  point [-0.06, -0.3] release J1 67.6 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.21 mm 1.50
+  point [-0.14, -0.32] release J1 56.7 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.16 mm 1.47
+  point [-0.14, -0.28] release J1 52.6 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.20 mm 1.50
+  point [-0.06, -0.32] release J1 69.0 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.18 mm 1.49
+  point [-0.06, -0.28] release J1 66.0 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.24 mm 1.49
+  point [-0.16, -0.3] release J1 52.0 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.17 mm 1.48
+  point [-0.04, -0.3] release J1 71.2 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.21 mm 1.49
+  point [-0.16, -0.32] release J1 54.0 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.16 mm 1.50
+  point [-0.16, -0.28] release J1 49.7 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.18 mm 1.50
+  point [-0.04, -0.32] release J1 72.4 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.19 mm 1.50
+  point [-0.04, -0.28] release J1 69.9 pair b61e2a98-d201-42d7-958d-7d96d6db0fef-carton-1 fraction 0.24 mm 1.50
+===== 466f306f carton-4 detach end deg [-29.1, 0.3, -132.4, 131.3, 122.9, -90.3]
+  point [-0.1, -0.3] release J1 60.8 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.49
+  point [-0.12, -0.3] release J1 57.7 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.49
+  point [-0.1, -0.32] release J1 62.5 pair rgbd_observed_8_19_13_s1_adj4 fraction 0.14 mm 1.50
+  point [-0.1, -0.28] release J1 58.9 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.16 mm 1.48
+  point [-0.08, -0.3] release J1 64.1 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.49
+  point [-0.12, -0.32] release J1 59.5 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.14 mm 1.50
+  point [-0.12, -0.28] release J1 55.7 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.16 mm 1.48
+  point [-0.08, -0.32] release J1 65.7 pair rgbd_observed_8_19_13_s1_adj4 fraction 0.14 mm 1.48
+  point [-0.08, -0.28] release J1 62.4 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.16 mm 1.49
+  point [-0.14, -0.3] release J1 54.7 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.48
+  point [-0.06, -0.3] release J1 67.6 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.49
+  point [-0.14, -0.32] release J1 56.7 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.14 mm 1.49
+  point [-0.14, -0.28] release J1 52.6 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.16 mm 1.48
+  point [-0.06, -0.32] release J1 69.0 pair rgbd_observed_8_19_13_s1_adj4 fraction 0.14 mm 1.48
+  point [-0.06, -0.28] release J1 66.0 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.48
+  point [-0.16, -0.3] release J1 52.0 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.49
+  point [-0.04, -0.3] release J1 71.2 pair rgbd_observed_8_19_13_s1_adj4 fraction 0.14 mm 1.50
+  point [-0.16, -0.32] release J1 54.0 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.14 mm 1.50
+  point [-0.16, -0.28] release J1 49.7 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.16 mm 1.49
+  point [-0.04, -0.32] release J1 72.4 pair rgbd_observed_8_19_13_s1_adj4 fraction 0.14 mm 1.48
+  point [-0.04, -0.28] release J1 69.9 pair rgbd_observed_8_19_13_s2_adj4 fraction 0.15 mm 1.50

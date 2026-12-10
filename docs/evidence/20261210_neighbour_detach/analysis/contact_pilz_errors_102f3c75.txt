@@ -1,0 +1,8 @@
+[ERROR] [1796828772.108012608] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_2 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828772.127503060] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_3 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828772.146250418] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_3 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828772.650330821] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_2 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828772.683750574] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_3 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828772.719742779] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_3 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828778.266941171] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_2 violated. Set the acceleration scaling factor lower! Actual joint accel
+[ERROR] [1796828778.295258009] [moveit.pilz_industrial_motion_planner.trajectory_functions]: Joint acceleration limit of joint_2 violated. Set the acceleration scaling factor lower! Actual joint accel

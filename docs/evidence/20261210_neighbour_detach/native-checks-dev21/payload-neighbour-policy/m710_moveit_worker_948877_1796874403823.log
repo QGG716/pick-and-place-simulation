@@ -1,0 +1,13 @@
+[INFO] [1796874404.480379602] [moveit_rdf_loader.rdf_loader]: Loaded robot model in 0.112826 seconds
+[INFO] [1796874404.480540365] [moveit_robot_model.robot_model]: Loading robot model 'ECO65-B'...
+[INFO] [1796874404.480582155] [moveit_robot_model.robot_model]: No root/virtual joint specified in SRDF. Assuming fixed joint
+[INFO] [1796874406.070366521] [moveit.pilz_industrial_motion_planner.joint_limits_aggregator]: Reading limits from namespace robot_description_planning
+[INFO] [1796874406.072642569] [moveit.pilz_industrial_motion_planner]: Available plugins: pilz_industrial_motion_planner/PlanningContextLoaderCIRC pilz_industrial_motion_planner/PlanningContextLoaderLIN pilz_industrial_motion_planner/PlanningContextLoaderPTP 
+[INFO] [1796874406.072698001] [moveit.pilz_industrial_motion_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderCIRC
+[INFO] [1796874406.073889807] [moveit.pilz_industrial_motion_planner]: Registered Algorithm [CIRC]
+[INFO] [1796874406.073929505] [moveit.pilz_industrial_motion_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderLIN
+[INFO] [1796874406.074575332] [moveit.pilz_industrial_motion_planner]: Registered Algorithm [LIN]
+[INFO] [1796874406.074603893] [moveit.pilz_industrial_motion_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderPTP
+[INFO] [1796874406.075347425] [moveit.pilz_industrial_motion_planner]: Registered Algorithm [PTP]
+[INFO] [1796874406.075404833] [moveit.ros_planning.planning_pipeline]: Using planning interface 'Pilz Industrial Motion Planner'
+[INFO] [1796874406.084240028] [moveit.ros_planning.planning_pipeline]: Using planning interface 'OMPL'

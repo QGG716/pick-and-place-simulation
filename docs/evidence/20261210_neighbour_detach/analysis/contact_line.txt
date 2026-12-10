@@ -1,0 +1,41 @@
+===== 102f3c75 carton-1 status  NATIVE_PLANNING_FAILED
+  precontact q [24.7, -25.9, -47.4, -107.7, -64.7, 90.5] elbow angle 105.2 deg wrist from shoulder 0.397 m flange x -0.443 y -0.232 z 0.354
+  ik keys []
+===== 67e09be3 carton-1 status  NATIVE_PLANNING_FAILED
+  precontact q [23.7, -25.8, -47.4, -107.5, -67.2, 90.4] elbow angle 105.2 deg wrist from shoulder 0.397 m flange x -0.448 y -0.227 z 0.355
+  ik keys []
+===== 96cc70b2 carton-0 status  NATIVE_PLANNING_FAILED
+  precontact q [24.5, -25.9, -46.9, -108.6, -65.3, 90.7] elbow angle 105.6 deg wrist from shoulder 0.396 m flange x -0.443 y -0.230 z 0.356
+  ik keys []
+===== 09e91ca0 carton-1 status  SUCCESS
+  precontact q [22.4, -34.1, -88.8, 121.9, 68.0, -89.5] elbow angle 117.2 deg wrist from shoulder 0.404 m flange x -0.460 y -0.221 z 0.356
+  ik keys []
+===== 102f3c75 carton-0 status  SUCCESS
+  precontact q [-13.3, -16.1, -59.7, -104.9, -100.8, 90.0] elbow angle 93.5 deg wrist from shoulder 0.367 m flange x -0.472 y 0.036 z 0.360
+  ik keys []
+
+#### line IK along the contact LIN (damped least squares from precontact, flange frame target)
+===== 102f3c75 carton-1 LIN length 0.060 m
+  f=0.02 q [  24.7  -26.1  -47.  -107.9  -64.7   90.5] dq/step [-0.06 -0.24  0.36 -0.12 -0.06 -0.  ] min sv 0.0775 cond 25
+  f=0.10 q [  24.4  -27.4  -45.2 -108.5  -65.    90.5] dq/step [-0.06 -0.25  0.37 -0.13 -0.06 -0.  ] min sv 0.0747 cond 26
+  f=0.20 q [  24.1  -28.9  -42.8 -109.3  -65.4   90.5] dq/step [-0.05 -0.26  0.4  -0.14 -0.05 -0.  ] min sv 0.0711 cond 27
+  f=0.30 q [  23.7  -30.5  -40.4 -110.1  -65.7   90.5] dq/step [-0.05 -0.27  0.43 -0.15 -0.05 -0.  ] min sv 0.0672 cond 29
+  f=0.40 q [  23.4  -32.2  -37.7 -111.1  -66.    90.5] dq/step [-0.05 -0.29  0.46 -0.17 -0.05 -0.  ] min sv 0.0630 cond 30
+  f=0.50 q [  23.1  -34.   -34.8 -112.2  -66.3   90.5] dq/step [-0.05 -0.31  0.5  -0.19 -0.05 -0.  ] min sv 0.0584 cond 33
+  f=0.60 q [  22.8  -35.9  -31.6 -113.5  -66.6   90.5] dq/step [-0.05 -0.33  0.55 -0.22 -0.05 -0.  ] min sv 0.0532 cond 36
+  f=0.70 q [  22.5  -38.   -28.  -114.9  -66.9   90.5] dq/step [-0.05 -0.37  0.63 -0.26 -0.05 -0.  ] min sv 0.0474 cond 40
+  f=0.80 q [  22.2  -40.4  -23.9 -116.7  -67.2   90.5] dq/step [-0.05 -0.42  0.74 -0.32 -0.05 -0.  ] min sv 0.0406 cond 47
+  f=0.90 q [  22.   -43.2  -18.9 -118.9  -67.5   90.5] dq/step [-0.05 -0.51  0.93 -0.42 -0.05 -0.  ] min sv 0.0322 cond 60
+  f=1.00 q [  21.7  -46.9  -11.8 -122.2  -67.7   90.5] dq/step [-0.05 -0.76  1.45 -0.69 -0.05 -0.  ] min sv 0.0202 cond 95
+===== 09e91ca0 carton-1 LIN length 0.060 m
+  f=0.02 q [ 22.3 -34.3 -88.5 121.8  68.1 -89.5] dq/step [-0.05 -0.16  0.28 -0.11  0.05 -0.  ] min sv 0.1394 cond 14
+  f=0.10 q [ 22.1 -35.1 -87.1 121.2  68.3 -89.5] dq/step [-0.05 -0.17  0.28 -0.12  0.05 -0.  ] min sv 0.1377 cond 14
+  f=0.20 q [ 21.8 -36.1 -85.4 120.5  68.6 -89.5] dq/step [-0.05 -0.17  0.29 -0.12  0.05 -0.  ] min sv 0.1356 cond 14
+  f=0.30 q [ 21.5 -37.1 -83.6 119.7  68.9 -89.5] dq/step [-0.05 -0.17  0.3  -0.12  0.05 -0.  ] min sv 0.1334 cond 14
+  f=0.40 q [ 21.2 -38.2 -81.8 119.   69.2 -89.5] dq/step [-0.04 -0.17  0.3  -0.13  0.04 -0.  ] min sv 0.1312 cond 15
+  f=0.50 q [ 21.  -39.2 -80.  118.2  69.4 -89.5] dq/step [-0.04 -0.18  0.31 -0.13  0.04 -0.  ] min sv 0.1288 cond 15
+  f=0.60 q [ 20.7 -40.3 -78.1 117.4  69.7 -89.5] dq/step [-0.04 -0.18  0.32 -0.14  0.04 -0.  ] min sv 0.1263 cond 15
+  f=0.70 q [ 20.5 -41.4 -76.2 116.5  69.9 -89.5] dq/step [-0.04 -0.18  0.32 -0.14  0.04 -0.  ] min sv 0.1238 cond 15
+  f=0.80 q [ 20.2 -42.5 -74.2 115.7  70.2 -89.5] dq/step [-0.04 -0.19  0.33 -0.15  0.04 -0.  ] min sv 0.1211 cond 16
+  f=0.90 q [ 20.  -43.6 -72.2 114.8  70.4 -89.5] dq/step [-0.04 -0.19  0.34 -0.15  0.04 -0.  ] min sv 0.1183 cond 16
+  f=1.00 q [ 19.7 -44.8 -70.1 113.8  70.7 -89.5] dq/step [-0.04 -0.19  0.35 -0.16  0.04 -0.  ] min sv 0.1154 cond 17

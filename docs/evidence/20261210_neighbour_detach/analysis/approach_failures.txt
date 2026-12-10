@@ -1,0 +1,60 @@
+===== 09e91ca0 carton-1
+   approach-after-pilz-audit-native.json {'status': 'NATIVE_SOLVER_BUDGET_EXHAUSTED'}
+   approach-after-pilz-audit-ompl-native.json {'status': 'NATIVE_SOLVER_BUDGET_EXHAUSTED'}
+   approach-endpoint-alt1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-endpoint-b1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-endpoint-ik-native.json {'status': 'REPLIED'}
+   approach-endpoint-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-line-native.json {'status': 'SUCCESS', 'failure': None}
+       /result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014982388744477371 req=0.0015 f=None J1=63.2
+       /result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014982388744477371 req=0.0015 f=0.46687202138788797 J1=63.2
+   approach-native.json {'status': 'SUCCESS'}
+   approach-observation-via-1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-observation-via-2-native.json {'status': 'SUCCESS', 'failure': None}
+       /result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014944484981214276 req=0.0015 f=None J1=63.2
+       /result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014944484981214276 req=0.0015 f=0.46687202138788797 J1=63.2
+   approach-pilz-native.json {'status': 'SUCCESS'}
+   approach-sent-check.json {'failure': None}
+       /path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014993641619159067 req=0.0015 f=1.0 J1=63.2
+       /chunks[2]/result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014993641619159067 req=0.0015 f=None J1=63.2
+       /chunks[2]/result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014993641619159067 req=0.0015 f=1.0 J1=63.2
+===== 5303a106 carton-3
+   approach-after-pilz-audit-native.json {'status': 'NATIVE_SOLVER_BUDGET_EXHAUSTED'}
+   approach-after-pilz-audit-ompl-native.json {'status': 'NATIVE_SOLVER_BUDGET_EXHAUSTED'}
+   approach-endpoint-alt1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-endpoint-b1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-endpoint-ik-native.json {'status': 'REPLIED'}
+   approach-endpoint-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-line-native.json {'status': 'SUCCESS', 'failure': None}
+       /result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014994958844509515 req=0.0015 f=None J1=62.9
+       /result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014994958844509515 req=0.0015 f=0.4769756212460252 J1=62.9
+   approach-native.json {'status': 'SUCCESS'}
+   approach-observation-via-1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-observation-via-2-native.json {'status': 'SUCCESS', 'failure': None}
+       /result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.001494828413227148 req=0.0015 f=None J1=62.9
+       /result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.001494828413227148 req=0.0015 f=0.47709609043805934 J1=62.9
+   approach-pilz-native.json {'status': 'SUCCESS'}
+   approach-sent-check.json {'failure': None}
+       /path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.001498556899180811 req=0.0015 f=0.5 J1=62.9
+       /chunks[1]/result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.001498556899180811 req=0.0015 f=None J1=62.9
+       /chunks[1]/result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.001498556899180811 req=0.0015 f=0.5 J1=62.9
+===== 62c18414 carton-1
+   approach-after-pilz-audit-native.json {'status': 'NATIVE_SOLVER_BUDGET_EXHAUSTED'}
+   approach-after-pilz-audit-ompl-native.json {'status': 'NATIVE_SOLVER_BUDGET_EXHAUSTED'}
+   approach-endpoint-alt1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-endpoint-b1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-endpoint-ik-native.json {'status': 'REPLIED'}
+   approach-endpoint-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-line-native.json {'status': 'SUCCESS', 'failure': None}
+       /result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014994963438851147 req=0.0015 f=None J1=65.1
+       /result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014994963438851147 req=0.0015 f=0.4582944470368642 J1=65.1
+   approach-native.json {'status': 'SUCCESS'}
+   approach-observation-via-1-native.json {'status': 'SUCCESS', 'failure': None}
+   approach-observation-via-2-native.json {'status': 'SUCCESS', 'failure': None}
+       /result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014959417319852198 req=0.0015 f=None J1=65.1
+       /result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014959417319852198 req=0.0015 f=0.45817778814745685 J1=65.1
+   approach-pilz-native.json {'status': 'SUCCESS'}
+   approach-sent-check.json {'failure': None}
+       /path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014984923003604998 req=0.0015 f=0.5 J1=65.1
+       /chunks[2]/result/clearance/rejected_examples[0] ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014984923003604998 req=0.0015 f=None J1=65.1
+       /chunks[2]/result/path_failure ['part_002_lip', 'site_layout_layout_part_072'] CLEARANCE_INSUFFICIENT d=0.0014984923003604998 req=0.0015 f=0.5 J1=65.1

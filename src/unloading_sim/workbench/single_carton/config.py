@@ -522,6 +522,13 @@ def issues(c):
         errors.append('payload_support_contact：mode 为 DISABLED 或 PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY，后者需非空 basis')
     if isinstance(ps,dict) and ps.get('mode')=='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('payload_support_contact 仅 PYTHON 规划流程支持')
+    # User decision 2026-12-10 ("脱垛段允许被抓箱与其临箱接触"): in the detach the carried carton may touch its
+    # neighbouring cartons; recorded, not rejected (payload_neighbour.py).
+    from .payload_neighbour import issues as payload_neighbour_issues,MODE as PAYLOAD_NEIGHBOUR_MODE
+    pn=c.get('payload_neighbour_contact')
+    errors.extend(payload_neighbour_issues(pn))
+    if isinstance(pn,dict) and pn.get('mode')==PAYLOAD_NEIGHBOUR_MODE and c.get('planning_module')=='NATIVE':
+        errors.append('payload_neighbour_contact 仅 PYTHON 规划流程支持')
     ob=c.get('own_support_binding')
     # User decision 2026-12-08 ("'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑'，这个条件是不合理的"):
     # only bound supports and measured support surfaces near the target are its own supports.

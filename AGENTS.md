@@ -1,3 +1,36 @@
+# December 10: the carried carton may touch its neighbouring cartons in the detach (current active override)
+
+User decision 2026-12-10, on the analysis of the 16 cartons the offline replays of the 12-09 field frames still left
+unplanned: "现在来解决16 箱规划不出来的事。一是脱垛段允许被抓箱与其临箱接触，这可以解决重叠、相交的问题。现实中的箱子，是不可能
+出现重叠、相交的。二是原生规划超时、原生规划失败的原因是什么。三是转运线离侧挡板太近，是不是又规划了J1顺时针转运的线路而撞到了右
+挡板 ...". Everything below stays in force unless named here. Branch `feat/eco65-direct-next-20261209`; explicit switch,
+default off.
+
+- `payload_neighbour_contact {mode: PAYLOAD_NEIGHBOUR_CONTACT_DETACH_RECORD_ONLY, reach_m, basis}` (payload_neighbour.py;
+  native capability `payload_neighbour_record_only_v1`, built into `install/moveit-dev21`, never `install/moveit`): in the
+  detach stage only (the straight pull, and the detach part of a detach_transfer segment) the carried carton vs every
+  neighbouring carton is an allowed pair; robot, tool and cups keep every rule; approach, contact, transfer and the
+  returns are unchanged. Implementer's reading pending review: a neighbouring carton is a measured carton envelope, an
+  adjacent-contact piece (a touching neighbour's returns at a contact plane, also when made from observed returns), an
+  unresolved carton volume or a neighbour shadow within reach_m (0.02 m, implementer's value) of the target envelope at
+  rest, other than its own supports and support bodies (they keep their rules); observed returns not bound as adjacent
+  contact, layout and boundaries keep every rule. The at-rest overlap check before the search records such an overlap
+  (`payload_neighbour_contact` in `*-payload-rest-check.json`) instead of refusing; each detach sent path is checked again
+  without the permission as a record only (`*-payload-neighbour-contact.json`).
+- Variant `single_carton.field_obsR_20261210_neighbour_detach.json` = `_rest_seam` + this switch
+  (`docs/evidence/20261210_neighbour_detach/make_variant.py`); needs dev21. dev21: `m710_clearance_test` optimized /
+  reference, `check_eco65_single_carton_native.py` and `tools/check_payload_neighbour_native.py` pass. Offline replays of
+  the same 18 frames: first-layer cartons planned in the same frame 32/48 -> 42/48, no frame worse.
+- Analysis only (no change, reported to the user): the 3 approach "timeouts" and 3 contact failures are batch heads from
+  the observation start on the left carton: the first IK branch's approach (direct line, observation via, Pilz) brings
+  cup lip part_002_lip within 1.5 mm of left side panel layout_part_072 at J1 63-65 deg, then OMPL's 5 s budget runs
+  out, or the second branch's 6 cm contact LIN drives J3 towards the stretched elbow (Pilz: joint_2 / joint_3 limits even
+  at 5 % speed). The transfer lines are J1 counterclockwise (towards the belt) except the 2 release points per target
+  whose IK takes J1 ~-86..-90 deg (clockwise, they reach the right side panel layout_part_341). With the J5-negative grasp
+  branch J4 turns ~280 deg (limit +/-178 deg) and lifts the carton to 0.80-0.85 m against the top cover layout_part_125
+  (z 0.800 m); with the J5-positive branch the carton sweeps sideways into the left neighbour not yet taken (102f3c75)
+  or ~6 mm seam fragments left by the taken ones (466f306f). Physical acceptance NOT_RUN.
+
 # December 9 night: lower top edge and side-by-side seams, failure reasons in the 3D viewer, field timing (current active override)
 
 User decision 2026-12-09 (after field jobs 9bfd2c65 and 16:38-16:53 of tree 20261209-a1fb97b, most ending NO_COMPLETE_PLAN):

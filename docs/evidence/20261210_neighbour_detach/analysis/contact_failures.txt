@@ -1,0 +1,21 @@
+===== 102f3c75 carton-1
+   contact-endpoint-b1-native.json {'status': 'SUCCESS', 'failure': None}
+   contact-endpoint-ik-b1-native.json {'status': 'REPLIED'}
+   contact-endpoint-ik-native.json {'status': 'REPLIED'}
+   contact-endpoint-native.json {'status': 'SUCCESS', 'failure': None}
+   contact-native.json {'status': 'NATIVE_PLANNING_FAILED'}
+   contact-pilz-ladder-native.json {'status': 'NATIVE_PLANNING_FAILED'}
+===== 67e09be3 carton-1
+   contact-endpoint-b1-native.json {'status': 'SUCCESS', 'failure': None}
+   contact-endpoint-ik-b1-native.json {'status': 'REPLIED'}
+   contact-endpoint-ik-native.json {'status': 'REPLIED'}
+   contact-endpoint-native.json {'status': 'SUCCESS', 'failure': None}
+   contact-native.json {'status': 'NATIVE_PLANNING_FAILED'}
+   contact-pilz-ladder-native.json {'status': 'NATIVE_PLANNING_FAILED'}
+===== 96cc70b2 carton-0
+   contact-endpoint-b1-native.json {'status': 'SUCCESS', 'failure': None}
+   contact-endpoint-ik-b1-native.json {'status': 'REPLIED'}
+   contact-endpoint-ik-native.json {'status': 'REPLIED'}
+   contact-endpoint-native.json {'status': 'SUCCESS', 'failure': None}
+   contact-native.json {'status': 'NATIVE_PLANNING_FAILED'}
+   contact-pilz-ladder-native.json {'status': 'NATIVE_PLANNING_FAILED'}
