@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Offline batch replays, same rebuilt scenes (rest_seam), before = neighbour_detach variant, after = order_pieces_lean
+"""Offline batch replays, same rebuilt scenes (rest_seam), before = neighbour_detach variant, after = order_pieces
 variant (both dev21): per frame the first-layer queue, the cartons planned in the same frame, each unplanned target's
-reason, for each plan whether its approach went through the lean-back via (and the tilt), and the taken cartons' seam
-pieces removed from the predicted scene.
+reason, whether a plan's approach went through a via (none expected: approach_via_point stays off) and the taken
+cartons' seam pieces removed from the predicted scene.
 Usage: replay_summary.py BEFORE_DIR AFTER_DIR SUMMARY.json"""
 import json
 import math

@@ -1,9 +1,11 @@
-# December 10 evening: taken cartons' seam pieces removed, two-carton layer left first, approach upper arm leaned back (current active override)
+# December 10 evening: taken cartons' seam pieces removed, two-carton layer left first (current active override)
 
 User decisions 2026-12-10 on the analysis of the 6 cartons still unplanned after neighbour_detach (and the proposals made
-for them): "一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右，三是接近段大臂往后倒按你说的来". Everything below stays in
-force unless named here. Branch `feat/eco65-direct-next-20261209`; explicit switches, default off; no native change
-(install/moveit-dev21 as neighbour_detach).
+for them): "一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右，三是接近段大臂往后倒按你说的来"; item three withdrawn the
+same day once told that the arm stops at the via: "接近段大臂往后倒，到后倒点停一下，这不可接受，我会手动调整初始时的姿态，让直线
+接近不会再撞到左壁" (approach_via_point stays the 12-02 code default DISABLED; no back-tilt option was kept). Replays: "一是
+不等，二是只重放失败的". Everything below stays in force unless named here. Branch `feat/eco65-direct-next-20261209`;
+explicit switches, default off; no native change (install/moveit-dev21 as neighbour_detach).
 
 - `continuous_job.batch.taken_carton_pieces {mode: REMOVED_WITH_TAKEN_CARTON | KEPT, max_distance_m, basis}` (batch.py,
   absent / KEPT = unchanged): in the batch predicted scene an adjacent-contact piece made from observed returns, bound to
@@ -16,14 +18,13 @@ force unless named here. Branch `feat/eco65-direct-next-20261209`; explicit swit
   a layer with exactly two detected cartons (its height band, measured or not) is taken left first, then right
   (rule TWO_CARTON_LAYER_LEFT_THEN_RIGHT); supersedes there the middle rule and the 12-07 middle tie "先右后左". Layers of
   one or of three and more cartons are unchanged (middle, left, right with the middle tie).
-- `approach_via_point {mode: J1_AND_WRIST_FIRST, back_tilts_deg: [5, 10, 15], basis}`: the 11-26 approach via (start arm
-  with J1 and wrist at the approach end, upper arm tilted back J2 +, J3 -, J4 compensated to the approach end attitude)
-  with only these tilts, in this order (`back_tilts_deg` absent = every 5 deg tilt up to the J2 bound, unchanged); tried
-  when the direct approach line is blocked, before the observation-start via; start -> via -> approach end as two Pilz
-  PTPs joined at rest (the arm stops at the via), full sent-path audit. Supersedes, under this setting, the 12-02 code
-  default DISABLED ("接近段和携箱返回段搞成两段式也不可取"); the tilts are the implementer's proposal the user accepted.
-- Variant `single_carton.field_obsR_20261210_order_pieces_lean.json` = `_neighbour_detach` + the three
-  (`docs/evidence/20261210_order_pieces_lean/make_variant.py`); needs dev21. Physical acceptance NOT_RUN.
+- Variant `single_carton.field_obsR_20261210_order_pieces.json` = `_neighbour_detach` + the two
+  (`docs/evidence/20261210_order_pieces/make_variant.py`); needs dev21. The left-carton batch heads keep the recorded
+  observation start in the offline replays (the user adjusts the start pose in the field). Replays of the 5 frames with
+  failures only (no memory gate, user "把2.5 GB的内存关掉"): 5/12 -> 7/12 (466f306f and 5303a106 3/3 after the seam
+  pieces left with the taken middle carton; 102f3c75 / 96cc70b2 0/2 and fd7b6a12 1/2: the left batch head from the
+  recorded start still fails its contact). The 4 two-carton frames that were 2/2 (09e91ca0, 62c18414, 67e09be3,
+  e04a89d7) now start with the left carton and were not replayed. Physical acceptance NOT_RUN.
 
 # December 10: the carried carton may touch its neighbouring cartons in the detach (current active override)
 

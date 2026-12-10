@@ -1,0 +1,320 @@
+{
+ "frames": [
+  {
+   "frame": "102f3c75",
+   "before": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-cart"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "plans": [],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   },
+   "after": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-1",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "target": "-carton-0",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"b61e2a98-d201-42d7-958d-7d96d6db0fef-cart"
+     }
+    ],
+    "plans": [],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   }
+  },
+  {
+   "frame": "466f306f",
+   "before": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-4",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"bdebce1c-e8a8-4b11-b4b1-89b394897b28-cart"
+     }
+    ],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 2,
+      "planning_s": 5.62,
+      "approach_via": null
+     },
+     {
+      "carton": 2,
+      "detection_index": 3,
+      "planning_s": 7.1,
+      "approach_via": null
+     }
+    ],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   },
+   "after": {
+    "queue": [
+     2,
+     3,
+     4
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 2,
+      "planning_s": 7.66,
+      "approach_via": null
+     },
+     {
+      "carton": 2,
+      "detection_index": 3,
+      "planning_s": 9.62,
+      "approach_via": null,
+      "taken_pieces_removed": [
+       {
+        "id": "rgbd_observed_8_19_13_s1_adj4",
+        "taken": "-carton-2",
+        "mm": 5.7
+       },
+       {
+        "id": "rgbd_observed_8_19_13_s2_adj4",
+        "taken": "-carton-2",
+        "mm": 5.2
+       }
+      ]
+     },
+     {
+      "carton": 3,
+      "detection_index": 4,
+      "planning_s": 7.9,
+      "approach_via": null,
+      "taken_pieces_removed": [
+       {
+        "id": "rgbd_observed_8_19_13_s1_adj4",
+        "taken": "-carton-2",
+        "mm": 5.7
+       },
+       {
+        "id": "rgbd_observed_8_19_13_s2_adj4",
+        "taken": "-carton-2",
+        "mm": 5.2
+       }
+      ]
+     }
+    ],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   }
+  },
+  {
+   "frame": "5303a106",
+   "before": {
+    "queue": [
+     0,
+     3,
+     2
+    ],
+    "planned": 2,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-2",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"f55559b1-d2a9-4896-b229-f60404a81add-cart"
+     }
+    ],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 0,
+      "planning_s": 4.97,
+      "approach_via": null
+     },
+     {
+      "carton": 2,
+      "detection_index": 3,
+      "planning_s": 6.54,
+      "approach_via": null
+     }
+    ],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   },
+   "after": {
+    "queue": [
+     0,
+     3,
+     2
+    ],
+    "planned": 3,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 0,
+      "planning_s": 10.62,
+      "approach_via": null
+     },
+     {
+      "carton": 2,
+      "detection_index": 3,
+      "planning_s": 22.12,
+      "approach_via": null,
+      "taken_pieces_removed": [
+       {
+        "id": "rgbd_observed_8_19_11_s0_adj2",
+        "taken": "-carton-0",
+        "mm": 4.7
+       },
+       {
+        "id": "rgbd_observed_8_19_13_s1_adj2",
+        "taken": "-carton-0",
+        "mm": 5.2
+       }
+      ]
+     },
+     {
+      "carton": 3,
+      "detection_index": 2,
+      "planning_s": 14.6,
+      "approach_via": null,
+      "taken_pieces_removed": [
+       {
+        "id": "rgbd_observed_8_19_11_s0_adj2",
+        "taken": "-carton-0",
+        "mm": 4.7
+       },
+       {
+        "id": "rgbd_observed_8_19_13_s1_adj2",
+        "taken": "-carton-0",
+        "mm": 5.2
+       }
+      ]
+     }
+    ],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   }
+  },
+  {
+   "frame": "96cc70b2",
+   "before": {
+    "queue": [
+     1,
+     0
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-cart"
+     },
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "plans": [],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   },
+   "after": {
+    "queue": [
+     0,
+     1
+    ],
+    "planned": 0,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "target": "-carton-1",
+      "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"35ee17d4-7cef-451a-8632-9b5b1ad95924-cart"
+     }
+    ],
+    "plans": [],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   }
+  },
+  {
+   "frame": "fd7b6a12",
+   "before": {
+    "queue": [
+     2,
+     0
+    ],
+    "planned": 1,
+    "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+    "unplanned": [
+     {
+      "target": "-carton-0",
+      "reason": "contact:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     }
+    ],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 2,
+      "planning_s": 10.07,
+      "approach_via": null
+     }
+    ],
+    "order_rule": "MIDDLE_TIE_PREFER_RIGHT"
+   },
+   "after": {
+    "queue": [
+     0,
+     2
+    ],
+    "planned": 1,
+    "stop": "QUEUE_DONE",
+    "unplanned": [],
+    "plans": [
+     {
+      "carton": 1,
+      "detection_index": 2,
+      "planning_s": 50.17,
+      "approach_via": null
+     }
+    ],
+    "order_rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT"
+   }
+  }
+ ],
+ "total": {
+  "before": [
+   5,
+   12
+  ],
+  "after": [
+   7,
+   12
+  ]
+ }
+}

@@ -3707,3 +3707,17 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
   ```bash
   M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev21 .venv/bin/python tools/view_field_failures_in_sim.py --config outputs/workbench/single_carton.field_obsR_20261210_neighbour_detach.json --replay "outputs/neighbour-detach-20261210/new=改后" --replay "outputs/neighbour-detach-20261210/branch1=只用第一分支（探查）" --records outputs/neighbour-detach-20261210/records
   ```
+
+## 2026-12-10 晚 已取箱的残块删掉；一层两箱先左后右（接近段大臂后倒已撤回）
+
+- 用户决定："一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右"。第三条"接近段大臂往后倒"实现后又撤回：
+  "到后倒点停一下，这不可接受，我会手动调整初始时的姿态，让直线接近不会再撞到左壁"。`approach_via_point` 仍是代码默认的关闭。
+- `continuous_job.batch.taken_carton_pieces`（不写 = 不变）：批内预测场景里，观测点云做成、绑在未取箱上的贴邻块，
+  离它最近的另一只实测箱已取走且相距不超过 1 cm 时，跟着删掉。1 cm 是实施者取的值。
+- `continuous_job.target_order.two_carton_layer {order: LEFT_THEN_RIGHT}`：一层正好两只箱子时先左后右，取代这种层里的中间规则和
+  12-07 的"中间并列先右"；一层一只或三只以上不变。
+- 新变体 `single_carton.field_obsR_20261210_order_pieces.json` = `_neighbour_detach` + 这两个开关，配 dev21。
+- 只重放有失败的 5 帧（不等内存，无内存保护）：5/12 → 7/12。466f306f、5303a106 都到 3/3；102f3c75、96cc70b2 仍 0/2，
+  fd7b6a12 仍 1/2，原因是左箱批首从记录里的观测起点出发压入失败，要等调整后的起始姿态。原来 2/2 的 4 帧一层两箱，
+  现在左箱先抓，没有重放。
+- 证据：`docs/evidence/20261210_order_pieces/README.md`。未运行 / 未验证：其余 13 帧、调整后的起始姿态、真机（NOT_RUN）、现场树。
