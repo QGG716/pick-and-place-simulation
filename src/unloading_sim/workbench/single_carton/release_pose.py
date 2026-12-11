@@ -46,7 +46,7 @@ def policy(c):
         return None
     if (not isinstance(value, dict) or value.get('mode') != MODE
             or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis', 'j1', 'j1_basis', 'position_region',
-                             'edge_alignment'}
+                             'edge_alignment', 'transverse_belts'}
             or not isinstance(value.get('basis'), str) or not value['basis'].strip()):
         raise ValueError('RELEASE_POSE_POLICY_INVALID')
     # Fixed release point (user 2026-11-26: the release position does not
@@ -76,6 +76,10 @@ def policy(c):
         if not separated:
             raise ValueError('RELEASE_POSE_EDGE_ALIGNMENT_REQUIRES_OBSERVATION_RELEASE_SEPARATE')
         edge_alignment(value)
+    if value.get('transverse_belts') is not None:
+        if not separated:
+            raise ValueError('RELEASE_POSE_TRANSVERSE_BELTS_REQUIRE_OBSERVATION_RELEASE_SEPARATE')
+        belt_points(value)
     return dict(value)
 
 
@@ -176,6 +180,98 @@ def region_points(value):
         raise ValueError(f'RELEASE_POSE_REGION_TOO_MANY_POINTS: at most {REGION_MAX_POINTS}')
     ordered = sorted(points, key=lambda p: (round(np.hypot(p[0]-nominal[0], p[1]-nominal[1]), 9), p[0], p[1]))
     return [nominal] + ordered
+
+
+# ``transverse_belts={mode: AFTER_THE_LONGITUDINAL_REGION, belts: [{id, x_m: [lo, hi], y_m: [lo, hi], top_z_m,
+# geometry_basis}], step_m, reserve_m, basis}`` (user 2026-12-11 on round 4 of job 51dcb764, "二是0号和1号可以放横带，两条短
+# 的，平行于y轴的传送带，都是横带"; absent = unchanged). After every point of the configured region (the longitudinal belt)
+# the release may also be over one of the listed belts: grid points of each belt rectangle shrunk by reserve_m, the belt
+# centre first, then by distance from it, belt after belt in the listed order. The release rule is the region's (tool -Z,
+# start_height_m with the same lowering, edge alignment, every check unchanged); a belt point is used only with a release
+# orientation that puts the carried carton's horizontal footprint (its measured box; the collision envelope's uncertainty
+# pads stay a collision volume) inside the belt rectangle shrunk by reserve_m (with edge
+# alignment the next turn is tried when the smaller one does not fit). The released carton still lands on the highest
+# scene surface below it; top_z_m (the belt surface at the site lift height) is recorded, not modelled.
+BELTS_MODE = 'AFTER_THE_LONGITUDINAL_REGION'
+BELT_MAX_POINTS = 400
+
+
+def belts(value):
+    """The validated ``transverse_belts`` of a release_pose policy, or None (absent)."""
+    t = (value or {}).get('transverse_belts')
+    if t is None:
+        return None
+    if (not isinstance(t, dict) or t.get('mode') != BELTS_MODE or set(t) - {'mode', 'belts', 'step_m', 'reserve_m', 'basis'}
+            or not str(t.get('basis', '')).strip() or not isinstance(t.get('belts'), list) or not t['belts']):
+        raise ValueError('RELEASE_POSE_TRANSVERSE_BELTS_INVALID: {mode: ' + BELTS_MODE + ', belts, step_m, reserve_m, basis}')
+    step, reserve = t.get('step_m'), t.get('reserve_m')
+    if type(step) not in (int, float) or not REGION_STEP_M[0] <= step <= REGION_STEP_M[1]:
+        raise ValueError(f'RELEASE_POSE_TRANSVERSE_BELTS_STEP: {REGION_STEP_M[0]} .. {REGION_STEP_M[1]} m')
+    if type(reserve) not in (int, float) or not 0. <= reserve <= .05:
+        raise ValueError('RELEASE_POSE_TRANSVERSE_BELTS_RESERVE: 0 .. 0.05 m')
+    out = []
+    for b in t['belts']:
+        if (not isinstance(b, dict) or set(b) != {'id', 'x_m', 'y_m', 'top_z_m', 'geometry_basis'} or not str(b['id']).strip()
+                or not str(b['geometry_basis']).strip() or type(b['top_z_m']) not in (int, float) or not np.isfinite(b['top_z_m'])):
+            raise ValueError('RELEASE_POSE_TRANSVERSE_BELT_INVALID: {id, x_m, y_m, top_z_m, geometry_basis}')
+        for key in ('x_m', 'y_m'):
+            r = b[key]
+            if (not isinstance(r, (list, tuple)) or len(r) != 2 or not all(type(v) in (int, float) and np.isfinite(v) for v in r)
+                    or r[1] - r[0] <= 2 * reserve):
+                raise ValueError(f'RELEASE_POSE_TRANSVERSE_BELT_{key.upper()}: [lo, hi] wider than twice the reserve')
+        out.append(dict(id=str(b['id']), x_m=[float(v) for v in b['x_m']], y_m=[float(v) for v in b['y_m']],
+                        top_z_m=float(b['top_z_m']), geometry_basis=str(b['geometry_basis'])))
+    if len({b['id'] for b in out}) != len(out):
+        raise ValueError('RELEASE_POSE_TRANSVERSE_BELT_IDS_NOT_UNIQUE')
+    return dict(mode=BELTS_MODE, belts=out, step_m=float(step), reserve_m=float(reserve), basis=str(t['basis']))
+
+
+def belt_points(value):
+    """[(x, y, belt id)] of ``transverse_belts`` (see belts), [] when absent."""
+    t = belts(value)
+    if t is None:
+        return []
+    out = []
+    for b in t['belts']:
+        (x0, x1), (y0, y1), r = b['x_m'], b['y_m'], t['reserve_m']
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        hx, hy = (x1 - x0) / 2 - r, (y1 - y0) / 2 - r
+        nx, ny = int(np.floor(hx / t['step_m'] + 1e-9)), int(np.floor(hy / t['step_m'] + 1e-9))
+        grid = [(round(cx + i * t['step_m'], 6), round(cy + j * t['step_m'], 6)) for i in range(-nx, nx + 1) for j in range(-ny, ny + 1)]
+        grid.sort(key=lambda p: (round(np.hypot(p[0] - cx, p[1] - cy), 9), p[0], p[1]))
+        out += [(x, y, b['id']) for x, y in grid]
+    if len(out) > BELT_MAX_POINTS:
+        raise ValueError(f'RELEASE_POSE_TRANSVERSE_BELTS_TOO_MANY_POINTS: at most {BELT_MAX_POINTS}')
+    return out
+
+
+def release_points(value):
+    """(points, receivers): the region points (region_points) then the belt points not among them; receivers maps a belt
+    point (rounded to 6 decimals) to its belt."""
+    points = list(region_points(value)); seen = {(round(p[0], 6), round(p[1], 6)) for p in points}
+    t = belts(value); by_id = {} if t is None else {b['id']: b for b in t['belts']}
+    receivers = {}
+    for x, y, bid in belt_points(value):
+        key = (round(x, 6), round(y, 6))
+        if key in seen:
+            continue
+        seen.add(key); points.append((x, y)); receivers[key] = dict(by_id[bid], reserve_m=t['reserve_m'])
+    return points, receivers
+
+
+def footprint_on_belt(T_tcp, T_carton_in_tcp, size, belt):
+    """The carried carton's horizontal footprint (its 8 corners projected) against the belt rectangle shrunk by the
+    belt's reserve: dict(inside, shortfall_m per side, footprint bounds)."""
+    P = np.asarray(T_tcp, float) @ np.asarray(T_carton_in_tcp, float); half = np.asarray(size, float) / 2
+    signs = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float)
+    c = (P[:3, :3] @ (signs * half).T).T + P[:3, 3]
+    r = belt['reserve_m']; (x0, x1), (y0, y1) = belt['x_m'], belt['y_m']
+    short = dict(x_minus=max(0., x0 + r - float(c[:, 0].min())), x_plus=max(0., float(c[:, 0].max()) - (x1 - r)),
+                 y_minus=max(0., y0 + r - float(c[:, 1].min())), y_plus=max(0., float(c[:, 1].max()) - (y1 - r)))
+    return dict(belt=belt['id'], inside=all(v <= 1e-9 for v in short.values()), shortfall_m=short,
+                footprint_x_m=[float(c[:, 0].min()), float(c[:, 0].max())], footprint_y_m=[float(c[:, 1].min()), float(c[:, 1].max())],
+                carton_bottom_z_m=float(c[:, 2].min()), belt_top_z_m=belt['top_z_m'],
+                drop_to_belt_m=float(c[:, 2].min()) - belt['top_z_m'])
 
 
 # j1 (user decision 2026-12-01 "释放时 J1 与起点相同"; field job d7b30228 /

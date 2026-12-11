@@ -1,3 +1,26 @@
+# December 11 late afternoon: release on a transverse belt when no longitudinal point passes (current active override)
+
+User request 2026-12-11 on round 4 of job 51dcb764 (frame e0db8266, cartons 0 and 1 NO_COMPLETE_PLAN): "一是0号和1号可以尝试顶吸，
+吸具的长边平行于x轴或y轴都行，二是0号和1号可以放横带，两条短的，平行于y轴的传送带，都是横带". Branch
+`feat/eco65-direct-next-20261209`; explicit switch, default off; no native change.
+
+- Top suction not implemented: tool straight down, the TCP reaches at most 0.556 m from the J1 axis at z 0.29 m (0.626 /
+  0.672 / 0.695 m at z 0.20 / 0.10 / 0.0, either long-edge direction; `docs/evidence/20261211_belt_release/top_grip_reach.py`);
+  the tops of cartons 0 / 1 are 0.66-0.79 m away, the farthest cup still ~3 cm short of the near edge.
+- `release_pose.transverse_belts {mode: AFTER_THE_LONGITUDINAL_REGION, belts: [{id, x_m, y_m, top_z_m, geometry_basis}],
+  step_m, reserve_m, basis}` (OBSERVATION_RELEASE_SEPARATE only): after the position_region points, grid points (step 0.02 m,
+  centre first) on layout_part_356 and layout_part_387 (STEP rectangles with the site lift) are screened with every
+  unchanged check (release height rule, tool down, edge alignment, transfer line, loaded endpoint, layout clearance, empty
+  return); a belt point is used only with a turn whose carried measured box footprint lies inside the belt shrunk by
+  reserve_m (0.01 m) - checked before IK (CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT). The belts lie below the
+  workspace floor (z -0.15 m) and are not world objects; the released carton is still modelled landing on that floor
+  (~0.12 m above the belt surface). Step and reserve are the implementer's values. In the STEP, 387 is 0.29 m along X and
+  0.20 m along Y (its nuts suggest it runs along X), unlike "都平行于 y 轴": pending the user.
+- Variant `single_carton.field_obsR_20261211_belt_release.json` = `_speed_half` + this switch (`make_variant.py`), dev21.
+  Offline replay of round 4: carton 1 PLAN_READY on belt 387 (point (-0.322, -0.293), turn -119 deg, 8.0 s); carton 0
+  unchanged (detach end: link_1 vs link_5 after a 0.30 m pull - both cartons' 228-229 mm face matches no carton type, so
+  the pull takes the largest extent; a release point cannot help). Physical acceptance NOT_RUN.
+
 # December 11 afternoon: why a job stopped, in the 3D viewer (record only, display only)
 
 User request 2026-12-11 "把作业停下的原因，做到三维查看器里" (job 4d2f25f8 of tree 20261211-06a8427 ended NO_ELIGIBLE_TARGET).

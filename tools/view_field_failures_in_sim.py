@@ -69,6 +69,35 @@ PRESSED, UNSEEN, ON_TOP = '下层·被压（这轮不抓）', '看不全（只�
 EXTRA_COLOURS = {OVERLAP: '#ff2e2e', TARGET_CAT: '#ff4fd8', CLOSE: '#ff2e2e', NEIGHBOUR: '#ff9f1c', PRESSED: '#b39ddb', UNSEEN: '#ffb347',
                  ON_TOP: '#ff2e2e'}
 UNSEEN_REASON = 'HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD'
+BELT_CHOSEN, BELT_OTHER = '横带（这一箱放在这条带上）', '横带'
+BELT_COLOURS = {BELT_CHOSEN: '#00e5ff', BELT_OTHER: '#4dd0e1'}
+
+
+def belt_release(task_dir, target):
+    """The chosen release of ``target`` in a task folder when it is over a transverse belt (release_pose transverse_belts,
+    2026-12-11): the chosen row of release-region-<profile>.json, or None."""
+    for path in sorted(Path(task_dir).glob(f'{target}-*/release-region-*.json')):
+        d = M.read_json(path, {}) or {}
+        chosen = d.get('chosen') or {}
+        if str(d.get('result', '')).startswith('CHOSEN') and chosen.get('receiver'):
+            belts = {b['id']: b for b in (d.get('transverse_belts') or {}).get('belts') or []}
+            return dict(chosen, belt=belts.get(chosen['receiver']), belt_summary=d.get('belt_summary'), screened=len(d.get('screened') or []))
+    return None
+
+
+def belt_words(info):
+    """Text lines of a release over a transverse belt."""
+    x, y, z = info['release_point_m']
+    fit = next((f for f in info.get('belt_footprint') or [] if f.get('inside')), None)
+    edge = (info.get('check') or {}).get('edge_alignment') or {}
+    out = [f"释放：横带 {info['receiver']}（青色薄板），释放点 TCP ({x:+.3f}, {y:+.3f}, {z:.2f}) m，筛到第 {info['order'] + 1} 个点"
+           f"（纵带 21 个点都不行以后）" + (f"，箱子绕竖直轴转 {edge['turn_deg']:.0f}° 让箱边平行于 X/Y" if edge.get('turn_deg') is not None else '')]
+    if fit is not None:
+        out.append(f"  测得箱投影 X {fit['footprint_x_m'][0]:+.3f}…{fit['footprint_x_m'][1]:+.3f}、Y {fit['footprint_y_m'][0]:+.3f}…"
+                   f"{fit['footprint_y_m'][1]:+.3f} m，在带面内（四边各留 1 cm）；箱底 z {fit['carton_bottom_z_m']:+.3f} m，"
+                   f"离带面 {fit['drop_to_belt_m']:.2f} m 落下")
+    out.append('  规划世界里两条横带在工作空间地面（z −0.15 m）以下、没有进规划；落下的箱子按落在地面上建模（比真实带面高约 0.12 m）')
+    return out
 PAYLOAD_REST_DEPTH_M = .001
 MORE_REASONS = {'NO_TRUSTWORTHY_DOMINANT_VISIBLE_PLANE': '找不到可靠的主可见平面', 'DUPLICATE_OF_NESTED_INSTANCE_SAME_MEASURED_BOX': '与另一检测是同一箱',
                 'OUTSIDE_WORKSPACE_IGNORED': '在工作空间外（忽略）'}
@@ -260,6 +289,9 @@ def main():
     parser.add_argument('--size', default='1600x1000')
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--all-jobs', action='store_true', help='with --screenshot: every job of the tree, not only the chosen one')
+    parser.add_argument('--cam', default=None, help='camera "back_m,az_offset_deg,elevation_deg" (default .35,0,-28)')
+    parser.add_argument('--at-release', action='store_true',
+                        help='with --screenshot: a planned carton is shown at its release (the end of the loaded motion)')
     args = parser.parse_args()
     tree = args.tree or tree_of_start()
     records = tree/'outputs/single_carton'
@@ -520,6 +552,16 @@ def main():
         photo = ImageTk.PhotoImage(pil); lab = tk.Label(win, image=photo); lab.image = photo; lab.pack()
     rgb_label.bind('<Button-1>', enlarge)
 
+    def belt_boxes(chosen):
+        """Display plates of release_pose.transverse_belts (2026-12-11), the chosen belt brighter."""
+        out = []
+        for b in ((config.get('release_pose') or {}).get('transverse_belts') or {}).get('belts') or []:
+            P = np.eye(4); P[:3, 3] = [(b['x_m'][0] + b['x_m'][1]) / 2, (b['y_m'][0] + b['y_m'][1]) / 2, b['top_z_m'] - .005]
+            half = np.array([(b['x_m'][1] - b['x_m'][0]) / 2, (b['y_m'][1] - b['y_m'][0]) / 2, .005])
+            cat = BELT_CHOSEN if b['id'] == chosen else BELT_OTHER
+            out.append((f"belt-{b['id']}", f"{b['id']} · {cat}", P, half, _rgba(BELT_COLOURS[cat], .9 if b['id'] == chosen else .45)))
+        return out
+
     def extras_of(item):
         """Display boxes (id det-<i>) of the frame's detections that are not measured boxes (cached per entry)."""
         key = ('extra', str(item['geo']), item['task'])
@@ -567,6 +609,7 @@ def main():
         pbox.configure(values=[v['label'] for v in lines])
         pvar.set(current['label'] if current else ('（成功箱：看上面的计划回放）' if sel and sel[2] == 'PLANNED' else '（这一箱没有失败线路记录）'))
         neighbour = FP.neighbour_info(item['dir'], target, item.get('recheck')) if sel and sel[2] == 'PLANNED' and target else None
+        belt = belt_release(item['dir'], target) if sel and sel[2] == 'PLANNED' and target else None
         close = {c if str(c).startswith('site_layout') else 'site_layout_' + str(c) for c in marks['close']} | set(marks['close'])
         if current:
             close |= set(current.get('hit_ids') or [])
@@ -598,7 +641,7 @@ def main():
                 current = dict(current, text=current['text'] + f'（回放构造失败 {type(e).__name__}: {e}）')
         scene = dict(frame_scene, world=world)
         manager = SimpleNamespace(plan=plan, reset=None, scene=scene, boxes=boxes, cycle=None, phase='PLAN_READY' if plan else 'NO_PLAN',
-                                  extra_objects=extras_of(item),
+                                  extra_objects=extras_of(item) + belt_boxes(belt['receiver'] if belt else None),
                                   observation=SimpleNamespace(q_start=np.asarray(plan['q_start'], float) if plan else None),
                                   vacuum=SimpleNamespace(holding=False))
         view = state['view']
@@ -609,7 +652,9 @@ def main():
             view.manager = manager
             if hasattr(view, '_args'): view._args['manager'] = manager
         if new:
-            M.FIELD = item['geo'].parent; M.camera_view(view, item['geo'].name, boxes)
+            M.FIELD = item['geo'].parent
+            back, az, elev = (float(v) for v in args.cam.split(',')) if args.cam else (.35, 0., -28.)
+            M.camera_view(view, item['geo'].name, boxes, back_m=back, az_offset=az, elevation=elev)
         rnd = item['rnd']
         head = [f"{item['time']} · {rnd.get('plan_source', '')} · 观测 {str(rnd.get('observation_id', ''))[:8]} · {world_note}",
                 f"顺序 {(rnd.get('target_order') or {}).get('order')} · 本批 {rnd.get('batch_queue')} · 结果 {rnd.get('planning') or '没进规划'}"
@@ -624,6 +669,8 @@ def main():
             extra += [f"{'▶ ' if k == line else '  '}{v['text']}" for k, v in enumerate(lines)]
         if neighbour is not None:
             extra += FP.neighbour_words(neighbour, names)
+        if belt is not None:
+            extra += belt_words(belt)
         text.configure(text='\n'.join(head + body + extra))
         view._sig = None; view.refresh(); view.draw(); show_rgb()
         root.title(f"三维仿真 · 规划成功与失败 · 作业停下的原因 · {item['time']} · {sel[0] if sel else ''} 号（只读）")
@@ -668,6 +715,8 @@ def main():
                 tl = getattr(getattr(view, 'motion', None), 'timeline', None)
                 if r[2] == 'FAILED' and tl is not None and tl.plan.get('display_only_failure'):
                     view.motion.seek(tl.total); view._sig = None; view.refresh()    # the failing state
+                elif r[2] == 'PLANNED' and args.at_release and tl is not None and tl.release_t is not None:
+                    view.motion.seek(tl.release_t - .05); view._sig = None; view.refresh()    # at the release
                 for _ in range(15): root.update(); time.sleep(.03)
                 prefix = f"{(entry or job)['id'][:8]}-" if not args.replay else ''
                 out = args.screenshot.with_name(f"{args.screenshot.stem}-{prefix}{'stop-' if item.get('stop') else ''}{item['task'].replace('/', '-')[:20]}-{r[0]}.png")

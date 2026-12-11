@@ -4346,7 +4346,7 @@ class SinglePlanner(EmptyPlanner):
             # user decision 2026-12-09): back to the observation arm with the batch head's J1.
             q=q.copy();q[0]=float(j1)
         return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
-    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None):
+    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None,receiver=None,note=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 
         The release_pose rule of derive_tool_down_release at this point: the
@@ -4359,7 +4359,11 @@ class SinglePlanner(EmptyPlanner):
         release_pose edge_alignment (user decision 2026-12-09 "释放时要求箱子的边要平行于x轴或y轴"):
         that pose turned about the vertical through the TCP so that the carried carton ``box`` has its
         horizontal edges along base X/Y, the smallest turn first, the others only when it has no
-        valid solution; the FK check also proves the edge angle."""
+        valid solution; the FK check also proves the edge angle.
+
+        release_pose transverse_belts (user 2026-12-11 "0号和1号可以放横带"): for a belt point (``receiver``) a turn
+        is used only when the carried carton's footprint at that goal lies inside the belt rectangle shrunk by the
+        reserve (checked before its IK); ``note`` (a dict) receives the footprint evidence."""
         from . import release_pose as rp
         position=np.array([point[0],point[1],self.release_policy['start_height_m']],float)
         C=np.asarray(T_contact,float);turn=float(np.arctan2(position[1],position[0])-np.arctan2(C[1,3],C[0,3]))
@@ -4372,6 +4376,20 @@ class SinglePlanner(EmptyPlanner):
             if box is None:raise ValueError('RELEASE_EDGE_ALIGNMENT_NEEDS_THE_CARRIED_CARTON')
             R_rel=C[:3,:3].T@rigid(box['pose'])[:3,:3]     # the carton in the TCP frame, rigid from the contact
             turns=rp.edge_turns(goal[:3,:3],R_rel)
+        if receiver is not None:
+            if box is None:raise ValueError('RELEASE_TRANSVERSE_BELT_NEEDS_THE_CARRIED_CARTON')
+            # The carton that lands is the measured one (the envelope's uncertainty pads are a collision volume).
+            carton=box.get('measured_box') or box
+            T_rel=np.linalg.inv(C)@rigid(carton['pose']);fits=[]
+            for angle in turns:
+                f=rp.footprint_on_belt(goal if angle is None else rp.turned(goal,angle),T_rel,carton['size_m'],receiver)
+                fits.append(dict(f,turn_deg=None if angle is None else float(np.degrees(angle)),
+                                 carton='MEASURED_BOX' if box.get('measured_box') else 'PLANNING_BOX'))
+            if note is not None:note['footprint']=fits
+            turns=[a for a,f in zip(turns,fits) if f['inside']]
+            if not turns:
+                if note is not None:note['reason']='CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT'
+                return None
         qe=np.asarray(qe,float);best=None
         for k,angle in enumerate(turns):
             g=goal if angle is None else rp.turned(goal,angle);t0=T0 if angle is None else rp.turned(T0,angle)
@@ -4422,7 +4440,8 @@ class SinglePlanner(EmptyPlanner):
             hook=getattr(self,'segment_audit_rejection',None)
             error=None if hook is None or extraction is None else hook(extraction)
             if error is not None:raise DetachAuditRejected(error)
-        points=rp.region_points(self.release_policy);tried=r.setdefault('region_tried',[])
+        # release_pose transverse_belts (user 2026-12-11): the belt points after the region's (absent = region points only).
+        points,receivers=rp.release_points(self.release_policy);tried=r.setdefault('region_tried',[])
         warm=getattr(self,'region_warm_start_point',None)
         if warm is not None and release_region_warm_start(getattr(self,'site',None)):
             # release_region_warm_start PREVIOUS_POINT_FIRST (round 2 3.5, report only): the previous
@@ -4442,6 +4461,18 @@ class SinglePlanner(EmptyPlanner):
         rows=[];fallback=None;started=time.monotonic()
         def reject(row,reason):
             row.update(result='REJECTED',reason=str(reason)[:400])
+        def release_option(row,key,tag,client):
+            """region_release_option of one point (a belt point: footprint on its belt); None with the row rejected."""
+            receiver=receivers.get((round(float(key[0]),6),round(float(key[1]),6)))
+            if receiver is None:
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
+                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT')
+                return option
+            note={};row['receiver']=receiver['id']
+            option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,box=box,receiver=receiver,note=note)
+            row['belt_footprint']=note.get('footprint')
+            if option is None:reject(row,note.get('reason') or 'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT')
+            return option
         def line_states(a,b,step=np.deg2rad(.05)):
             n=max(2,int(np.ceil(np.max(np.abs(b-a))/step))+1)
             return a+(b-a)*np.linspace(0.,1.,n)[:,None]
@@ -4451,8 +4482,8 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
-                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                option=release_option(row,key,tag,client)
+                if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
                 def loaded_endpoint():
@@ -4513,8 +4544,8 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k,grouped=True):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
-                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                option=release_option(row,key,tag,client)
+                if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
                 line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
@@ -4595,8 +4626,8 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k,chain=True):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
-                if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
+                option=release_option(row,key,tag,client)
+                if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
                 line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
@@ -4784,18 +4815,30 @@ class SinglePlanner(EmptyPlanner):
         region=dict(policy=self.release_policy.get('position_region'),configured_point=list(self.release_policy['position_xy_m']),
                     height_m=self.release_policy['start_height_m'],lowered_by_m=drop,profile=name,points=len(points),screened=rows,
                     workers=len(workers),wall_s=time.monotonic()-started,basis=(self.release_policy.get('position_region') or {}).get('basis'))
+        if receivers:
+            # release_pose transverse_belts (2026-12-11): the belts and, per belt, the screened points' outcomes.
+            region['transverse_belts']=rp.belts(self.release_policy)
+            region['belt_summary']={b['id']:dict(points=sum(1 for v in receivers.values() if v['id']==b['id']),
+                                                 screened=sum(1 for x in rows if x.get('receiver')==b['id']),
+                                                 reasons=dict(Counter(str(x.get('reason') or x.get('result'))[:60] for x in rows if x.get('receiver')==b['id'])))
+                                    for b in region['transverse_belts']['belts']}
         if chosen is None:
             self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result='NO_REGION_POINT_PASSED'),'release-region.json')
+            belt_note=('' if not receivers else ' | transverse_belts:'+json.dumps({k:v['reasons'] for k,v in region['belt_summary'].items()},
+                                                                                   ensure_ascii=False,default=str)[:400])
             r['rejected'].append(dict(profile=name,reason='transfer:NO_RELEASE_REGION_POINT_PASSED:'+
-                                      json.dumps([dict(point=x['point'],reason=x.get('reason')) for x in rows][:6],ensure_ascii=False,default=str)[:600]))
+                                      json.dumps([dict(point=x['point'],reason=x.get('reason')) for x in rows][:6],ensure_ascii=False,default=str)[:600]
+                                      +belt_note))
             return None
         row,returning,option_r,goal,empty=chosen
         region['chosen']=dict(point=row['point'],order=row['order'],q_release=row['q_release'],check=row['check'],goal_tcp=np.asarray(goal).tolist(),
-                              release_point_m=[*row['point'],float(self.release_policy['start_height_m'])-drop])
+                              release_point_m=[*row['point'],float(self.release_policy['start_height_m'])-drop],
+                              **({} if row.get('receiver') is None else dict(receiver=row['receiver'],belt_footprint=row.get('belt_footprint'))))
         self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result=row['result']),'release-region.json')
-        progress(f'释放点 ({row["point"][0]:+.2f}, {row["point"][1]:+.2f}) m：带载直连通过（筛了 {len(rows)} 个点，{region["wall_s"]:.1f} s）')
+        progress(f'释放点 ({row["point"][0]:+.2f}, {row["point"][1]:+.2f}) m{"（横带 "+row["receiver"]+"）" if row.get("receiver") else ""}：带载直连通过（筛了 {len(rows)} 个点，{region["wall_s"]:.1f} s）')
         r.update(q_release=option_r['q_release'],release=option_r['release'],empty=empty,release_region=region)
-        returning['planner']['release_region']=dict(point=row['point'],order=row['order'],screened=len(rows))
+        returning['planner']['release_region']=dict(point=row['point'],order=row['order'],screened=len(rows),
+                                                    **({} if row.get('receiver') is None else dict(receiver=row['receiver'])))
         return returning
     def detach_end_check(self,extraction,folder,cancelled,client):
         """detach_end_precheck: the last edge of the detach sent probe path as one chunk of its audit.
