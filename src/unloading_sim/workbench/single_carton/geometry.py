@@ -574,7 +574,7 @@ def contact_search_settings(value):
     keys={'reference_face_roll_deg','j6_rotation_deg','lift_offsets_m','max_candidates','basis'}
     # Optional precontact standoff (2026-11-21, field cda4e336: at 30 mm the
     # joint-space approach arc swept overhanging cup lips past the envelope).
-    optional={'precontact_m','single_contact','seal_contour'}
+    optional={'precontact_m','single_contact','seal_contour','top_contact'}
     if (not isinstance(value,dict) or not keys<=set(value)<=keys|optional or value['reference_face_roll_deg'] not in (0,90,180,270)
             or value['j6_rotation_deg']!=180 or type(value['max_candidates']) is not int or not 1<=value['max_candidates']<=128
             or not isinstance(value['basis'],str) or not value['basis'].strip()):
@@ -610,8 +610,63 @@ def contact_search_settings(value):
                     and not str(single.get('vertical_placement_basis','')).strip())
                 or type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=60):
             raise ValueError('CONTACT_SINGLE_CONTACT_INVALID')
+    if 'top_contact' in value:top_contact_settings(value['top_contact'])
     seal_contour_policy(value)
     return dict(value)
+
+
+TOP_CONTACT_MODE='TOP_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH'
+TOP_CONTACT_TOWARD=('+X','-X','+Y','-Y')
+
+
+def top_contact_settings(value):
+    """contact_search.top_contact (user decision 2026-12-09 "加入顶吸"; absent = no top-face grip, unchanged).
+
+    {mode: TOP_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH, long_side_toward: [one or more of +X/-X/+Y/-Y],
+     max_normal_from_z_deg: 5-45, basis}. Used when the target box's bound face (local +Z, the native binding) is a top
+    face: the centre of the connected cup array at the face centre, the array's long side along the face's longer side
+    ("吸盘长边沿箱子长边", the 2026-11-28 simulation rule), one candidate per listed direction the long side may point
+    (entries naming the base axis the long side is not closest to are skipped), in the listed order. Every seal and
+    contact check is the single contact's."""
+    if (not isinstance(value,dict) or value.get('mode')!=TOP_CONTACT_MODE or not str(value.get('basis','')).strip()
+            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis','detach'}
+            or not isinstance(value.get('long_side_toward'),list) or not value['long_side_toward']
+            or any(x not in TOP_CONTACT_TOWARD for x in value['long_side_toward'])
+            or len(set(value['long_side_toward']))!=len(value['long_side_toward'])):
+        raise ValueError('CONTACT_TOP_CONTACT_INVALID')
+    tilt=value.get('max_normal_from_z_deg',20.)
+    if type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=45:raise ValueError('CONTACT_TOP_CONTACT_INVALID')
+    if 'detach' in value:top_detach_settings(value['detach'])
+    return dict(value,max_normal_from_z_deg=float(tilt))
+
+
+TOP_DETACH_MODE='HORIZONTAL_ALONG_THE_MEASURED_FRONT_FIRST'
+
+
+def top_detach_settings(value):
+    """contact_search.top_contact.detach (offline what-if 2026-12-11, implementer's proposal pending the user; absent = the
+    detach profiles of a front grip, unchanged): {mode: HORIZONTAL_ALONG_THE_MEASURED_FRONT_FIRST, rise_m 0-0.05, basis}.
+    A top-gripped carton whose measured front faces the robot is first pulled out horizontally along that front's normal
+    (the rebound box's local +X) by its envelope extent along it + the first outward clearance, rising rise_m - the
+    straight pull of a front grip with the grip on the top; the other profiles follow unchanged."""
+    rise=value.get('rise_m') if isinstance(value,dict) else None
+    if (not isinstance(value,dict) or value.get('mode')!=TOP_DETACH_MODE or not set(value)<={'mode','rise_m','basis'}
+            or not str(value.get('basis','')).strip() or type(rise) not in (float,int) or not np.isfinite(rise) or not 0<=rise<=.05):
+        raise ValueError('CONTACT_TOP_CONTACT_DETACH_INVALID')
+    return dict(value,rise_m=float(rise))
+
+
+def bound_top_face(box,search):
+    """The box's bound face (normal = local +Z, the native binding) when contact_search.top_contact is set and that face
+    is an observed top face within max_normal_from_z_deg; else None (the front-face rules apply unchanged)."""
+    top=(search or {}).get('top_contact')
+    if not top:return None
+    R=np.asarray(box['pose'],float)[:3,:3];z=R[:,2]
+    limit=np.cos(np.deg2rad(top_contact_settings(top)['max_normal_from_z_deg']))
+    for face in box['faces']:
+        n=np.asarray(face['normal'],float);n=n/np.linalg.norm(n)
+        if face.get('observed') and np.linalg.norm(n-z)<1e-7 and n[2]>=limit:return face
+    return None
 
 
 def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, precontact_m=.03):
@@ -657,6 +712,17 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
         if id(face) not in trees:
             trees[id(face)] = (face, cKDTree(face['support_points_uv_m']) if face.get('support_points_uv_m') else None)
         return trees[id(face)][1]
+    top_face=bound_top_face(box,search)
+    if top_face is not None:
+        # contact_search.top_contact (user decision 2026-12-09 "加入顶吸", ported 2026-12-11 for the field branch's
+        # offline what-if "尝试把箱堆拉近后，再测试第二层的顶吸"): the box is bound to its top face (top_grip.rebind_to_top_face).
+        seal_rings,seal_lists,seal_batch=rings,None,batch
+        opening=seal_contour_policy(search)
+        if opening:
+            seal_rings={k:opening_ring(p,opening['opening_radius_m']) for k,p in rings.items()}
+            seal_lists={k:p.tolist() for k,p in seal_rings.items()};seal_batch=ring_batch(seal_rings)
+        return top_face_center_candidates(box,top_face,search,ids,seal_rings,ring_lists,seal_batch,lip_points,center,normal,
+                                          physical,projections,passive,margin_m,precontact_m,face_tree,seal_lists)
     if search and search.get('single_contact'):
         seal_rings,seal_lists,seal_batch=rings,None,batch
         opening=seal_contour_policy(search)
@@ -912,6 +978,54 @@ def single_face_center_candidate(box,tool,search,ids,rings,ring_lists,batch,lip_
     check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)
     if not check['valid']:raise ValueError('SINGLE_CONTACT_CONTACT_CHECK_FAILED: '+json.dumps(check.get('reason') or check.get('failure'),ensure_ascii=False,default=str)[:300])
     return candidate
+
+
+def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_points,center,normal,physical,projections,
+                               passive,margin_m,precontact_m,face_tree,seal_lists=None):
+    """contact_search.top_contact (see top_contact_settings): one candidate per listed long-side direction."""
+    top=top_contact_settings(search['top_contact'])
+    n=np.asarray(face['normal'],float);n=n/np.linalg.norm(n)
+    size=np.asarray(face['size_m'],float);long_dir=np.asarray(face['u'] if size[0]>=size[1] else face['v'],float)
+    Yp=long_dir-n*(n@long_dir);Yp/=np.linalg.norm(Yp)
+    axis=0 if abs(Yp[0])>=abs(Yp[1]) else 1
+    extent=np.ptp(projections[:,:2],axis=0)
+    if abs(extent[0]-extent[1])<1e-6:raise ValueError('TOP_CONTACT_CUP_ARRAY_HAS_NO_LONG_SIDE')
+    long_physical=0 if extent[0]>extent[1] else 1
+    a=-n;tree=face_tree(face);found=[];skipped=[]
+    record={k:v for k,v in search.items() if k!='single_contact'}
+    for toward in top['long_side_toward']:
+        if 'XY'.index(toward[1])!=axis:
+            skipped.append(dict(long_side_toward=toward,reason='LONG_SIDE_NOT_CLOSEST_TO_THIS_BASE_AXIS'));continue
+        long_world=Yp*np.sign(Yp[axis])*(1. if toward[0]=='+' else -1.)
+        ux=long_world if long_physical==0 else np.cross(long_world,a)
+        R=np.column_stack((ux,np.cross(a,ux),a))@physical.T
+        T=np.eye(4);T[:3,:3]=R;T[:3,3]=np.asarray(face['center_m'],float)-R@center
+        ok=valid_cups(T,face,rings,normal,margin_m,support_tree=tree,batch=batch)
+        sealing={k:p for k,p in rings.items() if ok[k]}
+        if not sealing or (not passive and len(sealing)!=len(rings)):
+            skipped.append(dict(long_side_toward=toward,reason='CONNECTED_CUP_SEALS_DO_NOT_FIT_TOP_FACE'));continue
+        evidence=seal_check(T,face,sealing,normal,margin_m,support_tree=tree)
+        pre=T.copy();pre[:3,3]+=n*precontact_m
+        short_world=R@physical[:,1-long_physical]
+        candidate=dict(tcp_pose=T.tolist(),precontact_pose=pre.tolist(),face=face,active_ids=list(sealing),seal_check=evidence,
+            rings_tcp={k:(seal_lists or ring_lists)[k] for k in sealing},suction_normal_tcp=normal.tolist(),
+            pneumatic_mode='COMMON_VALVE_PASSIVE_SELF_CLOSING' if passive else 'COMMON_VALVE_ALL_SEAL',
+            target_lip_contact_ids=ids,target_lip_rings_tcp=dict(ring_lists),passive_lip_contact_ids=[i for i in ids if i not in sealing],
+            commanded_cup_ids=ids,expected_passively_closed_ids=[i for i in ids if i not in sealing],
+            contact_search=dict(record,reference_tcp_pose=T.tolist(),lift_along_face_m=0.,base_z_lift_m=0.,
+                                top_contact=dict(top,long_side_toward=toward,long_side_world=long_world.tolist(),
+                                                 short_side_world=short_world.tolist(),face_normal=n.tolist(),
+                                                 array_centre_at_face_centre=True,grip='TOP_FACE')))
+        check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)
+        if not check['valid']:
+            skipped.append(dict(long_side_toward=toward,reason='TOP_CONTACT_CONTACT_CHECK_FAILED',
+                                detail=json.dumps(check.get('reason') or check.get('failure'),ensure_ascii=False,default=str)[:200]));continue
+        candidate['contact_search']['top_contact']['skipped']=list(skipped)
+        found.append(candidate)
+    if not found:
+        raise ValueError('TOP_CONTACT_NO_CANDIDATE: 顶面中心、阵列长边沿顶面长边的吸取位姿都不可用：'
+                         +json.dumps(skipped,ensure_ascii=False)[:300])
+    return found
 
 
 def ring_batch(rings):

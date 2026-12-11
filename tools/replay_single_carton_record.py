@@ -73,6 +73,15 @@ def main():
     parser.add_argument('--start-arm-deg', type=float, nargs=5, metavar='DEG',
                         help='plan from the record\'s J1 with these J2-J6 (degrees) instead of its q_start: an observation '
                              'start whose link_1 camera sees what the record saw (the camera turns with J1 only); offline only')
+    parser.add_argument('--stack-closer-m', type=float, default=None, metavar='D',
+                        help='offline what-if (user 2026-12-11 "尝试把箱堆拉近后，再测试"): the frozen camera pose is moved D metres '
+                             'along base +X before box recovery and the scene, so every measured return (cartons, supports, '
+                             'observed obstacles) is D closer to the robot while the STEP layout, the workspace bounds and the '
+                             'robot stay; the shifted pose is written to the output observation.json (offline_stack_shift)')
+    parser.add_argument('--top-grip', default=None, metavar='DETS',
+                        help='offline what-if (user 2026-12-11 "再测试第二层的顶吸"): after the scene is built, the measured cartons '
+                             'of these detection indices (comma list or "all") are bound to their measured top face '
+                             '(top_grip.rebind_to_top_face) for contact_search.top_contact; the scene is unchanged')
     parser.add_argument('--diagnostic-skip-ompl', action='store_true',
                         help='offline diagnostic for user decision E only (never a configuration): an OMPL fallback '
                              'request is not dispatched and answers DIAGNOSTIC_OMPL_FALLBACK_NOT_RUN, so the segment '
@@ -100,6 +109,18 @@ def main():
     # Replay logs belong to this diagnostic, never the live task record root.
     config['record_root'] = str(out/'workers')
     obs = json.loads((record/'observation.json').read_text())
+    if args.stack_closer_m is not None:
+        # Offline what-if only: a rigid shift of the measured scene along base +X (towards the robot at the base origin).
+        # The image, masks, q_capture and q_start are the record's; world = base (identity) for ECO65.
+        if not 0 < abs(args.stack_closer_m) <= 0.6: raise SystemExit('STACK_CLOSER_M_OUT_OF_RANGE (0, 0.6] m')
+        T = np.asarray(obs['T_world_camera'], float); original = T.copy(); T[0, 3] += float(args.stack_closer_m)
+        obs['T_world_camera'] = T.tolist()
+        obs['offline_stack_shift'] = dict(base_x_m=float(args.stack_closer_m), original_T_world_camera=original.tolist(),
+            rule='CAMERA_POSE_MOVED_ALONG_BASE_X_SO_THE_MEASURED_SCENE_MOVES_TOWARDS_THE_ROBOT',
+            basis='user 2026-12-11 "尝试把箱堆拉近后，再测试第二层的顶吸和第一层的正吸"; offline what-if, never a field frame',
+            not_modelled='the camera would see a nearer stack differently (larger in the image, other occlusions); the same '
+                         'image and masks are used')
+        (out/'observation.json').write_text(json.dumps(obs, indent=2, ensure_ascii=False))
     record_q_start = list(obs['q_start'])
     if args.start_arm_deg is not None:
         # Same J1 as the record (its camera view), another arm configuration.
@@ -187,6 +208,21 @@ def main():
                 q_capture=obs['q_capture']), SimpleNamespace(masks=masks), config, planner, self_filter,
                 lambda name, value: timing.write_json(out/name, value, name, indent=2, ensure_ascii=False, default=str), ROOT)
         mark_incomplete_scene(scene,config.get('geometry'),rejected)
+    top_grip_records = None
+    if args.top_grip:
+        from unloading_sim.workbench.single_carton.top_grip import rebind_to_top_face
+        from unloading_sim.workbench.single_carton.site_scene import _valid_world_points
+        from unloading_sim.workbench.single_carton.geometry import rigid
+        _, _, valid_px, world_px = _valid_world_points(frame, rigid(obs['T_world_camera']))
+        wanted = None if args.top_grip == 'all' else {int(x) for x in args.top_grip.split(',')}
+        top_grip_records = []
+        for i, b in enumerate(boxes):
+            if wanted is not None and b['detection_index'] not in wanted: continue
+            rebound, rec = rebind_to_top_face(b, world_px, valid_px, masks[b['detection_index']])
+            top_grip_records.append(rec)
+            if rebound is not None: boxes[i] = rebound
+        timing.write_json(out/'top-grip-rebinding.json', dict(requested=args.top_grip, records=top_grip_records,
+            scope='OFFLINE_WHAT_IF_NOT_A_FIELD_RULE'), 'top-grip-rebinding.json', indent=2, ensure_ascii=False)
     timing.write_json(out/'geometry.json', dict(boxes=boxes, rejected=rejected, detections=detections), 'geometry.json', indent=2)
     timing.write_json(out/'site-scene.json', scene, 'site-scene.json')
     report = dict(scope='OFFLINE_REPLAY_OF_SAVED_RECORD_NOT_EXECUTABLE', record=str(record), task_id=record.name,

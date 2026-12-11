@@ -1,0 +1,6 @@
+sweep	stack_closer_m	observation	batch_carton	detection	outcome	motion_s	planning_s	first_failure
+stack-closer-20261211-topfront	0.25	e0db8266	1	0	PLAN_READY	9.2	14.8	
+stack-closer-20261211-topfront	0.3	e0db8266	1	1	PLAN_READY	8.3	3.4	
+stack-closer-20261211-topfront	0.3	e0db8266	2	0	PLAN_READY	8.6	6.1	
+stack-closer-20261211-topfront	0.35	e0db8266	1	1	PLAN_READY	8.2	3.7	
+stack-closer-20261211-topfront	0.35	e0db8266	2	None	NO_PLAN		44.4	detach:ALL_PROFILES_REJECTED × 2 | SINGLE_CARTON_PLAN

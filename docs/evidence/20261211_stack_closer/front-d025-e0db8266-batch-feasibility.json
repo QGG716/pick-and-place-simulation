@@ -1,0 +1,138 @@
+{
+ "schema": "eco65_batch_feasibility_0f_v1",
+ "record": "/home/jd/下载/code/eco65 pick and place/outputs/stack-closer-20261211/d025/e0db8266/scene",
+ "observation_id": "e0db8266-254b-4f31-a080-ca367601d988",
+ "q_start": [
+  1.6206603835243745,
+  1.0472150044891178,
+  -1.9198098173162026,
+  0.5235987755982988,
+  1.5707439669173369,
+  -1.5236200771134898
+ ],
+ "hidden_behind_taken": "NOT_ADDED",
+ "taken_carton_pieces": "REMOVED_WITH_TAKEN_CARTON",
+ "next_carton_start": "RELEASE_POSE_DIRECT",
+ "order": {
+  "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+  "layer_tolerance_m": 0.05,
+  "order": [
+   1,
+   0
+  ],
+  "skipped": [],
+  "layers": [
+   {
+    "top_m": 0.2889,
+    "lateral_middle_m": 0.0481,
+    "line": {
+     "top_m": 0.2889,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0481,
+     "span_m": [
+      -0.191,
+      0.2872
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      0,
+      1
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.994938,
+      -0.100488
+     ],
+     "facing_deviation_deg": 5.767,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT",
+     "layer_count": 2,
+     "basis": "User decision 2026-12-10 \"一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右\" (item 2; replays 102f3c75 / 96cc70b2: the middle tie took the right carton first and its loaded transfer to the belt on the left had the untaken left carton in the way): a layer with exactly two detected cartons is taken left first, then right; supersedes there the middle rule and the 2026-12-07 middle tie \"先右后左\"",
+     "middle": null,
+     "left_first": 1
+    },
+    "band_detections": [
+     0,
+     1
+    ],
+    "order": [
+     1,
+     0
+    ],
+    "side": {
+     "1": "LEFT",
+     "0": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "1": 0.1198,
+     "0": -0.1193
+    }
+   }
+  ],
+  "unresolved_counted": [
+   2,
+   3,
+   4
+  ]
+ },
+ "queue": [
+  1,
+  0
+ ],
+ "membership": {
+  "stopped_at_unresolved": null,
+  "layer_top_m": 0.2889
+ },
+ "fast": false,
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "cartons": [
+  {
+   "carton": 1,
+   "start": [
+    1.6206603835243745,
+    1.0472150044891178,
+    -1.9198098173162026,
+    0.5235987755982988,
+    1.5707439669173369,
+    -1.5236200771134898
+   ],
+   "remaining": [
+    1,
+    0
+   ],
+   "planning_s": 10.669970692018978,
+   "outcome": "NO_PLAN",
+   "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 1；approach × 1；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"link_3\\\\\\\", \\\\\\\"part_039\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.10209172903473422, \\\\\\\"surface_distance_m\\\\\\\": 0.004988473918243138, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.12, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"link_3\\\\\\\", \\\\\\\"part_039\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fra",
+   "predicted_scene": null
+  }
+ ],
+ "batch_size": 0,
+ "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+ "detach_end_precheck": false,
+ "overlap": false,
+ "record_worker": null,
+ "pseudo_repeats": 0
+}

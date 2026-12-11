@@ -1,0 +1,42 @@
+{
+  "requested": "all",
+  "records": [
+    {
+      "box_id": "e0db8266-254b-4f31-a080-ca367601d988-carton-0",
+      "rule": "MEASURED_CARTON_REBOUND_TO_ITS_MEASURED_TOP_FACE",
+      "permutation": {
+        "new_x": "old_z",
+        "new_y": "-old_y",
+        "new_z": "old_x"
+      },
+      "top_samples": 11322,
+      "face_size_m": [
+        0.12388351427537261,
+        0.22934539291610906
+      ],
+      "samples_above_face_median_m": 0.00010031188677880246,
+      "top_moved_to_the_plane_m": 0.0016993075842435534,
+      "envelope_top_above_face_m": 0.004008363407553672,
+      "previous_envelope_top_above_face_m": 0.01048010007404157
+    },
+    {
+      "box_id": "e0db8266-254b-4f31-a080-ca367601d988-carton-1",
+      "rule": "MEASURED_CARTON_REBOUND_TO_ITS_MEASURED_TOP_FACE",
+      "permutation": {
+        "new_x": "old_z",
+        "new_y": "-old_y",
+        "new_z": "old_x"
+      },
+      "top_samples": 9324,
+      "face_size_m": [
+        0.12033049489462255,
+        0.2275087106215896
+      ],
+      "samples_above_face_median_m": 0.0019529209384707984,
+      "top_moved_to_the_plane_m": 0.001023750167326573,
+      "envelope_top_above_face_m": 0.004349736013024047,
+      "previous_envelope_top_above_face_m": 0.010904701607742207
+    }
+  ],
+  "scope": "OFFLINE_WHAT_IF_NOT_A_FIELD_RULE"
+}

@@ -1,0 +1,171 @@
+{
+ "schema": "eco65_batch_feasibility_0f_v1",
+ "record": "/home/jd/下载/code/eco65 pick and place/outputs/stack-closer-20261211-topfront/d025/e0db8266/scene",
+ "observation_id": "e0db8266-254b-4f31-a080-ca367601d988",
+ "q_start": [
+  1.6206603835243745,
+  1.0472150044891178,
+  -1.9198098173162026,
+  0.5235987755982988,
+  1.5707439669173369,
+  -1.5236200771134898
+ ],
+ "hidden_behind_taken": "NOT_ADDED",
+ "taken_carton_pieces": "REMOVED_WITH_TAKEN_CARTON",
+ "next_carton_start": "RELEASE_POSE_DIRECT",
+ "order": {
+  "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+  "layer_tolerance_m": 0.05,
+  "order": [
+   1,
+   0
+  ],
+  "skipped": [],
+  "layers": [
+   {
+    "top_m": 0.2906,
+    "lateral_middle_m": 0.0481,
+    "line": {
+     "top_m": 0.2906,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0481,
+     "span_m": [
+      -0.191,
+      0.2873
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      0,
+      1
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.994934,
+      -0.100527
+     ],
+     "facing_deviation_deg": 5.769,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "TWO_CARTON_LAYER_LEFT_THEN_RIGHT",
+     "layer_count": 2,
+     "basis": "User decision 2026-12-10 \"一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右\" (item 2; replays 102f3c75 / 96cc70b2: the middle tie took the right carton first and its loaded transfer to the belt on the left had the untaken left carton in the way): a layer with exactly two detected cartons is taken left first, then right; supersedes there the middle rule and the 2026-12-07 middle tie \"先右后左\"",
+     "middle": null,
+     "left_first": 1
+    },
+    "band_detections": [
+     0,
+     1
+    ],
+    "order": [
+     1,
+     0
+    ],
+    "side": {
+     "1": "LEFT",
+     "0": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "1": 0.1198,
+     "0": -0.1193
+    }
+   }
+  ],
+  "unresolved_counted": [
+   2,
+   3,
+   4
+  ]
+ },
+ "queue": [
+  1,
+  0
+ ],
+ "membership": {
+  "stopped_at_unresolved": null,
+  "layer_top_m": 0.2906
+ },
+ "fast": false,
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "cartons": [
+  {
+   "carton": 1,
+   "start": [
+    1.6206603835243745,
+    1.0472150044891178,
+    -1.9198098173162026,
+    0.5235987755982988,
+    1.5707439669173369,
+    -1.5236200771134898
+   ],
+   "remaining": [
+    1,
+    0
+   ],
+   "planning_s": 14.77800382906571,
+   "outcome": "PLAN_READY",
+   "error": null,
+   "predicted_scene": null,
+   "segments_s": {
+    "approach": 1.875,
+    "contact": 1.38,
+    "detach_transfer": 3.905,
+    "return_empty": 2.07
+   },
+   "approach_via": null,
+   "q_return_j1_deg": 92.857,
+   "observation_return": {
+    "rule": "OBSERVATION_START_ARM_WITH_Q_START_J1",
+    "basis": "USER_DECISION_2026_12_02: \"启动时的姿态以及J1的角度，都是我手动的，无法做到那么精准，算法要有适应性才行\"; \"不止是J1,J2–J6我也搞不到那么准\" - every round ends at observation_start J2-J6 with that round's own J1 (the camera keeps the operator's view); a rough manual start matters for the first approach only, which may pass through that pose",
+    "observation_start_q_deg": [
+     92.4,
+     60.0,
+     -110.0,
+     30.0,
+     90.0,
+     -87.3
+    ]
+   },
+   "release_carton_edge_from_base_xy_deg": -2.228589627975034e-06,
+   "release_carton_vertical_tilt_deg": 1.1518036199983983e-05,
+   "release_point_m": [
+    -0.10330719838767145,
+    -0.3042277738372999,
+    0.1198120458658746
+   ],
+   "target": "e0db8266-254b-4f31-a080-ca367601d988-carton-0",
+   "detection_index": 0,
+   "fast_planning": null,
+   "skipped_before": [
+    1
+   ]
+  }
+ ],
+ "batch_size": 1,
+ "stop": "QUEUE_DONE",
+ "detach_end_precheck": false,
+ "overlap": false,
+ "record_worker": null,
+ "pseudo_repeats": 0
+}

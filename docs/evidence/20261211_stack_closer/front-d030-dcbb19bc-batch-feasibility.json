@@ -1,0 +1,176 @@
+{
+ "schema": "eco65_batch_feasibility_0f_v1",
+ "record": "/home/jd/下载/code/eco65 pick and place/outputs/stack-closer-20261211/d030/dcbb19bc/scene",
+ "observation_id": "dcbb19bc-d22e-427a-aa8a-826de387107e",
+ "q_start": [
+  1.6206429302318548,
+  0.9359851712595191,
+  -2.2976561470804553,
+  1.3879032744784108,
+  1.5951436698602175,
+  -1.5230441184603316
+ ],
+ "hidden_behind_taken": "NOT_ADDED",
+ "taken_carton_pieces": "REMOVED_WITH_TAKEN_CARTON",
+ "next_carton_start": "RELEASE_POSE_DIRECT",
+ "order": {
+  "mode": "TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT",
+  "basis": "User decision 2026-12-03 (task eco65_software_gap_4s_prompt.md section 7) - B7 \"每一层的抓放顺序都是先中间，再左侧，最后右侧\"; B8 \"以面向箱堆时的左右手为准\"",
+  "layer_tolerance_m": 0.05,
+  "order": [
+   4,
+   3,
+   1
+  ],
+  "skipped": [
+   {
+    "detection_index": 5,
+    "reason": "CARTON_RESTING_ON_TOP",
+    "above": [
+     0,
+     1,
+     2,
+     4
+    ]
+   },
+   {
+    "detection_index": 6,
+    "reason": "CARTON_RESTING_ON_TOP",
+    "above": [
+     0,
+     1
+    ]
+   },
+   {
+    "detection_index": 7,
+    "reason": "CARTON_RESTING_ON_TOP",
+    "above": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "layers": [
+   {
+    "top_m": 0.4639,
+    "lateral_middle_m": 0.0462,
+    "line": {
+     "top_m": 0.4639,
+     "facing_base_xy": [
+      -1.0,
+      0.0
+     ],
+     "facing_source": "CONFIGURED",
+     "left_axis_base_xy": [
+      -0.0,
+      -1.0
+     ],
+     "left_label": "面向箱堆时的左手（B8）",
+     "right_axis_base_xy": [
+      0.0,
+      1.0
+     ],
+     "middle_m": 0.0462,
+     "span_m": [
+      -0.1561,
+      0.2485
+     ],
+     "channel": {
+      "bounds_m": [
+       -0.21,
+       0.497
+      ],
+      "basis": "STEP layout side panels \"侧边1^外部挡板框架\": layout_part_341 inner face y=+0.210 m (right hand facing -X) and layout_part_072 inner face y=-0.497 m (left hand), both x -0.807..0.193 m, z -0.7..0.808 m (site layout identity of the 12-02 configuration); lateral coordinate = -y"
+     },
+     "detections": [
+      1,
+      3,
+      4
+     ],
+     "reused": false,
+     "detected_facing_base_xy": [
+      -0.99377,
+      -0.111451
+     ],
+     "facing_deviation_deg": 6.399,
+     "facing_deviation_sign": "POSITIVE_COUNTERCLOCKWISE_FROM_CONFIGURED_TO_DETECTED_SEEN_FROM_PLUS_Z",
+     "facing_rule": "CONFIGURED_FACING_USED_DEVIATION_RECORDED_ONLY_D3_2026_12_05"
+    },
+    "middle_rule": {
+     "rule": "MIDDLE_TIE_PREFER_RIGHT",
+     "tolerance_m": 0.02,
+     "nearest_m": 0.0009,
+     "tied": [
+      4
+     ],
+     "nearest_detection": 4,
+     "middle": 4
+    },
+    "band_detections": [
+     1,
+     3,
+     4
+    ],
+    "order": [
+     4,
+     3,
+     1
+    ],
+    "side": {
+     "4": "MIDDLE",
+     "3": "LEFT",
+     "1": "RIGHT"
+    },
+    "lateral_offset_m": {
+     "4": -0.0009,
+     "3": 0.132,
+     "1": -0.1342
+    }
+   }
+  ],
+  "unresolved_counted": [
+   0,
+   2
+  ]
+ },
+ "queue": [
+  4,
+  3,
+  1
+ ],
+ "membership": {
+  "stopped_at_unresolved": null,
+  "layer_top_m": 0.4639
+ },
+ "fast": false,
+ "scope": "OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE",
+ "cartons": [
+  {
+   "carton": 1,
+   "start": [
+    1.6206429302318548,
+    0.9359851712595191,
+    -2.2976561470804553,
+    1.3879032744784108,
+    1.5951436698602175,
+    -1.5230441184603316
+   ],
+   "remaining": [
+    4,
+    3,
+    1
+   ],
+   "planning_s": 10.994453064049594,
+   "outcome": "NO_PLAN",
+   "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: approach × 1；detach:ALL_PROFILES_REJECTED × 2；首项：approach:POSE_GOAL_POSTURE_GATE_REJECTED:{\"gate\": \"UPPER_ARM_GATE\", \"q\": [0.0005545743558035489, 1.1900482582722043, -2.7139086481060732, 1.5027914708506411, 1.5269177052391827, -1.5677462099138308], \"upper_from_up_deg\": 68.18474261604659}；详情：planning-failures.json",
+   "predicted_scene": null
+  }
+ ],
+ "batch_size": 0,
+ "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+ "detach_end_precheck": false,
+ "overlap": false,
+ "record_worker": null,
+ "pseudo_repeats": 0
+}

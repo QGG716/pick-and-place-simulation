@@ -1,3 +1,29 @@
+# December 11 evening: carton type 233, stack pulled closer offline, top grip of the second layer (offline what-if)
+
+User request 2026-12-11 on job 51dcb764: "一是加入233×160×133mm 的箱，二是尝试把箱堆拉近后，再测试第二层的顶吸和第一层的正吸",
+with "第一层说的是顶层，第二层说的是顶层下面的那一层" (top layer: the 3 cartons of rounds 1-3, frame 0860883c; second layer:
+round 4 cartons 0 / 1, frame ae234be9). Branch `feat/eco65-direct-next-20261209`; every item an explicit switch or an
+offline tool option, default off; no native change (dev21); the field tree and the active field configuration unchanged.
+
+- Carton type LARGE_233 [0.233, 0.160, 0.133] (third entry of `missing_boundary_policy.carton_types`) with
+  `max_carton_extent_m` 0.23 -> 0.25 (implementer's value): variant `single_carton.field_obsR_20261211_box233.json` =
+  `_belt_release` + both (`docs/evidence/20261211_stack_closer/make_variant.py`). Round 4 cartons 0 / 1 match it.
+- Offline only: `tools/replay_single_carton_record.py --stack-closer-m D` moves the frozen camera pose +D along base X
+  (every measured return comes D nearer; STEP layout, workspace and robot unchanged; recorded `offline_stack_shift`; the
+  camera's own view of a nearer stack is not modelled). `--top-grip DETS|all` rebinds measured boxes to their measured
+  top face (`single_carton/top_grip.py`): the gripped top takes the gripped-face rule of 11-21 (measured top = fitted top
+  plane, envelope top = plane + 3 mm or the highest accepted sample; was the default-size growth, ~10.5 mm above it).
+- `contact_search.top_contact` (top-face-centre candidates, ported from a2137ed; PYTHON flow only) and its option
+  `detach {mode: HORIZONTAL_ALONG_THE_MEASURED_FRONT_FIRST, rise_m, basis}`: a top-gripped carton is first pulled out
+  horizontally along its measured front by its extent along it + the first outward clearance, rising rise_m (0.01 m),
+  before the unchanged profiles. Implementer's proposal pending the user. Variants `_box233_top` and
+  `_box233_top_front` (offline only).
+- Offline results (`docs/evidence/20261211_stack_closer/README.md`): top layer front grip 3/3 at 0-0.05 m, 2/3 at
+  0.10-0.20, 1/3 at 0.25, 0/3 at 0.30; second layer front grip 1/2 at 0-0.05 m, 0/2 from 0.10 m (link_3 vs tool
+  part_039); second layer top grip unreachable below 0.25 m (precontact 0.06 m above the top), 0/2 with the existing
+  profiles, with the front pull 1/2 / 2/2 / 1/2 at 0.25 / 0.30 / 0.35 m. No single distance serves both layers.
+  Physical acceptance NOT_RUN.
+
 # December 11 late afternoon: release on a transverse belt when no longitudinal point passes (current active override)
 
 User request 2026-12-11 on round 4 of job 51dcb764 (frame e0db8266, cartons 0 and 1 NO_COMPLETE_PLAN): "一是0号和1号可以尝试顶吸，

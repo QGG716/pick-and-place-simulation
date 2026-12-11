@@ -3889,6 +3889,16 @@ class SinglePlanner(EmptyPlanner):
         else:
             goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
                    self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
+        top=((candidate.get('contact_search') or {}).get('top_contact') or {})
+        if top.get('grip')=='TOP_FACE' and top.get('detach'):
+            # contact_search.top_contact.detach (offline what-if 2026-12-11, implementer's proposal pending the user):
+            # the top-gripped carton first slides out horizontally along its measured front (rebound local +X).
+            from .geometry import top_detach_settings
+            setting=top_detach_settings(top['detach'])
+            front=rigid(box['pose'])[:3,0].copy();front[2]=0.;front/=np.linalg.norm(front)
+            extent=float(np.sum(np.abs(front@rigid(box['pose'])[:3,:3])*np.asarray(box['size_m'],float)))
+            goal=rigid(actual).copy();goal[:3,3]+=front*(extent+clearances[0])+np.array([0.,0.,setting['rise_m']])
+            goals=[('TOP_GRIP_FRONT_PULL',goal)]+list(goals)
         policy=detach_profile_policy(self.site)
         if policy is None:return goals
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
