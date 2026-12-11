@@ -930,6 +930,15 @@ def issues(c):
         errors.append('prepare_implementation：PYTHON（缺省）或 NATIVE_LIBRARY（Python 流程调用 worker 同一份 C++ prepare，libm710_prepare.so）')
     if c.get('prepare_implementation','PYTHON')=='NATIVE_LIBRARY' and (c.get('prepare_processes') or c.get('planning_module')=='NATIVE'):
         errors.append('prepare_implementation：NATIVE_LIBRARY 不与 prepare_processes 同时设置，且仅 PYTHON 规划流程支持')
+    # motion_limits (user decision 2026-12-11): the C++ prepare (libm710_prepare, native_prepare.h) still guards every
+    # command step at 0.002 rad (0.4 rad/s at 5 ms); faster limits need the Python prepare until a native build follows.
+    if c.get('motion_limits') is not None:
+        from .motion_limits import settings as _ml_settings, joint_limits_rad as _ml_rad
+        try:
+            _ml=_ml_settings(c['motion_limits'])
+            if max(_ml_rad(_ml)[0])*.005>.002 and (c.get('prepare_implementation','PYTHON')=='NATIVE_LIBRARY' or c.get('planning_module')=='NATIVE'):
+                errors.append('motion_limits：超过 0.4 rad/s 时需 prepare_implementation PYTHON、PYTHON 规划流程（C++ prepare 仍按 0.002 rad 步长）')
+        except ValueError as e:errors.append('motion_limits：'+str(e))
     if 'prepare_processes' in c and (type(c['prepare_processes']) is not int or not 1<=c['prepare_processes']<=8 or c.get('planning_module')=='NATIVE'):
         errors.append('prepare_processes：可选，发送网格准备（prepare）在常驻子进程中执行的进程数，1 至 8（PYTHON 规划流程；缺省在规划线程内执行）')
     if 'python_switch_interval_s' in c:
@@ -1010,6 +1019,13 @@ def load(path, code_defaults=True):
         c['site']=load_site(c['site_scene'])
     # Preserve separate measured tool mass and the user-requested controller setting.
     # A loaded task needs its own explicit basis; an empty-test basis does not qualify.
+    # User decision 2026-12-11 "把机械臂运行速度提到正常速度的0.5": motion_limits (planning and send joint limits) and,
+    # with it, tracking_lag_allowance for the execution process's tracking monitor (absent = unchanged).
+    from .motion_limits import settings as motion_limits_settings
+    motion_limits_settings(c.get('motion_limits'))
+    from ..controlled.engine import tracking_lag_settings
+    lag=tracking_lag_settings(c.get('tracking_lag_allowance'))
+    if lag is not None:c['execution']['tracking_lag_allowance']=lag
     c['execution']['controller_payload_kg']=c.get('controller_payload_kg')
     c['execution']['controller_payload_basis']=c.get('controller_loaded_payload_basis')
     paths=[c['config_path'],c['execution_config'],c['site_scene'],c['camera_extrinsics'],

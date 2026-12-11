@@ -39,6 +39,25 @@ class MonitorConfig:
 LOOSER_WHEN_LARGER=('start_rad','tracking_rad','tracking_dwell_s','arrival_rad','stopped_rad_s',
                     'feedback_timeout_s','completion_timeout_s','stop_timeout_s','jitter_s','max_send_gap_s')
 LOOSER_WHEN_SMALLER=('dwell_s',)
+# User decision 2026-12-11 (with motion_limits at half the rated speed; field records of tree 20261210-0ad9b02
+# measured the feedback 17-32 ms behind the command at its receipt, p95 up to 72 ms, max 125 ms, so 3 degrees of
+# plain tracking error would stop every fast segment): ``tracking_lag_allowance {mode: ALONG_PATH_WITHIN_LAG,
+# max_lag_s, basis}`` (absent = unchanged). The tracking error is the smallest deviation of the measured joints
+# from the commands sent within max_lag_s before the feedback receipt (the arm may trail along its own path);
+# the 3 degree / 0.10 s rule then applies unchanged to that deviation. max_lag_s 0.15 is the implementer's value.
+TRACKING_LAG_MODES=('ALONG_PATH_WITHIN_LAG',)
+TRACKING_LAG_MAX_S=.2
+
+
+def tracking_lag_settings(value):
+    """Validated ``tracking_lag_allowance`` -> {mode, max_lag_s, basis} or None (plain tracking error, unchanged)."""
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode') not in TRACKING_LAG_MODES or set(value)-{'mode','max_lag_s','basis'}
+            or type(value.get('max_lag_s')) not in (int,float) or not 0<value['max_lag_s']<=TRACKING_LAG_MAX_S
+            or not str(value.get('basis','')).strip()):
+        raise ValueError('TRACKING_LAG_ALLOWANCE_INVALID: {mode: ALONG_PATH_WITHIN_LAG, max_lag_s 0-0.2, basis}')
+    return dict(mode=value['mode'],max_lag_s=float(value['max_lag_s']),basis=str(value['basis']))
+
 # A following segment may start from the command the controller still holds
 # only when its first point is that command (planner chains to 1e-7 rad).
 CONTINUATION_RAD=1e-7
@@ -57,8 +76,9 @@ def field_monitor_config(values):
     return config
 
 class Supervisor:
-    def __init__(self, io, clock, record, config=MonitorConfig()):
+    def __init__(self, io, clock, record, config=MonitorConfig(), tracking_lag=None):
         self.io,self.clock,self.record,self.c=io,clock,record,config
+        self.lag=tracking_lag_settings(tracking_lag);self.q_path=None;self.lag_steps=0
         self.state='READY';self.task_id=None;self.reason='';self.last_seq=None
         self.start_time=None;self.last_send=None;self.last_feedback=None
         self.start_q=None
@@ -97,13 +117,18 @@ class Supervisor:
         if not continuing and start_error>hard_cap:raise ValueError('START_CHANGED_REPLAN_REQUIRED')
         if start_error>limit and not waived:raise ValueError('START_CHANGED_REPLAN_REQUIRED')
         if not self.stationary(sample):raise ValueError('START_NOT_STATIONARY')
+        if self.lag is not None:
+            # Commands as one array for the lag window (built before the first send, not in the timed tick).
+            self.q_path=np.asarray([p['q'] for p in prepared['points']],float)
+            self.lag_steps=max(0,int(round(self.lag['max_lag_s']/prepared['period_s'])))
         self.io.arm() if hasattr(self.io,'arm') else None
         self.task_id=task_id or uuid.uuid4().hex;self.prepared=prepared;self.index=0
         self.start_q=list(sample['q']);self.hold_command=None
         self.state='PREPARING';self.reason='';self.stable_since=self.excess_since=self.last_send=None
         self.last_seq=None;self.stop_time=None;self.stop_ack=False;self.stop_reply_seen=False;self.sent=False
         self.start_time=self.clock()+prepared['period_s']*2
-        self.emit('accepted',monitor=asdict(self.c),start_feedback=sample,start_error_rad=start_error,start_limit_rad=limit,
+        self.emit('accepted',monitor=asdict(self.c),**({} if self.lag is None else dict(tracking_lag_allowance=self.lag)),
+                  start_feedback=sample,start_error_rad=start_error,start_limit_rad=limit,
                   start_rule='CONTINUES_HELD_COMMAND_OF_PREVIOUS_SUCCEEDED_SEGMENT' if continuing else
                   'USER_DISABLED_START_JOINT_CHECK' if waived else 'MEASURED_STATIONARY_START',
                   start_joint_check=prepared.get('start_joint_check'))
@@ -168,8 +193,15 @@ class Supervisor:
         if new and self.last_send is not None:
             # Compare to the command at feedback receipt, not a later GUI time.
             k=max(0,min(self.index-1,int(max(0,sample['received_s']-self.start_time)/period)))
-            self.error=(np.asarray(sample['q'])-pts[k]['q']).tolist()
-            self.emit('tracking',error_rad=self.error,command_index=k)
+            if self.lag is None:
+                self.error=(np.asarray(sample['q'])-pts[k]['q']).tolist()
+                self.emit('tracking',error_rad=self.error,command_index=k)
+            else:
+                # tracking_lag_allowance: the nearest command sent within max_lag_s before this receipt.
+                q=np.asarray(sample['q'],float);lo=max(0,k-self.lag_steps)
+                window=q-self.q_path[lo:k+1];j=int(np.argmin(np.max(np.abs(window),axis=1)))
+                self.error=window[j].tolist()
+                self.emit('tracking',error_rad=self.error,command_index=k,matched_index=lo+j,plain_error_rad=window[-1].tolist())
             if max(abs(x) for x in self.error)>self.c.tracking_rad:
                 if self.excess_since is None:self.excess_since=now
                 if now-self.excess_since>=self.c.tracking_dwell_s:self.stop('TRACKING_ERROR');return

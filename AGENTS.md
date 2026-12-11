@@ -1,3 +1,24 @@
+# December 11 noon: half the rated joint speed, tracking allows trailing along the path (current active override)
+
+User decisions 2026-12-11: "三是打开新做的第三和第四条，四是把机械臂运行速度提到正常速度的0.5。改完后重新建树"; asked about
+the tracking monitor (at that speed the measured 17-72 ms feedback lag gives 4-8 deg against the 3 deg / 0.10 s stop),
+chose "0.5 + 允许滞后". Supersedes "speed 0.10 rad/s and acceleration 0.20 rad/s^2" (every earlier section) under
+this switch. Branch `feat/eco65-direct-next-20261209`; explicit switches, default off; no native change.
+
+- `motion_limits {mode: CONTROLLER_RATED_FRACTION, fraction 0.5 (cap), rated_velocity_deg_s, rated_acceleration_deg_s2,
+  rated_basis, basis}` (single_carton/motion_limits.py): planning (native joint_limits parameters) and send (prepare)
+  limits = fraction x the controller's own report (rm_get_joint_max_speed [180,180,225,225,225,225] deg/s,
+  rm_get_joint_max_acc 600 deg/s^2), never above the URDF velocity; execution still checks the controller limits.
+  Pilz LIN Cartesian limits unchanged (no Cartesian rating reported).
+- prepare's command step guard 0.002 rad becomes max(0.002, velocity limit x period) (unchanged at 0.10 rad/s). The C++
+  native_prepare.h keeps 0.002 rad: config issue for > 0.4 rad/s with prepare_implementation NATIVE_LIBRARY.
+- `tracking_lag_allowance {mode: ALONG_PATH_WITHIN_LAG, max_lag_s 0.15, basis}` (controlled/engine.py, passed to the
+  execution process): tracking error = smallest deviation from the commands sent within max_lag_s before the feedback
+  receipt; the 3 deg / 0.10 s rule unchanged on it. 0.15 s is the implementer's value (measured max lag 125 ms).
+- Variant `single_carton.field_obsR_20261211_speed_half.json` = `_grip_retry` + both + prepare_implementation PYTHON
+  (`docs/evidence/20261211_speed_half/`), dev21. Offline replay of frame 95dddafb: both cartons planned, motion
+  66.8 -> 7.2 s and 74.9 -> 7.8 s, peak 106.9 deg/s. Physical acceptance NOT_RUN.
+
 # December 11: grip-failed carton searched again at the next look, looser recheck between cartons (current active override)
 
 User decisions 2026-12-11 after field job 5d1d12cc of tree 20261210-0ad9b02 (vacuum pump off, every grip failed): "三是抓取

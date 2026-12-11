@@ -230,7 +230,10 @@ def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
                         (Path(record_file.name).parent/'result.json').write_text(json.dumps(msg,indent=2))
                 except Exception:engine.stop('LOG_WRITE_FAILED')
     writer=threading.Thread(target=write_records,daemon=True);writer.start()
-    engine=Supervisor(transport,time.monotonic,events.put,MonitorConfig(**config.get('monitor',{})))
+    # tracking_lag_allowance (user decision 2026-12-11, engine.tracking_lag_settings); absent = plain tracking error.
+    lag=config.get('tracking_lag_allowance')
+    engine=Supervisor(transport,time.monotonic,events.put,MonitorConfig(**config.get('monitor',{})),
+                      **({} if lag is None else dict(tracking_lag=lag)))
     closing=threading.Event();last_tick=time.monotonic()
     def run():
         nonlocal last_tick

@@ -106,7 +106,10 @@ def prepare(points, limits, time_scale=10., period=.005, reach_bound_m=10., prob
     dv=np.diff(qs,axis=0)/period
     if np.any(abs(dv)>vmax+1e-8) or (len(dv)>1 and np.any(abs(np.diff(dv,axis=0)/period)>amax+1e-8)):
         raise ValueError('DISCRETE_COMMAND_LIMIT')
-    if np.any(abs(np.diff(qs,axis=0))>.002): raise ValueError('COMMAND_DISCONTINUITY')
+    # Command step guard 0.002 rad per send. With joint limits above 0.002 rad per period (motion_limits, user decision
+    # 2026-12-11 "提到正常速度的0.5") a step may reach the velocity limit times the period: the discrete command
+    # velocity check above bounds it already. The commissioning envelope (0.10 rad/s x 5 ms = 0.0005 rad) keeps 0.002.
+    if np.any(abs(np.diff(qs,axis=0))>np.maximum(.002,vmax*period+1e-9)): raise ValueError('COMMAND_DISCONTINUITY')
     # Analytic angular-speed bound and a model-derived conservative reach bound
     # limit the motion of ANY body pair between checks to 1 mm (<2.4 mm gap).
     # Include every sent sample; add samples only where the swept bound needs it.

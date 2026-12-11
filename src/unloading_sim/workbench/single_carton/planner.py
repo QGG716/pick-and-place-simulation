@@ -1393,6 +1393,12 @@ class SinglePlanner(EmptyPlanner):
         for path,expected in self.site.get('loaded_file_sha256',{}).items():self.track(path,expected)
         super().build()
         self.ready=False
+        # motion_limits (user decision 2026-12-11 "把机械臂运行速度提到正常速度的0.5"): the planning and send joint
+        # limits become a fraction of the controller's rated values; absent = the 0.10 rad/s, 0.20 rad/s^2 envelope.
+        from .motion_limits import settings as motion_limits_settings, apply as apply_motion_limits
+        ml=motion_limits_settings(self.site.get('motion_limits'))
+        if ml is not None:self.limits=apply_motion_limits(self.limits,self.init['parameters'],self.init['joint_names'],ml,
+                                                          official=self.source['native_model']['official_limits'])
         self.track(self.site['config_path']);self.track(self.site['camera_extrinsics'])
         if self.site.get('site_scene'):self.track(self.site['site_scene'])
         if self.site.get('device_config') and Path(self.site['device_config']).is_file():self.track(self.site['device_config'])
