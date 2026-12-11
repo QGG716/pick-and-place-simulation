@@ -108,6 +108,12 @@ END_REASONS = {
     'JOB_ERROR': '作业线程异常',
     'ARM_AT_RELEASE_POSE': '本箱已在释放位结束，但下一箱未能开始：机械臂停在释放位（空载），请用“移到观测起点”后再开始作业',
 }
+
+# A job that ends at a round's observation, before that round has a task record of its own, writes the frame of
+# that observation as a record for the 3D viewer (user 2026-12-11 "把作业停下的原因，做到三维查看器里"; job 4d2f25f8
+# ended NO_ELIGIBLE_TARGET and its frame was only in memory). Record only: never a decision, never a plan.
+STOP_FRAME_REASONS = ('NO_TARGET_DETECTED', 'NO_PLANNABLE_TARGET', 'NO_ELIGIBLE_TARGET', 'ONLY_GRIP_FAILED_TARGETS_LEFT')
+STOP_FRAME_BASIS = 'User request 2026-12-11 "把作业停下的原因，做到三维查看器里" - record only, for tools/view_field_failures_in_sim.py'
 BATCH_END_REASONS = {
     'LAST_CARTON_OF_BATCH': '本批箱子已取完',
     'NEXT_NOT_PLANNED': '下一箱没有计划（规划失败或超时，留到下一次观测）',
@@ -833,12 +839,47 @@ class ContinuousJob:
                 self._event(kind='job_cache_ended', **cache)
             if unfrozen is not None:
                 self._event(kind='ui_gc_job_end', **unfrozen)
+            stop_frame = self._record_stop_frame(reason)
+            if stop_frame is not None:
+                self._event(kind='stop_frame_recorded', **stop_frame)
             self._event(kind='job_ended', reason=reason, detail=detail, physical_result='NOT_RUN')
             self._write_job()
         except JobEnded as e:
             with self.lock:
                 self.end['record_error'] = e.detail
         self._set('ENDED', label)
+
+    def _record_stop_frame(self, reason):
+        """The frame of the round that ended the job at its observation (STOP_FRAME_REASONS, no task record of its
+        own yet) as a record: a standing observation is written like a standing diagnostic (observation, detections,
+        segmentation, geometry and scene), an operator observation already has its task record. Stored in the round
+        record (``stop_frame``). Record only; a failure here is recorded and never changes the end of the job."""
+        if reason not in STOP_FRAME_REASONS:
+            return None
+        with self.lock:
+            last = self.rounds[-1] if self.rounds else None
+            if last is None or last.get('task_id') or not last.get('observation_id'):
+                return None
+            oid = last['observation_id']; round_no = last.get('round')
+        m = self.manager
+        try:
+            standing = getattr(m, 'standing', None)
+            observation = getattr(m, 'observation', None)
+            if (standing is not None and standing.observation.frame.observation_id == oid
+                    and hasattr(m, 'write_standing_diagnostic')):
+                task = m.write_standing_diagnostic(standing, f'JOB_ENDED_{reason}', state='JOB_STOP_FRAME')
+                entry = dict(status='WRITTEN', task_id=task, source='STANDING_OBSERVATION_WRITTEN_AT_JOB_END')
+            elif (observation is not None and observation.frame.observation_id == oid and getattr(m, 'task_id', None)
+                  and (Path(m.config['record_root'])/m.task_id).is_dir()):
+                entry = dict(status='WRITTEN', task_id=m.task_id, source='OBSERVATION_TASK_RECORD')
+            else:
+                entry = dict(status='NOT_WRITTEN', why='OBSERVATION_NO_LONGER_HELD')
+        except Exception as e:      # record only
+            entry = dict(status='NOT_WRITTEN', why=f'{type(e).__name__}: {e}'[:300])
+        entry = dict(entry, round=round_no, observation_id=oid, reason=reason, basis=STOP_FRAME_BASIS)
+        with self.lock:
+            last['stop_frame'] = entry
+        return entry
 
     def _check_stop(self):
         if self.stop_requested.is_set():

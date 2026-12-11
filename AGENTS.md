@@ -1,3 +1,19 @@
+# December 11 afternoon: why a job stopped, in the 3D viewer (record only, display only)
+
+User request 2026-12-11 "把作业停下的原因，做到三维查看器里" (job 4d2f25f8 of tree 20261211-06a8427 ended NO_ELIGIBLE_TARGET).
+No decision, threshold or plan changed. Branch `feat/eco65-direct-next-20261209`.
+
+- Always on, record only: a continuous job that ends at a round's observation before that round has a task record
+  (NO_TARGET_DETECTED, NO_PLANNABLE_TARGET, NO_ELIGIBLE_TARGET, ONLY_GRIP_FAILED_TARGETS_LEFT) writes that frame
+  (standing: `write_standing_diagnostic` state JOB_STOP_FRAME; operator observation: its own task record) and names it
+  in the round (`stop_frame`, event `stop_frame_recorded`); a write failure is recorded, the job ends as before.
+  Effective from the next field tree.
+- `tools/view_field_failures_in_sim.py` + `tools/viewer_job_stop.py`: a job list (time, cartons taken, why it stopped),
+  the stop round as an entry with the end in words (batch ends, recheck shift in mm, grip-failed rounds, pressed / unseen
+  cartons), pressed lower cartons (light purple, demoted envelope) and unseen ones (amber, visible returns only) drawn in
+  3D, the cartons on top of a chosen pressed one red. Older jobs without the stop frame show the previous batch head
+  frame without its taken cartons, said so. Evidence `docs/evidence/20261211_job_stop_viewer/`. Physical acceptance NOT_RUN.
+
 # December 11 noon: half the rated joint speed, tracking allows trailing along the path (current active override)
 
 User decisions 2026-12-11: "三是打开新做的第三和第四条，四是把机械臂运行速度提到正常速度的0.5。改完后重新建树"; asked about

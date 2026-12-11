@@ -407,8 +407,9 @@ class TaskManager:
             observation_mode='CONTINUOUS_STANDING'),since=s.started_timing_s)
         self.standing=None
         return s
-    def write_standing_diagnostic(self,standing,reason,error=None):
-        """A standing build that cannot be planned keeps its inputs in its own record."""
+    def write_standing_diagnostic(self,standing,reason,error=None,state='STANDING_OBSERVATION_NOT_PLANNABLE'):
+        """A standing build that cannot be planned keeps its inputs in its own record (also the frame a continuous
+        job ended at, state JOB_STOP_FRAME, 2026-12-11). Returns the record's task id."""
         task_id=uuid.uuid4().hex;folder=Path(self.config['record_root'])/task_id;folder.mkdir(parents=True)
         def write_json(name,value,**options):timing.write_json(folder/name,value,name,**options)
         def write_npz(name,arrays):np.savez_compressed(folder/name,**arrays)
@@ -416,9 +417,10 @@ class TaskManager:
         write_json('observation.json',o.metadata(),indent=2)
         write_npz('observation.npz',dict(rgb=o.frame.rgb,depth=o.frame.depth))
         standing.records.write(write_json,write_npz)
-        write_json('result.json',dict(task_id=task_id,state='STANDING_OBSERVATION_NOT_PLANNABLE',phase=standing.phase,
+        write_json('result.json',dict(task_id=task_id,state=state,phase=standing.phase,
             reason=reason,evidence=getattr(error,'evidence',None),observation_mode='CONTINUOUS_STANDING',
             physical_result='NOT_RUN'),indent=2)
+        return task_id
     def progress(self,text):self.notify('progress',text)
     def _enter(self):
         with self.lock:

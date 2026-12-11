@@ -1,6 +1,6 @@
 """Why a carton was not planned, in the 3D view (user 2026-12-09 "把规划不出来的原因做到三维查看器里").
 
-    M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev20 .venv/bin/python tools/view_field_failures_in_sim.py [--tree DIR] [--job ID]
+    M710_MOVEIT_INSTALL_PREFIX=install/moveit-dev21 ROS_DOMAIN_ID=44 .venv/bin/python tools/view_field_failures_in_sim.py [--tree DIR] [--job ID]
 
 Opens a field job of a field tree (default: the tree /home/jd/eco65-field/start.sh starts and its newest job with
 rounds). For each round (one task record) the search order of that round is listed with each carton's outcome:
@@ -31,8 +31,20 @@ Since 2026-12-10 (user "把现在成功和失败的，都做到三维查看器�
 Display only: reads records, no device import or connection, no permit, no motion or valve command; every plan shown
 is the record's (or an offline replay's) planning result, not robot feedback and not physical acceptance; a failed line
 is a line the planner rejected, never sent.
+Since 2026-12-11 (user "把作业停下的原因，做到三维查看器里", ``tools/viewer_job_stop.py``):
+
+- a job list (every job of the tree: time, cartons taken, why it stopped); the viewer opens at the newest job's stop;
+- the stop round is an entry of its own ("■ 第 N 轮 · 作业在这里停下"): the job's end in words (each batch's end, a
+  failed recheck with how far the next carton moved, the grip-failed rounds, the pressed / unseen cartons of the stop
+  frame), its frame from its own task record, from the frame the job writes when it ends at an observation
+  (``stop_frame``, since 2026-12-11), or - older jobs - the previous batch head frame without that batch's taken
+  cartons, said so;
+- detections that are not measured boxes are drawn: a lower carton by its demoted envelope (light purple), an unseen
+  one (HIDDEN_EXTENT_...) by the box around its visible depth returns (amber, only the part it shows); choosing a
+  pressed carton marks it magenta and the cartons on top of it red.
+
 ``--screenshot PREFIX`` writes the window for each round and target (a failed one at its first failed line's failing
-state) and exits.
+state; every row of a stop entry) and exits; ``--all-jobs`` does that for every job of the tree.
 """
 import argparse
 import collections
@@ -50,9 +62,13 @@ sys.path.insert(0, str(ROOT/'tools'))
 
 import view_multi_type_in_sim as M  # noqa: E402  (helpers: colours, RGB fonts, camera placement, type colouring)
 import viewer_failure_paths as FP  # noqa: E402
+import viewer_job_stop as JS  # noqa: E402
 
 OVERLAP, TARGET_CAT, CLOSE, NEIGHBOUR = '静止重叠的对象', '没规划出来的这一箱', '碰到 / 间距不足的对象', '脱垛段允许接触的临箱'
-EXTRA_COLOURS = {OVERLAP: '#ff2e2e', TARGET_CAT: '#ff4fd8', CLOSE: '#ff2e2e', NEIGHBOUR: '#ff9f1c'}
+PRESSED, UNSEEN, ON_TOP = '下层·被压（这轮不抓）', '看不全（只画看得到的部分）', '压在选中箱上面的箱'
+EXTRA_COLOURS = {OVERLAP: '#ff2e2e', TARGET_CAT: '#ff4fd8', CLOSE: '#ff2e2e', NEIGHBOUR: '#ff9f1c', PRESSED: '#b39ddb', UNSEEN: '#ffb347',
+                 ON_TOP: '#ff2e2e'}
+UNSEEN_REASON = 'HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD'
 PAYLOAD_REST_DEPTH_M = .001
 MORE_REASONS = {'NO_TRUSTWORTHY_DOMINANT_VISIBLE_PLANE': '找不到可靠的主可见平面', 'DUPLICATE_OF_NESTED_INSTANCE_SAME_MEASURED_BOX': '与另一检测是同一箱',
                 'OUTSIDE_WORKSPACE_IGNORED': '在工作空间外（忽略）'}
@@ -192,8 +208,42 @@ def round_rows(records, rnd, task_dir, geo_dir=None):
                                                        else '本次作业吸附失败过' if s.get('reason') == 'GRIP_FAILED_EARLIER_IN_JOB' else str(s.get('reason')))))
     for i, r in rejected.items():
         reason = M.failure_reason(r)
-        rows.append((i, None, 'LOWER' if reason == M.LOWER_REASON else 'REFUSED', M.REASON_TEXT.get(reason, MORE_REASONS.get(reason, reason))))
+        outcome = 'LOWER' if reason == M.LOWER_REASON else 'UNSEEN' if reason == UNSEEN_REASON else 'REFUSED'
+        text = M.REASON_TEXT.get(reason, MORE_REASONS.get(reason, reason))
+        if outcome == 'LOWER':
+            under = ((r.get('evidence') or {}).get('resting_under'))
+            text += f"（压在它上面的：{short_id(under)}）" if under else ''
+        rows.append((i, None, outcome, text))
     return rows, marks
+
+
+def job_items(records, entry):
+    """The entries of one job: every round with a task record, and the round it stopped at (``stop``)."""
+    out = []; rounds = entry['job'].get('rounds') or []
+    stop_no = entry['summary']['stop_round'] if entry['job'].get('state') == 'ENDED' else None
+    for rnd in rounds:
+        task = rnd.get('task_id'); stop = rnd.get('round') == stop_no
+        time_text = (f"■ 第 {rnd['round']} 轮 · 作业在这里停下：{entry['summary']['label']}" if stop else f"第 {rnd['round']} 轮")
+        if task and (records/task).is_dir():
+            rows, marks = round_rows(records, rnd, records/task)
+            if rnd.get('grip_failed'):
+                rows = [r if r[2] != 'PLANNED' else (r[0], r[1], r[2], '规划成功并执行了，但吸盘没吸住（真空没建立，箱子留在原处）') for r in rows]
+            out.append(dict(rnd=rnd, task=task, dir=records/task, geo=records/task, rows=rows, marks=marks, taken=[],
+                            time=time_text, kind=rnd.get('plan_source', ''), stop=stop, job=entry))
+        elif stop:
+            frame = JS.stop_frame_task(records, rnd)
+            if frame:
+                rows, marks = round_rows(records, rnd, records/frame)
+                out.append(dict(rnd=rnd, task=frame, dir=records/frame, geo=records/frame, rows=rows, marks=marks, taken=[],
+                                time=time_text, kind='作业停下时写盘的帧', stop=True, job=entry))
+                continue
+            head, taken = JS.fallback_frame(rounds, rnd)
+            if head and (records/head).is_dir():
+                out.append(dict(rnd=rnd, task=head, dir=records/head, geo=records/head, rows=JS.rows_without_frame(rnd), marks={},
+                                taken=taken, time=time_text, kind='这一轮的帧没写盘，显示上一批批首帧去掉已取箱', stop=True,
+                                noframe=True, job=entry))
+    stops = [i for i in out if i.get('stop')]
+    return stops + [i for i in out if not i.get('stop')]
 
 
 def main():
@@ -209,6 +259,7 @@ def main():
                              'its detach re-check without the neighbour permission is shown for planned cartons')
     parser.add_argument('--size', default='1600x1000')
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--all-jobs', action='store_true', help='with --screenshot: every job of the tree, not only the chosen one')
     args = parser.parse_args()
     tree = args.tree or tree_of_start()
     records = tree/'outputs/single_carton'
@@ -237,17 +288,11 @@ def main():
             totals.append(f"{name}：第一层同帧规划出 {planned}/{queued} 箱")
         job = dict(id='离线重放', job={})
     else:
-        all_jobs = jobs(records)
+        all_jobs = JS.job_entries(records)
         if not all_jobs:
             raise SystemExit(f'{records}/jobs 下没有带轮次的作业')
         job = next((j for j in reversed(all_jobs) if args.job and j['id'].startswith(args.job)), all_jobs[-1])
-        for rnd in job['job']['rounds']:
-            task = rnd.get('task_id')
-            if not task or not (records/task).is_dir():
-                continue
-            rows, marks = round_rows(records, rnd, records/task)
-            items.append(dict(rnd=rnd, task=task, dir=records/task, geo=records/task, rows=rows, marks=marks, taken=[],
-                              time=f"第 {rnd['round']} 轮", kind=rnd.get('plan_source', '')))
+        items.extend(job_items(records, job))
     if not items:
         raise SystemExit('没有可显示的轮次')
     config_path = args.config
@@ -270,14 +315,18 @@ def main():
     from unloading_sim.workbench.single_carton import scene_motion
     SCENE_COLOURS.update(EXTRA_COLOURS)
     state = dict(item=items[0], row=0, line=0, view=None, painted=[], cache={},
-                 highlight=dict(target=None, overlap=set(), close=set(), neighbour=set()))
+                 highlight=dict(target=None, overlap=set(), close=set(), neighbour=set(), pressed=set(), on_top=set()))
     typed = M.typed_task_objects(scene_gpu.task_objects)
 
     def highlighted(manager, hide=None):
         out = []
         h = state['highlight']
-        for item in typed(manager, hide):
+        for item in list(typed(manager, hide)) + list(getattr(manager, 'extra_objects', None) or []):
             oid = item[0]
+            if oid in h['on_top'] and oid != h['target']:
+                item = (oid, item[1] + ' · ' + ON_TOP, item[2], item[3], _rgba(EXTRA_COLOURS[ON_TOP], .95))
+            elif oid in h['pressed'] and oid != h['target']:
+                item = (oid, item[1] + ' · ' + PRESSED, item[2], item[3], _rgba(EXTRA_COLOURS[PRESSED], .6))
             if oid == h['target']:
                 item = (oid, item[1] + ' · ' + TARGET_CAT, item[2], item[3], _rgba(EXTRA_COLOURS[TARGET_CAT], .75))
             elif oid in h['overlap'] or oid in h['close']:
@@ -373,12 +422,28 @@ def main():
 
     root = tk.Tk(); root.geometry(args.size)
     top = ttk.Frame(root); top.pack(side='top', fill='x', padx=6, pady=(6, 0))
-    ttk.Label(top, text=f"作业 {job['id'][:8]}（{tree.name}）" if not args.replay else '离线批量重放').pack(side='left', padx=(0, 6))
+    jvar = tk.StringVar()
+    if args.replay:
+        ttk.Label(top, text='离线批量重放').pack(side='left', padx=(0, 6))
+    else:
+        ttk.Label(top, text=f"{tree.name} 作业").pack(side='left', padx=(0, 4))
+        jobs_by_title = {j['title']: j for j in all_jobs}
+        jvar.set(job['title'])
+        jbox = ttk.Combobox(top, textvariable=jvar, values=list(reversed(list(jobs_by_title))), state='readonly', width=62)
+        jbox.pack(side='left', padx=(0, 6))
+
+        def choose_job(_=None):
+            entry = jobs_by_title[jvar.get()]
+            items[:] = job_items(records, entry); by_label.clear(); by_label.update({item_label(i): i for i in items})
+            rbox.configure(values=list(by_label))
+            if items:
+                show(items[0], 0, new_job=True)
+        jbox.bind('<<ComboboxSelected>>', choose_job)
     rvar = tk.StringVar(value=item_label(items[0]))
-    rbox = ttk.Combobox(top, textvariable=rvar, values=list(by_label), state='readonly', width=64); rbox.pack(side='left')
+    rbox = ttk.Combobox(top, textvariable=rvar, values=list(by_label), state='readonly', width=58); rbox.pack(side='left')
     ttk.Label(top, text='箱').pack(side='left', padx=(10, 2))
     tvar = tk.StringVar()
-    tbox = ttk.Combobox(top, textvariable=tvar, values=[], state='readonly', width=70); tbox.pack(side='left')
+    tbox = ttk.Combobox(top, textvariable=tvar, values=[], state='readonly', width=56); tbox.pack(side='left')
     def camera():
         M.FIELD = state['item']['geo'].parent
         return state['view'] is not None and M.camera_view(state['view'], state['item']['geo'].name, state['view'].manager.boxes) and state['view'].draw()
@@ -401,13 +466,14 @@ def main():
     text = tk.Label(panel, anchor='nw', justify='left', font=('Noto Sans CJK SC', 9), wraplength=980, bd=2, relief='groove', padx=6, pady=4)
     text.grid(row=0, column=0, sticky='nsew'); panel.columnconfigure(0, weight=1)
     rgb_label = tk.Label(panel, cursor='hand2', bd=2, relief='groove'); rgb_label.grid(row=0, column=1, sticky='ne', padx=(6, 0))
-    ttk.Label(root, foreground='#556', text='品红 = 选中的失败箱 · 红 = 它碰到 / 间距不足的对象（挡板、上盖板、临箱、点云块、吸盘唇边）或静止重叠的对象 · '
-              '橙 = 成功箱脱垛段允许接触的临箱 · 黄 原箱 / 蓝 大箱 · RGB：绿 成功 · 红 失败 · 灰蓝 没搜 · 浅紫 被压 · 灰 被拒 · '
-              '只读：成功箱回放记录里的计划，失败箱回放被否掉的线路（播到失败那一刻）').pack(fill='x', padx=8)
+    ttk.Label(root, foreground='#556', text='品红 = 选中的失败 / 被压箱 · 红 = 它碰到 / 间距不足的对象（挡板、上盖板、临箱、点云块、吸盘唇边）、静止重叠的对象或压在它上面的箱 · '
+              '橙 = 成功箱脱垛段允许接触的临箱 · 浅紫 = 下层被压 · 琥珀 = 看不全（只画看得到的部分） · 黄 原箱 / 蓝 大箱 · '
+              'RGB：绿 成功 · 红 失败 · 灰蓝 没搜 · 浅紫 被压 · 琥珀 看不全 · 灰 被拒 · 只读：成功箱回放记录里的计划，失败箱回放被否掉的线路').pack(fill='x', padx=8)
 
     OUT_RGB = dict(PLANNED=(61, 220, 132), FAILED=(255, 70, 70), NOT_SEARCHED=(120, 160, 220), OTHER_LAYER=(120, 160, 220),
-                   SKIPPED=M.LOWER_RGB, LOWER=M.LOWER_RGB, REFUSED=(170, 170, 170))
-    OUT_TEXT = dict(PLANNED='成功', FAILED='失败', NOT_SEARCHED='未搜', OTHER_LAYER='本批外', SKIPPED='被压', LOWER='被压', REFUSED='拒')
+                   SKIPPED=M.LOWER_RGB, LOWER=M.LOWER_RGB, REFUSED=(170, 170, 170), UNSEEN=(255, 179, 71))
+    OUT_TEXT = dict(PLANNED='成功', FAILED='失败', NOT_SEARCHED='未搜', OTHER_LAYER='本批外', SKIPPED='被压', LOWER='被压', REFUSED='拒',
+                    UNSEEN='看不全')
 
     def first_row(item):
         """The first failed row of an entry (else its first row)."""
@@ -423,6 +489,11 @@ def main():
         dets = (M.read_json(d/'geometry.json', {}) or {}).get('detections') or []
         pil = Image.fromarray(img).resize((int(img.shape[1]*scale), int(img.shape[0]*scale)))
         draw = ImageDraw.Draw(pil); font = M._font(max(11, int(13*scale)))
+        if state['item'].get('noframe'):
+            note = '停下这一轮的图没存盘：这是上一批批首帧（取箱前），编号不同，未标'
+            draw.rectangle((0, 0, draw.textlength(note, font=font)+8, font.size+6), fill=(20, 24, 32))
+            draw.text((4, 2), note, fill=(255, 179, 71), font=font)
+            return pil
         selected = state['item']['rows'][state['row']][0] if state['item']['rows'] else None
         for i, out, _ in [(r[0], r[2], r[3]) for r in state['item']['rows']]:
             if i is None or i >= len(dets) or 'bbox_xyxy' not in dets[i]:
@@ -449,8 +520,24 @@ def main():
         photo = ImageTk.PhotoImage(pil); lab = tk.Label(win, image=photo); lab.image = photo; lab.pack()
     rgb_label.bind('<Button-1>', enlarge)
 
-    def show(item, row, line=0):
-        new = state['item'] is not item or state['view'] is None
+    def extras_of(item):
+        """Display boxes (id det-<i>) of the frame's detections that are not measured boxes (cached per entry)."""
+        key = ('extra', str(item['geo']), item['task'])
+        if key not in state['cache']:
+            objs = []
+            if not item.get('noframe'):
+                try:
+                    found = JS.detection_objects(item['geo'], item['rows'])
+                except Exception as e:      # display only
+                    found = {}; print('detection_objects:', type(e).__name__, e)
+                for i, (P, half, kind) in found.items():
+                    cat = PRESSED if kind == 'LOWER' else UNSEEN
+                    objs.append((f'det-{i}', f"检测 {i} 号 · {cat}", P, half, _rgba(EXTRA_COLOURS[cat], .55 if kind == 'LOWER' else .7)))
+            state['cache'][key] = objs
+        return state['cache'][key]
+
+    def show(item, row, line=0, new_job=False):
+        new = state['item'] is not item or state['view'] is None or new_job
         state.update(item=item, row=row, line=line)
         rows = item['rows']
         tlabels = [f"{r[0]} 号 · {OUT_TEXT[r[2]]} · {r[3][:60]}" for r in rows]
@@ -463,7 +550,10 @@ def main():
         names = {o['id']: o for o in frame_scene.get('world', [])}
         boxes = [b for b in (M.read_json(item['geo']/'geometry.json', {}) or {}).get('boxes') or [] if b.get('id') not in set(item.get('taken') or [])]
         box_ids = {b.get('id') for b in boxes}
-        if world is None:
+        if item.get('noframe'):
+            world_note = '显示的是上一批批首帧去掉那一批已取的箱（停下这一轮的帧没写盘）'
+            world = frame_objects
+        elif world is None:
             world_note = '显示的是这一帧的场景（去掉本批已取的箱）'
             world = frame_objects
         else:
@@ -480,8 +570,23 @@ def main():
         close = {c if str(c).startswith('site_layout') else 'site_layout_' + str(c) for c in marks['close']} | set(marks['close'])
         if current:
             close |= set(current.get('hit_ids') or [])
-        state['highlight'] = dict(target=target if sel and sel[2] != 'PLANNED' else None, overlap=set(marks['overlap']), close=close,
-                                  neighbour=set(neighbour['ids']) if neighbour else set())
+        # Pressed / unseen detections (stop rounds; every frame): the selected one magenta, the cartons on top of it red.
+        by_det = {b.get('detection_index'): b.get('id') for b in boxes}
+        det_id = lambda i: by_det.get(i) or f'det-{i}'
+        pressed, on_top = set(), set()
+        highlight_target = target if sel and sel[2] != 'PLANNED' else None
+        if not item.get('noframe'):
+            skipped = {x['detection_index']: x for x in (item['rnd'].get('target_order') or {}).get('skipped') or []}
+            rejected = {x['detection_index']: x for x in (M.read_json(item['geo']/'geometry.json', {}) or {}).get('rejected') or []}
+            pressed = {det_id(r[0]) for r in rows if r[2] in ('SKIPPED', 'LOWER')}
+            if sel and sel[2] in ('SKIPPED', 'LOWER', 'UNSEEN', 'REFUSED'):
+                highlight_target = det_id(sel[0])
+                on_top = {det_id(a) for a in (skipped.get(sel[0]) or {}).get('above') or []}
+                under = ((rejected.get(sel[0]) or {}).get('evidence') or {}).get('resting_under')
+                if under:
+                    on_top.add(under)
+        state['highlight'] = dict(target=highlight_target, overlap=set(marks['overlap']), close=close,
+                                  neighbour=set(neighbour['ids']) if neighbour else set(), pressed=pressed, on_top=on_top)
         plan = None
         if sel and sel[2] == 'PLANNED':
             path = M.plan_file(item['dir'])
@@ -493,6 +598,7 @@ def main():
                 current = dict(current, text=current['text'] + f'（回放构造失败 {type(e).__name__}: {e}）')
         scene = dict(frame_scene, world=world)
         manager = SimpleNamespace(plan=plan, reset=None, scene=scene, boxes=boxes, cycle=None, phase='PLAN_READY' if plan else 'NO_PLAN',
+                                  extra_objects=extras_of(item),
                                   observation=SimpleNamespace(q_start=np.asarray(plan['q_start'], float) if plan else None),
                                   vacuum=SimpleNamespace(holding=False))
         view = state['view']
@@ -506,8 +612,11 @@ def main():
             M.FIELD = item['geo'].parent; M.camera_view(view, item['geo'].name, boxes)
         rnd = item['rnd']
         head = [f"{item['time']} · {rnd.get('plan_source', '')} · 观测 {str(rnd.get('observation_id', ''))[:8]} · {world_note}",
-                f"顺序 {(rnd.get('target_order') or {}).get('order')} · 本批 {rnd.get('batch_queue')} · 结果 {rnd.get('planning')}"
+                f"顺序 {(rnd.get('target_order') or {}).get('order')} · 本批 {rnd.get('batch_queue')} · 结果 {rnd.get('planning') or '没进规划'}"
                 + (f" → {rnd.get('target_detection_index')} 号" if rnd.get('planning') == 'PLAN_READY' else '')]
+        if item.get('job') is not None:
+            summary = item['job']['summary']
+            head = (summary['lines'] if item.get('stop') else [item['job']['title']]) + head
         body = [f"{'▶ ' if k == row else '  '}{r[0]} 号 {OUT_TEXT[r[2]]}：{r[3][:200]}" for k, r in enumerate(rows)]
         extra = []
         if lines:
@@ -517,7 +626,7 @@ def main():
             extra += FP.neighbour_words(neighbour, names)
         text.configure(text='\n'.join(head + body + extra))
         view._sig = None; view.refresh(); view.draw(); show_rgb()
-        root.title(f"三维仿真 · 规划成功与失败 · {item['time']} · {sel[0] if sel else ''} 号（只读）")
+        root.title(f"三维仿真 · 规划成功与失败 · 作业停下的原因 · {item['time']} · {sel[0] if sel else ''} 号（只读）")
         if plan is not None and args.screenshot is None:
             def autoplay(tries=0):
                 cur = state['view']
@@ -543,24 +652,37 @@ def main():
     view = state['view']; deadline = time.monotonic() + 300
     while getattr(view, 'display', None) is None and time.monotonic() < deadline:
         root.update(); time.sleep(.05)
-    for item in items:
-        for k, r in enumerate(item['rows']):
-            if r[2] not in ('PLANNED', 'FAILED'):
-                continue
-            show(item, k)
-            tl = getattr(getattr(view, 'motion', None), 'timeline', None)
-            if r[2] == 'FAILED' and tl is not None and tl.plan.get('display_only_failure'):
-                view.motion.seek(tl.total); view._sig = None; view.refresh()    # the failing state
-            for _ in range(15): root.update(); time.sleep(.03)
-            out = args.screenshot.with_name(f"{args.screenshot.stem}-{item['task'].replace('/', '-')[:20]}-{r[0]}.png")
-            try:
-                from PIL import ImageGrab
-                root.update(); x, y = root.winfo_rootx(), root.winfo_rooty()
-                ImageGrab.grab(bbox=(x, y, x + root.winfo_width(), y + root.winfo_height())).save(out)
-            except Exception:
-                from PIL import ImageTk
-                if getattr(view, 'photo', None) is not None: ImageTk.getimage(view.photo).convert('RGB').save(out)
-            print(out)
+    shots = [(None, list(items))]
+    if args.all_jobs and not args.replay:
+        shots = [(entry, job_items(records, entry)) for entry in all_jobs]
+    for entry, entry_items in shots:
+        for item in entry_items:
+            for k, r in enumerate(item['rows']):
+                if r[2] not in ('PLANNED', 'FAILED') and not item.get('stop'):
+                    continue
+                if item.get('stop') and k > 0 and r[2] not in ('PLANNED', 'FAILED', 'SKIPPED', 'LOWER', 'UNSEEN'):
+                    continue
+                if entry is not None:
+                    jvar.set(entry['title']); by_label.clear(); by_label.update({item_label(i): i for i in entry_items})
+                show(item, k, new_job=True)
+                tl = getattr(getattr(view, 'motion', None), 'timeline', None)
+                if r[2] == 'FAILED' and tl is not None and tl.plan.get('display_only_failure'):
+                    view.motion.seek(tl.total); view._sig = None; view.refresh()    # the failing state
+                for _ in range(15): root.update(); time.sleep(.03)
+                prefix = f"{(entry or job)['id'][:8]}-" if not args.replay else ''
+                out = args.screenshot.with_name(f"{args.screenshot.stem}-{prefix}{'stop-' if item.get('stop') else ''}{item['task'].replace('/', '-')[:20]}-{r[0]}.png")
+                try:
+                    from PIL import ImageGrab
+                    root.update(); x, y = root.winfo_rootx(), root.winfo_rooty()
+                    ImageGrab.grab(bbox=(x, y, x + root.winfo_width(), y + root.winfo_height())).save(out)
+                except Exception:
+                    from PIL import ImageTk
+                    if getattr(view, 'photo', None) is not None: ImageTk.getimage(view.photo).convert('RGB').save(out)
+                out.with_suffix('.txt').write_text(text.cget('text'), encoding='utf-8')    # the text panel
+                overlay = rgb(1.)
+                if overlay is not None:
+                    overlay.save(out.with_name(out.stem + '-rgb.png'))
+                print(out)
     root.destroy()
 
 
