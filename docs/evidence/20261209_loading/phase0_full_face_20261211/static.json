@@ -1,0 +1,203 @@
+{
+ "basis": "USER_DECISION_2026_12_11 \"一是箱长边沿X，二是装箱时去掉横带，箱垛离机械臂底座多远由你来定，三是小臂撞右壁，可以适当把最右侧的箱子沿着-y挪动一点，四是先考虑码一整面\"",
+ "removed": {
+  "product": "BAS01-B200-L300-30-DC24-KMC-35-Q2-B-FZ-FX",
+  "part_ids": [
+   "layout_part_005",
+   "layout_part_040",
+   "layout_part_067",
+   "layout_part_098",
+   "layout_part_115",
+   "layout_part_153",
+   "layout_part_155",
+   "layout_part_237",
+   "layout_part_272",
+   "layout_part_307",
+   "layout_part_356",
+   "layout_part_367",
+   "layout_part_406",
+   "layout_part_424",
+   "layout_part_479",
+   "layout_part_481",
+   "layout_part_528",
+   "layout_part_549"
+  ],
+  "count": 18,
+  "aabb_base_m": [
+   [
+    -0.4642,
+    -0.1606,
+    -0.004
+   ],
+   [
+    -0.2041,
+    0.1815,
+    0.0382
+   ]
+  ],
+  "parts": [
+   {
+    "part_id": "layout_part_155",
+    "role": "LIFT_TOP",
+    "name": "_BAS01-B200-L300-FZ_kj^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-FZ-FX_整体模型",
+    "box_kind": "ANALYTIC_AABB",
+    "aabb_base_m": [
+     [
+      -0.4642,
+      -0.1596,
+      -0.003
+     ],
+     [
+      -0.2041,
+      0.1805,
+      0.0371
+     ]
+    ]
+   },
+   {
+    "part_id": "layout_part_356",
+    "role": "LIFT_TOP",
+    "name": "_BAS01-B200-L300-Q2-FX_pdd^BAS01-B200-L300-30-DC24-KMC-35-Q2-B-FZ-FX_整体模型",
+    "box_kind": "ANALYTIC_AABB",
+    "aabb_base_m": [
+     [
+      -0.4416,
+      -0.1606,
+      -0.004
+     ],
+     [
+      -0.2416,
+      0.1815,
+      0.0382
+     ]
+    ]
+   }
+  ]
+ },
+ "nearest_lift_parts": [
+  {
+   "id": "layout_part_387",
+   "role": "LIFT_TOP",
+   "name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ",
+   "x_min_m": -0.4876,
+   "y_m": [
+    -0.3931,
+    -0.193
+   ],
+   "z_m": [
+    -0.0041,
+    0.0381
+   ]
+  },
+  {
+   "id": "layout_part_187",
+   "role": "LIFT_TOP",
+   "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ",
+   "x_min_m": -0.4866,
+   "y_m": [
+    -0.4157,
+    -0.1555
+   ],
+   "z_m": [
+    -0.0031,
+    0.037
+   ]
+  },
+  {
+   "id": "lift_interior_envelope",
+   "role": "LIFT_INTERIOR",
+   "name": "scissor interior envelope",
+   "x_min_m": -0.4829,
+   "y_m": [
+    -0.4789,
+    0.1736
+   ],
+   "z_m": [
+    -0.6373,
+    -0.0529
+   ]
+  },
+  {
+   "id": "layout_part_499",
+   "role": "LIFT_TOP",
+   "name": "YLYJ-JC00-07_顶板",
+   "x_min_m": -0.4771,
+   "y_m": [
+    -0.3866,
+    0.1735
+   ],
+   "z_m": [
+    -0.0531,
+    -0.0429
+   ]
+  },
+  {
+   "id": "layout_part_400",
+   "role": "LIFT_TOP",
+   "name": "转向带支架",
+   "x_min_m": -0.4766,
+   "y_m": [
+    -0.2646,
+    -0.1946
+   ],
+   "z_m": [
+    -0.043,
+    -0.003
+   ]
+  },
+  {
+   "id": "layout_part_193",
+   "role": "LIFT_TOP",
+   "name": "转向带支架",
+   "x_min_m": -0.4766,
+   "y_m": [
+    -0.3446,
+    -0.2746
+   ],
+   "z_m": [
+    -0.043,
+    -0.003
+   ]
+  }
+ ],
+ "wall": {
+  "lift_edge_x_m": -0.4876,
+  "gap_m": 0.015,
+  "near_face_x_m": -0.5026,
+  "carton_centre_x_m": -0.5901,
+  "depth_x_m": 0.175,
+  "long_edge_along": "X",
+  "floor_z_m": -0.14,
+  "layer_tops_z_m": [
+   -0.027,
+   0.086,
+   0.199,
+   0.312
+  ],
+  "basis": "Nearest wall: the stack can stand no nearer than the lift (its scissor interior and turning belt reach down past the floor), and every cm farther costs reach (phase 0 section 3); gap 0.015 m so the carried carton keeps the 1 cm layout minimum (phase 0: 1 cm gave 8.1-9.5 mm with the 1 mm payload pad); floor z -0.14 is still the task 3.1 assumption (L5)"
+ },
+ "panels": {
+  "inner_y_m": [
+   -0.4968372848043156,
+   0.2097281264672862
+  ],
+  "gap_m": 0.015,
+  "column_centre_limits_y_m": [
+   -0.4153,
+   0.1282
+  ]
+ },
+ "free_above_top_plate": {
+  "note": "With the transverse belt gone the lift top plate (z top -0.043) is open for y > -0.155; the turning belt (top z 0.037) stays for y < -0.155"
+ },
+ "values": {
+  "gap_side_m": 0.01,
+  "release_gap_m": 0.005,
+  "above_slot_m": 0.02,
+  "push_extra_m": 0.02,
+  "push_lift_m": 0.01,
+  "withdraw_up_m": 0.05,
+  "sample_m": 0.01,
+  "basis": "Phase 0 illustration values unchanged; pending L5 / L7"
+ }
+}
