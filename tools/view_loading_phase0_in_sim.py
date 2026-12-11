@@ -11,7 +11,11 @@ mast) with the phase-0 results of ``docs/evidence/20261209_loading/phase0/native
   cartons the check saw, the carried carton and the robot at the release, the vertical start P0, the push (end or
   first failing point) and the withdraw;
 - 可达范围: the tool-down grid points (OK / posture gated out / collision / no IK) per height and tool yaw, and the
-  three -X ray limits.
+  three -X ray limits;
+- 12-11 一整面 (``docs/evidence/20261209_loading/phase0_full_face_20261211``, shown once its results exist; user
+  2026-12-11 "一是箱长边沿X，二是装箱时去掉横带，…，四是先考虑码一整面"): the scan of each layer along base Y (every
+  point a sphere at the carton top, coloured by its verdict) and the chosen full face slot by slot in program order,
+  gated and ungated; the transverse belt is not drawn in these blocks.
 
 The colliding pair of the selected pose is drawn red (STEP part, robot or tool part, queue, placed or carried carton).
 
@@ -30,6 +34,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 PHASE0 = ROOT / 'docs/evidence/20261209_loading/phase0'
+FULL_FACE = ROOT / 'docs/evidence/20261209_loading/phase0_full_face_20261211'
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(PHASE0 / 'scripts'))
 
@@ -45,15 +50,21 @@ BLOCKS = [('PICK', 'PICK', '取箱位 · 纵带 BEZ01 水平 · 9 个停位'),
           ('BL_X', 'BEYOND_LIFT_TOP_long_edge_along_X', '垛区 · 升降顶板外三面墙（远→近）· 箱长边沿 X'),
           ('OS_Y', 'ORIGINAL_STACK_long_edge_along_Y', '垛区 · 原卸箱箱堆位置（两面墙）· 箱长边沿 Y'),
           ('OS_X', 'ORIGINAL_STACK_long_edge_along_X', '垛区 · 原卸箱箱堆位置（两面墙）· 箱长边沿 X'),
-          ('REACH', 'REACH', '可达范围 · 空吸具朝下（逆解 + 姿态门 + 碰撞）')]
+          ('REACH', 'REACH', '可达范围 · 空吸具朝下（逆解 + 姿态门 + 碰撞）'),
+          ('FF_SCAN', 'FF_SCAN', '12-11 一整面 · 扫描：每层箱中心沿 Y 每 2 cm（去横带、箱长边沿 X）'),
+          ('FF_WALL_G', 'FF_WALL_gated', '12-11 一整面 · 程序顺序逐槽位（套姿态门）'),
+          ('FF_WALL_U', 'FF_WALL_ungated', '12-11 一整面 · 程序顺序逐槽位（不套姿态门）')]
+FF_BLOCKS = ('FF_SCAN', 'FF_WALL_gated', 'FF_WALL_ungated')
 ORIENTS = dict(PICK=[('A', '吸具 x 沿 base +X'), ('B', '吸具 x 沿 base −X（转 180°）')],
                SLOT=[('A', 'A：吸具 x 沿箱长边'), ('B', 'B：吸具转 180°')],
-               REACH=[('ANY', '四个朝向任一'), ('X0', '吸具 x 沿 +X'), ('X180', '沿 −X'), ('Y90', '沿 +Y'), ('Y270', '沿 −Y')])
+               REACH=[('ANY', '四个朝向任一'), ('X0', '吸具 x 沿 +X'), ('X180', '沿 −X'), ('Y90', '沿 +Y'), ('Y270', '沿 −Y')],
+               FF=[('A', 'A 套姿态门'), ('B', 'B 套姿态门'), ('uA', 'A 不套门'), ('uB', 'B 不套门')])
 POSES = dict(PICK=[('W', '等待位 W（箱顶上方 10 cm）'), ('precontact', '预接触（6 cm）'), ('contact', '接触'), ('lift', '上提 5 cm（携箱）'),
                    ('tight', '后箱只隔 2 mm 时的接触位（停位 1）')],
              SLOT=[('release', '放下位（箱底高 5 mm）'), ('vertical', '竖放起点 P0（从上方直下）'), ('push', '推放（从 +X 侧推进）'),
                    ('withdraw', '放完撤离（上提 5 cm）')],
              REACH=[])
+POSES['FF'] = POSES['SLOT']
 COL = dict(placed='#b98a52', belt='#ffd166', queue='#c9a227', zone='#5ad1ff', ok='#3ddc84', nogate='#4cc9f0', blocked='#ff9f1c',
            unreach='#8d99ae', tool='#e63946', hit='#ff2d2d', released='#7bd88f')
 GATES = dict(upper_arm='大臂离竖直 > 45°', arm_facing='够到机械臂背面', wrist_cluster='腕部簇')
@@ -61,7 +72,8 @@ GATES = dict(upper_arm='大臂离竖直 > 45°', arm_facing='够到机械臂背�
 # -X / -Y side (outside the stack area, looking at the robot over the slots).
 CAMERAS = dict(PICK=dict(lookat=(-.05, -.25, .10), distance=1.45, azimuth=40., elevation=-30.),
                SLOT=dict(lookat=(-.45, -.08, .02), distance=1.85, azimuth=35., elevation=-28.),
-               REACH=dict(lookat=(-.45, -.12, .12), distance=2.0, azimuth=35., elevation=-38.))
+               REACH=dict(lookat=(-.45, -.12, .12), distance=2.0, azimuth=35., elevation=-38.),
+               FF=dict(lookat=(-.50, -.10, .04), distance=1.85, azimuth=35., elevation=-26.))
 ROLE_TEXT = dict(LIFT_TOP='升降顶板上', BELT_INCLINED='纵带', LIFT='升降机构')
 
 
@@ -87,6 +99,8 @@ class Data:
         self.names = names
         b = self.static['belt']
         self.belt_top, self.belt_x, self.belt_y = b['surface_z_m'], b['x_range_m'], b['y_range_m']
+        ff = lambda n: json.loads((FULL_FACE / n).read_text(encoding='utf-8')) if (FULL_FACE / n).exists() else None
+        self.ff_static, self.ff_scan, self.ff_wall = ff('static.json'), ff('scan.json'), ff('wall.json')
 
     # -- labels --------------------------------------------------------------------------------------------------
     def part(self, name):
@@ -164,6 +178,8 @@ class Data:
             return out
         if block == 'REACH':
             return [f'TCP 高 z = {z:+.2f} m（吸盘面）' for z in self.native['reach']['steps']['z_m']]
+        if block in FF_BLOCKS:
+            return [self.ff_label(block, r, i) for i, r in enumerate(self.ff_rows(block))]
         blk = self.native['slots'][block]
         many = len({r['wall_from_near'] for r in blk['rows']}) > 1
         return [f"#{r['index'] + 1} · " + (f"第 {r['wall_from_near'] + 1} 面墙（从近数）· " if many else '')
@@ -177,6 +193,7 @@ class Data:
                         f'上游排队的箱（从停位箱后 {1000 * gap:.0f} mm 起，满带一箱高）')
 
     def compose(self, block, k, orient, pose, show_later=True):
+        if block in FF_BLOCKS: return self.ff(block, k, orient, pose, show_later)
         if block == 'PICK': return self.pick(k, orient, pose)
         if block == 'REACH': return self.reach(k, orient)
         return self.slot(block, k, orient, pose, show_later)
@@ -296,6 +313,154 @@ class Data:
                         else ' · 没有解，机械臂不画在这里' if q is None else ''))
         return dict(objects=objs, q=q, carried=carried, extra=extra, hl=hl, lines=lines, focus=centre)
 
+    # -- 12-11 one full face -----------------------------------------------------------------------------------
+    def ff_rows(self, block):
+        if block == 'FF_SCAN':
+            return (self.ff_scan or {}).get('rows', [])
+        mode = block.rsplit('_', 1)[1]
+        return (((self.ff_wall or {}).get('runs') or {}).get(mode) or {}).get('rows', [])
+
+    @staticmethod
+    def ff_mode(row, mode):
+        m = row['modes'].get(mode) or {}
+        if m.get('same_as'):
+            return dict(row['modes'][m['same_as']], same_as=m['same_as'])
+        return m
+
+    def ff_verdict(self, row, mode=None):
+        """(text, colour) of a 12-11 scan point / wall slot; mode None = gated first, then ungated."""
+        def how(m):
+            ways = sorted({dict(VERTICAL='竖放', PUSH='推放').get(o.get('method'), '') for o in m.get('options', []) if o.get('placeable')})
+            return '、'.join(w for w in ways if w)
+        modes = [mode] if mode else ['gated', 'ungated']
+        for md in modes:
+            m = self.ff_mode(row, md)
+            if m.get('placeable'):
+                if md == 'gated' or mode:
+                    return f"可放（{how(m)}）", COL['ok'] if md == 'gated' else COL['nogate']
+                return f"套姿态门不行，不套可放（{how(m)}）", COL['nogate']
+        m = self.ff_mode(row, modes[-1])
+        rel = [o for o in m.get('options', []) if o.get('release', {}).get('status') == 'OK']
+        if not rel:
+            st = {o.get('release', {}).get('status') for o in m.get('options', [])}
+            return ('够不到：无逆解' if st == {'NO_IK'} else '够不到：放下位被姿态门去掉或碰撞'), COL['unreach']
+        if not any((o.get('vertical') or {}).get('ok') or (o.get('push') or {}).get('ok') for o in rel):
+            return '放下位行，竖放、推放都不行', COL['blocked']
+        return '放得下，但放完上提撤不出来', COL['blocked']
+
+    def ff_label(self, block, r, i):
+        if block == 'FF_SCAN':
+            return (f"第 {r['layer'] + 1} 层 · 箱中心 y {r['y_m']:+.2f} · 套门：{self.ff_verdict(r, 'gated')[0]}"
+                    f" · 不套门：{self.ff_verdict(r, 'ungated')[0]}")
+        mode = block.rsplit('_', 1)[1]
+        return f"#{i + 1} · 第 {r['layer'] + 1} 层 第 {r['column']} 列（从 +Y 数）· y {r['y_m']:+.3f} · {self.ff_verdict(r, mode)[0]}"
+
+    def ff_runs(self):
+        """Per mode the y run placeable on every layer up to k (scan) and the chosen face."""
+        out = []
+        for mode, name in (('gated', '套门'), ('ungated', '不套门')):
+            opts = ((self.ff_wall or {}).get('options') or {}).get(mode)
+            if not opts: continue
+            best = max(opts, key=lambda o: (o['cartons'], o['layers']))
+            out.append(f"{name}：" + ' · '.join(f"{o['layers']} 层 y {o['y_run_m'][0]:+.2f}…{o['y_run_m'][1]:+.2f} → {o['columns']} 列"
+                                               for o in opts)
+                       + f" ⇒ 选 {best['layers']} 层 × {best['columns']} 列 = {best['cartons']} 箱")
+        return out
+
+    def ff(self, block, k, orient, pose, show_later):
+        rows = self.ff_rows(block); row = rows[k]
+        axis = (1, 0, 0)
+        centre = np.asarray(row['centre_m'], float)
+        wall = self.ff_static['wall']
+        x0 = self.belt_x[0] + P.STOP_MARGIN_M
+        objs = [box_obj('belt_carton', P.carton_pose([x0 + CARTON[0] / 2, sum(self.belt_y) / 2, self.belt_top + H / 2], (1, 0, 0)),
+                        CARTON, COL['belt'], .92, '停位 1 上的箱'),
+                self.queue(x0, P.QUEUE_GAP_M)]
+        extra = []
+        mode_of_block = None if block == 'FF_SCAN' else block.rsplit('_', 1)[1]
+        if block == 'FF_SCAN':
+            for j in range(row['layer']):
+                c = centre.copy(); c[2] = centre[2] - H * (row['layer'] - j)
+                objs.append(box_obj(f"placed_{row['key']}_below{j}", P.carton_pose(c, axis), CARTON, COL['placed'], .97,
+                                    f'下面第 {j + 1} 层的箱（查这一点时当作已码）'))
+            text, colour = self.ff_verdict(row)
+            objs.append(box_obj('slot_now', P.carton_pose(centre, axis), CARTON * .998, colour, .30, f'本扫描点 · {text}'))
+            for r in rows:          # every scan point: a sphere at the carton top centre (the TCP), coloured by its verdict
+                rad = .011 if r['layer'] == row['layer'] else .006
+                extra.append(('sphere', np.asarray(r['centre_m'], float) + [0, 0, H / 2], rad, rgba(self.ff_verdict(r)[1], 1.)))
+        else:
+            for j, r in enumerate(rows):
+                text, colour = self.ff_verdict(r, mode_of_block)
+                T = P.carton_pose(r['centre_m'], axis)
+                if j < k:
+                    objs.append(box_obj(f"placed_{r['key']}", T, CARTON, COL['placed'], .97, f'已码的箱 #{j + 1}（查 #{k + 1} 时当作障碍）· {text}'))
+                elif j == k:
+                    objs.append(box_obj('slot_now', T, CARTON * .998, colour, .30, f'本槽位 #{k + 1} · {text}'))
+                elif show_later:
+                    objs.append(box_obj(f'slot_{j}', T, CARTON * .99, colour, .16, f'后面的槽位 #{j + 1} · {text}'))
+        # wall line and the lift edge it keeps clear of
+        extra.append(('line', np.array([wall['near_face_x_m'], -.50, wall['floor_z_m']]), np.array([wall['near_face_x_m'], .21, wall['floor_z_m']]),
+                      .003, rgba('#5ad1ff', 1.)))
+        mode = 'gated' if orient in ('A', 'B') else 'ungated'
+        letter = orient[-1]
+        m = self.ff_mode(row, mode) if mode in row['modes'] else {}
+        opt = next((o for o in m.get('options', []) if o.get('orientation') == letter), None)
+        release = centre + [0, 0, P.RELEASE_GAP_M]
+        top_final = centre[2] + H / 2
+        tcp = lambda c: np.asarray(c, float) + [0, 0, H / 2]
+        carried = None; r = None
+        if opt is not None:
+            if pose == 'release':
+                r = opt.get('release'); carried = P.carton_pose(release, axis)
+            elif pose == 'withdraw':
+                r = opt.get('withdraw_up')
+            else:
+                r_line = opt.get(pose) or {}
+                if pose == 'vertical':
+                    p0 = release.copy(); p0[2] = top_final + P.ABOVE_SLOT_M + H / 2; path = [release, p0]
+                else:
+                    lifted = release + [0, 0, P.PUSH_LIFT_M]; p0 = lifted + [CARTON[0] + P.PUSH_EXTRA_M, 0, 0]; path = [release, lifted, p0]
+                for a, b in zip(path[:-1], path[1:]):
+                    extra.append(('line', tcp(a), tcp(b), .004, rgba('#ffbf69', 1.)))
+                extra.append(('sphere', tcp(path[-1]), .01, rgba('#ffbf69', 1.)))
+                if r_line.get('ok'):
+                    r = dict(status='OK', q_deg=r_line.get('end_q_deg')); carried = P.carton_pose(path[-1], axis)
+                elif r_line.get('ok') is False:
+                    r = r_line.get('result')
+                    if r_line.get('point_m') is not None:
+                        fp = np.asarray(r_line['point_m'], float); carried = P.carton_pose(fp, axis)
+                        extra.append(('sphere', tcp(fp), .014, rgba(COL['hit'], 1.)))
+        q, pair, kind = self.q_of(r)
+        hl = list(pair or ())
+        if carried is not None and any(str(p).startswith('carried_') for p in hl):
+            extra.append(('box', carried, CARTON / 2 + .0015, rgba(COL['hit'], .9))); carried = None
+        objs = [dict(o, rgba=rgba(COL['hit'], .95)) if o['id'] in hl else o for o in objs]
+        title = dict((b[1], b[2]) for b in BLOCKS)[block]
+        text, _ = self.ff_verdict(row, mode_of_block)
+        lines = [f"● {title} · 墙前面 x {wall['near_face_x_m']:+.4f}（升降最近处 {wall['lift_edge_x_m']:+.4f} 再留 {1000 * wall['gap_m']:.0f} mm）· 地面 z {wall['floor_z_m']:+.2f}（假设）",
+                 (f"第 {row['layer'] + 1} 层 · " + (f"第 {row['column']} 列 · " if 'column' in row else '')
+                  + f"箱中心 ({centre[0]:+.3f}, {centre[1]:+.3f}, {centre[2]:+.3f}) · 箱顶离 J1 {row['r_top_centre_m']:.3f} m · 结论：{text}"
+                  + ('' if block != 'FF_SCAN' else f" · 不套门：{self.ff_verdict(row, 'ungated')[0]}"))]
+        if block == 'FF_SCAN':
+            lines += self.ff_runs()
+        if opt is None:
+            same = (row['modes'].get('ungated') or {}).get('same_as')
+            lines.append(f"{dict(ORIENTS['FF'])[orient]}：没有算" + ('（套门已经可放，不套门不再单算）' if mode == 'ungated' and same else
+                                                                   '（前一个朝向已经可放）' if m.get('placeable') else ''))
+        else:
+            v, pu = opt.get('vertical') or {}, opt.get('push') or {}
+            lines.append(f"{dict(ORIENTS['FF'])[orient]} · 放下位：{self.status(opt.get('release'))}")
+            if 'vertical' in opt:
+                lines.append(line_text('竖放', v, self) + ' · ' + (line_text('推放', pu, self) if pu.get('ok') is not None else '推放：没有算（第 1 层竖放可行）'))
+                lines.append(f"撤离（上提 5 cm）：{self.status(opt.get('withdraw_up'))}"
+                             + (f" · 携箱离布局 {1000 * opt['payload_layout']['min_lower_bound_m']:.1f} mm（首选 20、最低 10）{opt['payload_layout']['status']}"
+                                if (opt.get('payload_layout') or {}).get('min_lower_bound_m') is not None else ''))
+            lines.append(f"当前显示：{dict(POSES['SLOT'])[pose]} · {self.status(r)}"
+                         + (' · 机械臂画的是碰撞的那个解' if kind == 'COLLISION' else ' · 机械臂画的是被姿态门去掉的解' if kind == 'GATED'
+                            else ' · 没有解，机械臂不画在这里' if q is None else ''))
+        lines.append('去掉了横带（BAS01-B200-L300：皮带、框架和 16 个螺母，共 18 个零件），场景里不画；转向带和顶板还在')
+        return dict(objects=objs, q=q, carried=carried, extra=extra, hl=hl, lines=lines, focus=centre)
+
     def reach(self, k, yaw):
         reach = self.native['reach']; z = reach['steps']['z_m'][k]
         rank = dict(OK=3, COLLISION=2, POSTURE_GATED_OUT=1, NO_IK=0)
@@ -380,14 +545,16 @@ def main():
 
     root = tk.Tk(); root.geometry(args.size)
     root.title('三维仿真环境 · 装箱阶段 0（只读，离线计算的位姿，不连接设备）')
-    kinds = {b[0]: ('PICK' if b[0] == 'PICK' else 'REACH' if b[0] == 'REACH' else 'SLOT') for b in BLOCKS}
+    kinds = {b[0]: ('PICK' if b[0] == 'PICK' else 'REACH' if b[0] == 'REACH' else 'FF' if b[1] in FF_BLOCKS else 'SLOT') for b in BLOCKS}
+    blocks = [b for b in BLOCKS if b[1] not in FF_BLOCKS or data.ff_rows(b[1])]     # 12-11 blocks once their results exist
+    hidden = ['site_layout_' + i for i in ((data.ff_static or {}).get('removed') or {}).get('part_ids', [])]
     keys = {b[0]: b[1] for b in BLOCKS}
     state = dict(block=args.block, row=0, frame=None, view=None, hl_ids=[], cam_kind=None)
 
     bar1 = ttk.Frame(root); bar1.pack(side='top', fill='x', padx=6, pady=(6, 0))
     ttk.Label(bar1, text='内容').pack(side='left', padx=(0, 4))
     block_var = tk.StringVar()
-    block_box = ttk.Combobox(bar1, textvariable=block_var, values=[b[2] for b in BLOCKS], state='readonly', width=46); block_box.pack(side='left')
+    block_box = ttk.Combobox(bar1, textvariable=block_var, values=[b[2] for b in blocks], state='readonly', width=54); block_box.pack(side='left')
     ttk.Label(bar1, text='条目').pack(side='left', padx=(12, 4))
     row_var = tk.StringVar()
     row_box = ttk.Combobox(bar1, textvariable=row_var, state='readonly', width=78); row_box.pack(side='left')
@@ -452,6 +619,10 @@ def main():
             def update_model():
                 out = base_update(); d = view.display
                 for g in state['hl_ids']: d.model.geom_rgba[g] = d.base_rgba[g]
+                # 12-11 blocks: the transverse belt is removed (user "装箱时去掉横带"); other blocks keep it
+                gone = keys[state['block']] in FF_BLOCKS
+                for g in [g for key in hidden for g in d.ids(key)]:
+                    d.model.geom_rgba[g] = d.base_rgba[g] * ([1, 1, 1, 0] if gone else 1)
                 ids = [g for p in state['frame']['hl'] for key in ('robot:' + str(p), str(p)) for g in d.ids(key)]
                 for g in ids: d.model.geom_rgba[g] = rgba(COL['hit'], 1.)
                 state['hl_ids'] = ids
@@ -489,7 +660,7 @@ def main():
         orients = [o[0] for o in ORIENTS[kinds[state['block']]]]
         orient_var.set(orients[(orients.index(orient_var.get()) + 1) % len(orients)]); show()
 
-    block_box.bind('<<ComboboxSelected>>', lambda _: select_block(next(b[0] for b in BLOCKS if b[2] == block_var.get())))
+    block_box.bind('<<ComboboxSelected>>', lambda _: select_block(next(b[0] for b in blocks if b[2] == block_var.get())))
     row_box.bind('<<ComboboxSelected>>', lambda _: (state.update(row=list(row_box.cget('values')).index(row_var.get())), show()))
     root.bind('<Right>', lambda _: step_row(1)); root.bind('<Left>', lambda _: step_row(-1))
     root.bind('<Down>', lambda _: step_pose(1)); root.bind('<Up>', lambda _: step_pose(-1))
