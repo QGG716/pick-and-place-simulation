@@ -75,7 +75,11 @@ TWO_CARTON_LAYER_ORDERS = ('LEFT_THEN_RIGHT',)
 # (grip_failure_policy) stays on the stack and is kept as an obstacle, but is not searched again in
 # this job; inside a batch the next carton of the same frame is planned again with it in place.
 # Absent = unchanged (the batch ends, the next observation may choose it again).
-GRIP_FAILED_TARGET_MODES = ('SKIP_REST_OF_JOB',)
+# User decision 2026-12-11 "'本次作业吸附失败过'，这条取消，失败箱子仍然要进下一轮的规划":
+# SEARCHED_AGAIN_NEXT_OBSERVATION keeps the batch behaviour (the failed carton stays in place as an
+# obstacle and the next carton of the same frame is planned again with it), but a later observation
+# searches it again in the normal order. MAX_CONSECUTIVE_GRIP_FAILURES still ends the job.
+GRIP_FAILED_TARGET_MODES = ('SKIP_REST_OF_JOB', 'SEARCHED_AGAIN_NEXT_OBSERVATION')
 # A later frame's measured box is the failed carton when its centre lies within this distance of
 # the failed carton's measured centre (cartons are >= 100 mm wide; implementer's value).
 DEFAULT_GRIP_FAILED_MATCH_M = 0.05
@@ -220,8 +224,8 @@ def settings(config):
         match = failed_target.get('match_tolerance_m', DEFAULT_GRIP_FAILED_MATCH_M) if isinstance(failed_target, dict) else None
         if (not isinstance(failed_target, dict) or failed_target.get('mode') not in GRIP_FAILED_TARGET_MODES
                 or type(match) not in (int, float) or not 0.01 <= match <= 0.1 or not str(failed_target.get('basis', '')).strip()):
-            raise ValueError('CONTINUOUS_GRIP_FAILED_TARGET_INVALID: grip_failed_target={mode: SKIP_REST_OF_JOB, '
-                             'match_tolerance_m 0.01-0.1, basis}')
+            raise ValueError('CONTINUOUS_GRIP_FAILED_TARGET_INVALID: grip_failed_target={mode: SKIP_REST_OF_JOB|'
+                             'SEARCHED_AGAIN_NEXT_OBSERVATION, match_tolerance_m 0.01-0.1, basis}')
         failed_target = dict(mode=failed_target['mode'], match_tolerance_m=float(match), basis=str(failed_target['basis']))
     # geometry.resting_lower_policy (user decision 2026-12-09): also the order's "carton resting on top" test (footprint).
     from ..single_carton.stack_support import resting_lower_policy
@@ -253,8 +257,11 @@ def settings(config):
                 raise ValueError('CONTINUOUS_BATCH_TAKEN_PRESENCE_INVALID: {mode: REQUIRE_GONE|OFF, basis}')
             presence = dict(mode=presence['mode'], basis=str(presence['basis']))
         # User decision 2026-12-06: the unseen space behind a taken carton is not added (absent = OBSTACLE, unchanged).
-        from ..single_carton.batch import hidden_behind_settings, taken_pieces_settings
+        from ..single_carton.batch import hidden_behind_settings, taken_pieces_settings, recheck_tolerance_settings
         behind = None if batch.get('hidden_behind_taken') is None else hidden_behind_settings(batch['hidden_behind_taken'])
+        # User question 2026-12-11 "'箱间深度复核'是不是太严格了": recheck_tolerance {mode: MASK_EDGE_BAND_AND_SPECKLE,
+        # target_edge_band_px, coherent_pixels, basis} (absent = unchanged).
+        recheck_tol = recheck_tolerance_settings(batch.get('recheck_tolerance'))
         # User decision 2026-12-10 "删掉已取箱的残块": taken_carton_pieces {mode: REMOVED_WITH_TAKEN_CARTON|KEPT, max_distance_m,
         # basis} (absent / KEPT = unchanged).
         pieces = taken_pieces_settings(batch.get('taken_carton_pieces'))
@@ -270,7 +277,8 @@ def settings(config):
                                                         **({} if presence is None else dict(taken_presence=presence)),
                                                         **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)),
                                                         **({} if behind is None else dict(hidden_behind_taken=behind)),
-                                                        **({} if pieces is None else dict(taken_carton_pieces=pieces)))
+                                                        **({} if pieces is None else dict(taken_carton_pieces=pieces)),
+                                                        **({} if recheck_tol is None else dict(recheck_tolerance=recheck_tol)))
     timeout = value.get('observation_timeout_s', 90.)
     if type(timeout) not in (int, float) or not 10 <= timeout <= 600:
         raise ValueError('CONTINUOUS_OBSERVATION_TIMEOUT_INVALID: 10-600 s')
@@ -976,23 +984,27 @@ class ContinuousJob:
         return streak
 
     def _remember_grip_failed(self, record, target, boxes=()):
-        """The carton of this grip-failed round is still on the stack: never searched again in this job."""
+        """The carton of this grip-failed round is still on the stack: kept as an obstacle for the rest of this
+        batch; SKIP_REST_OF_JOB never searches it again in this job, SEARCHED_AGAIN_NEXT_OBSERVATION searches it
+        again from the next observation on (user decision 2026-12-11)."""
         box = target
         if not ((target.get('measured_box') or {}).get('corners_m') or target.get('corners_m')):
             box = next((b for b in boxes if b['detection_index'] == target['detection_index']), target)
         entry = dict(round=record['round'], task_id=record.get('task_id'), target_id=target.get('id'),
                      detection_index=int(target['detection_index']), observation_id=record.get('observation_id'),
                      centre_m=[round(float(x), 6) for x in box_centre_m(box)])
+        mode = self.settings['grip_failed_target']['mode']
         with self.lock:
             self.grip_failed_targets.append(entry)
-            record['grip_failed_target'] = dict(mode=self.settings['grip_failed_target']['mode'], kept_on_stack_as_obstacle=True,
-                                                searched_again=False)
-        self._event(kind='grip_failed_target_skipped_for_job', **entry, policy=self.settings['grip_failed_target'])
+            record['grip_failed_target'] = dict(mode=mode, kept_on_stack_as_obstacle=True,
+                                                searched_again='NEXT_OBSERVATION' if mode == 'SEARCHED_AGAIN_NEXT_OBSERVATION' else False)
+        self._event(kind='grip_failed_target_kept_for_this_batch' if mode == 'SEARCHED_AGAIN_NEXT_OBSERVATION'
+                    else 'grip_failed_target_skipped_for_job', **entry, policy=self.settings['grip_failed_target'])
         return entry
 
     def _skip_grip_failed(self, order, boxes):
         policy = self.settings.get('grip_failed_target')
-        if policy is None or not self.grip_failed_targets:
+        if policy is None or not self.grip_failed_targets or policy['mode'] == 'SEARCHED_AGAIN_NEXT_OBSERVATION':
             return order
         return skip_grip_failed(order, boxes, list(self.grip_failed_targets), policy['match_tolerance_m'])[0]
 
@@ -1400,7 +1412,8 @@ class ContinuousJob:
                          cycle_ok=cycle_ok, mask_next=mask, taken_masks=taken_masks, sweep=sweep, predicted_world=world,
                          removed=removed, q_plan_start=plan['q_start'], q_current=current.q_start,
                          start_tolerance_rad=tolerance, start_hard_cap_rad=hard_cap, self_filter=f, remaining=remaining,
-                         taken_ids=[b['id'] for b in taken], taken_presence=presence)
+                         taken_ids=[b['id'] for b in taken], taken_presence=presence,
+                         tolerance=(self.settings.get('batch') or {}).get('recheck_tolerance'))
 
     def _recheck_recorded(self, head, current, handle, taken, status, captured, after=None):
         """The 6d recheck of ``handle``'s plan on the recheck frame ``current``, recorded (event, failure images)."""

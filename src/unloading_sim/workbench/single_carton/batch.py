@@ -289,6 +289,47 @@ NEW_POINT_DEPTH_M = .004                    # target_unchanged depth criterion, 
 COHERENT_PIXELS = 9                         # unchanged(): isolated speckles ignored, >= 9 connected pixels rejected
 SWEEP_VOXEL_M = .01
 
+# User question 2026-12-11 "抓取失败是正常的，'箱间深度复核'是不是太严格了" (field job 5d1d12cc, batch 1: the
+# next carton had not moved - median depth difference 0.0 mm - but 7.5 % of its mask pixels differed by more
+# than 4 mm, almost all along the mask border (2.7 % inside a 7 px border), against the 5 % limit; and 12
+# connected pixels 4 mm in front of the head frame at its lower corner failed the free-space item at >= 9 px).
+# ``continuous_job.batch.recheck_tolerance {mode: MASK_EDGE_BAND_AND_SPECKLE, target_edge_band_px,
+# coherent_pixels, basis}`` (absent = unchanged): target_unchanged judges the next carton's mask without a
+# band of target_edge_band_px pixels along its border (depth jumps there are stereo noise at the carton's
+# outline; coverage, 4 mm, 5 % and colour unchanged), and the free-space item fails only on a coherent new
+# region of at least coherent_pixels pixels (4 mm in front of what was seen, taken space, sweep unchanged).
+# Values 7 px / 30 px are the implementer's (30 px is about 5 x 5 mm at the stack's 0.6 m).
+RECHECK_TOLERANCE_MODES = ('MASK_EDGE_BAND_AND_SPECKLE',)
+RECHECK_EDGE_BAND_PX = 7
+RECHECK_COHERENT_PIXELS = 30
+
+
+def recheck_tolerance_settings(value):
+    """Validated ``continuous_job.batch.recheck_tolerance`` -> {mode, target_edge_band_px, coherent_pixels, basis} or None."""
+    if value is None:
+        return None
+    message = ('CONTINUOUS_BATCH_RECHECK_TOLERANCE_INVALID: {mode: MASK_EDGE_BAND_AND_SPECKLE, target_edge_band_px 0-20, '
+               'coherent_pixels 9-200, basis}')
+    if not isinstance(value, dict) or value.get('mode') not in RECHECK_TOLERANCE_MODES or set(value) - {
+            'mode', 'target_edge_band_px', 'coherent_pixels', 'basis'}:
+        raise ValueError(message)
+    band = value.get('target_edge_band_px', RECHECK_EDGE_BAND_PX)
+    pixels = value.get('coherent_pixels', RECHECK_COHERENT_PIXELS)
+    if (type(band) is not int or not 0 <= band <= 20 or type(pixels) is not int or not COHERENT_PIXELS <= pixels <= 200
+            or not str(value.get('basis', '')).strip()):
+        raise ValueError(message)
+    return dict(mode=value['mode'], target_edge_band_px=band, coherent_pixels=pixels, basis=str(value['basis']))
+
+
+def mask_without_edge_band(mask, band_px):
+    """``mask`` without the pixels within ``band_px`` of its border (0 = unchanged)."""
+    mask = np.asarray(mask, bool)
+    if band_px <= 0 or not mask.any():
+        return mask
+    import cv2
+    kernel = np.ones((2 * band_px + 1, 2 * band_px + 1), np.uint8)
+    return cv2.erode(mask.astype(np.uint8), kernel, borderValue=0).astype(bool)
+
 
 def backproject(frame, T_world_camera, mask=None):
     """(points_world (N,3), pixel rows (N,), cols (N,)) of the valid depth pixels."""
@@ -438,7 +479,7 @@ def taken_points(points, removed, remaining, rule=TAKEN_RULE):
 
 
 def free_space_check(head, current, T_head, T_current, sweep, predicted_world, removed, self_filter=None, q_current=None,
-                     remaining=(), taken_rule=TAKEN_RULE):
+                     remaining=(), taken_rule=TAKEN_RULE, coherent_pixels=COHERENT_PIXELS):
     """6d item 4: no new depth point inside the planned sweep where the predicted scene had free space.
 
     A current point inside the sweep voxels (and not the robot itself at q_current) is NEW when it lies
@@ -470,8 +511,8 @@ def free_space_check(head, current, T_head, T_current, sweep, predicted_world, r
         parts['taken'][pv[taken], pu[taken]] = True
         free = ~explained & seen_free; parts['seen_free'][pv[free], pu[free]] = True
     largest = coherent(new)
-    return dict(status='FAIL' if largest >= COHERENT_PIXELS else 'PASS', sweep_points=int(cand.sum()), new_pixels=int(new.sum()),
-                largest_new_region_px=largest, rule='NEW_DEPTH_IN_SWEEP_WHERE_PREDICTED_FREE_COHERENT_GE_9_PX',
+    return dict(status='FAIL' if largest >= coherent_pixels else 'PASS', sweep_points=int(cand.sum()), new_pixels=int(new.sum()),
+                largest_new_region_px=largest, rule=f'NEW_DEPTH_IN_SWEEP_WHERE_PREDICTED_FREE_COHERENT_GE_{int(coherent_pixels)}_PX',
                 taken_space_pixels=int(parts['taken'].sum()), taken_space_largest_px=coherent(parts['taken']),
                 seen_free_pixels=int(parts['seen_free'].sum()), seen_free_largest_px=coherent(parts['seen_free']),
                 taken_rule=taken_rule, taken_volumes=[dict(id=v['id'], source=v['source']) for v in taken_volumes(removed)]
@@ -552,11 +593,13 @@ def taken_gone(ref_depth_m, current, T_current, masks, ids, self_filter=None, q_
 
 def recheck(head, current, *, T_head, T_current, cycle_ok, mask_next, taken_masks, sweep, predicted_world, removed,
             q_plan_start, q_current, start_tolerance_rad, start_hard_cap_rad, self_filter=None, remaining=(),
-            taken_ids=None, taken_presence=None):
+            taken_ids=None, taken_presence=None, tolerance=None):
     """6d: every item; PASS only when all pass. Returns (record, images) - images saved by the caller on failure.
 
     ``taken_presence='REQUIRE_GONE'`` adds item 7 ``taken_gone`` (see taken_gone) over ``taken_masks``
     with ``taken_ids`` (same order); None / 'OFF' leaves it out (the pure helper's callers before 12-07).
+    ``tolerance`` (recheck_tolerance_settings, user question 2026-12-11) leaves a border band out of
+    target_unchanged and raises the free-space region size; None = unchanged.
     """
     import time
     from .perception import target_unchanged
@@ -573,14 +616,19 @@ def recheck(head, current, *, T_head, T_current, cycle_ok, mask_next, taken_mask
         from types import SimpleNamespace
         ref = SimpleNamespace(frame=SimpleNamespace(depth=depth, rgb=rgb, depth_scale_m=head.frame.depth_scale_m))
         mask, taken = masks[0], masks[1:]
+    band = 0 if tolerance is None else int(tolerance['target_edge_band_px'])
+    judged = mask_without_edge_band(mask, band)
+    extra = {} if tolerance is None else dict(edge_band_px=band, judged_pixels=int(judged.sum()), mask_pixels=int(np.asarray(mask).sum()),
+                                              tolerance=tolerance['mode'])
     try:
-        target_unchanged(ref, current, mask)
-        items['target_unchanged'] = dict(status='PASS', rule='perception.target_unchanged (4 mm / 5 %, colour, coverage 95 %)')
+        target_unchanged(ref, current, judged)
+        items['target_unchanged'] = dict(status='PASS', rule='perception.target_unchanged (4 mm / 5 %, colour, coverage 95 %)', **extra)
     except ValueError as e:
-        items['target_unchanged'] = dict(status='FAIL', reason=str(e))
-        images['target_mask'] = mask
+        items['target_unchanged'] = dict(status='FAIL', reason=str(e), **extra)
+        images['target_mask'] = judged
     fs, new = free_space_check(head, current, T_head, T_current, sweep, predicted_world, removed, self_filter, q_current,
-                               remaining=remaining)
+                               remaining=remaining, **({} if tolerance is None else
+                                                       dict(coherent_pixels=int(tolerance['coherent_pixels']))))
     items['free_space'] = fs
     if fs['status'] == 'FAIL':
         images['new_points'] = new

@@ -1,3 +1,23 @@
+# December 11: grip-failed carton searched again at the next look, looser recheck between cartons (current active override)
+
+User decisions 2026-12-11 after field job 5d1d12cc of tree 20261210-0ad9b02 (vacuum pump off, every grip failed): "三是抓取
+失败是正常的，'箱间深度复核'是不是太严格了，四是'本次作业吸附失败过'，这条取消，失败箱子仍然要进下一轮的规划". Items one ("大臂门可以
+适当放开") and two ("吸盘没有对准箱面") are analysed only, answer pending. Everything below stays in force unless named here.
+Branch `feat/eco65-direct-next-20261209`; explicit switches, default off; no native change.
+
+- `continuous_job.grip_failed_target` mode SEARCHED_AGAIN_NEXT_OBSERVATION: inside the batch as SKIP_REST_OF_JOB (the
+  failed carton stays in place, the next carton of the frame is planned again with it and rechecked); a later observation
+  searches it again in the normal order. Supersedes, under this mode, 12-07 "not searched again in this job";
+  GRIP_FAILED_REPEATEDLY (3 consecutive) unchanged.
+- `continuous_job.batch.recheck_tolerance {mode: MASK_EDGE_BAND_AND_SPECKLE, target_edge_band_px 7, coherent_pixels 30,
+  basis}` (batch.recheck_tolerance_settings): target_unchanged judges the next carton's mask without a 7 px border band
+  (4 mm / 5 % / colour / 95 % coverage unchanged); the free-space item fails only on a coherent new region >= 30 px (was
+  9; 4 mm, taken space and sweep unchanged). 7 / 30 px are the implementer's values. On 5d1d12cc batch 1 both failed items
+  pass (7.5 % -> passes inside the band; largest new region 12 px).
+- Variant `single_carton.field_obsR_20261211_grip_retry.json` = `_side_step` + both
+  (`docs/evidence/20261211_grip_retry/make_variant.py`), dev21. No field tree yet; replays wait for the field UI to close.
+  Physical acceptance NOT_RUN.
+
 # December 10 night: side step before the outward pull for a wall-side carton; field tree (current active override)
 
 User decision 2026-12-10, on the proposal "靠箱壁的左箱或右箱，若走直线会碰到箱壁，可以考虑先沿着y轴横向移动再沿+x脱垛。以左箱为例，
