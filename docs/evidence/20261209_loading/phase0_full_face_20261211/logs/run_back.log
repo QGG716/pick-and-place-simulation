@@ -1,0 +1,24 @@
+back BACK_ungated_L3_y-0.160 True None 19.1 s
+back BACK_ungated_L3_y-0.140 True None 6.1 s
+back BACK_ungated_L3_y-0.120 True None 6.2 s
+back BACK_gated_L3_y-0.120 True None 5.9 s
+back BACK_ungated_L3_y-0.100 True None 6.2 s
+back BACK_gated_L3_y-0.100 True None 6.1 s
+back BACK_ungated_L3_y-0.080 True None 6.5 s
+back BACK_gated_L3_y-0.080 True None 6.6 s
+back BACK_ungated_L3_y-0.060 True None 15.7 s
+back BACK_gated_L3_y-0.060 True None 9.1 s
+back BACK_gated_L3_y-0.040 True None 7.7 s
+back BACK_gated_L3_y-0.020 True None 6.5 s
+back BACK_gated_L3_y+0.000 True None 6.5 s
+back BACK_gated_L3_y+0.020 True None 6.5 s
+back BACK_gated_L3_y+0.040 True None 6.3 s
+back BACK_ungated_L3_y+0.060 True None 6.8 s
+back BACK_gated_L3_y+0.060 True None 7.4 s
+back BACK_ungated_L3_y+0.080 True None 7.1 s
+back BACK_gated_L3_y+0.080 True None 6.5 s
+back BACK_ungated_L3_y+0.100 True None 6.2 s
+back BACK_gated_L3_y+0.100 True None 6.2 s
+back BACK_ungated_L3_y+0.120 True None 6.4 s
+back BACK_gated_L3_y+0.120 True None 6.2 s
+timing {'ik_s': 25.347541133291088, 'ik_calls': 1167, 'validate_s': 113.21677766775247, 'validate_calls': 1125, 'total_s': 185.9}

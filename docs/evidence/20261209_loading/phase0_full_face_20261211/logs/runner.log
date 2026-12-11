@@ -1,0 +1,27 @@
+2026-12-11 11:12:46 waiting: a field / workbench UI is running
+2026-12-11 11:48:08 start scan
+2026-12-11 11:48:13 stopped scan: a UI started
+2026-12-11 11:48:13 waiting: a field / workbench UI is running
+2026-12-11 14:44:11 start scan
+2026-12-11 14:52:06 end scan rc=0
+2026-12-11 14:52:06 start wall
+2026-12-11 14:52:59 end wall rc=0
+2026-12-11 14:52:59 all done
+2026-12-11 14:55:06 start refine
+2026-12-11 14:57:07 end refine rc=0
+2026-12-11 14:57:07 start wall
+2026-12-11 14:58:56 end wall rc=0
+2026-12-11 14:58:56 start back
+2026-12-11 15:02:04 end back rc=0
+2026-12-11 15:02:04 start wall_back
+2026-12-11 15:04:13 end wall_back rc=0
+2026-12-11 15:04:13 all done
+2026-12-11 15:04:18 start refine_back
+2026-12-11 15:05:21 end refine_back rc=0
+2026-12-11 15:05:21 start wall_back
+2026-12-11 15:06:42 end wall_back rc=0
+2026-12-11 15:06:42 start wall:9
+2026-12-11 15:08:27 end wall:9 rc=0
+2026-12-11 15:08:27 start wall_back:9
+2026-12-11 15:10:52 end wall_back:9 rc=0
+2026-12-11 15:10:52 all done

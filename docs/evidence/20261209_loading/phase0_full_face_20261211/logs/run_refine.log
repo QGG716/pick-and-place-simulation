@@ -1,0 +1,25 @@
+refine REF_ungated_L1_y-0.31000 True None 14.3 s
+refine REF_ungated_L1_y-0.31500 True None 2.5 s
+refine REF_ungated_L1_y-0.31750 False NO_HEADROOM_AND_PUSH_BLOCKED 6.3 s
+refine REF_ungated_L1_y+0.13000 False SLOT_UNREACHABLE(COLLISION) 0.5 s
+refine REF_ungated_L1_y+0.12500 True None 2.6 s
+refine REF_ungated_L1_y+0.12750 False SLOT_UNREACHABLE(COLLISION) 0.5 s
+refine REF_ungated_L2_y-0.17000 False NO_HEADROOM_AND_PUSH_BLOCKED 6.2 s
+refine REF_ungated_L2_y-0.16500 False NO_HEADROOM_AND_PUSH_BLOCKED 6.3 s
+refine REF_ungated_L2_y-0.16250 False NO_HEADROOM_AND_PUSH_BLOCKED 6.4 s
+refine REF_ungated_L2_y+0.13000 False SLOT_UNREACHABLE(COLLISION) 0.5 s
+refine REF_ungated_L2_y+0.12500 True None 6.0 s
+refine REF_ungated_L2_y+0.12750 False SLOT_UNREACHABLE(COLLISION) 0.6 s
+refine REF_ungated_L3_y-0.05000 False WITHDRAW_BLOCKED 9.1 s
+refine REF_ungated_L3_y-0.04500 True None 4.6 s
+refine REF_ungated_L3_y-0.04750 True None 4.6 s
+refine REF_ungated_L3_y+0.05000 False WITHDRAW_BLOCKED 9.1 s
+refine REF_ungated_L3_y+0.04500 True None 4.7 s
+refine REF_ungated_L3_y+0.04750 True None 4.6 s
+refine REF_gated_L2_y-0.13000 False NO_HEADROOM_AND_PUSH_BLOCKED 5.9 s
+refine REF_gated_L2_y-0.12500 False NO_HEADROOM_AND_PUSH_BLOCKED 5.8 s
+refine REF_gated_L2_y-0.12250 True None 3.1 s
+refine REF_gated_L2_y+0.13000 False SLOT_UNREACHABLE(COLLISION) 0.4 s
+refine REF_gated_L2_y+0.12500 True None 6.0 s
+refine REF_gated_L2_y+0.12750 False SLOT_UNREACHABLE(COLLISION) 0.4 s
+timing {'ik_s': 12.12513116223272, 'ik_calls': 636, 'validate_s': 68.92343294841703, 'validate_calls': 633, 'total_s': 120.3}

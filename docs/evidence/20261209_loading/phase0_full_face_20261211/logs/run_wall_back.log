@@ -1,0 +1,42 @@
+wall ungated_back WALL_ungated_back_L1_C1 True None 19.0 s
+wall ungated_back WALL_ungated_back_L1_C2 True None 5.5 s
+wall ungated_back WALL_ungated_back_L2_C1 True None 12.3 s
+wall ungated_back WALL_ungated_back_L2_C2 True None 6.3 s
+wall ungated_back WALL_ungated_back_L3_C1 True None 13.8 s
+wall ungated_back WALL_ungated_back_L3_C2 True None 12.9 s
+wall ungated_back_1x4 WALL_ungated_back_1x4_L1_C1 True None 4.9 s
+wall ungated_back_1x4 WALL_ungated_back_1x4_L1_C2 True None 5.0 s
+wall ungated_back_1x4 WALL_ungated_back_1x4_L1_C3 True None 5.1 s
+wall ungated_back_1x4 WALL_ungated_back_1x4_L1_C4 True None 5.0 s
+wall ungated_back_2x2 WALL_ungated_back_2x2_L1_C1 True None 5.0 s
+wall ungated_back_2x2 WALL_ungated_back_2x2_L1_C2 True None 5.0 s
+wall ungated_back_2x2 WALL_ungated_back_2x2_L2_C1 True None 12.2 s
+wall ungated_back_2x2 WALL_ungated_back_2x2_L2_C2 True None 6.4 s
+timing {'ik_s': 14.204857512493618, 'ik_calls': 694, 'validate_s': 73.99430652381852, 'validate_calls': 690, 'total_s': 127.8}
+wall ungated_back WALL_ungated_back_L1_C1 True None 18.3 s
+wall ungated_back WALL_ungated_back_L1_C2 True None 5.6 s
+wall ungated_back WALL_ungated_back_L2_C1 True None 12.2 s
+wall ungated_back WALL_ungated_back_L2_C2 True None 6.3 s
+wall ungated_back WALL_ungated_back_L3_C1 True None 13.2 s
+wall ungated_back WALL_ungated_back_L3_C2 True None 12.6 s
+timing {'ik_s': 8.151561087928712, 'ik_calls': 386, 'validate_s': 39.06282358779572, 'validate_calls': 380, 'total_s': 78.9}
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L1_C1 True None 15.1 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L1_C2 True None 4.9 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L1_C3 True None 4.9 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L2_C1 True None 6.1 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L2_C2 True None 11.8 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L2_C3 True None 6.4 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L3_C1 True None 6.5 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L3_C2 True None 9.1 s
+wall ungated_back_gap9mm WALL_ungated_back_gap9mm_L3_C3 True None 12.0 s
+wall ungated_back_gap9mm_1x4 WALL_ungated_back_gap9mm_1x4_L1_C1 True None 4.9 s
+wall ungated_back_gap9mm_1x4 WALL_ungated_back_gap9mm_1x4_L1_C2 True None 4.9 s
+wall ungated_back_gap9mm_1x4 WALL_ungated_back_gap9mm_1x4_L1_C3 True None 4.8 s
+wall ungated_back_gap9mm_1x4 WALL_ungated_back_gap9mm_1x4_L1_C4 True None 4.9 s
+wall ungated_back_gap9mm_2x3 WALL_ungated_back_gap9mm_2x3_L1_C1 True None 2.7 s
+wall ungated_back_gap9mm_2x3 WALL_ungated_back_gap9mm_2x3_L1_C2 True None 5.0 s
+wall ungated_back_gap9mm_2x3 WALL_ungated_back_gap9mm_2x3_L1_C3 True None 5.0 s
+wall ungated_back_gap9mm_2x3 WALL_ungated_back_gap9mm_2x3_L2_C1 True None 6.1 s
+wall ungated_back_gap9mm_2x3 WALL_ungated_back_gap9mm_2x3_L2_C2 True None 11.7 s
+wall ungated_back_gap9mm_2x3 WALL_ungated_back_gap9mm_2x3_L2_C3 True None 6.4 s
+timing {'ik_s': 14.876052316045389, 'ik_calls': 809, 'validate_s': 85.98635794757865, 'validate_calls': 811, 'total_s': 142.8}

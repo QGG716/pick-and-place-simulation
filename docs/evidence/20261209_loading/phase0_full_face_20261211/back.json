@@ -1,0 +1,2961 @@
+{
+ "rows": [
+  {
+   "key": "BACK_ungated_L3_y-0.160",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.16,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.6114,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         9.64,
+         -46.2,
+         -23.36,
+         -20.44,
+         90.0,
+         -260.23
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.3796351022102317,
+        "forearm": 0.45738421883611413,
+        "wrist": 0.4708073480351374,
+        "tool": 0.3467503438201026,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 2,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.16,
+         0.1672
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         14.11,
+         2.96,
+         -89.59,
+         -3.37,
+         90.0,
+         -255.77
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.16,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         14.11,
+         2.96,
+         -89.59,
+         -3.37,
+         90.0,
+         -255.77
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.053741566310285226,
+        "nearest": {
+         "id": "site_layout_layout_part_387",
+         "name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": -0.16,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y-0.160",
+   "seconds": 19.1,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y-0.140",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.14,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.6065,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         7.78,
+         -43.82,
+         -27.68,
+         -18.5,
+         90.0,
+         -262.1
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.38722740548901946,
+        "forearm": 0.45741111145802527,
+        "wrist": 0.47080744093960963,
+        "tool": 0.34675043243081705,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 3,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.14,
+         0.177
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         11.44,
+         4.53,
+         -91.05,
+         -3.48,
+         90.0,
+         -258.44
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.14,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         11.44,
+         4.53,
+         -91.05,
+         -3.48,
+         90.0,
+         -258.44
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.053741566310285316,
+        "nearest": {
+         "id": "site_layout_layout_part_387",
+         "name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": -0.14,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y-0.140",
+   "seconds": 6.1,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y-0.120",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.12,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.6022,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         5.88,
+         -41.97,
+         -30.97,
+         -17.06,
+         90.0,
+         -263.99
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.3929430894513065,
+        "forearm": 0.4574079854574419,
+        "wrist": 0.4708074511457358,
+        "tool": 0.34675043819117934,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 3,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.12,
+         0.177
+        ],
+        "result": {
+         "status": "BRANCH_JUMP",
+         "jump_deg": 10.9,
+         "q_before_deg": [
+          5.88,
+          -45.64,
+          -19.3,
+          -25.06,
+          90.0,
+          -263.99
+         ],
+         "q_after_deg": [
+          5.88,
+          -49.94,
+          -8.4,
+          -31.66,
+          90.0,
+          -263.99
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         8.7,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         -261.18
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.12,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         8.7,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         -261.18
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.054078240741791433,
+        "nearest": {
+         "id": "site_layout_layout_part_387",
+         "name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": -0.12,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y-0.120",
+   "seconds": 6.2,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y-0.120",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.12,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.6022,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         5.88,
+         -41.97,
+         -30.97,
+         -17.06,
+         90.0,
+         -263.99
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.3929430894513065,
+        "forearm": 0.4574079854574419,
+        "wrist": 0.4708074511457358,
+        "tool": 0.34675043819117934,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 2,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.12,
+         0.1672
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          5.88,
+          -45.64,
+          -19.3,
+          -25.06,
+          90.0,
+          -263.99
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         8.7,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         -261.18
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.12,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         8.7,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         -261.18
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.054078240741791433,
+        "nearest": {
+         "id": "site_layout_layout_part_387",
+         "name": "_BAS01-B200-L250-H_pdd^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": -0.12,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y-0.120",
+   "seconds": 5.9,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y-0.100",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.1,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5985,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         3.97,
+         -40.51,
+         -33.51,
+         -15.98,
+         90.0,
+         -265.91
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.39734228085136863,
+        "forearm": 0.45739231107798206,
+        "wrist": 0.4708071358511003,
+        "tool": 0.34675011674833656,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.1,
+         0.1869
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         5.9,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         -263.98
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.1,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         5.9,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         -263.98
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.05503237197962703,
+        "nearest": {
+         "id": "site_layout_layout_part_187",
+         "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": -0.1,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y-0.100",
+   "seconds": 6.2,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y-0.100",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.1,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5985,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         3.97,
+         -40.51,
+         -33.51,
+         -15.98,
+         90.0,
+         -265.91
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.39734228085136863,
+        "forearm": 0.45739231107798206,
+        "wrist": 0.4708071358511003,
+        "tool": 0.34675011674833656,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 3,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.1,
+         0.177
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          3.97,
+          -46.49,
+          -15.07,
+          -28.44,
+          90.0,
+          -265.91
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         5.9,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         -263.98
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.1,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         5.9,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         -263.98
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.05503237197962703,
+        "nearest": {
+         "id": "site_layout_layout_part_187",
+         "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": -0.1,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y-0.100",
+   "seconds": 6.1,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y-0.080",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.08,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5955,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         2.05,
+         -39.37,
+         -35.47,
+         -15.16,
+         90.0,
+         92.17
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4006622364254034,
+        "forearm": 0.4573736097041967,
+        "wrist": 0.47080745260984636,
+        "tool": 0.34675043342883227,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.08,
+         0.1869
+        ],
+        "result": {
+         "status": "BRANCH_JUMP",
+         "jump_deg": 12.2,
+         "q_before_deg": [
+          2.05,
+          -44.46,
+          -18.87,
+          -26.67,
+          90.0,
+          92.17
+         ],
+         "q_after_deg": [
+          2.05,
+          -49.43,
+          -6.63,
+          -33.95,
+          90.0,
+          92.17
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         3.05,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         93.17
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.08,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         3.05,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         93.17
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.05568550902944519,
+        "nearest": {
+         "id": "site_layout_layout_part_187",
+         "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": -0.08,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y-0.080",
+   "seconds": 6.5,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y-0.080",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.08,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5955,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         2.05,
+         -39.37,
+         -35.47,
+         -15.16,
+         90.0,
+         92.17
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4006622364254034,
+        "forearm": 0.4573736097041967,
+        "wrist": 0.47080745260984636,
+        "tool": 0.34675043342883227,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.08,
+         0.1869
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          2.05,
+          -49.43,
+          -6.63,
+          -33.95,
+          90.0,
+          92.17
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         3.05,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         93.17
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.08,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         3.05,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         93.17
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.05568550902944519,
+        "nearest": {
+         "id": "site_layout_layout_part_187",
+         "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": -0.08,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y-0.080",
+   "seconds": 6.6,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y-0.060",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.06,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5931,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         0.11,
+         -38.52,
+         -36.93,
+         -14.56,
+         90.0,
+         90.23
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.40309695298405407,
+        "forearm": 0.45735557963214174,
+        "wrist": 0.4708074307018217,
+        "tool": 0.34675041151824226,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 5,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.06,
+         0.1967
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         0.16,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         90.28
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.06,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         0.16,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         90.28
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.06190036445188435,
+        "nearest": {
+         "id": "site_layout_layout_part_187",
+         "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": -0.06,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y-0.060",
+   "seconds": 15.7,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y-0.060",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.06,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5931,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         0.11,
+         -38.52,
+         -36.93,
+         -14.56,
+         90.0,
+         90.23
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.40309695298405407,
+        "forearm": 0.45735557963214174,
+        "wrist": 0.4708074307018217,
+        "tool": 0.34675041151824226,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.06,
+         0.1869
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          0.11,
+          -46.7,
+          -11.95,
+          -31.34,
+          90.0,
+          90.23
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         0.16,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         90.28
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.06,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         0.16,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         90.28
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.06190036445188435,
+        "nearest": {
+         "id": "site_layout_layout_part_187",
+         "name": "_BAS01-B200-L250-FZ_kj^BAS01-B200-L250-30-DC24-KMC-35-H-B-FZ_整体模型"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": -0.06,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y-0.060",
+   "seconds": 9.1,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y-0.040",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.04,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5915,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -1.84,
+         -37.92,
+         -37.93,
+         -14.14,
+         90.0,
+         88.29
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.40476481913280815,
+        "forearm": 0.45734127776226385,
+        "wrist": 0.47080745286517023,
+        "tool": 0.3467504337329629,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.04,
+         0.1869
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          -1.84,
+          -45.31,
+          -14.62,
+          -30.07,
+          90.0,
+          88.29
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -2.75,
+         9.44,
+         -95.31,
+         -4.13,
+         90.0,
+         87.38
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.04,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 2,
+        "gated": 0,
+        "gate_removed": {
+         "upper_arm": 2,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "POSTURE_GATED_OUT",
+        "ungated_q_deg": [
+         -1.84,
+         -49.1,
+         -5.64,
+         -35.25,
+         90.0,
+         88.29
+        ]
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -2.75,
+         9.44,
+         -95.31,
+         -4.13,
+         90.0,
+         87.38
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": -0.04,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y-0.040",
+   "seconds": 7.7,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y-0.020",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    -0.02,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5904,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -3.78,
+         -37.57,
+         -38.53,
+         -13.9,
+         90.0,
+         86.34
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4057390696128474,
+        "forearm": 0.45733216021708933,
+        "wrist": 0.47080745245894684,
+        "tool": 0.346750433377062,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 5,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         -0.02,
+         0.1967
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -5.66,
+         9.78,
+         -95.59,
+         -4.19,
+         90.0,
+         84.46
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         -0.02,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 2,
+        "gated": 0,
+        "gate_removed": {
+         "upper_arm": 2,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "POSTURE_GATED_OUT",
+        "ungated_q_deg": [
+         -3.78,
+         -47.61,
+         -8.61,
+         -33.79,
+         90.0,
+         86.34
+        ]
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -5.66,
+         9.78,
+         -95.59,
+         -4.19,
+         90.0,
+         84.46
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": -0.02,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y-0.020",
+   "seconds": 6.5,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.000",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.0,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5901,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -5.73,
+         -37.45,
+         -38.72,
+         -13.82,
+         90.0,
+         84.4
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.40605958111024365,
+        "forearm": 0.4573290394432649,
+        "wrist": 0.47080745250600975,
+        "tool": 0.34675043336494543,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 5,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.0,
+         0.1967
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -8.57,
+         9.89,
+         -95.68,
+         -4.21,
+         90.0,
+         81.55
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.0,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 2,
+        "gated": 0,
+        "gate_removed": {
+         "upper_arm": 2,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "POSTURE_GATED_OUT",
+        "ungated_q_deg": [
+         -5.73,
+         -47.21,
+         -9.39,
+         -33.4,
+         90.0,
+         84.4
+        ]
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -8.57,
+         9.89,
+         -95.68,
+         -4.21,
+         90.0,
+         81.55
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.0,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.000",
+   "seconds": 6.5,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.020",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.02,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5904,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -7.66,
+         -37.57,
+         -38.53,
+         -13.9,
+         90.0,
+         82.46
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4057390704743564,
+        "forearm": 0.45733215979201314,
+        "wrist": 0.47080745238799265,
+        "tool": 0.3467504332187526,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 5,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.02,
+         0.1967
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -11.46,
+         9.78,
+         -95.59,
+         -4.19,
+         90.0,
+         78.66
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.02,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 2,
+        "gated": 0,
+        "gate_removed": {
+         "upper_arm": 2,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "POSTURE_GATED_OUT",
+        "ungated_q_deg": [
+         -7.66,
+         -47.61,
+         -8.61,
+         -33.79,
+         90.0,
+         82.46
+        ]
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -11.46,
+         9.78,
+         -95.59,
+         -4.19,
+         90.0,
+         78.66
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.02,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.020",
+   "seconds": 6.5,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.040",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.04,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5915,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -9.59,
+         -37.92,
+         -37.93,
+         -14.14,
+         90.0,
+         80.53
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4047648316109066,
+        "forearm": 0.4573412712087326,
+        "wrist": 0.47080744886060066,
+        "tool": 0.34675043023330854,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.04,
+         0.1869
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          -9.59,
+          -45.31,
+          -14.62,
+          -30.07,
+          90.0,
+          80.53
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -14.31,
+         9.44,
+         -95.31,
+         -4.13,
+         90.0,
+         75.81
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.04,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 2,
+        "gated": 0,
+        "gate_removed": {
+         "upper_arm": 2,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "POSTURE_GATED_OUT",
+        "ungated_q_deg": [
+         -9.59,
+         -49.1,
+         -5.64,
+         -35.25,
+         90.0,
+         80.53
+        ]
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -14.31,
+         9.44,
+         -95.31,
+         -4.13,
+         90.0,
+         75.81
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.04,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.040",
+   "seconds": 6.3,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y+0.060",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.06,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5931,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         -11.5,
+         -38.52,
+         -36.93,
+         -14.56,
+         90.0,
+         78.62
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.40309736317861355,
+        "forearm": 0.4573553494428279,
+        "wrist": 0.47080718066491867,
+        "tool": 0.34675016794635893,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 5,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.06,
+         0.1967
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -17.11,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         73.01
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.06,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -17.11,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         73.01
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": 0.06,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y+0.060",
+   "seconds": 6.8,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.060",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.06,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5931,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -11.5,
+         -38.52,
+         -36.93,
+         -14.56,
+         90.0,
+         78.62
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.40309736317861355,
+        "forearm": 0.4573553494428279,
+        "wrist": 0.47080718066491867,
+        "tool": 0.34675016794635893,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.06,
+         0.1869
+        ],
+        "result": {
+         "ik": 2,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 2,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          -11.5,
+          -46.7,
+          -11.95,
+          -31.34,
+          90.0,
+          78.62
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -17.11,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         73.01
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.06,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -17.11,
+         8.88,
+         -94.85,
+         -4.03,
+         90.0,
+         73.01
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": null,
+        "nearest": null
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.06,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.060",
+   "seconds": 7.4,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y+0.080",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.08,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5955,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 2,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         -13.39,
+         -39.37,
+         -35.47,
+         -15.16,
+         90.0,
+         76.73
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4006622385162501,
+        "forearm": 0.4573736081337966,
+        "wrist": 0.4708074489565241,
+        "tool": 0.3467504303211081,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.08,
+         0.1869
+        ],
+        "result": {
+         "status": "BRANCH_JUMP",
+         "jump_deg": 12.2,
+         "q_before_deg": [
+          -13.39,
+          -44.46,
+          -18.87,
+          -26.67,
+          90.0,
+          76.73
+         ],
+         "q_after_deg": [
+          -13.39,
+          -49.43,
+          -6.63,
+          -33.95,
+          90.0,
+          76.73
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -19.84,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         70.28
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.08,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -19.84,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         70.28
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.06185862504914169,
+        "nearest": {
+         "id": "site_layout_layout_part_341",
+         "name": "侧边1^外部挡板框架"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": 0.08,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y+0.080",
+   "seconds": 7.1,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.080",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.08,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5955,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 2,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 1,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -13.39,
+         -39.37,
+         -35.47,
+         -15.16,
+         90.0,
+         76.73
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.4006622385162501,
+        "forearm": 0.4573736081337966,
+        "wrist": 0.4708074489565241,
+        "tool": 0.3467504303211081,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.08,
+         0.1869
+        ],
+        "result": {
+         "ik": 1,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 1,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          -13.39,
+          -49.43,
+          -6.63,
+          -33.95,
+          90.0,
+          76.73
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -19.84,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         70.28
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.08,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -19.84,
+         8.1,
+         -94.2,
+         -3.91,
+         90.0,
+         70.28
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.06185862504914169,
+        "nearest": {
+         "id": "site_layout_layout_part_341",
+         "name": "侧边1^外部挡板框架"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.08,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.080",
+   "seconds": 6.5,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y+0.100",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.1,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5985,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 1,
+        "gated": 1,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         -15.26,
+         -40.51,
+         -33.51,
+         -15.98,
+         90.0,
+         74.86
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.3973415964530208,
+        "forearm": 0.4573926329012594,
+        "wrist": 0.4708074529506864,
+        "tool": 0.3467504338166886,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 4,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.1,
+         0.1869
+        ],
+        "result": {
+         "ik": 0,
+         "status": "NO_IK"
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -22.51,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         67.61
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.1,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -22.51,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         67.61
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.0418586256363817,
+        "nearest": {
+         "id": "site_layout_layout_part_341",
+         "name": "侧边1^外部挡板框架"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": 0.1,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y+0.100",
+   "seconds": 6.2,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.100",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.1,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.5985,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 1,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 0,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -15.26,
+         -40.51,
+         -33.51,
+         -15.98,
+         90.0,
+         74.86
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.3973415964530208,
+        "forearm": 0.4573926329012594,
+        "wrist": 0.4708074529506864,
+        "tool": 0.3467504338166886,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 3,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.1,
+         0.177
+        ],
+        "result": {
+         "ik": 1,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 1,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          -15.26,
+          -46.49,
+          -15.07,
+          -28.44,
+          90.0,
+          74.86
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -22.51,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         67.61
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.1,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -22.51,
+         7.11,
+         -93.35,
+         -3.76,
+         90.0,
+         67.61
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.0418586256363817,
+        "nearest": {
+         "id": "site_layout_layout_part_341",
+         "name": "侧边1^外部挡板框架"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.1,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.100",
+   "seconds": 6.2,
+   "reason": null
+  },
+  {
+   "key": "BACK_ungated_L3_y+0.120",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.12,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.6022,
+   "modes": {
+    "ungated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 1,
+        "gated": 1,
+        "gate_removed": "GATES_NOT_APPLIED",
+        "status": "OK",
+        "q_deg": [
+         -17.11,
+         -41.97,
+         -30.97,
+         -17.06,
+         90.0,
+         73.02
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.39294348107370625,
+        "forearm": 0.4574078143530417,
+        "wrist": 0.4708072594148128,
+        "tool": 0.3467502402246481,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 3,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.12,
+         0.177
+        ],
+        "result": {
+         "status": "BRANCH_JUMP",
+         "jump_deg": 10.9,
+         "q_before_deg": [
+          -17.11,
+          -45.64,
+          -19.3,
+          -25.06,
+          90.0,
+          73.02
+         ],
+         "q_after_deg": [
+          -17.11,
+          -49.94,
+          -8.4,
+          -31.66,
+          90.0,
+          73.02
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -25.09,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         65.03
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.12,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -25.09,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         65.03
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.021858626223621686,
+        "nearest": {
+         "id": "site_layout_layout_part_341",
+         "name": "侧边1^外部挡板框架"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    }
+   },
+   "y_m": 0.12,
+   "mode": "ungated",
+   "scan_key": "SCAN_L3_y+0.120",
+   "seconds": 6.4,
+   "reason": null
+  },
+  {
+   "key": "BACK_gated_L3_y+0.120",
+   "layer": 2,
+   "centre_m": [
+    -0.5901,
+    0.12,
+    0.1425
+   ],
+   "top_z_m": 0.199,
+   "r_top_centre_m": 0.6022,
+   "modes": {
+    "gated": {
+     "placeable": true,
+     "options": [
+      {
+       "orientation": "A",
+       "tool_x_base": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "release": {
+        "ik": 1,
+        "gated": 1,
+        "gate_removed": {
+         "upper_arm": 0,
+         "arm_facing": 0,
+         "wrist_cluster": 0
+        },
+        "status": "OK",
+        "q_deg": [
+         -17.11,
+         -41.97,
+         -30.97,
+         -17.06,
+         90.0,
+         73.02
+        ]
+       },
+       "robot_top_z_at_release": {
+        "base_link": 0.11065067,
+        "link_1": 0.20456523287138442,
+        "link_2": 0.39294348107370625,
+        "forearm": 0.4574078143530417,
+        "wrist": 0.4708072594148128,
+        "tool": 0.3467502402246481,
+        "mast_camera": 0.7071559695902314
+       },
+       "vertical": {
+        "ok": false,
+        "failed_at": 2,
+        "of": 14,
+        "point_m": [
+         -0.5901,
+         0.12,
+         0.1672
+        ],
+        "result": {
+         "ik": 1,
+         "gated": 0,
+         "gate_removed": {
+          "upper_arm": 1,
+          "arm_facing": 0,
+          "wrist_cluster": 0
+         },
+         "status": "POSTURE_GATED_OUT",
+         "ungated_q_deg": [
+          -17.11,
+          -45.64,
+          -19.3,
+          -25.06,
+          90.0,
+          73.02
+         ]
+        },
+        "p0_tcp_z_m": 0.332
+       },
+       "push": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -25.09,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         65.03
+        ],
+        "p0_tcp_m": [
+         -0.3951,
+         0.12,
+         0.214
+        ]
+       },
+       "withdraw_up": {
+        "ik": 0,
+        "status": "NO_IK"
+       },
+       "withdraw_back": {
+        "ok": true,
+        "of": 22,
+        "end_q_deg": [
+         -25.09,
+         5.92,
+         -92.3,
+         -3.62,
+         90.0,
+         65.03
+        ]
+       },
+       "payload_layout": {
+        "status": "PREFERRED",
+        "min_lower_bound_m": 0.021858626223621686,
+        "nearest": {
+         "id": "site_layout_layout_part_341",
+         "name": "侧边1^外部挡板框架"
+        }
+       },
+       "placeable": true,
+       "method": "PUSH",
+       "withdraw": "BACK_ALONG_PLUS_X"
+      }
+     ]
+    },
+    "ungated": {
+     "placeable": true,
+     "same_as": "gated"
+    }
+   },
+   "y_m": 0.12,
+   "mode": "gated",
+   "scan_key": "SCAN_L3_y+0.120",
+   "seconds": 6.2,
+   "reason": null
+  }
+ ],
+ "note": "scan points WITHDRAW_BLOCKED re-checked with the withdraw back along +X (up 1 cm, out by the push length); implementer's option pending the user"
+}

@@ -1,0 +1,31 @@
+wall ungated WALL_ungated_L1_C1 True None 17.8 s
+wall ungated WALL_ungated_L1_C2 True None 5.1 s
+wall ungated WALL_ungated_L2_C1 True None 12.3 s
+wall ungated WALL_ungated_L2_C2 True None 6.5 s
+timing {'ik_s': 3.729011921095662, 'ik_calls': 180, 'validate_s': 20.40903720690403, 'validate_calls': 182, 'total_s': 51.1}
+wall ungated WALL_ungated_L1_C1 True None 17.4 s
+wall ungated WALL_ungated_L1_C2 True None 4.9 s
+wall ungated WALL_ungated_L2_C1 True None 12.2 s
+wall ungated WALL_ungated_L2_C2 True None 6.3 s
+wall ungated_1x4 WALL_ungated_1x4_L1_C1 True None 4.9 s
+wall ungated_1x4 WALL_ungated_1x4_L1_C2 True None 4.9 s
+wall ungated_1x4 WALL_ungated_1x4_L1_C3 True None 5.0 s
+wall ungated_1x4 WALL_ungated_1x4_L1_C4 True None 5.3 s
+wall ungated_3x1 WALL_ungated_3x1_L1_C1 True None 5.2 s
+wall ungated_3x1 WALL_ungated_3x1_L2_C1 True None 12.2 s
+wall ungated_3x1 WALL_ungated_3x1_L3_C1 True None 19.2 s
+timing {'ik_s': 10.384706345386803, 'ik_calls': 476, 'validate_s': 60.106428810511716, 'validate_calls': 476, 'total_s': 106.8}
+wall ungated_gap9mm WALL_ungated_gap9mm_L1_C1 True None 14.8 s
+wall ungated_gap9mm WALL_ungated_gap9mm_L1_C2 True None 5.0 s
+wall ungated_gap9mm WALL_ungated_gap9mm_L1_C3 True None 5.0 s
+wall ungated_gap9mm WALL_ungated_gap9mm_L2_C1 True None 6.1 s
+wall ungated_gap9mm WALL_ungated_gap9mm_L2_C2 True None 11.7 s
+wall ungated_gap9mm WALL_ungated_gap9mm_L2_C3 True None 6.3 s
+wall ungated_gap9mm_1x4 WALL_ungated_gap9mm_1x4_L1_C1 True None 4.9 s
+wall ungated_gap9mm_1x4 WALL_ungated_gap9mm_1x4_L1_C2 True None 4.9 s
+wall ungated_gap9mm_1x4 WALL_ungated_gap9mm_1x4_L1_C3 True None 4.9 s
+wall ungated_gap9mm_1x4 WALL_ungated_gap9mm_1x4_L1_C4 True None 4.9 s
+wall ungated_gap9mm_3x1 WALL_ungated_gap9mm_3x1_L1_C1 True None 4.9 s
+wall ungated_gap9mm_3x1 WALL_ungated_gap9mm_3x1_L2_C1 True None 11.8 s
+wall ungated_gap9mm_3x1 WALL_ungated_gap9mm_3x1_L3_C1 True None 9.1 s
+timing {'ik_s': 9.79198104608804, 'ik_calls': 532, 'validate_s': 58.41305122501217, 'validate_calls': 534, 'total_s': 103.7}

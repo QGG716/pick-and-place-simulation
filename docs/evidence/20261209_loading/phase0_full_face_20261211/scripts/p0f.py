@@ -20,6 +20,7 @@ Usage (from the worktree; heavy parts only while no field UI runs):
     <main>/.venv-workbench/bin/python docs/evidence/20261209_loading/phase0_full_face_20261211/scripts/p0f.py --part static|scan|wall
 """
 import argparse
+import copy
 import json
 import sys
 import time
@@ -125,11 +126,14 @@ def static():
 
 
 # ---- one slot ---------------------------------------------------------------------------------------------------
-def check(S, key, centre, placed, layer, modes=('gated', 'ungated'), full=False):
+def check(S, key, centre, placed, layer, modes=('gated', 'ungated'), full=False, withdraw='UP'):
     """Release (A / B) -> vertical line -> push line -> straight-up withdraw, per gate mode, as phase 0 slot_checks.
 
     placed: carton objects already in the scene. full=False stops a mode at its first placeable orientation and skips
-    the ungated mode when the gated one placed it (gates only remove solutions)."""
+    the ungated mode when the gated one placed it (gates only remove solutions).
+    withdraw 'UP_OR_BACK' (diagnostic, implementer's option pending the user): when the straight-up withdraw fails,
+    the empty tool goes back the push way instead - up push_lift (1 cm) and out along +X by the push length, 1 cm
+    samples, the placed carton in the scene, empty-tool (approach) rules."""
     centre = np.asarray(centre, float)
     Pc = P.carton_pose(centre, LONG_AXIS)
     name = f'carried_{key}'
@@ -199,14 +203,37 @@ def check(S, key, centre, placed, layer, modes=('gated', 'ungated'), full=False)
                                 lambda q: S.N.context(q, wworld, wbox, dict(cand0, face=wbox['faces'][0]), 'approach'),
                                 reference=qR, near=qR, max_validate=2, gates=gates)
                 opt['withdraw_up'] = rw
+                back_ok = False
+                if withdraw == 'UP_OR_BACK' and rw.get('status') != 'OK':
+                    def wctx(q):
+                        return S.N.context(q, wworld, wbox, dict(cand0, face=wbox['faces'][0]), 'approach')
+                    lifted = release + [0, 0, P.PUSH_LIFT_M]
+                    back = C[0] + P.PUSH_EXTRA_M
+                    nb = int(np.ceil(back / P.SAMPLE_M))
+                    pts = [release + (lifted - release) * 0.5, lifted] + [lifted + [back * i / nb, 0, 0] for i in range(1, nb + 1)]
+                    q, wb = qR, dict(ok=True, of=len(pts))
+                    for i, p in enumerate(pts):
+                        r, qn = S.solve(lib.tool_down_pose(p + [0, 0, C[2] / 2], ux), wctx, reference=q, near=q,
+                                        max_validate=2, gates=gates)
+                        jump = None if qn is None else float(np.degrees(np.max(np.abs(qn - q))))
+                        if qn is None or jump > 10:
+                            wb = dict(ok=False, failed_at=i, of=len(pts), point_m=np.round(p, 4).tolist(),
+                                      result=r if qn is None else dict(status='BRANCH_JUMP', jump_deg=round(jump, 1)))
+                            break
+                        q = qn
+                    if wb['ok']:
+                        wb['end_q_deg'] = lib.deg(q)
+                    opt['withdraw_back'] = wb
+                    back_ok = wb['ok']
                 try:
                     v = S.pl.payload_layout_verdict(dict(points=[dict(q=qR.tolist())]), dict(loaded_ctx(release)(qR), world=world_static))
                     opt['payload_layout'] = dict(status=v.get('status'), min_lower_bound_m=v.get('min_lower_bound_m'),
                                                  nearest=v.get('nearest_object') or v.get('nearest'))
                 except Exception as e:  # recorded only
                     opt['payload_layout'] = dict(status='NOT_EVALUATED', error=str(e)[:200])
-                opt['placeable'] = bool((opt['vertical']['ok'] or opt['push'].get('ok')) and rw.get('status') == 'OK')
+                opt['placeable'] = bool((opt['vertical']['ok'] or opt['push'].get('ok')) and (rw.get('status') == 'OK' or back_ok))
                 opt['method'] = 'VERTICAL' if opt['vertical']['ok'] else ('PUSH' if opt['push'].get('ok') else None)
+                opt['withdraw'] = 'UP' if rw.get('status') == 'OK' else ('BACK_ALONG_PLUS_X' if back_ok else None)
                 opts.append(opt)
                 if opt['placeable'] and not full:
                     break
@@ -265,8 +292,111 @@ def scan(S, st, out_path):
     return out
 
 
-def options(scan_out, mode, pitch):
-    """Full-face rectangles from the scan: k layers x n columns inside the widest y run placeable on every layer <= k."""
+def layer_runs(scan_out, mode, layer):
+    """Contiguous runs of placeable scan points of one layer (0-based), each [first_y, last_y]."""
+    ok = {round(r['y_m'], 3): r['modes'][mode]['placeable'] for r in scan_out['rows'] if r['layer'] == layer}
+    runs, cur = [], []
+    for y in [round(float(v), 3) for v in scan_out['scan_y_m']]:
+        if ok.get(y):
+            cur.append(y)
+        else:
+            if cur:
+                runs.append([cur[0], cur[-1]])
+            cur = []
+    if cur:
+        runs.append([cur[0], cur[-1]])
+    return runs
+
+
+def refine(S, st, scan_out, out_path, step_m=0.0025, withdraw='UP', layers=None, prefix='REF'):
+    """Both ends of each layer's widest scan run bisected to step_m between the last placeable and the first not
+    placeable scan point (the same check as the scan, lower layers of the same column placed below). Assumes one
+    boundary between the two scan points; recorded per bisection step. withdraw / layers / prefix: the back-withdraw
+    diagnostic on the merged scan (refine_back.json)."""
+    out = json.loads(Path(out_path).read_text(encoding='utf-8')) if Path(out_path).exists() else dict(rows=[], edges={})
+    done = {r['key']: r for r in out['rows']}
+    out.update(step_m=step_m, note='bisection between the 2 cm scan points at both ends of each layer widest run')
+    xc = st['wall']['carton_centre_x_m']
+    for mode in ('ungated', 'gated'):
+        for k in range(scan_out['layers']):
+            if layers is not None and k not in layers:
+                continue
+            runs = layer_runs(scan_out, mode, k)
+            if not runs:
+                continue
+            a, b = max(runs, key=lambda r: r[1] - r[0])
+            edge = dict(scan_run_m=[a, b])
+            for side, good, bad in (('minus_y', a, round(a - 0.02, 4)), ('plus_y', b, round(b + 0.02, 4))):
+                steps = []
+                while abs(bad - good) > step_m + 1e-9:
+                    y = round((good + bad) / 2, 5)
+                    key = f'{prefix}_{mode}_L{k + 1}_y{y:+.5f}'
+                    if key in done:
+                        e = done[key]
+                    else:
+                        below = [placed_obj(f'{key}_below{j}', [xc, y, layer_z(j)]) for j in range(k)]
+                        t = time.monotonic()
+                        e = check(S, key, [xc, y, layer_z(k)], below, k, modes=(mode,), withdraw=withdraw)
+                        e.update(y_m=y, mode=mode, seconds=round(time.monotonic() - t, 1), reason=reason(e, mode))
+                        out['rows'].append(e)
+                        done[key] = e
+                    okk = e['modes'][mode]['placeable']
+                    steps.append(dict(y_m=y, placeable=okk, reason=e.get('reason')))
+                    print('refine', key, okk, e.get('reason'), e.get('seconds'), 's', flush=True)
+                    if okk:
+                        good = y
+                    else:
+                        bad = y
+                edge[side] = dict(last_placeable_y_m=good, first_not_placeable_y_m=bad, steps=steps)
+            out['edges'][f'{mode}_L{k + 1}'] = edge
+            lib.dump(out_path, out)
+    return out
+
+
+def back_scan(S, st, scan_out, out_path):
+    """Diagnostic: every scan point that failed only on the straight-up withdraw (WITHDRAW_BLOCKED), checked again with
+    the withdraw back along +X (check(..., withdraw='UP_OR_BACK')), same placed cartons below."""
+    out = json.loads(Path(out_path).read_text(encoding='utf-8')) if Path(out_path).exists() else dict(rows=[])
+    done = {r['key'] for r in out['rows']}
+    out.update(note='scan points WITHDRAW_BLOCKED re-checked with the withdraw back along +X (up 1 cm, out by the push '
+                    'length); implementer\'s option pending the user')
+    xc = st['wall']['carton_centre_x_m']
+    for r in scan_out['rows']:
+        for mode in ('ungated', 'gated'):
+            if r.get('reason_' + mode) != 'WITHDRAW_BLOCKED':
+                continue
+            k, y = r['layer'], round(r['y_m'], 3)
+            key = f'BACK_{mode}_L{k + 1}_y{y:+.3f}'
+            if key in done:
+                continue
+            below = [placed_obj(f'{key}_below{j}', [xc, y, layer_z(j)]) for j in range(k)]
+            t = time.monotonic()
+            e = check(S, key, [xc, y, layer_z(k)], below, k, modes=(mode,), withdraw='UP_OR_BACK')
+            e.update(y_m=y, mode=mode, scan_key=r['key'], seconds=round(time.monotonic() - t, 1), reason=reason(e, mode))
+            out['rows'].append(e)
+            lib.dump(out_path, out)
+            print('back', key, e['modes'][mode]['placeable'], e['reason'], e['seconds'], 's', flush=True)
+    return out
+
+
+def merged_scan(scan_out, back_out):
+    """The scan with the back-withdraw re-checks replacing their WITHDRAW_BLOCKED points (ungated >= gated)."""
+    rows = copy.deepcopy(scan_out['rows'])
+    idx = {(r['layer'], round(r['y_m'], 3)): r for r in rows}
+    for b in back_out['rows']:
+        r = idx[(b['layer'], round(b['y_m'], 3))]
+        r['modes'][b['mode']] = dict(placeable=b['modes'][b['mode']]['placeable'], via='BACK_SCAN')
+    for r in rows:
+        if r['modes']['gated']['placeable']:
+            r['modes']['ungated']['placeable'] = True
+    return dict(scan_out, rows=rows)
+
+
+def options(scan_out, mode, pitch, refined=None):
+    """Full-face rectangles: k layers x n columns inside the widest y run placeable on every layer <= k.
+
+    refined (refine.json): each layer's widest run widened to its bisected ends; the k-layer run is then the
+    intersection of the refined runs of layers 1..k (no 2 cm point inside it may fail on any of those layers)."""
     rows = scan_out['rows']
     ok = {(r['layer'], round(r['y_m'], 3)): r['modes'][mode]['placeable'] for r in rows}
     ys = [round(float(y), 3) for y in scan_out['scan_y_m']]
@@ -287,51 +417,73 @@ def options(scan_out, mode, pitch):
             continue
         run = max(runs, key=lambda r: r[-1] - r[0])
         a, b = run[0], run[-1]
+        source = 'SCAN_2CM'
+        if refined:
+            edges = [refined['edges'].get(f'{mode}_L{j + 1}') for j in range(k)]
+            if all(edges):
+                lo = max(e['minus_y']['last_placeable_y_m'] for e in edges)
+                hi = min(e['plus_y']['last_placeable_y_m'] for e in edges)
+                inside = [y for y in ys if lo - 1e-9 <= y <= hi + 1e-9]
+                if lo <= a + 1e-9 and hi >= b - 1e-9 and all(all(ok.get((j, y)) for j in range(k)) for y in inside):
+                    a, b, source = round(lo, 5), round(hi, 5), 'REFINED_%.1fMM' % (refined['step_m'] * 1000)
         n = int(np.floor((b - a) / pitch + 1e-9)) + 1
         slack = (b - a) - (n - 1) * pitch
         right = b - slack / 2
         cols = [round(right - i * pitch, 4) for i in range(n)]
-        res.append(dict(layers=k, columns=n, cartons=k * n, y_run_m=[a, b], column_centres_y_m=cols))
+        res.append(dict(layers=k, columns=n, cartons=k * n, y_run_m=[a, b], run_source=source, column_centres_y_m=cols))
     return res
 
 
-def wall(S, st, scan_out, out_path, modes):
-    pitch = C[1] + GAP_SIDE_M
+def wall(S, st, scan_out, out_path, modes, withdraw='UP', tag='', gap_side=GAP_SIDE_M, refined_extra=None):
+    """Every full-face option per mode, the largest first; gap_side other than GAP_SIDE_M is a diagnostic run (tag)."""
+    pitch = C[1] + gap_side
     xc = st['wall']['carton_centre_x_m']
+    ref_path = EVID / 'refine.json'
+    refined = json.loads(ref_path.read_text(encoding='utf-8')) if ref_path.exists() else None
+    if refined and refined_extra:                  # back-withdraw edges replace the straight-up ones of their layers
+        refined = dict(refined, edges=dict(refined['edges'], **refined_extra['edges']))
     out = json.loads(Path(out_path).read_text(encoding='utf-8')) if Path(out_path).exists() else dict(runs={})
-    out.update(wall=st['wall'], pitch_m=pitch, fill_from='PLUS_Y', order='LAYER_UP_FROM_PLUS_Y')
+    out.update(wall=st['wall'], fill_from='PLUS_Y', order='LAYER_UP_FROM_PLUS_Y', refined_edges=bool(refined))
+    out.setdefault('pitch_m', C[1] + GAP_SIDE_M)
     for mode in modes:
-        opts = options(scan_out, mode, pitch)
-        out.setdefault('options', {})[mode] = opts
+        rk = mode + tag
+        opts = options(scan_out, mode, pitch, refined)
+        out.setdefault('options', {})[rk] = opts
         if not opts:
             continue
         best = max(opts, key=lambda o: (o['cartons'], o['layers']))
-        run = out['runs'].get(mode)
-        if run and run.get('complete') and run.get('choice') == best:
-            continue
-        run = dict(choice=best, rows=[], complete=False)
-        out['runs'][mode] = run
-        placed = []
-        for k in range(best['layers']):
-            for c, y in enumerate(best['column_centres_y_m']):
-                key = f'WALL_{mode}_L{k + 1}_C{c + 1}'
-                t = time.monotonic()
-                e = check(S, key, [xc, y, layer_z(k)], placed, k, modes=(mode,), full=True)
-                e.update(column=c + 1, y_m=y, seconds=round(time.monotonic() - t, 1), reason=reason(e, mode))
-                run['rows'].append(e)
-                lib.dump(out_path, out)
-                print('wall', mode, key, e['modes'][mode]['placeable'], e['reason'], e['seconds'], 's', flush=True)
-                placed.append(placed_obj(key, [xc, y, layer_z(k)]))
-        run['complete'] = True
-        run['all_placeable'] = all(r['modes'][mode]['placeable'] for r in run['rows'])
-        lib.dump(out_path, out)
+        for o in [best] + [o for o in opts if o is not best]:          # the largest face first, then every other height
+            name = rk if o is best else f"{rk}_{o['layers']}x{o['columns']}"
+            run = out['runs'].get(name)
+            if run and run.get('complete') and run.get('choice') == o:
+                continue
+            if run and run.get('rows'):
+                out.setdefault('earlier_runs', []).append(dict(run, name=name))   # kept, e.g. the 2 cm choice before refine
+            run = dict(choice=o, largest=o is best, mode=mode, withdraw=withdraw, gap_side_m=gap_side, pitch_m=pitch,
+                       rows=[], complete=False)
+            out['runs'][name] = run
+            placed = []
+            for k in range(o['layers']):
+                for c, y in enumerate(o['column_centres_y_m']):
+                    key = f'WALL_{name}_L{k + 1}_C{c + 1}'
+                    t = time.monotonic()
+                    e = check(S, key, [xc, y, layer_z(k)], placed, k, modes=(mode,), full=True, withdraw=withdraw)
+                    e.update(column=c + 1, y_m=y, seconds=round(time.monotonic() - t, 1), reason=reason(e, mode))
+                    run['rows'].append(e)
+                    lib.dump(out_path, out)
+                    print('wall', name, key, e['modes'][mode]['placeable'], e['reason'], e['seconds'], 's', flush=True)
+                    placed.append(placed_obj(key, [xc, y, layer_z(k)]))
+            run['complete'] = True
+            run['all_placeable'] = all(r['modes'][mode]['placeable'] for r in run['rows'])
+            lib.dump(out_path, out)
     return out
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--part', required=True, choices=('static', 'scan', 'wall'))
+    ap.add_argument('--part', required=True, choices=('static', 'scan', 'refine', 'back', 'refine_back', 'wall', 'wall_back'))
     ap.add_argument('--modes', default='gated,ungated')
+    ap.add_argument('--gap-side-mm', type=float, default=None, help='diagnostic wall run with another column gap (tag _gap<mm>mm)')
     a = ap.parse_args()
     st = static()
     lib.dump(EVID / 'static.json', st)
@@ -345,6 +497,29 @@ def main():
     try:
         if a.part == 'scan':
             scan(S, st, EVID / 'scan.json')
+        elif a.part == 'refine':
+            sc = json.loads((EVID / 'scan.json').read_text(encoding='utf-8'))
+            refine(S, st, sc, EVID / 'refine.json')
+        elif a.part == 'back':
+            sc = json.loads((EVID / 'scan.json').read_text(encoding='utf-8'))
+            back_scan(S, st, sc, EVID / 'back.json')
+        elif a.part == 'refine_back':
+            sc = json.loads((EVID / 'scan.json').read_text(encoding='utf-8'))
+            bk = json.loads((EVID / 'back.json').read_text(encoding='utf-8'))
+            refine(S, st, merged_scan(sc, bk), EVID / 'refine_back.json', withdraw='UP_OR_BACK',
+                   layers=sorted({r['layer'] for r in bk['rows']}), prefix='REFB')
+        elif a.part == 'wall_back':
+            sc = json.loads((EVID / 'scan.json').read_text(encoding='utf-8'))
+            bk = json.loads((EVID / 'back.json').read_text(encoding='utf-8'))
+            rb = EVID / 'refine_back.json'
+            extra = json.loads(rb.read_text(encoding='utf-8')) if rb.exists() else None
+            gap = GAP_SIDE_M if a.gap_side_mm is None else a.gap_side_mm / 1000
+            tag = '_back' + ('' if a.gap_side_mm is None else '_gap%gmm' % a.gap_side_mm)
+            wall(S, st, merged_scan(sc, bk), EVID / 'wall.json', a.modes.split(','), withdraw='UP_OR_BACK', tag=tag,
+                 gap_side=gap, refined_extra=extra)
+        elif a.gap_side_mm is not None:
+            sc = json.loads((EVID / 'scan.json').read_text(encoding='utf-8'))
+            wall(S, st, sc, EVID / 'wall.json', a.modes.split(','), tag='_gap%gmm' % a.gap_side_mm, gap_side=a.gap_side_mm / 1000)
         else:
             sc = json.loads((EVID / 'scan.json').read_text(encoding='utf-8'))
             wall(S, st, sc, EVID / 'wall.json', a.modes.split(','))
