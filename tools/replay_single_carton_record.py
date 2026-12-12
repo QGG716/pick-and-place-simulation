@@ -82,6 +82,11 @@ def main():
                         help='offline what-if (user 2026-12-11 "再测试第二层的顶吸"): after the scene is built, the measured cartons '
                              'of these detection indices (comma list or "all") are bound to their measured top face '
                              '(top_grip.rebind_to_top_face) for contact_search.top_contact; the scene is unchanged')
+    parser.add_argument('--front-grip', default=None, metavar='DETS',
+                        help='offline what-if (user 2026-12-12 "最底层的3箱…试试这3箱的顶吸和正吸"): after the scene is built, the '
+                             'measured cartons of these detection indices (comma list or "all") that box recovery bound to their '
+                             'top face are bound to their measured front face (top_grip.rebind_to_front_face) for the front '
+                             'grip; the scene is unchanged')
     parser.add_argument('--diagnostic-skip-ompl', action='store_true',
                         help='offline diagnostic for user decision E only (never a configuration): an OMPL fallback '
                              'request is not dispatched and answers DIAGNOSTIC_OMPL_FALLBACK_NOT_RUN, so the segment '
@@ -223,6 +228,21 @@ def main():
             if rebound is not None: boxes[i] = rebound
         timing.write_json(out/'top-grip-rebinding.json', dict(requested=args.top_grip, records=top_grip_records,
             scope='OFFLINE_WHAT_IF_NOT_A_FIELD_RULE'), 'top-grip-rebinding.json', indent=2, ensure_ascii=False)
+    if args.front_grip:
+        if args.top_grip: raise SystemExit('--front-grip and --top-grip exclude each other')
+        from unloading_sim.workbench.single_carton.top_grip import rebind_to_front_face
+        from unloading_sim.workbench.single_carton.site_scene import _valid_world_points
+        from unloading_sim.workbench.single_carton.geometry import rigid
+        _, _, valid_px, world_px = _valid_world_points(frame, rigid(obs['T_world_camera']))
+        wanted = None if args.front_grip == 'all' else {int(x) for x in args.front_grip.split(',')}
+        front_grip_records = []
+        for i, b in enumerate(boxes):
+            if wanted is not None and b['detection_index'] not in wanted: continue
+            rebound, rec = rebind_to_front_face(b, world_px, valid_px, masks[b['detection_index']])
+            front_grip_records.append(rec)
+            if rebound is not None: boxes[i] = rebound
+        timing.write_json(out/'front-grip-rebinding.json', dict(requested=args.front_grip, records=front_grip_records,
+            scope='OFFLINE_WHAT_IF_NOT_A_FIELD_RULE'), 'front-grip-rebinding.json', indent=2, ensure_ascii=False)
     timing.write_json(out/'geometry.json', dict(boxes=boxes, rejected=rejected, detections=detections), 'geometry.json', indent=2)
     timing.write_json(out/'site-scene.json', scene, 'site-scene.json')
     report = dict(scope='OFFLINE_REPLAY_OF_SAVED_RECORD_NOT_EXECUTABLE', record=str(record), task_id=record.name,

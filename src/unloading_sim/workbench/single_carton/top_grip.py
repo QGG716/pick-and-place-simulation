@@ -16,7 +16,12 @@ plane, inside the measured box footprint) as seal support. Only when the carton'
 within MAX_TOP_TILT_DEG of base +Z) within MAX_TOP_SHIFT_M of the front-measured top; else refused with a reason. The
 front-face record is dropped: this carton is then searched for top grips only (top_face_center_candidates). Nothing here
 is a field rule: the replay tool applies it on request (--top-grip), the scene being built before (target-claimed returns
-between the new and the old envelope top stay out of the scene, as returns in front of a gripped front face do)."""
+between the new and the old envelope top stay out of the scene, as returns in front of a gripped front face do).
+
+``rebind_to_front_face`` is the same rebinding the other way (offline what-if, user 2026-12-12 "最底层的3箱…试试这3箱的顶吸和
+正吸"): a carton that box recovery bound to its top (local X = its measured front's normal, the side facing the robot at base
++X) is bound to its measured front face with the same axis permutation (it is its own inverse) and the gripped front face's
+rule; the top-face record is dropped (front grips only). Applied on request (replay --front-grip)."""
 import numpy as np
 
 from .geometry import corners, rigid, transform
@@ -65,27 +70,47 @@ def _per_axis(values):
     return [values[OLD[i]] for i in range(3)]
 
 
-def top_plane(box):
-    """The measured top plane among the box's observed plane models, else None."""
-    limit = np.cos(np.deg2rad(MAX_TOP_TILT_DEG))
+# Base direction of the face each rebinding binds to (the stack faces the robot at base +X, B8 facing base -X).
+FACE_DIRECTION = dict(top=(0., 0., 1.), front=(1., 0., 0.))
+
+
+def measured_plane(box, direction):
+    """The first of the box's observed plane models after its bound face whose normal lies within MAX_TOP_TILT_DEG of
+    ``direction`` (base frame), else None."""
+    limit = np.cos(np.deg2rad(MAX_TOP_TILT_DEG)); d = np.asarray(direction, float)
     for plane in (box.get('observed_plane_models') or [])[1:]:
         n = np.asarray(plane['normal'], float); n = n/np.linalg.norm(n)
-        if n[2] >= limit: return dict(center=np.asarray(plane['center_m'], float), normal=n)
+        if n @ d >= limit: return dict(center=np.asarray(plane['center_m'], float), normal=n)
     return None
+
+
+def top_plane(box):
+    """The measured top plane among the box's observed plane models, else None."""
+    return measured_plane(box, FACE_DIRECTION['top'])
 
 
 def rebind_to_top_face(box, world_points, valid, mask):
     """(rebound box, record); (None, record with reason) when the carton cannot be bound to a measured top."""
-    record = dict(box_id=box['id'], rule='MEASURED_CARTON_REBOUND_TO_ITS_MEASURED_TOP_FACE',
+    return _rebind(box, world_points, valid, mask, 'top')
+
+
+def rebind_to_front_face(box, world_points, valid, mask):
+    """(rebound box, record); (None, record with reason) when a top-bound carton cannot be bound to its measured front."""
+    return _rebind(box, world_points, valid, mask, 'front')
+
+
+def _rebind(box, world_points, valid, mask, w):
+    W = w.upper(); other = dict(top='front', front='top')[w]
+    record = dict(box_id=box['id'], rule=f'MEASURED_CARTON_REBOUND_TO_ITS_MEASURED_{W}_FACE',
                   permutation=dict(new_x='old_z', new_y='-old_y', new_z='old_x'))
     m = box.get('measured_box'); u = box.get('uncertainty') or {}
     if not m or u.get('kind') != 'MEASURED_BOUNDARY_INTERVALS':
         return None, dict(record, reason='NOT_A_MEASURED_BOX')
-    top = top_plane(box)
-    if top is None: return None, dict(record, reason='NO_MEASURED_TOP_PLANE')
+    top = measured_plane(box, FACE_DIRECTION[w])
+    if top is None: return None, dict(record, reason=f'NO_MEASURED_{W}_PLANE')
     T = rigid(m['pose']); h = np.asarray(m['size_m'], float)/2
     if T[:3, 0] @ top['normal'] < np.cos(np.deg2rad(MAX_TOP_TILT_DEG)):
-        return None, dict(record, reason='MEASURED_BOX_X_IS_NOT_THE_TOP_NORMAL', box_x=T[:3, 0].tolist())
+        return None, dict(record, reason=f'MEASURED_BOX_X_IS_NOT_THE_{W}_NORMAL', box_x=T[:3, 0].tolist())
     sel = np.asarray(mask, bool) & np.asarray(valid, bool)
     p = np.asarray(world_points)[sel]
     local = (p-T[:3, 3])@T[:3, :3]
@@ -93,12 +118,12 @@ def rebind_to_top_face(box, world_points, valid, mask):
     inside = (abs(local[:, 1]) <= h[1]+FOOTPRINT_MARGIN_M) & (abs(local[:, 2]) <= h[2]+FOOTPRINT_MARGIN_M)
     samples = p[near & inside]
     if len(samples) < MIN_TOP_SAMPLES:
-        return None, dict(record, reason='TOO_FEW_TOP_SAMPLES', samples=int(len(samples)), minimum=MIN_TOP_SAMPLES)
+        return None, dict(record, reason=f'TOO_FEW_{W}_SAMPLES', samples=int(len(samples)), minimum=MIN_TOP_SAMPLES)
     R = _pose(T)[:3, :3]; c = T[:3, 3]; hn = np.asarray(_size(m['size_m']))/2
     # The measured top plane on the box's centre line, and the samples' heights, along the new Z (from the old centre).
     t = float(top['normal']@(top['center']-c)/(top['normal']@R[:, 2]))
     if abs(t-hn[2]) > MAX_TOP_SHIFT_M:
-        return None, dict(record, reason='TOP_PLANE_FAR_FROM_THE_FRONT_MEASURED_TOP', plane_m=t, measured_top_m=float(hn[2]))
+        return None, dict(record, reason=f'{W}_PLANE_FAR_FROM_THE_{other.upper()}_MEASURED_{W}', plane_m=t, measured_top_m=float(hn[2]))
     heights = (samples-c)@R[:, 2]
     mlo = -hn.copy(); mhi = hn.copy(); mhi[2] = t
     elo, ehi = (np.asarray(v, float) for v in _lo_hi(u['lower_m'], u['upper_m']))
@@ -113,12 +138,12 @@ def rebind_to_top_face(box, world_points, valid, mask):
     _, idx = np.unique(np.floor(uv/.002).astype(int), axis=0, return_index=True)
     offset = (samples-centre)@R[:, 2]
     face = dict(center_m=centre.tolist(), normal=R[:, 2].tolist(), u=R[:, 0].tolist(), v=R[:, 1].tolist(),
-                size_m=[float(size[0]), float(size[1])], observed=True, face='measured_top_rebound',
+                size_m=[float(size[0]), float(size[1])], observed=True, face=f'measured_{w}_rebound',
                 support_points_uv_m=uv[idx].tolist(), support_radius_m=.004)
     out = dict(box)
     Te = Tn.copy(); Te[:3, 3] = cn+R@((elo+ehi)/2); se = (ehi-elo).tolist()
     out.update(pose=Te.tolist(), size_m=se, corners_m=corners(Te, se).tolist(), faces=[face],
-               observed_faces=['measured_top_rebound', 'front_face_not_gripped'], measured_size_m=size.tolist())
+               observed_faces=[f'measured_{w}_rebound', f'{other}_face_not_gripped'], measured_size_m=size.tolist())
     out['measured_box'] = dict(pose=Tn.tolist(), size_m=size.tolist(), corners_m=corners(Tn, size).tolist(), faces=[face])
     if box.get('collision_envelope'):
         out['collision_envelope'] = dict(pose=Te.tolist(), size_m=se, corners_m=corners(Te, se).tolist())
@@ -133,12 +158,12 @@ def rebind_to_top_face(box, world_points, valid, mask):
         if isinstance(item.get('interval_m'), list): item['interval_m'] = [float(v-d) for v in item['interval_m']]
         if (a, item['side']) == (2, 1):
             item.update(measured_m=float(h2[2]), outer_m=float(ehi[2]), interval_m=[float(h2[2]), float(ehi[2])],
-                        method='GRIPPED_TOP_FACE_PLANE_BOUND', gripped_face_rule=dict(
+                        method=f'GRIPPED_{W}_FACE_PLANE_BOUND', gripped_face_rule=dict(
                             previous_outer_m=float(previous_top-shift[2]), previous_method=item.get('method'),
-                            rule='MEASURED_TOP_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_NEVER_INSIDE_AN_ACCEPTED_TOP_SAMPLE',
-                            basis='the gripped front face rule of 2026-11-21 applied to the gripped top face'))
+                            rule=f'MEASURED_{W}_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_NEVER_INSIDE_AN_ACCEPTED_{W}_SAMPLE',
+                            basis=f'the gripped front face rule of 2026-11-21 applied to the gripped {w} face'))
         intervals.append(item)
-    nu = dict(u, lower_m=elo.tolist(), upper_m=ehi.tolist(), intervals=intervals, frame='MEASURED_BOX_REBOUND_TO_TOP')
+    nu = dict(u, lower_m=elo.tolist(), upper_m=ehi.tolist(), intervals=intervals, frame=f'MEASURED_BOX_REBOUND_TO_{W}')
     check = u.get('thickness_check')
     if check:
         check = dict(check)
@@ -146,7 +171,7 @@ def rebind_to_top_face(box, world_points, valid, mask):
             if isinstance(check.get(key), list) and len(check[key]) == 3: check[key] = _per_axis(check[key])
         if isinstance(check.get('matched_face_axes'), list):
             check['matched_face_axes'] = [OLD.index(a) for a in check['matched_face_axes']]
-        check['rebound_to_top'] = 'per-axis fields permuted with the box axes (new x = old z, new y = old y, new z = old x)'
+        check[f'rebound_to_{w}'] = 'per-axis fields permuted with the box axes (new x = old z, new y = old y, new z = old x)'
         nu['thickness_check'] = check
     mbp = u.get('missing_boundary_policy')
     if mbp:
@@ -156,18 +181,18 @@ def rebind_to_top_face(box, world_points, valid, mask):
         nu['missing_boundary_policy'] = mbp
     out['uncertainty'] = nu
     q = dict(box.get('quality') or {})
-    q['top_grip_rebinding'] = dict(record, top_samples=int(len(samples)), support_cells=int(len(idx)),
-        top_plane_normal=top['normal'].tolist(), face_normal=R[:, 2].tolist(),
+    q[f'{w}_grip_rebinding'] = dict(record, **{f'{w}_samples': int(len(samples))}, support_cells=int(len(idx)),
+        **{f'{w}_plane_normal': top['normal'].tolist()}, face_normal=R[:, 2].tolist(),
         normal_angle_deg=float(np.degrees(np.arccos(np.clip(top['normal']@R[:, 2], -1, 1)))),
         samples_above_face_m=dict(median=float(np.median(offset)), p05=float(np.quantile(offset, .05)),
                                   p95=float(np.quantile(offset, .95))),
         face_size_m=face['size_m'], band_m=TOP_BAND_M, footprint_margin_m=FOOTPRINT_MARGIN_M,
-        top_moved_to_the_plane_m=float(t-hn[2]), envelope_top_above_face_m=float(ehi[2]-h2[2]),
-        previous_envelope_top_above_face_m=float(previous_top-shift[2]-h2[2]),
-        note='The seal face is the measured top plane on the box centre line; envelope top = plane + depth-noise allowance '
-             '(never inside an accepted top sample). Front-face record dropped: top grips only for this carton.')
+        **{f'{w}_moved_to_the_plane_m': float(t-hn[2]), f'envelope_{w}_above_face_m': float(ehi[2]-h2[2]),
+           f'previous_envelope_{w}_above_face_m': float(previous_top-shift[2]-h2[2])},
+        note=f'The seal face is the measured {w} plane on the box centre line; envelope {w} = plane + depth-noise allowance '
+             f'(never inside an accepted {w} sample). {other.capitalize()}-face record dropped: {w} grips only for this carton.')
     out['quality'] = q
-    return out, dict(record, top_samples=int(len(samples)), face_size_m=face['size_m'],
-                     samples_above_face_median_m=float(np.median(offset)), top_moved_to_the_plane_m=float(t-hn[2]),
-                     envelope_top_above_face_m=float(ehi[2]-h2[2]),
-                     previous_envelope_top_above_face_m=float(previous_top-shift[2]-h2[2]))
+    return out, dict(record, **{f'{w}_samples': int(len(samples))}, face_size_m=face['size_m'],
+                     samples_above_face_median_m=float(np.median(offset)), **{f'{w}_moved_to_the_plane_m': float(t-hn[2]),
+                     f'envelope_{w}_above_face_m': float(ehi[2]-h2[2]),
+                     f'previous_envelope_{w}_above_face_m': float(previous_top-shift[2]-h2[2])})

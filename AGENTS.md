@@ -1,3 +1,28 @@
+# December 12 evening: base moved 0.15 m along -X - front grip of the top and second layers, top and front grip of the bottom layer (offline what-if)
+
+User request 2026-12-12: "在底座沿 -X 移0.15m处，尝试两件事，一是顶层3箱和第二层的2箱，正吸能否成功，二是最底层的3箱，其尺寸和第二层的2箱
+一致，只是其长边沿着x轴，试试这3箱的顶吸和正吸能否成功". Analysis and offline options only; branch `feat/eco65-direct-next-20261209`; no
+native change (dev21); the field tree and the active field configuration unchanged.
+
+- Base shift as the morning section (`--stack-closer-m 0.15`, whole unit moves). Front grip of the top / second layer taken
+  from the 12-11 sweep at 0.15 m (variant `_box233`, front-grip code unchanged since): top layer 2/3 (the right carton's
+  0.25 m straight pull ends with the wrist centre near the J1 axis: J1 jumps 20 deg at 90 %); second layer 0/2 (carton 1:
+  no release point - link_3 vs tool valve part_039 on 20 of 25 longitudinal points; carton 0: link_5 vs link_1 at the
+  pull end).
+- Bottom layer (round 4 dets 2/3/4, only their clipped fronts seen): offline synthetic frame
+  (`docs/evidence/20261212_base_shift_layers/make_bottom_frame.py`): second layer removed, each bottom carton rendered as a
+  cuboid of its own measured face width x the second layer's height 0.156 x length 0.228 along X, top at its measured
+  front top edge, own median colour; recorded `offline_synthetic_frame`. Recovery binds them to their top (larger face),
+  so the front grip refuses them (SINGLE_CONTACT_NO_FACE_SPANNING_BASE_Y_Z): with tops visible the field variant would
+  take none of them.
+- `top_grip.rebind_to_front_face` + `tools/replay_single_carton_record.py --front-grip DETS|all` (offline only): a top-bound
+  carton is bound back to its measured front (same axis permutation, gripped-face rule on the front: plane + 3 mm);
+  `rebind_to_top_face` output unchanged (shared `_rebind`, record keys pinned by a test).
+- Results at 0.15 m: bottom top grip 3/3 in one batch (long side along X 9 cups / X 9 / Y 6, front pull 0.29 m then
+  transfer); bottom front grip 0/3 (middle / left: the 0.30 m straight pull at TCP z 0.08 drives J3 to its -160 deg limit
+  after 0.13 / 0.22 m; right: link_3 vs right side panel part_341 at the approach end), also 0/3 without the upper-arm
+  gate (`_box233_gate180_analysis_20261212`). Holding capacity record-only. Physical acceptance NOT_RUN.
+
 # December 12: robot base moved along -X for a top touch of the second layer; why the front grip fails without the pull-in (offline what-if)
 
 User request 2026-12-12 on job 51dcb764 round 4 (second layer, cartons 0 / 1, frame ae234be9): "如果可以移动机械臂的底座，其沿-x移动
