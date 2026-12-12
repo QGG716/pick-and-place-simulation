@@ -17,6 +17,10 @@ mast) with the phase-0 results of ``docs/evidence/20261209_loading/phase0/native
   point a sphere at the carton top, coloured by its verdict) and the chosen full face slot by slot in program order,
   gated and ungated, plus the implementer's diagnostics (withdraw back along +X when the straight-up withdraw fails,
   column gap 9 mm; FF_WALL_UB / FF_WALL_U9 / FF_WALL_UB9); the transverse belt is not drawn in these blocks.
+  Since 2026-12-12 (user "做到三维查看器里") also: the scan with the straight-up-blocked points re-checked by the
+  withdraw back along +X (FF_SCAN_B, ``back.json`` / ``refine_back.json``), the 2.5 mm bisection points at both ends
+  of each layer's widest run (FF_REFINE, ``refine.json`` / ``refine_back.json``) with the refined edges drawn as bars
+  on every scan block, and the smaller faces of each variant (1 x 4, 3 x 1, 2 x 2, 2 x 3; FF_WALL_O) slot by slot.
 
 The colliding pair of the selected pose is drawn red (STEP part, robot or tool part, queue, placed or carried carton).
 
@@ -53,13 +57,19 @@ BLOCKS = [('PICK', 'PICK', '取箱位 · 纵带 BEZ01 水平 · 9 个停位'),
           ('OS_X', 'ORIGINAL_STACK_long_edge_along_X', '垛区 · 原卸箱箱堆位置（两面墙）· 箱长边沿 X'),
           ('REACH', 'REACH', '可达范围 · 空吸具朝下（逆解 + 姿态门 + 碰撞）'),
           ('FF_SCAN', 'FF_SCAN', '12-11 一整面 · 扫描：每层箱中心沿 Y 每 2 cm（去横带、箱长边沿 X）'),
+          ('FF_SCAN_B', 'FF_SCAN_back', '12-11 一整面 · 扫描 · 直上撤不出的点改沿 +X 原路退出重查（诊断）'),
+          ('FF_REFINE', 'FF_REFINE', '12-11 一整面 · 加密点：每层最宽一段两端按 2.5 mm 二分'),
           ('FF_WALL_G', 'FF_WALL_gated', '12-11 一整面 · 程序顺序逐槽位（套姿态门）'),
           ('FF_WALL_U', 'FF_WALL_ungated', '12-11 一整面 · 程序顺序逐槽位（不套姿态门）'),
           ('FF_WALL_UB', 'FF_WALL_ungated_back', '12-11 一整面 · 不套门 · 直上撤不出时改沿 +X 原路退出（诊断）'),
           ('FF_WALL_U9', 'FF_WALL_ungated_gap9mm', '12-11 一整面 · 不套门 · 列间隙 9 mm（诊断）'),
-          ('FF_WALL_UB9', 'FF_WALL_ungated_back_gap9mm', '12-11 一整面 · 不套门 · 沿 +X 退出 + 列间隙 9 mm（诊断）')]
-FF_BLOCKS = ('FF_SCAN', 'FF_WALL_gated', 'FF_WALL_ungated', 'FF_WALL_ungated_back', 'FF_WALL_ungated_gap9mm',
-             'FF_WALL_ungated_back_gap9mm')
+          ('FF_WALL_UB9', 'FF_WALL_ungated_back_gap9mm', '12-11 一整面 · 不套门 · 沿 +X 退出 + 列间隙 9 mm（诊断）'),
+          ('FF_WALL_O', 'FF_WALL_others', '12-11 一整面 · 各变体的较小方案（1×4、3×1、2×2、2×3）逐槽位')]
+FF_BLOCKS = ('FF_SCAN', 'FF_SCAN_back', 'FF_REFINE', 'FF_WALL_gated', 'FF_WALL_ungated', 'FF_WALL_ungated_back',
+             'FF_WALL_ungated_gap9mm', 'FF_WALL_ungated_back_gap9mm', 'FF_WALL_others')
+FF_SCANS = ('FF_SCAN', 'FF_SCAN_back', 'FF_REFINE')
+FF_VARIANT_TEXT = dict(gated='套门', ungated='不套门', ungated_back='不套门 + 沿 +X 退出', ungated_gap9mm='不套门 · 列间隙 9 mm',
+                       ungated_back_gap9mm='不套门 + 沿 +X 退出 · 列间隙 9 mm')
 
 
 def ff_run_name(block):
@@ -112,6 +122,12 @@ class Data:
         self.belt_top, self.belt_x, self.belt_y = b['surface_z_m'], b['x_range_m'], b['y_range_m']
         ff = lambda n: json.loads((FULL_FACE / n).read_text(encoding='utf-8')) if (FULL_FACE / n).exists() else None
         self.ff_static, self.ff_scan, self.ff_wall = ff('static.json'), ff('scan.json'), ff('wall.json')
+        self.ff_back, self.ff_refine, self.ff_refine_back = ff('back.json'), ff('refine.json'), ff('refine_back.json')
+        self.ff_scan_back = self.ff_merged_scan()
+        self.ff_refine_rows = sorted([dict(r, _source=src) for src, d in (('scan', self.ff_refine), ('back', self.ff_refine_back)) if d
+                                      for r in d['rows']], key=lambda r: (r['_source'] == 'back', r['mode'] != 'gated', r['layer'], r['y_m']))
+        runs = (self.ff_wall or {}).get('runs') or {}
+        self.ff_other_rows = [dict(r, _run=n, _i=i) for n, run in runs.items() if not run.get('largest') for i, r in enumerate(run['rows'])]
 
     # -- labels --------------------------------------------------------------------------------------------------
     def part(self, name):
@@ -325,10 +341,66 @@ class Data:
         return dict(objects=objs, q=q, carried=carried, extra=extra, hl=hl, lines=lines, focus=centre)
 
     # -- 12-11 one full face -----------------------------------------------------------------------------------
+    def ff_merged_scan(self):
+        """scan rows with the back-withdraw re-checks (back.json) replacing their mode (as p0f.merged_scan, full records)."""
+        if not self.ff_scan or not self.ff_back: return []
+        rows = [dict(r, modes=dict(r['modes'])) for r in self.ff_scan['rows']]
+        idx = {(r['layer'], round(r['y_m'], 3)): r for r in rows}
+        for b in self.ff_back['rows']:
+            r = idx[(b['layer'], round(b['y_m'], 3))]
+            r['modes'][b['mode']] = dict(b['modes'][b['mode']], via='BACK_SCAN')
+            r.setdefault('_back', []).append(b['mode'])
+        return rows
+
     def ff_rows(self, block):
         if block == 'FF_SCAN':
             return (self.ff_scan or {}).get('rows', [])
+        if block == 'FF_SCAN_back': return self.ff_scan_back
+        if block == 'FF_REFINE': return self.ff_refine_rows
+        if block == 'FF_WALL_others': return self.ff_other_rows
         return (((self.ff_wall or {}).get('runs') or {}).get(ff_run_name(block)[0]) or {}).get('rows', [])
+
+    def ff_block_mode(self, block, row):
+        """the gate mode a row of the block is judged in (None = scan: gated first, then ungated)."""
+        if block in ('FF_SCAN', 'FF_SCAN_back'): return None
+        if block == 'FF_REFINE': return row['mode']
+        if block == 'FF_WALL_others': return self.ff_wall['runs'][row['_run']]['mode']
+        return ff_run_name(block)[1]
+
+    def ff_run_text(self, name):
+        run = self.ff_wall['runs'][name]; c = run['choice']
+        variant = name if run.get('largest') else name.rsplit('_', 1)[0]
+        return f"{FF_VARIANT_TEXT.get(variant, variant)} · {c['layers']} 层 × {c['columns']} 列 = {c['cartons']} 箱"
+
+    def ff_edges(self, block, row):
+        """refined (2.5 mm) edges in force for the block: refine.json, the back variant with refine_back.json over it."""
+        e = dict((self.ff_refine or {}).get('edges') or {})
+        if block == 'FF_SCAN_back' or (block == 'FF_REFINE' and row.get('_source') == 'back'):
+            e.update((self.ff_refine_back or {}).get('edges') or {})
+        return e
+
+    def ff_edge_text(self, block, row):
+        L = row['layer'] + 1; parts = []
+        for mode in ('gated', 'ungated'):
+            e = self.ff_edges(block, row).get(f'{mode}_L{L}')
+            if not e: continue
+            lo, hi = e['minus_y'], e['plus_y']
+            parts.append(f"{FF_VARIANT_TEXT[mode]} y {lo['last_placeable_y_m']:+.4f}…{hi['last_placeable_y_m']:+.4f}"
+                         f"（再往外 {lo['first_not_placeable_y_m']:+.4f} / {hi['first_not_placeable_y_m']:+.4f} 不行）")
+        return (f"第 {L} 层 2.5 mm 加密后的可放段：" + ' · '.join(parts)) if parts else f"第 {L} 层没有加密（这一层没有可放的一段）"
+
+    def ff_edge_bars(self, block, row):
+        """a vertical bar on the wall's near face midway between the last placeable and the first failing y."""
+        L = row['layer'] + 1; out = []
+        x = self.ff_static['wall']['near_face_x_m'] + .006
+        z0, z1 = row['centre_m'][2] - H / 2, row['centre_m'][2] + H / 2 + .04
+        for mode, colour, dx in (('gated', COL['ok'], 0.), ('ungated', COL['nogate'], .008)):
+            e = self.ff_edges(block, row).get(f'{mode}_L{L}')
+            if not e: continue
+            for side in ('minus_y', 'plus_y'):
+                y = (e[side]['last_placeable_y_m'] + e[side]['first_not_placeable_y_m']) / 2
+                out.append(('line', np.array([x + dx, y, z0]), np.array([x + dx, y, z1]), .003, rgba(colour, 1.)))
+        return out
 
     @staticmethod
     def ff_mode(row, mode):
@@ -361,11 +433,17 @@ class Data:
         return '放得下，但放完上提撤不出来', COL['blocked']
 
     def ff_label(self, block, r, i):
-        if block == 'FF_SCAN':
+        if block in ('FF_SCAN', 'FF_SCAN_back'):
+            back = r.get('_back')
             return (f"第 {r['layer'] + 1} 层 · 箱中心 y {r['y_m']:+.2f} · 套门：{self.ff_verdict(r, 'gated')[0]}"
-                    f" · 不套门：{self.ff_verdict(r, 'ungated')[0]}")
-        mode = ff_run_name(block)[1]
-        return f"#{i + 1} · 第 {r['layer'] + 1} 层 第 {r['column']} 列（从 +Y 数）· y {r['y_m']:+.3f} · {self.ff_verdict(r, mode)[0]}"
+                    f" · 不套门：{self.ff_verdict(r, 'ungated')[0]}"
+                    + (f"（{'、'.join(FF_VARIANT_TEXT[m] for m in sorted(back, key=lambda m: m != 'gated'))} 按沿 +X 退出重查）" if back else ''))
+        if block == 'FF_REFINE':
+            return (f"{FF_VARIANT_TEXT[r['mode']]}{' · 沿 +X 退出' if r['_source'] == 'back' else ''} · 第 {r['layer'] + 1} 层"
+                    f" · y {r['y_m']:+.4f} · {self.ff_verdict(r, r['mode'])[0]}")
+        mode = self.ff_block_mode(block, r)
+        head = f"[{self.ff_run_text(r['_run'])}] #{r['_i'] + 1}" if block == 'FF_WALL_others' else f"#{i + 1}"
+        return f"{head} · 第 {r['layer'] + 1} 层 第 {r['column']} 列（从 +Y 数）· y {r['y_m']:+.4f} · {self.ff_verdict(r, mode)[0]}"
 
     def ff_runs(self):
         """Per mode the y run placeable on every layer up to k (scan) and the chosen face."""
@@ -377,7 +455,7 @@ class Data:
                 out.append(f"{name}：第 1 层没有能放的位置，一整面码不起来"); continue
             if not opts: continue
             best = max(opts, key=lambda o: (o['cartons'], o['layers']))
-            out.append(f"{name}：" + ' · '.join(f"{o['layers']} 层 y {o['y_run_m'][0]:+.3f}…{o['y_run_m'][1]:+.3f} → {o['columns']} 列"
+            out.append(f"{name}：" + ' · '.join(f"{o['layers']} 层 y {o['y_run_m'][0]:+.4f}…{o['y_run_m'][1]:+.4f} → {o['columns']} 列"
                                                for o in opts)
                        + f" ⇒ 最多 {best['layers']} 层 × {best['columns']} 列 = {best['cartons']} 箱")
         return out
@@ -392,18 +470,33 @@ class Data:
                         CARTON, COL['belt'], .92, '停位 1 上的箱'),
                 self.queue(x0, P.QUEUE_GAP_M)]
         extra = []
-        mode_of_block = None if block == 'FF_SCAN' else ff_run_name(block)[1]
-        if block == 'FF_SCAN':
+        mode_of_block = self.ff_block_mode(block, row)
+        if block in FF_SCANS:
             for j in range(row['layer']):
                 c = centre.copy(); c[2] = centre[2] - H * (row['layer'] - j)
                 objs.append(box_obj(f"placed_{row['key']}_below{j}", P.carton_pose(c, axis), CARTON, COL['placed'], .97,
                                     f'下面第 {j + 1} 层的箱（查这一点时当作已码）'))
-            text, colour = self.ff_verdict(row)
-            objs.append(box_obj('slot_now', P.carton_pose(centre, axis), CARTON * .998, colour, .30, f'本扫描点 · {text}'))
-            for r in rows:          # every scan point: a sphere at the carton top centre (the TCP), coloured by its verdict
-                rad = .011 if r['layer'] == row['layer'] else .006
-                extra.append(('sphere', np.asarray(r['centre_m'], float) + [0, 0, H / 2], rad, rgba(self.ff_verdict(r)[1], 1.)))
+            text, colour = self.ff_verdict(row, mode_of_block)
+            objs.append(box_obj('slot_now', P.carton_pose(centre, axis), CARTON * .998, colour, .30,
+                                f"本{'加密' if block == 'FF_REFINE' else '扫描'}点 · {text}"))
+            if block == 'FF_REFINE':    # the scan points of this layer (small) and the bisection points of this end series (large)
+                scan = self.ff_scan_back if row['_source'] == 'back' else self.ff_scan['rows']
+                for r in scan:
+                    if r['layer'] == row['layer']:
+                        extra.append(('sphere', np.asarray(r['centre_m'], float) + [0, 0, H / 2], .005,
+                                      rgba(self.ff_verdict(r, mode_of_block)[1], 1.)))
+                for r in rows:
+                    if (r['layer'], r['mode'], r['_source']) == (row['layer'], row['mode'], row['_source']):
+                        extra.append(('sphere', np.asarray(r['centre_m'], float) + [0, 0, H / 2], .004 if r is not row else .007,
+                                      rgba(self.ff_verdict(r, mode_of_block)[1], 1.)))
+            else:
+                for r in rows:          # every scan point: a sphere at the carton top centre (the TCP), coloured by its verdict
+                    rad = .011 if r['layer'] == row['layer'] else .006
+                    extra.append(('sphere', np.asarray(r['centre_m'], float) + [0, 0, H / 2], rad, rgba(self.ff_verdict(r)[1], 1.)))
+            extra += self.ff_edge_bars(block, row)
         else:
+            if block == 'FF_WALL_others':
+                rows = [r for r in rows if r['_run'] == row['_run']]; k = row['_i']
             for j, r in enumerate(rows):
                 text, colour = self.ff_verdict(r, mode_of_block)
                 T = P.carton_pose(r['centre_m'], axis)
@@ -417,7 +510,9 @@ class Data:
         extra.append(('line', np.array([wall['near_face_x_m'], -.50, wall['floor_z_m']]), np.array([wall['near_face_x_m'], .21, wall['floor_z_m']]),
                       .003, rgba('#5ad1ff', 1.)))
         mode = 'gated' if orient in ('A', 'B') else 'ungated'
+        if block == 'FF_REFINE': mode = row['mode']        # a bisection point was checked in one gate mode only
         letter = orient[-1]
+        orient_text = dict(ORIENTS['FF'])[('' if mode == 'gated' else 'u') + letter]
         m = self.ff_mode(row, mode) if mode in row['modes'] else {}
         opt = next((o for o in m.get('options', []) if o.get('orientation') == letter), None)
         release = centre + [0, 0, P.RELEASE_GAP_M]
@@ -466,16 +561,25 @@ class Data:
         lines = [f"● {title} · 墙前面 x {wall['near_face_x_m']:+.4f}（升降最近处 {wall['lift_edge_x_m']:+.4f} 再留 {1000 * wall['gap_m']:.0f} mm）· 地面 z {wall['floor_z_m']:+.2f}（假设）",
                  (f"第 {row['layer'] + 1} 层 · " + (f"第 {row['column']} 列 · " if 'column' in row else '')
                   + f"箱中心 ({centre[0]:+.3f}, {centre[1]:+.3f}, {centre[2]:+.3f}) · 箱顶离 J1 {row['r_top_centre_m']:.3f} m · 结论：{text}"
-                  + ('' if block != 'FF_SCAN' else f" · 不套门：{self.ff_verdict(row, 'ungated')[0]}"))]
-        if block == 'FF_SCAN':
+                  + ('' if block not in ('FF_SCAN', 'FF_SCAN_back') else f" · 不套门：{self.ff_verdict(row, 'ungated')[0]}"))]
+        if block == 'FF_WALL_others':
+            c = self.ff_wall['runs'][row['_run']]['choice']
+            lines.append(f"方案：{self.ff_run_text(row['_run'])} · 可放段 y {c['y_run_m'][0]:+.4f}…{c['y_run_m'][1]:+.4f} · 列中心 y "
+                         + ' / '.join(f'{y:+.4f}' for y in c['column_centres_y_m']) + ' · 不是这个变体最大的一面')
+        if block in FF_SCANS:
+            lines.append(self.ff_edge_text(block, row) + ' · 墙前面的竖条 = 加密后的边界（绿 套门、青 不套门）')
+        if block == 'FF_REFINE':
+            lines.append(f"本点只按{FF_VARIANT_TEXT[row['mode']]}算（朝向单选里的套门 / 不套门这里不起作用，只取 A / B）"
+                         + ('；撤离允许沿 +X 原路退出' if row['_source'] == 'back' else ''))
+        if block in ('FF_SCAN', 'FF_SCAN_back'):
             lines += self.ff_runs()
         if opt is None:
             same = (row['modes'].get('ungated') or {}).get('same_as')
-            lines.append(f"{dict(ORIENTS['FF'])[orient]}：没有算" + ('（套门已经可放，不套门不再单算）' if mode == 'ungated' and same else
+            lines.append(f"{orient_text}：没有算" + ('（套门已经可放，不套门不再单算）' if mode == 'ungated' and same else
                                                                    '（前一个朝向已经可放）' if m.get('placeable') else ''))
         else:
             v, pu = opt.get('vertical') or {}, opt.get('push') or {}
-            lines.append(f"{dict(ORIENTS['FF'])[orient]} · 放下位：{self.status(opt.get('release'))}")
+            lines.append(f"{orient_text} · 放下位：{self.status(opt.get('release'))}")
             if 'vertical' in opt:
                 lines.append(line_text('竖放', v, self) + ' · ' + (line_text('推放', pu, self) if pu.get('ok') is not None else '推放：没有算（第 1 层竖放可行）'))
                 lines.append(f"撤离（上提 5 cm）：{self.status(opt.get('withdraw_up'))}"
@@ -618,6 +722,9 @@ def main():
         state['block'] = code; state['row'] = row
         block_var.set(dict((b[0], b[2]) for b in BLOCKS)[code])
         labels = data.rows(keys[code]); row_box.configure(values=labels)
+        rows = data.ff_rows(keys[code]) if keys[code] in FF_BLOCKS else []
+        if rows and data.ff_block_mode(keys[code], rows[0]) == 'ungated' and orient_var.get() in ('A', 'B'):
+            orient_var.set('u' + orient_var.get())          # blocks checked without the posture gates only
         state['row'] = max(0, min(row, len(labels) - 1)); row_var.set(labels[state['row']])
         build_radios(); show(); aim(False)
 
