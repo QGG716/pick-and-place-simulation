@@ -295,7 +295,7 @@ def main():
     args = parser.parse_args()
     tree = args.tree or tree_of_start()
     records = tree/'outputs/single_carton'
-    items = []; totals = []
+    items = []; totals = []; group_totals = {}
     if args.replay:
         for spec in args.replay:
             root_dir, _, name = str(spec).partition('=')
@@ -316,8 +316,9 @@ def main():
                     taken = [x.get('target') for x in d['cartons'] if int(x['carton']) < k and x.get('target')]
                     recheck = args.records/summary_path.parent.name/f'carton-{k}' if args.records else None
                     items.append(dict(rnd=rnd, task=rnd['task_id'], dir=folder, geo=geo, rows=rows, marks=marks, taken=taken, recheck=recheck,
-                                      time=f"{name} {summary_path.parent.name} 批内第 {k} 箱", kind=rnd['plan_source']))
-            totals.append(f"{name}：第一层同帧规划出 {planned}/{queued} 箱")
+                                      time=f"{name} {summary_path.parent.name} 批内第 {k} 箱", kind=rnd['plan_source'], group=name))
+            totals.append(f"{name}：本帧最上一层同帧规划出 {planned}/{queued} 箱")
+            group_totals[name] = totals[-1]
         job = dict(id='离线重放', job={})
     else:
         all_jobs = JS.job_entries(records)
@@ -492,8 +493,10 @@ def main():
         if values and rvar.get() not in values:
             show(by_label[values[0]], first_row(by_label[values[0]]))
     ttk.Checkbutton(top2, text='只看有失败的', variable=only_failed, command=refilter).pack(side='left', padx=(12, 0))
+    # Several replays (e.g. one per distance): one line cannot hold every total, so the chosen item's group is shown.
+    total_var = tk.StringVar(value='  ·  '.join(totals) if len(totals) <= 3 else '')
     if totals:
-        ttk.Label(top2, text='  ·  '.join(totals), foreground='#2a6').pack(side='left', padx=(16, 0))
+        ttk.Label(top2, textvariable=total_var, foreground='#2a6').pack(side='left', padx=(16, 0))
     panel = ttk.Frame(root); panel.pack(side='top', fill='x', padx=6, pady=(4, 0))
     text = tk.Label(panel, anchor='nw', justify='left', font=('Noto Sans CJK SC', 9), wraplength=980, bd=2, relief='groove', padx=6, pady=4)
     text.grid(row=0, column=0, sticky='nsew'); panel.columnconfigure(0, weight=1)
@@ -585,6 +588,7 @@ def main():
         tlabels = [f"{r[0]} 号 · {OUT_TEXT[r[2]]} · {r[3][:60]}" for r in rows]
         tbox.configure(values=tlabels); tvar.set(tlabels[row] if tlabels else '')
         rvar.set(item_label(item))
+        if len(totals) > 3 and item.get('group') in group_totals:total_var.set(group_totals[item['group']])
         sel = rows[row] if rows else None
         target = sel[1] if sel else None
         frame_scene, frame_objects = frame_world(item)
