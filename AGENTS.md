@@ -1,3 +1,29 @@
+# December 10 second round of the full-face simulation (current active override)
+
+User 2026-12-10, seven items on the first round (quoted in docs/evidence/20261210b_face_round2/README.md): as many cups on the
+face as possible, the array along Y or Z; carton edges parallel to the belts at release; L8 C3 "J1逆时针转大半圈 ... 要杜绝";
+top grips may seal partially when out of reach; L4-L6 "适当放宽大臂门"; on item 3 (lift / longitudinal belt following) "按现状来";
+on the gate value "你先逐渐放开、依次测试，最后我再来定". Everything of the sections below stays in force unless named here.
+All explicit switches, default off, PYTHON flow only; the field path and configuration are unchanged.
+
+- `contact_search.single_contact.orientation: MOST_SEALS_LONG_SIDE_Y_OR_Z` (geometry.py): front grips try the array
+  upright (long side along Z, the configured one) and lying (long side along Y, both ways), ordered by the expected sealing
+  cups, the configured one first on a tie. Supersedes, under this switch, the 11-28 upright array as the only orientation.
+- `contact_search.top_contact.partial_seal_shift {mode: TOWARD_ROBOT_AFTER_CENTRED, steps_m, min_sealing, basis}`: after the
+  centred top contact, the same pose shifted in the top face towards the J1 axis by steps_m (22.5 / 45 / 67.5 / 90 mm), kept
+  with at least min_sealing (4) sealing cups. With either switch, CLEAR candidates are planned most sealing cups first
+  (order only, every check unchanged).
+- `release_pose.edge_alignment` (ported from a04e246) for the longitudinal release; `posture_preference.j1_window_deg`
+  [-60, 120] (implementer's values): IK branches (approach, release, release reference) outside the window are not used, and
+  every planned and sent state must lie inside it.
+- Simulation `--decisions-20261210b --relaxed-gate-deg G`: the first round plus these, L4-L6 top grip first with the
+  upper-arm gate at G (50-90 deg swept; was removed on L4 / L5). Results (180 s per attempt, before the most-seals order;
+  the 600 s rerun was stopped by the user after gate 50 L6): L7-L11 15/15 (12 transverse, 3 longitudinal), L6 3/3 from 60 deg
+  (2/3 at 50), L5 only C3, L4 none at any gate; top-down 19 of 30 at 60 deg. L4 / L5 C1 / C2 pass the gate from 61-83 deg but
+  every candidate's straight approach from the observation start brings cup lip part_002_lip within 1.5 mm of the left side
+  panel layout_part_072 (OMPL 5 s finds no detour); their contact, +Z detach and nearest-belt release do plan. Gate value
+  pending the user. Physical acceptance NOT_RUN.
+
 # December 10 full-face simulation by the user's ten items (current active override)
 
 User 2026-12-10 on the face-layer 3D viewer, ten items (quoted in docs/evidence/20261210_face_decisions/README.md): L1-L5

@@ -93,6 +93,30 @@ REGION_20261210 = dict(x_m=[-0.18, -0.02], y_m=[-0.34, -0.26], step_m=0.02,
                              'x < 0 (in front of the base), carton inside the belt width; 2 cm grid (45 points; bounds: implementer values)')
 
 
+# Second round, user 2026-12-10 ("一是要尽可能保证吸盘都吸附到箱面，吸具可以水平或竖直 ... 二是落箱的时候要保证箱子的边平行于横带和纵带的
+# 边，三是横带要升降动起来，纵带随横带升降，四是L8的C3，在规划时又出现了J1逆时针转大半圈的情况，这个要杜绝。再就是既然正吸不行，为什么不尝试
+# 顶吸？顶吸如果够不着，可以不要求吸盘完全附着箱面 ... 五是L6的C1，适当放宽大臂门限制，也可以尝试非吸盘全密封的顶吸，六是L5由去掉大臂门
+# 改为适当放宽大臂门 ... 七是L4由去掉大臂门改为适当放宽大臂门"; asked: item 3 "按现状来", the relaxed gate "你先逐渐放开、依次测试，最后我再
+# 来定"), applied with --decisions-20261210b (implies --decisions-20261210, except that L4 / L5 keep a relaxed gate):
+REQUEST_20261210B = ('2026-12-10 第二轮：吸盘尽量全吸（吸具水平或竖直）；落箱边平行于带边；升降按现状；杜绝 J1 大转；顶吸够不着时允许部分吸附；'
+                     'L4、L5、L6 C1 适当放宽大臂门（逐步放开、依次测试，用户再定）')
+GATE_LAYERS_20261210B = (4, 5, 6)
+ORIENTATION = dict(orientation='MOST_SEALS_LONG_SIDE_Y_OR_Z',
+                   orientation_basis='User 2026-12-10 "要尽可能保证吸盘都吸附到箱面，吸具可以水平或竖直": the array lying (long side along Y) '
+                                     'and standing (along Z), most seals first (on the 175 x 133 face: lying 12, standing 9)')
+TOP_PARTIAL = dict(mode='TOWARD_ROBOT_AFTER_CENTRED', steps_m=[0.0225, 0.045, 0.0675, 0.09], min_sealing=4,
+                   basis='User 2026-12-10 "顶吸如果够不着，可以不要求吸盘完全附着箱面": after the centred top grips, the array moved toward '
+                         'the robot by half / one / one and a half / two cup pitches (45 mm), at least 4 seals (implementer values)')
+EDGE_ALIGNMENT = dict(mode='CARTON_EDGES_PARALLEL_TO_BASE_XY',
+                      basis='User 2026-12-10 "落箱的时候要保证箱子的边平行于横带和纵带的边" (as 2026-12-09 "释放时要求箱子的边要平行于x轴或y轴"): '
+                            'the tool-down release on the longitudinal belt turned about the vertical so the carton edges lie along base X/Y; '
+                            'plan A keeps the grasp attitude (edges along X/Y at rest stay so, recorded)')
+J1_WINDOW_DEG = [-60.0, 120.0]
+J1_BASIS = ('User 2026-12-10 "L8的C3，在规划时又出现了J1逆时针转大半圈的情况，这个要杜绝": J1 -60..120 deg in every IK branch and state '
+            '(observation start 92 deg, stack contacts -25..47 deg, releases on both belts 1..68 deg in the 12-10 runs; the L8 C3 release '
+            'branch at J1 -98..-114 deg, whose return turned J1 about 190 deg, is outside; implementer values)')
+
+
 def sim_box(spec, grip, index):
     """face.sim_box with the grip named as the planner names it; SIDE binds the carton's inner side face (the one away
     from the nearer side panel; user 2026-12-10)."""
@@ -143,6 +167,10 @@ def build_parser():
     p.add_argument('--decisions-20261210', action='store_true',
                    help='apply the user decisions of 2026-12-10 (layers from L4, free release on both transverse belts, two-leg '
                         'detach, side grips, longer straight pulls, larger longitudinal region, no upper-arm gate on L4/L5)')
+    p.add_argument('--decisions-20261210b', action='store_true',
+                   help='second round of 2026-12-10 (implies --decisions-20261210): most-seal array orientation, partial top grips '
+                        'toward the robot, release edges along the belts, J1 window, relaxed upper-arm gate on L4-L6')
+    p.add_argument('--relaxed-gate-deg', type=float, help='upper-arm gate (deg) on L4-L6 with --decisions-20261210b (user: "逐渐放开、依次测试")')
     p.add_argument('--output', required=True)
     return p
 
@@ -169,6 +197,15 @@ def site_config(a, out):
         cfg['detach_outward_clearance_m'] = list(OUTWARD_CLEARANCES)
         cfg['detach_outward_clearance_basis'] = 'User 2026-12-10 item 4 "若是放纵带，则可以尝试脱垛后多沿+X方向运动一段": 6 cm, then 16 / 26 cm'
         cfg['release_pose'] = dict(cfg['release_pose'], position_region=deepcopy(REGION_20261210))
+    if getattr(a, 'decisions_20261210b', False):
+        from unloading_sim.workbench.single_carton.optimization_defaults import SINGLE_CONTACT
+        cfg['contact_search']['top_contact'] = dict(cfg['contact_search']['top_contact'], partial_seal_shift=deepcopy(TOP_PARTIAL))
+        # The code-default single contact written out with the orientation choice (an explicit value replaces the default).
+        cfg['contact_search']['single_contact'] = dict(deepcopy(cfg['contact_search'].get('single_contact') or SINGLE_CONTACT), **ORIENTATION)
+        cfg['release_pose'] = dict(cfg['release_pose'], edge_alignment=deepcopy(EDGE_ALIGNMENT))
+        # posture_preference keys are filled one by one by the code defaults; the J1 window is added explicitly.
+        cfg['posture_preference'] = dict(cfg['posture_preference'], j1_window_deg=list(J1_WINDOW_DEG),
+                                         basis=cfg['posture_preference']['basis'] + '; ' + J1_BASIS)
     cfg['native_ompl_budget_s'] = a.ompl_budget_s
     cfg['native_ompl_budget_basis'] = f'SIMULATION 2026-12-09: OMPL fallback budget {a.ompl_budget_s} s (a search setting only)'
     path = out / 'sim-config.json'; path.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
@@ -194,6 +231,10 @@ def main():
     a = build_parser().parse_args()
     if a.gap_m < .020 - 1e-9: raise SystemExit('GAP_BELOW_USER_MINIMUM_20_MM')
     grips = [g for g in a.grips.split(',') if g]; plans = [p for p in a.plans.split(',') if p]
+    if a.decisions_20261210b:
+        a.decisions_20261210 = True
+        if a.relaxed_gate_deg is None or not 45. <= a.relaxed_gate_deg <= 180.:
+            raise SystemExit('DECISIONS_20261210B_NEEDS_--relaxed-gate-deg_45..180')
     if a.decisions_20261210 and 'SIDE' not in grips: grips.append('SIDE')
     if not set(grips) <= {'FRONT', 'TOP', 'SIDE'} or not grips: raise SystemExit('GRIPS: FRONT, TOP, SIDE')
     if 'SIDE' in grips and not a.decisions_20261210: raise SystemExit('SIDE_GRIP_NEEDS_DECISIONS_20261210')
@@ -245,16 +286,22 @@ def main():
                 print(f'[{n + 1}/{len(todo)}] {spec["id"]} skipped: {above} on top', flush=True)
                 (out / 'progress.json').write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding='utf-8'); continue
             order = [g for g in preference(spec, grid['layers']) if g in grips]
-            if a.decisions_20261210 and spec['layer'] in FREE_ARM_LAYERS_20261210:
+            gate_layers = GATE_LAYERS_20261210B if a.decisions_20261210b else FREE_ARM_LAYERS_20261210
+            if a.decisions_20261210 and spec['layer'] in gate_layers:
                 order = [g for g in ('TOP', 'FRONT') if g in grips]          # item 9: top grip first
             side = 'SIDE' in grips and inner_side(spec) != 0
             row['grip_preference'] = order + (['SIDE'] if side else [])
             # item 9: L4 / L5 without the 45 deg upper-arm gate (the soft preference, the arm-facing rule and every other
             # check unchanged); every other layer keeps the configured policy.
-            free_arm = a.decisions_20261210 and spec['layer'] in FREE_ARM_LAYERS_20261210 and gate_policy is not None
-            pl.posture_policy = ({k: v for k, v in gate_policy.items() if k != 'upper_arm_max_from_vertical_deg'} if free_arm
-                                 else deepcopy(gate_policy))
-            if free_arm: row['posture_override'] = 'UPPER_ARM_GATE_REMOVED_USER_2026_12_10_ITEM_9'
+            free_arm = a.decisions_20261210 and spec['layer'] in gate_layers and gate_policy is not None
+            if free_arm and a.decisions_20261210b:
+                # Second round items 5-7 ("适当放宽大臂门", "逐渐放开、依次测试"): the gate at --relaxed-gate-deg on L4-L6.
+                pl.posture_policy = dict(deepcopy(gate_policy), upper_arm_max_from_vertical_deg=float(a.relaxed_gate_deg))
+                row['posture_override'] = f'UPPER_ARM_GATE_RELAXED_TO_{a.relaxed_gate_deg:g}_DEG_USER_2026_12_10_SECOND_ROUND'
+            else:
+                pl.posture_policy = ({k: v for k, v in gate_policy.items() if k != 'upper_arm_max_from_vertical_deg'} if free_arm
+                                     else deepcopy(gate_policy))
+                if free_arm: row['posture_override'] = 'UPPER_ARM_GATE_REMOVED_USER_2026_12_10_ITEM_9'
             attempts_order = [(plan, grip) for plan in plans for grip in order] + ([(plan, 'SIDE') for plan in plans] if side else [])
             others = [face.obstacle(o) for o in remaining.values() if o['id'] != spec['id']]
             world = deepcopy(world0) + face.walls(bounds) + others
@@ -327,6 +374,10 @@ def main():
         decisions.update(request_20261210=REQUEST_20261210, min_layer=MIN_LAYER_20261210, free_arm_layers=list(FREE_ARM_LAYERS_20261210),
                          free_release=FREE_RELEASE, side_contact=SIDE_CONTACT, two_leg=TWO_LEG, outward_clearances=OUTWARD_CLEARANCES,
                          longitudinal_region=REGION_20261210)
+    if a.decisions_20261210b:
+        decisions.update(request_20261210b=REQUEST_20261210B, gate_layers=list(GATE_LAYERS_20261210B), relaxed_gate_deg=a.relaxed_gate_deg,
+                         orientation=ORIENTATION, top_partial=TOP_PARTIAL, edge_alignment=EDGE_ALIGNMENT, j1_window_deg=J1_WINDOW_DEG,
+                         j1_basis=J1_BASIS)
     report = dict(scope='OFFLINE_SIMULATION_NOT_EXECUTABLE', hardware_execution='NOT_RUN', user_request=REQUEST, config=a.config,
                   decisions=decisions,
                   gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, floor_z_m=face.FLOOR_Z, grid=grid,

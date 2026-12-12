@@ -3612,3 +3612,13 @@ q20261205r2b（28e56ca）、q20261205r2c（cd4211c）。
 - 结果（20 mm）：逐层 L4–L11 卸下 17/24（横带 10、纵带 7），从顶往下连续 14/33。证据 `docs/evidence/20261210_face_decisions`，
   三维查看器默认打开这两组。
 - 没做：120 mm 没重跑；实物 NOT_RUN；方案 A 不可执行。
+
+## 2026-12-10 整面分层仿真第二轮（用户 12-10 的七条意见）
+
+- 新开关（显式，缺省关，只在 PYTHON 规划流程；现场路径和现场配置没改）：`contact_search.single_contact.orientation`（正吸时吸具竖直、水平都算，
+  按吸住的吸盘数排）、`contact_search.top_contact.partial_seal_shift`（顶吸够不着时朝机器人挪，至少 4 个吸盘吸住）、`release_pose.edge_alignment`
+  （放纵带时箱边平行于基座 X/Y）、`posture_preference.j1_window_deg`（J1 −60°…120°）；任一吸法开关打开时预检通过的候选吸盘多的先规划。
+- 仿真 `--decisions-20261210b --relaxed-gate-deg G`（L4–L6 顶吸优先，大臂门放宽到 G，扫了 50°–90°）。结果（每次尝试 180 s）：L7–L11 15/15，
+  L6 门 60° 起 3/3，L5 只有 C3，L4 都不行；门 60° 从顶往下 19/30。L4、L5 卡在从观测起点直线接近时吸盘唇边擦左侧板 part_072。
+  证据 `docs/evidence/20261210b_face_round2`，三维查看器"第二轮"各组。
+- 没做：门的取值待用户定；吸盘数排序修正后的重跑被用户叫停（只跑完门 50° 的 L6）；实物 NOT_RUN；方案 A 不可执行。

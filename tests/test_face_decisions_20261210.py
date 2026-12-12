@@ -144,7 +144,7 @@ def test_viewer_names_the_new_profiles_and_the_skipped_layers(tmp_path):
     run = dict(blocked={}, rows={'sim_L02_C1': (dict(result='NOT_ATTEMPTED_USER_SKIPPED_LOW_LAYER'), tmp_path)}, stack=[spec])
     status, label, detail, _ = fl.carton_status(run, spec)
     assert status == 'SKIPPED' and '不试' in label and 'L1–L5' in detail and fl.GRIP_CN['SIDE'] == '侧吸'
-    assert list(fl.RUNS)[:2] == ['new20', 'newfull20']
+    assert list(fl.RUNS)[:2] == ['r2-g50', 'r2-g60'] and 'new20' in fl.RUNS and fl.RUNS['r2-g70'][2][-1] == ('gate70/L06', None)
 
 
 class _LegPlanner:
@@ -192,3 +192,92 @@ def test_two_legs_join_at_rest_and_a_colliding_leg_end_is_only_this_profile(tmp_
     with pytest.raises(P.SegmentRejected) as e:
         P.SinglePlanner.plan_lin_legs(pl, dict(q_start=q0), [np.eye(4), np.eye(4)], 'detach', 1., tmp_path, lambda _: None, record='r')
     assert e.value.native_result['status'] == 'TWO_LEG_EARLIER_LEG_ENDS_IN_COLLISION' and 'LEG_2_OF_2' in str(e.value)
+
+
+# --- second round of 2026-12-10 -------------------------------------------------------------------------------------
+
+def test_j1_window_gate_and_path_check():
+    from unloading_sim.workbench.single_carton import posture
+    pol = dict(j1_window_deg=[-60., 120.])
+    keep, out = posture.j1_gate(pol, [[np.radians(47), 0, 0, 0, 0, 0], [np.radians(-98), 0, 0, 0, 0, 0]])
+    assert len(keep) == 1 and round(out[0]['j1_deg']) == -98
+    assert posture.j1_gate(None, [[3., 0, 0, 0, 0, 0]]) == ([[3., 0, 0, 0, 0, 0]], [])
+    states = np.zeros((5, 6)); states[:, 0] = np.radians([-50, -70, -90, 0, 60])
+    v = posture.j1_window_violation(pol, states)
+    assert v['index'] == 1 and round(v['j1_deg']) == -70 and [round(x) for x in v['j1_range_deg']] == [-90, 60]
+    assert posture.j1_window_violation(pol, states[3:]) is None
+    base = dict(mode='SOFT_LINK_DIRECTIONS', upper_up_weight=4., forearm_horizontal_weight=2., joint_travel_weight=.05, basis='t')
+    assert posture.settings(dict(posture_preference=dict(base, j1_window_deg=[-60, 120])))['j1_window_deg'] == [-60, 120]
+    for bad in ([120, -60], [0], 'x'):
+        with pytest.raises(ValueError):
+            posture.settings(dict(posture_preference=dict(base, j1_window_deg=bad)))
+
+
+def test_most_seals_orientation_lies_the_array_on_the_wide_face(tmp_path):
+    sim, _, conf = _sim_config(tmp_path)
+    face = load_tool('simulate_eco65_face_unloading')
+    spec = dict(id='c', layer=11, column=2, centre=[-0.5641, -0.1435, 0.6], extent_m=[0.113, 0.175, 0.133],
+                size_lwh=list(face.CARTON_SIZE_LWH), orientation='LONG_HORIZONTAL')
+    tool = json.loads((ROOT / 'configs/local/eco65_desktop/tool.json').read_text())
+    search = dict(conf['contact_search'], single_contact=dict(conf['contact_search']['single_contact'], **sim.ORIENTATION))
+    cands = contact_candidates(sim.sim_box(spec, 'FRONT', 0), tool, conf['topology'], search)
+    seals = [len(c['active_ids']) for c in cands]
+    assert seals[0] == 12 and seals == sorted(seals, reverse=True) and 9 in seals          # lying 12 first, the standing 9 kept
+    assert cands[0]['contact_search']['single_contact']['mode'].endswith('ALONG_BASE_Y')
+    plain = contact_candidates(sim.sim_box(spec, 'FRONT', 0), tool, conf['topology'], conf['contact_search'])
+    assert [len(c['active_ids']) for c in plain] == [9]                                        # unchanged without the key
+
+
+def test_partial_top_grips_move_toward_the_robot_after_the_centred_ones(tmp_path):
+    sim, _, conf = _sim_config(tmp_path)
+    face = load_tool('simulate_eco65_face_unloading')
+    spec = dict(id='c', layer=8, column=3, centre=[-0.5641, 0.077, 0.34], extent_m=[0.113, 0.175, 0.133],
+                size_lwh=list(face.CARTON_SIZE_LWH), orientation='LONG_HORIZONTAL')
+    tool = json.loads((ROOT / 'configs/local/eco65_desktop/tool.json').read_text())
+    search = dict(conf['contact_search'], top_contact=dict(conf['contact_search']['top_contact'], partial_seal_shift=dict(sim.TOP_PARTIAL)))
+    cands = contact_candidates(sim.sim_box(spec, 'TOP', 0), tool, conf['topology'], search)
+    shifts = [c['contact_search']['top_contact'].get('partial_shift_m') for c in cands]
+    assert shifts[:2] == [None, None] and all(s is not None for s in shifts[2:]) and len(shifts) > 2
+    centre = np.asarray(cands[0]['tcp_pose'])[:3, 3]
+    for c in cands[2:]:
+        d = np.asarray(c['tcp_pose'])[:3, 3] - centre
+        assert d[0] > 0 and abs(d[2]) < 1e-9 and len(c['active_ids']) >= 4                    # toward the robot (+X here)
+    assert len(cands[0]['active_ids']) == 12 and min(len(c['active_ids']) for c in cands[2:]) < 12
+
+
+def test_release_edge_alignment_turns_to_base_axes():
+    from unloading_sim.workbench.single_carton import release_pose as rp
+    Rz = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.]])
+    G = np.eye(4); G[:3, :3] = Rz(np.radians(30)) @ np.diag([1, -1, -1.])       # tool down, turned 30 deg
+    turns = rp.edge_turns(G[:3, :3], np.eye(3))
+    assert round(np.degrees(turns[0])) == -30 or round(np.degrees(turns[0])) == 60 - 90
+    T = rp.turned(G, turns[0])
+    assert rp.edge_check(T, np.eye(3))['valid']
+    assert rp.edge_alignment(dict(edge_alignment=dict(mode='CARTON_EDGES_PARALLEL_TO_BASE_XY', basis='t')))['tolerance_deg'] == 0.5
+
+
+def test_most_seals_first_ranks_more_sealing_cups_before_the_posture(tmp_path):
+    from unloading_sim.workbench.single_carton.geometry import SINGLE_ORIENTATION_MOST_SEALS, TOP_PARTIAL_SHIFT_MODE
+    assert not P.most_seals_first({}) and not P.most_seals_first(dict(contact_search=dict(single_contact=dict(orientation='CONFIGURED'))))
+    assert P.most_seals_first(dict(contact_search=dict(single_contact=dict(orientation=SINGLE_ORIENTATION_MOST_SEALS))))
+    assert P.most_seals_first(dict(contact_search=dict(top_contact=dict(partial_seal_shift=dict(mode=TOP_PARTIAL_SHIFT_MODE)))))
+    sim = load_tool('simulate_eco65_face_release_layers')
+    assert P.most_seals_first(dict(contact_search=dict(single_contact=dict(sim.ORIENTATION))))  # the round-2 simulation's key
+    src = Path(P.__file__).read_text()
+    # the seal key is inserted last, so it sits right after CLEAR, before the line screen, holding tier and posture
+    body = src[src.index('def candidate_priority(row):'):src.index('order=sorted(screened,key=candidate_priority)')]
+    assert body.rstrip().endswith('return key') and body.index('if seals_first:') > body.index('if passive_policy is not None:')
+
+
+def test_viewer_shows_the_approach_graze_of_the_audit(tmp_path):
+    vp = load_tool('view_plan_in_sim')
+    cdir = tmp_path/'sim_L05_C2-0'; cdir.mkdir()
+    assert vp.approach_graze(cdir) is None
+    pf = dict(pair=['part_002_lip', 'site_layout_layout_part_072'], q_rad=[1.17, .46, -1.76, .59, 1.57, -1.02],
+              surface_distance_m=0.0014978, required_pair_clearance_m=0.0015, reason='CLEARANCE_INSUFFICIENT')
+    (cdir/'approach-sent-check.json').write_text(json.dumps(dict(native_valid=True, failure=None, path_failure=pf)))
+    assert vp.approach_graze(cdir)['pair'][1].endswith('072')
+    got = []
+    assert vp.approach_graze_state(lambda *a, **k: got.append((a, k)), cdir, 0, {}, None, '★ code')
+    (kind, title), kw = got[0]
+    assert kind == 'COLLISION' and '072' in title and '1.4978 mm' in title and kw['final'] and len(kw['hits']) == 2

@@ -54,8 +54,11 @@ def settings(config):
     # ANY | NO_FLIP_FIRST orders every IK branch whose wrist configuration
     # (sign of sin J5) equals the reference's before the flipped ones, inside
     # each arm-facing class; order inside each class unchanged; never a gate.
+    # Optional (user 2026-12-10, "L8的C3，在规划时又出现了J1逆时针转大半圈的情况，这个要杜绝"): j1_window_deg [lo, hi]
+    # removes IK branches whose J1 lies outside the window (approach branches, release IK solutions) and rejects any
+    # planned or sent state outside it (j1_window_violation), so no segment swings J1 round to the far side.
     optional={'wrist_down_weight','tolerance_deg','wrist_down_priority','wrist_down_secondary_band','arm_facing',
-              'upper_arm_max_from_vertical_deg','wrist_cluster','wrist_flip'}
+              'upper_arm_max_from_vertical_deg','wrist_cluster','wrist_flip','j1_window_deg'}
     weights=['upper_up_weight','forearm_horizontal_weight','joint_travel_weight']+[k for k in ('wrist_down_weight',) if isinstance(value,dict) and k in value]
     if (not isinstance(value,dict) or not keys<=set(value)<=keys|optional or value['mode']!='SOFT_LINK_DIRECTIONS'
             or not isinstance(value['basis'],str) or not value['basis'].strip()
@@ -86,7 +89,43 @@ def settings(config):
         gate=value['upper_arm_max_from_vertical_deg']
         if type(gate) not in (int,float) or not math.isfinite(gate) or not 0<gate<=180:
             raise ValueError('POSTURE_PREFERENCE_UPPER_ARM_GATE_INVALID')
+    if 'j1_window_deg' in value:
+        w=value['j1_window_deg']
+        if (not isinstance(w,list) or len(w)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or not -360<=x<=360 for x in w)
+                or not w[0]<w[1]):
+            raise ValueError('POSTURE_PREFERENCE_J1_WINDOW_INVALID: [lo_deg, hi_deg]')
     return dict(value)
+
+
+def j1_window(policy):
+    """(lo, hi) rad of posture_preference.j1_window_deg, or None."""
+    if policy is None or 'j1_window_deg' not in policy:return None
+    lo,hi=policy['j1_window_deg'];return math.radians(lo),math.radians(hi)
+
+
+def j1_gate(policy,solutions,reference=None):
+    """(kept, removed) by j1_window_deg; all kept when unset."""
+    w=j1_window(policy)
+    if w is None:return list(solutions),[]
+    kept=[];removed=[]
+    for x in solutions:
+        j=float(np.asarray(x,float)[0])
+        if w[0]-1e-9<=j<=w[1]+1e-9:kept.append(x)
+        else:removed.append(dict(q=list(map(float,x)),j1_deg=math.degrees(j),window_deg=list(policy['j1_window_deg'])))
+    return kept,removed
+
+
+def j1_window_violation(policy,states):
+    """The first state whose J1 lies outside j1_window_deg, or None."""
+    w=j1_window(policy)
+    if w is None:return None
+    Q=np.asarray(states,float).reshape(-1,6)
+    if not len(Q):return None
+    bad=np.flatnonzero((Q[:,0]<w[0]-1e-9)|(Q[:,0]>w[1]+1e-9))
+    if not len(bad):return None
+    k=int(bad[0])
+    return dict(reason='J1_OUTSIDE_WINDOW',index=k,q=Q[k].tolist(),j1_deg=math.degrees(float(Q[k,0])),window_deg=list(policy['j1_window_deg']),
+                j1_range_deg=[math.degrees(float(Q[:,0].min())),math.degrees(float(Q[:,0].max()))],states=len(Q))
 
 
 def upper_arm_gate(policy,solutions,reference):
@@ -140,7 +179,7 @@ def goal_violation(policy,q,reference):
     one configuration that did not come from the screened IK branches (a pose-
     goal approach, user 2026-11-28 "这种姿态以后不要再规划了"); None when it passes."""
     if policy is None:return None
-    for gate,name in ((upper_arm_gate,'UPPER_ARM_GATE'),(front_gate,'ARM_FACING_GATE'),(wrist_gate,'WRIST_CLUSTER_GATE')):
+    for gate,name in ((upper_arm_gate,'UPPER_ARM_GATE'),(front_gate,'ARM_FACING_GATE'),(wrist_gate,'WRIST_CLUSTER_GATE'),(j1_gate,'J1_WINDOW_GATE')):
         _,removed=gate(policy,[list(q)],reference)
         if removed:return dict(gate=name,**removed[0])
     return None

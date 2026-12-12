@@ -317,6 +317,12 @@ def _transfer_to(planner, q, qe, r, name, world, box, candidate, sub, progress, 
                    release_tcp_position_error_m=float(np.linalg.norm(TR[:3, 3] - goal[:3, 3])), landing_pose=landing.tolist(),
                    rule='PLAN_A_FREE_RELEASE_SYNC_DROP_ABOVE_ANY_TRANSVERSE_BELT_KEEP_ATTITUDE', lift=st.get('lift'),
                    grasp=st.get('grasp'))
+    # User 2026-12-10 "落箱的时候要保证箱子的边平行于横带和纵带的边": plan A keeps the grasp attitude, so the edges stay as they
+    # were at rest; recorded (the belts run along base X / Y).
+    from . import release_pose as rp
+    off, tilt = rp.edge_angle(pose[:3, :3])
+    record_['edge_alignment'] = dict(edge_from_base_xy_deg=float(np.degrees(off)), carton_vertical_axis_tilt_deg=tilt,
+                                     rule='RECORDED_KEPT_GRASP_ATTITUDE')
     r.update(q_release=qR.tolist(), release=release)
     check = dict(valid=True, rule='PLAN_A_TRANSVERSE_RELEASE_KEEP_GRASP_ATTITUDE', lowered_by_m=0.,
                  attitude_change_rad=record_['attitude_change_rad'], position_error_m=record_['release_tcp_position_error_m'])

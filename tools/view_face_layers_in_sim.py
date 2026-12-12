@@ -37,10 +37,24 @@ import view_plan_in_sim as vp  # noqa: E402
 
 BASE = ROOT/'outputs/sim-face-layers-20261209'
 BASE_20261210 = ROOT/'outputs/sim-face-layers-20261210'
+BASE_20261210B = ROOT/'outputs/sim-face-layers-20261210b'
+BASE_20261210B_PRE = ROOT/'outputs/sim-face-layers-20261210b-before-seal-order'
+GATES_20261210B = (50, 60, 70, 80, 90)
+FULL_GATES_20261210B = (50, 60)   # top-down runs that finished before the user stopped the sweep
 # key: (title, base folder, [(folder relative to base, only this layer or None)]); the 2026-12-10 groups (the user's ten
 # items: layers from L4, free release on both transverse belts, two-leg detach, side grips, longer pulls, larger
 # longitudinal region, no upper-arm gate on L4 / L5) first.
 RUNS = {
+    # Second round of 2026-12-10 (most-seal array orientation, partial top grips, release edges, J1 window; the upper-arm
+    # gate of L4-L6 relaxed step by step, user "你先逐渐放开、依次测试，最后我再来定"). The complete sweep is the one before the
+    # most-seals-first candidate order (180 s per attempt); the rerun with that order and 600 s per attempt was stopped by
+    # the user at 17:32 ("先停下来，把现有结果在三维查看器里给我看") after gate 50 L6.
+    **{f'r2-g{g}': (f'12-10 第二轮 · 逐层 · L4–L6 大臂门 {g}°（吸盘数排序修正前，预算 180 s）', BASE_20261210B_PRE,
+                    [(f'layers/L{n:02d}', None) for n in range(7, 12)] + [(f'gate{g}/L{n:02d}', None) for n in range(4, 7)])
+       for g in GATES_20261210B},
+    **{f'r2full-g{g}': (f'12-10 第二轮 · 从顶往下连续卸 · L4–L6 大臂门 {g}°（排序修正前，预算 180 s）', BASE_20261210B_PRE,
+                        [(f'full-gate{g}', None)]) for g in FULL_GATES_20261210B},
+    'r2fix-g50': ('12-10 第二轮 · 吸盘数排序修正后（预算 600 s）· 只跑完门 50° 的 L6', BASE_20261210B, [('gate50/L06', None)]),
     'new20': ('12-10 十条意见 · 20 mm · 逐层（L4–L11，每层单独试）', BASE_20261210, [(f'layers-gap20/L{n:02d}', None) for n in range(4, 12)]),
     'newfull20': ('12-10 十条意见 · 20 mm · 从顶往下连续卸（L4 起）', BASE_20261210, [('full-gap20', None)]),
     'layers20': ('12-09 · 20 mm · 逐层（每层单独试，上面各层当作已卸）', BASE,
@@ -134,6 +148,14 @@ def _short_name(key):
     return k.replace('part_', '') if str(key).startswith('site_layout') else k.replace('sim_', '').replace('_', '')
 
 
+def _approach_graze(dirs, cid, k):
+    """The approach sent-path audit's first shortfall of candidate k in any of the attempt's folders, or None."""
+    for d in dirs:
+        got = vp.approach_graze(d/f'{cid}-{k}')
+        if got is not None: return got
+    return None
+
+
 def _min_gate_angle(dirs, cid):
     """Smallest upper-arm angle among the IK branches the gate removed (endpoint prechecks of every candidate)."""
     angles = []
@@ -197,6 +219,10 @@ def attempt_short(adir, cid, attempt):
                     if cand['rank'] > got['rank']: got = cand
         elif f.get('stage') == 'approach' and k is not None and any(_no_ik(d, cid, k) for d in dirs):
             got = dict(rank=(1, 0), line=f'无逆解\n{g}', token='没有逆解')
+        elif f.get('stage') == 'approach' and k is not None and _approach_graze(dirs, cid, k) is not None:
+            # the approach from the observation start was planned and its sent path lost the clearance (then OMPL ran out)
+            _, other = vp.pair_others(_approach_graze(dirs, cid, k)['pair'], cid)
+            got = dict(rank=(4, 1), line=f'接近碰\n{_short_name(other)}' if other else f'接近不出\n{g}', token='接近路径')
         elif f.get('stage') in ('approach', 'contact', 'detach'):
             got = dict(rank=(4, 0), line=f"{vp.STAGES.get(f['stage'], f['stage'])}不出\n{g}", token=None)
         else:
@@ -251,13 +277,19 @@ def success_how(folder, cid, attempt):
             name = vp.profile_name(profile)
             out['short'] = name.replace('先侧移 ', '侧移').replace(' 再外拉', '').replace('先抬 ', '抬').replace('外拉（余量 ', '拉+').replace(' cm）', '').replace(' cm', '')
             parts.append('脱垛：' + name)
+        try:
+            plan = json.loads(text)
+        except ValueError:
+            plan = {}
+        seals = len((plan.get('candidate') or {}).get('active_ids') or [])
+        if seals:
+            out['seals'] = seals; parts.append(f'吸住 {seals}/12 个吸盘')
         if attempt['plan'] == 'A':
-            try:
-                pa = json.loads(text).get('plan_a') or {}
-                rel = pa.get('release') or {}
-                parts.append(f"升降 h {pa.get('h_m', 0):.3f} m，放到 {vp.short_id(rel.get('support_id') or '')}")
-            except ValueError:
-                pass
+            pa = plan.get('plan_a') or {}
+            rel = pa.get('release') or {}
+            parts.append(f"升降 h {pa.get('h_m', 0):.3f} m，放到 {vp.short_id(rel.get('support_id') or '')}")
+        if out.get('seals') and out['seals'] < 12:
+            out['short'] = '·'.join(x for x in (out['short'], f"吸{out['seals']}") if x)
         out['line'] = '；'.join(parts)
     _HOW[key] = out
     return out
@@ -350,7 +382,7 @@ def reach_state(state, model, policy, cache):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--run', choices=sorted(RUNS), default='new20')
+    parser.add_argument('--run', choices=sorted(RUNS), help='group shown first (default: the first one with results)')
     parser.add_argument('--carton', help='carton shown first (default: the face overview)')
     parser.add_argument('--view', type=int, help='view of that carton (0 = first)')
     parser.add_argument('--screenshot', type=Path, help='write <stem>-<run>-<carton>-v<k>.png for every --shots entry, then exit')
@@ -378,7 +410,7 @@ def main():
     try: reach_cache = json.loads(REACH_CACHE.read_text()) if REACH_CACHE.is_file() else {}
     except ValueError: reach_cache = {}
     root = tk.Tk(); root.geometry(args.size)
-    state = dict(run=args.run if args.run in runs else next(iter(runs)), carton=None, view=None, viewer=None, key=None, kind=None)
+    state = dict(run=args.run if args.run in (runs if args.run else ()) else next(iter(runs)), carton=None, view=None, viewer=None, key=None, kind=None)
     cache = {}
 
     def views_of(run, cid):
@@ -429,7 +461,10 @@ def main():
         out = [f"● {run['title']}",
                f"● L{spec['layer']} C{spec['column']}（{cid}）· 箱底离地 {row.get('bottom_above_ground_mm', 0):.0f} mm · {STATUS_CN[status]}",
                f"● 尝试：{detail}"]
-        if row.get('posture_override'):
+        ov = str(row.get('posture_override') or '')
+        if ov.startswith('UPPER_ARM_GATE_RELAXED_TO_'):
+            out.append(f"● 这层大臂门放宽到 {ov.split('_TO_')[1].split('_DEG')[0]}°（12-10 第二轮，逐步放开、由用户定；软偏好、朝向门和其余检查不变），顶吸优先")
+        elif ov:
             out.append('● 这层按 12-10 第九条去掉了 45° 大臂门（软偏好、朝向门和其余检查不变），顶吸优先')
         return out
 

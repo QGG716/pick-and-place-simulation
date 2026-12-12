@@ -45,7 +45,8 @@ def policy(c):
     if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'):
         return None
     if (not isinstance(value, dict) or value.get('mode') != MODE
-            or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis', 'j1', 'j1_basis', 'position_region'}
+            or set(value) - {'mode', 'basis', 'position_xy_m', 'start_height_m', 'position_basis', 'j1', 'j1_basis', 'position_region',
+                             'edge_alignment'}
             or not isinstance(value.get('basis'), str) or not value['basis'].strip()):
         raise ValueError('RELEASE_POSE_POLICY_INVALID')
     # Fixed release point (user 2026-11-26: the release position does not
@@ -71,7 +72,74 @@ def policy(c):
         if not separated:
             raise ValueError('RELEASE_POSE_REGION_REQUIRES_OBSERVATION_RELEASE_SEPARATE')
         region_points(value)
+    if value.get('edge_alignment') is not None:
+        if not separated:
+            raise ValueError('RELEASE_POSE_EDGE_ALIGNMENT_REQUIRES_OBSERVATION_RELEASE_SEPARATE')
+        edge_alignment(value)
     return dict(value)
+
+
+# User decision 2026-12-09 ("释放时要求箱子的边要平行于x轴或y轴，这样才能被纵带很好的运走"):
+# ``edge_alignment={mode: CARTON_EDGES_PARALLEL_TO_BASE_XY, basis}`` (absent = unchanged). The tool
+# still faces -Z at the same release point; the release pose is turned about the vertical through
+# the TCP by the smallest angle (|turn| <= 45 deg) that puts the carried carton's two horizontal
+# edges parallel to base X and Y, then by that angle +90, -90 and 180 deg when the smaller one
+# has no IK solution. The carton orientation is the measured one carried rigidly from the contact
+# (its measurement error stays). FK evidence: the edge angle from the nearest base axis at the
+# solved q_release within EDGE_TOLERANCE_DEG (implementer's value, the tool-axis FK tolerance).
+EDGE_MODE = 'CARTON_EDGES_PARALLEL_TO_BASE_XY'
+EDGE_TOLERANCE_DEG = 0.5
+
+
+def edge_alignment(value):
+    """The validated ``edge_alignment`` of a release_pose policy, or None (absent)."""
+    e = (value or {}).get('edge_alignment')
+    if e is None:
+        return None
+    if not isinstance(e, dict) or e.get('mode') != EDGE_MODE or set(e) - {'mode', 'basis'} or not str(e.get('basis', '')).strip():
+        raise ValueError('RELEASE_POSE_EDGE_ALIGNMENT_INVALID: {mode: ' + EDGE_MODE + ', basis}')
+    return dict(mode=EDGE_MODE, basis=str(e['basis']), tolerance_deg=EDGE_TOLERANCE_DEG)
+
+
+def _vertical_axis(R):
+    """Index of the carton axis closest to base Z and the two horizontal ones."""
+    k = int(np.argmax(np.abs(np.asarray(R, float)[2, :])))
+    return k, [i for i in range(3) if i != k]
+
+
+def edge_angle(R_carton):
+    """(signed angle rad of the carton's horizontal edges from the nearest base X/Y axis, in [-45, 45) deg,
+    tilt deg of its near-vertical axis from base Z)."""
+    R = np.asarray(R_carton, float)
+    k, (i, _) = _vertical_axis(R)
+    a = R[:, i]
+    psi = float(np.arctan2(a[1], a[0]))
+    off = (psi + np.pi / 4) % (np.pi / 2) - np.pi / 4
+    tilt = float(np.degrees(np.arccos(np.clip(abs(R[2, k]), -1, 1))))
+    return off, tilt
+
+
+def edge_turns(R_tcp_goal, R_carton_in_tcp):
+    """Turns (rad) about base Z for the goal TCP rotation that align the carton's edges, smallest first."""
+    off, _ = edge_angle(np.asarray(R_tcp_goal, float) @ np.asarray(R_carton_in_tcp, float))
+    base = -off
+    return sorted([wrap(base), wrap(base + np.pi / 2), wrap(base - np.pi / 2), wrap(base + np.pi)], key=lambda t: (round(abs(t), 9), t))
+
+
+def turned(G, angle):
+    """The TCP pose G turned by ``angle`` about the vertical through its own position."""
+    c, s = np.cos(angle), np.sin(angle)
+    out = np.array(G, float).copy()
+    out[:3, :3] = np.array([[c, -s, 0.], [s, c, 0.], [0., 0., 1.]]) @ out[:3, :3]
+    return out
+
+
+def edge_check(T_tcp, R_carton_in_tcp):
+    """FK evidence of the carton edge alignment at a solved release."""
+    off, tilt = edge_angle(np.asarray(T_tcp, float)[:3, :3] @ np.asarray(R_carton_in_tcp, float))
+    deg = float(np.degrees(off))
+    return dict(edge_from_base_xy_deg=deg, carton_vertical_axis_tilt_deg=tilt, tolerance_deg=EDGE_TOLERANCE_DEG,
+                valid=abs(deg) <= EDGE_TOLERANCE_DEG)
 
 
 OBSERVATION_CYCLE_MODE = 'OBSERVATION_RELEASE_SEPARATE'

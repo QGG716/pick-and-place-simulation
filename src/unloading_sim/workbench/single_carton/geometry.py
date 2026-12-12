@@ -536,13 +536,15 @@ def contact_search_settings(value):
                 or single.get('long_side_toward') not in sides[single.get('mode')]
                 or not str(single.get('basis','')).strip()
                 or not set(single)<={'mode','basis','long_side_toward','max_normal_from_x_deg','vertical_placement','vertical_placement_basis',
-                                     'in_face_shift','in_face_shift_basis'}
+                                     'in_face_shift','in_face_shift_basis','orientation','orientation_basis'}
                 or single.get('in_face_shift','NONE') not in ('NONE','CUP_GRID','LATERAL_TOWARD_ROBOT','LATERAL_TOWARD_ROBOT_MAX')
                 or (single.get('in_face_shift','NONE')!='NONE' and not str(single.get('in_face_shift_basis','')).strip())
                 or single.get('vertical_placement','FACE_CENTER') not in ('FACE_CENTER','LOWER_TWO_ROWS_ON_FACE','MOST_CUPS_ON_FACE')
                 or ('vertical_placement' in single and single['vertical_placement']!='FACE_CENTER'
                     and not str(single.get('vertical_placement_basis','')).strip())
-                or type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=60):
+                or type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=60
+                or single.get('orientation','CONFIGURED') not in ('CONFIGURED',SINGLE_ORIENTATION_MOST_SEALS)
+                or (single.get('orientation','CONFIGURED')!='CONFIGURED' and not str(single.get('orientation_basis','')).strip())):
             raise ValueError('CONTACT_SINGLE_CONTACT_INVALID')
     if 'top_contact' in value:top_contact_settings(value['top_contact'])
     if 'side_contact' in value:side_contact_settings(value['side_contact'])
@@ -636,6 +638,34 @@ TOP_CONTACT_MODE='TOP_FACE_CENTER_LONG_SIDE_ALONG_FACE_LENGTH'
 TOP_CONTACT_TOWARD=('+X','-X','+Y','-Y')
 
 
+# single_contact.orientation (user 2026-12-10 "要尽可能保证吸盘都吸附到箱面，吸具可以水平或竖直，这个缺点在L11和L10这两层比较明显";
+# absent or CONFIGURED = the configured long-side axis only, unchanged): MOST_SEALS_LONG_SIDE_Y_OR_Z also places the array
+# with its long side along the other base axis (both directions), each with the configured vertical placement and
+# sideways shift; the candidates are ordered by anticipated seals (most first), the configured one first among equals.
+# Supersedes, under this key, "把吸具竖起来吸一箱" (2026-11-28) as the only orientation: on the 175 x 133 mm field carton
+# face the standing array seals 9 cups, the lying one 12.
+SINGLE_ORIENTATION_MOST_SEALS='MOST_SEALS_LONG_SIDE_Y_OR_Z'
+
+
+def most_seals_orientations(args,seal_lists):
+    """single_contact.orientation MOST_SEALS_LONG_SIDE_Y_OR_Z: the configured placement and the other axis (both
+    directions), most anticipated seals first. Raises the configured one's error when none is valid."""
+    box,tool,search=args[0],args[1],args[2]
+    single=search['single_contact'];axis=single['mode'][-1]
+    other={'Y':('FACE_CENTER_LONG_SIDE_ALONG_BASE_Z',('+Z','-Z')),'Z':('FACE_CENTER_LONG_SIDE_ALONG_BASE_Y',('+Y','-Y'))}[axis]
+    variants=[dict(single)]+[dict(single,mode=other[0],long_side_toward=t) for t in other[1]]
+    found=[];first_error=None
+    for k,variant in enumerate(variants):
+        try:c=single_face_center_candidate(box,tool,dict(search,single_contact=variant),*args[3:],seal_lists=seal_lists)
+        except ValueError as e:
+            first_error=first_error or e;continue
+        c['contact_search']['single_contact']['orientation_rank']=dict(variant=k,configured=k==0,sealing=len(c['active_ids']),
+                                                                       rule=SINGLE_ORIENTATION_MOST_SEALS)
+        found.append((-len(c['active_ids']),k,c))
+    if not found:raise first_error
+    return [c for _,_,c in sorted(found,key=lambda x:(x[0],x[1]))]
+
+
 def top_contact_settings(value):
     """contact_search.top_contact (user decision 2026-12-09 "加入顶吸"; absent = no top-face grip, unchanged).
 
@@ -646,14 +676,30 @@ def top_contact_settings(value):
     (entries naming the base axis the long side is not closest to are skipped), in the listed order. Every seal and
     contact check is the single contact's."""
     if (not isinstance(value,dict) or value.get('mode')!=TOP_CONTACT_MODE or not str(value.get('basis','')).strip()
-            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis'}
+            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis','partial_seal_shift'}
             or not isinstance(value.get('long_side_toward'),list) or not value['long_side_toward']
             or any(x not in TOP_CONTACT_TOWARD for x in value['long_side_toward'])
             or len(set(value['long_side_toward']))!=len(value['long_side_toward'])):
         raise ValueError('CONTACT_TOP_CONTACT_INVALID')
     tilt=value.get('max_normal_from_z_deg',20.)
     if type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=45:raise ValueError('CONTACT_TOP_CONTACT_INVALID')
+    shift=value.get('partial_seal_shift')
+    if shift is not None:
+        steps=shift.get('steps_m') if isinstance(shift,dict) else None
+        if (not isinstance(shift,dict) or shift.get('mode')!=TOP_PARTIAL_SHIFT_MODE or set(shift)!={'mode','steps_m','min_sealing','basis'}
+                or not str(shift.get('basis','')).strip() or not isinstance(steps,list) or not steps or len(steps)>6
+                or any(type(x) not in (float,int) or not .005<=x<=.15 for x in steps) or steps!=sorted(set(steps))
+                or type(shift.get('min_sealing')) is not int or not 1<=shift['min_sealing']<=12):
+            raise ValueError('CONTACT_TOP_PARTIAL_SEAL_SHIFT_INVALID: {mode: '+TOP_PARTIAL_SHIFT_MODE+', steps_m, min_sealing, basis}')
     return dict(value,max_normal_from_z_deg=float(tilt))
+
+
+# top_contact.partial_seal_shift (user 2026-12-10 "顶吸如果够不着，可以不要求吸盘完全附着箱面 ... 吸盘尽量要全部附着箱面，但够不着时，
+# 也可以不要求全部附着箱面"; absent = centred placements only, unchanged): after the centred placements, the same placements
+# moved in the top face toward the robot (the horizontal direction from the face centre to the J1 axis, in the face plane)
+# by each step, keeping those with at least min_sealing anticipated seals (passive cups whose openings miss the face stay
+# closed); tried after every centred placement, fewer reach first. Steps and minimum: implementer's values.
+TOP_PARTIAL_SHIFT_MODE='TOWARD_ROBOT_AFTER_CENTRED'
 
 
 def bound_top_face(box,search):
@@ -739,6 +785,8 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
             seal_rings={k:opening_ring(p,opening['opening_radius_m']) for k,p in rings.items()}
             seal_lists={k:p.tolist() for k,p in seal_rings.items()};seal_batch=ring_batch(seal_rings)
         args=(box,tool,search,ids,seal_rings,ring_lists,seal_batch,lip_points,center,normal,physical,projections,passive,margin_m,precontact_m,face_tree)
+        if search['single_contact'].get('orientation','CONFIGURED')==SINGLE_ORIENTATION_MOST_SEALS:
+            return most_seals_orientations(args,seal_lists)
         if search['single_contact'].get('in_face_shift','NONE')!='CUP_GRID':
             return [single_face_center_candidate(*args,seal_lists=seal_lists)]
         # in_face_shift=CUP_GRID (user decision 2026-11-26 "同一朝向加面内平移"):
@@ -1031,6 +1079,42 @@ def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_po
                                 detail=json.dumps(check.get('reason') or check.get('failure'),ensure_ascii=False,default=str)[:200]));continue
         candidate['contact_search']['top_contact']['skipped']=list(skipped)
         found.append(candidate)
+    shift=top.get('partial_seal_shift')
+    if shift:
+        # partial_seal_shift (2026-12-10): the placements moved toward the robot, after every centred one.
+        c=np.asarray(face['center_m'],float);d=-np.array([c[0],c[1],0.]);d-=n*(n@d)
+        if np.linalg.norm(d)>1e-9:
+            d/=np.linalg.norm(d)
+            for step in shift['steps_m']:
+                for toward in top['long_side_toward']:
+                    if 'XY'.index(toward[1])!=axis:continue
+                    long_world=Yp*np.sign(Yp[axis])*(1. if toward[0]=='+' else -1.)
+                    ux=long_world if long_physical==0 else np.cross(long_world,a)
+                    R=np.column_stack((ux,np.cross(a,ux),a))@physical.T
+                    T=np.eye(4);T[:3,:3]=R;T[:3,3]=c-R@center+d*float(step)
+                    ok=valid_cups(T,face,rings,normal,margin_m,support_tree=tree,batch=batch)
+                    sealing={k:p for k,p in rings.items() if ok[k]}
+                    if len(sealing)<shift['min_sealing']:
+                        skipped.append(dict(long_side_toward=toward,shift_m=step,reason='PARTIAL_SHIFT_FEWER_THAN_MIN_SEALING',sealing=len(sealing)));continue
+                    evidence=seal_check(T,face,sealing,normal,margin_m,support_tree=tree)
+                    pre=T.copy();pre[:3,3]+=n*precontact_m
+                    short_world=R@physical[:,1-long_physical]
+                    candidate=dict(tcp_pose=T.tolist(),precontact_pose=pre.tolist(),face=face,active_ids=list(sealing),seal_check=evidence,
+                        rings_tcp={k:(seal_lists or ring_lists)[k] for k in sealing},suction_normal_tcp=normal.tolist(),
+                        pneumatic_mode='COMMON_VALVE_PASSIVE_SELF_CLOSING' if passive else 'COMMON_VALVE_ALL_SEAL',
+                        target_lip_contact_ids=ids,target_lip_rings_tcp=dict(ring_lists),passive_lip_contact_ids=[i for i in ids if i not in sealing],
+                        commanded_cup_ids=ids,expected_passively_closed_ids=[i for i in ids if i not in sealing],
+                        contact_search=dict(record,reference_tcp_pose=T.tolist(),lift_along_face_m=0.,base_z_lift_m=0.,
+                                            top_contact=dict(top,long_side_toward=toward,long_side_world=long_world.tolist(),
+                                                             short_side_world=short_world.tolist(),face_normal=n.tolist(),
+                                                             array_centre_at_face_centre=False,grip='TOP_FACE',
+                                                             partial_shift_m=float(step),partial_shift_world=d.tolist(),
+                                                             sealing=len(sealing))))
+                    if not passive and len(sealing)!=len(rings):continue
+                    check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)
+                    if not check['valid']:
+                        skipped.append(dict(long_side_toward=toward,shift_m=step,reason='TOP_CONTACT_CONTACT_CHECK_FAILED'));continue
+                    found.append(candidate)
     if not found:
         raise ValueError('TOP_CONTACT_NO_CANDIDATE: 顶面中心、阵列长边沿顶面长边的吸取位姿都不可用：'
                          +json.dumps(skipped,ensure_ascii=False)[:300])

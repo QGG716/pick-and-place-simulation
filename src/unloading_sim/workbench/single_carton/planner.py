@@ -776,6 +776,20 @@ def front_branch_first(site,posture_policy):
             and screen_policy(site) is not None and posture.facing(posture_policy))
 
 
+def most_seals_first(site):
+    """User 2026-12-10 (second round, item 1 "要尽可能保证吸盘都吸附到箱面"; item 4 "吸盘尽量要全部附着箱面，但够不着时，
+    也可以不要求全部附着箱面"): with contact_search.single_contact.orientation MOST_SEALS_LONG_SIDE_Y_OR_Z or
+    top_contact.partial_seal_shift, a CLEAR candidate with more sealing cups is planned before one with fewer, ahead of the
+    approach line screen, the holding tier and the posture order (which otherwise put a 9-seal standing grip with less
+    joint travel before the 12-seal lying one, and it succeeded first). Only the order changes; every check is kept."""
+    from .geometry import SINGLE_ORIENTATION_MOST_SEALS,TOP_PARTIAL_SHIFT_MODE
+    search=(site or {}).get('contact_search') or {}
+    single=search.get('single_contact') if isinstance(search.get('single_contact'),dict) else {}
+    top=search.get('top_contact') if isinstance(search.get('top_contact'),dict) else {}
+    shift=top.get('partial_seal_shift') if isinstance(top.get('partial_seal_shift'),dict) else {}
+    return single.get('orientation')==SINGLE_ORIENTATION_MOST_SEALS or shift.get('mode')==TOP_PARTIAL_SHIFT_MODE
+
+
 # Upper-arm back tilt of the via points (user decision 2026-11-28, "取消大臂向后倒的
 # 档位，改为大臂向后倒不受限制", superseding the 0 / 15 / 30 deg steps of
 # 2026-11-26): every APPROACH_VIA_STEP_DEG (implementer's search step, not a
@@ -1110,7 +1124,8 @@ class SinglePlanner(EmptyPlanner):
             solved,_=self.endpoint_ik(np.asarray(T_contact,float),self.ik_seeds(q,[])+self.spread_seeds(),folder,
                                       'release-grasp-reference-ik',cancelled,list(q))
             removed={};grasp=list(solved)
-            for name,gate in (('upper_arm',posture.upper_arm_gate),('arm_facing',posture.front_gate),('wrist_cluster',posture.wrist_gate)):
+            for name,gate in (('upper_arm',posture.upper_arm_gate),('arm_facing',posture.front_gate),('wrist_cluster',posture.wrist_gate),
+                              ('j1_window',posture.j1_gate)):
                 if self.posture_policy is not None:grasp,out=gate(self.posture_policy,grasp,q);removed[name]=len(out)
             # The gates are approach-branch gates; the contact pose itself may
             # lean further (L10_C1: every contact branch > 45 deg while its
@@ -2088,6 +2103,13 @@ class SinglePlanner(EmptyPlanner):
                 record.append(dict(stage='approach_arm_facing_gate',removed=removed,kept=len(branches),conclusion='GATE_APPLIED'))
                 if not branches and removed:
                     return dict(conclusion='NOT_CONCLUSIVE',reason='approach_ARM_FACING_GATE_REJECTED_ALL_BRANCHES',record=record)
+            if branches_override is None and posture.j1_window(self.posture_policy) is not None:
+                # j1_window_deg (user 2026-12-10 "J1逆时针转大半圈 ... 要杜绝"): branches with J1 outside the window are never tried.
+                branches,removed=posture.j1_gate(self.posture_policy,branches)
+                record.append(dict(stage='approach_j1_window_gate',window_deg=self.posture_policy['j1_window_deg'],removed=removed,
+                                   kept=len(branches),conclusion='GATE_APPLIED'))
+                if not branches and removed:
+                    return dict(conclusion='NOT_CONCLUSIVE',reason='approach_J1_WINDOW_GATE_REJECTED_ALL_BRANCHES',record=record)
             if branches_override is None and posture.wrist_cluster(self.posture_policy)!='ANY':
                 # wrist_cluster (2026-11-28): only the configured wrist cluster is tried.
                 branches,removed=posture.wrist_gate(self.posture_policy,branches,np.asarray(q,float))
@@ -3037,6 +3059,11 @@ class SinglePlanner(EmptyPlanner):
         if self.wrist_limits and self.wrist_reference is not None:
             violation=wrist_branch_violation(self.wrist_limits,self.wrist_reference,prepared['collision_path'])
             if violation:raise SegmentRejected(stage,stage+':WRIST_BRANCH_REJECTED:'+json.dumps(violation),dict(status='WRIST_BRANCH_REJECTED',failure=violation))
+        if posture.j1_window(self.posture_policy) is not None:
+            # j1_window_deg (user 2026-12-10): every probe and sent state keeps J1 inside the window.
+            violation=posture.j1_window_violation(self.posture_policy,np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
+                                                                              np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
+            if violation:raise SegmentRejected(stage,stage+':J1_OUTSIDE_WINDOW:'+json.dumps(violation),dict(status='J1_OUTSIDE_WINDOW',failure=violation))
         if posture.front_only(self.posture_policy):
             # arm_facing=FRONT_ONLY on every probe and sent state (user 2026-11-28
             # "这种姿态以后不要再规划了"): no segment reaches over the arm's back.
@@ -4415,7 +4442,7 @@ class SinglePlanner(EmptyPlanner):
         if goal is None:raise ValueError('RETURN_TO_OBSERVATION_START_REQUIRES_OBSERVATION_START')
         lower,upper,_,_=self.limits.arrays()
         return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
-    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None):
+    def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 
         The release_pose rule of derive_tool_down_release at this point: the
@@ -4423,17 +4450,38 @@ class SinglePlanner(EmptyPlanner):
         azimuth from the contact point to the point, at the configured height
         lowered by ``drop`` (the configured point's height rule); among the
         native IK solutions matching it by FK the one with the least raw travel
-        from the detach end ``qe`` (the transfer is one direct PTP)."""
+        from the detach end ``qe`` (the transfer is one direct PTP).
+
+        release_pose edge_alignment (user decisions 2026-12-09 "释放时要求箱子的边要平行于x轴或y轴", 2026-12-10 "落箱的时候要保证箱子
+        的边平行于横带和纵带的边"; ported from a04e246): that pose turned about the vertical through the TCP so that the carried
+        carton ``box`` has its horizontal edges along base X/Y, the smallest turn first, the others only when it has no valid
+        solution; the FK check also proves the edge angle. j1_window_deg (2026-12-10): solutions with J1 outside are not used."""
         from . import release_pose as rp
         position=np.array([point[0],point[1],self.release_policy['start_height_m']],float)
         C=np.asarray(T_contact,float);turn=float(np.arctan2(position[1],position[0])-np.arctan2(C[1,3],C[0,3]))
         Rz=np.array([[np.cos(turn),-np.sin(turn),0.],[np.sin(turn),np.cos(turn),0.],[0.,0.,1.]])
         R_from=Rz@C[:3,:3];T0=rp.oriented_goal(position,R_from);goal=rp.oriented_goal(position,R_from,drop)
-        solutions,_=self.endpoint_ik(goal,[list(map(float,x)) for x in seeds],sub,'release-region-ik-'+tag,cancelled,list(map(float,qe)),client=client)
+        edges=rp.edge_alignment(self.release_policy)
+        if edges is None:
+            turns=[None]
+        else:
+            if box is None:raise ValueError('RELEASE_EDGE_ALIGNMENT_NEEDS_THE_CARRIED_CARTON')
+            R_rel=C[:3,:3].T@rigid(box['pose'])[:3,:3]     # the carton in the TCP frame, rigid from the contact
+            turns=rp.edge_turns(goal[:3,:3],R_rel)
         qe=np.asarray(qe,float);best=None
-        for sol in solutions:
-            sol=np.asarray(sol,float);c=rp.check(T0,self.coordinate_model.tcp(sol),drop)
-            if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,goal,c)
+        for k,angle in enumerate(turns):
+            g=goal if angle is None else rp.turned(goal,angle);t0=T0 if angle is None else rp.turned(T0,angle)
+            name='release-region-ik-'+tag+('' if angle is None else f'-edge{k}')
+            solutions,_=self.endpoint_ik(g,[list(map(float,x)) for x in seeds],sub,name,cancelled,list(map(float,qe)),client=client)
+            solutions,_=posture.j1_gate(self.posture_policy,solutions)
+            for sol in solutions:
+                sol=np.asarray(sol,float);T=self.coordinate_model.tcp(sol);c=rp.check(t0,T,drop)
+                if angle is not None:
+                    e=rp.edge_check(T,R_rel)
+                    c=dict(c,edge_alignment=dict(e,mode=edges['mode'],turn_deg=float(np.degrees(angle)),option=k,options=len(turns)),
+                           valid=bool(c['valid'] and e['valid']))
+                if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,g,c)
+            if best is not None:break
         return best
     def region_transfer(self,q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,clients=None,
                         extraction=None):
@@ -4483,6 +4531,8 @@ class SinglePlanner(EmptyPlanner):
         drop=float((self.release_evidence or {}).get('lowered_by_m',0.) or 0.)
         seeds=[list(self.q_release)]+[o['q'] for o in (self.release_evidence or {}).get('branch_options') or []]
         T_contact=rigid(candidate['tcp_pose']);qe=np.asarray(qe,float);q=self.return_goal(q)
+        # release_pose edge_alignment (2026-12-09 / 12-10): the carried carton turns the release; absent = the unchanged call.
+        edge_box=dict(box=box) if rp.edge_alignment(self.release_policy) is not None else {}
         standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
         transfer_context=self.context(qe,world,box,candidate,'transfer',r['attachment'],release_supports)
         workers=[c for c in (clients or [primary])] or [primary]
@@ -4498,7 +4548,7 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -4560,7 +4610,7 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k,grouped=True):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -4642,7 +4692,7 @@ class SinglePlanner(EmptyPlanner):
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k,chain=True):
-                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client)
+                option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT');return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -4946,6 +4996,10 @@ class SinglePlanner(EmptyPlanner):
         if self.wrist_limits and self.wrist_reference is not None:
             violation=wrist_branch_violation(self.wrist_limits,self.wrist_reference,prepared['collision_path'])
             if violation:raise reject('WRIST_BRANCH_REJECTED',violation)
+        if posture.j1_window(self.posture_policy) is not None:
+            violation=posture.j1_window_violation(self.posture_policy,np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
+                                                                              np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
+            if violation:raise reject('J1_OUTSIDE_WINDOW',violation)
         if posture.front_only(self.posture_policy):
             violation=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=np.r_[np.asarray(prepared['collision_path'],float).reshape(-1,6),
                                                                               np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
@@ -5643,6 +5697,7 @@ class SinglePlanner(EmptyPlanner):
                 from .native_flow import NativeFlowDiverged
                 raise NativeFlowDiverged(f'NATIVE_FLOW_DIVERGED: {replay.unused()} recorded screening results not requested')
             line=screen_policy(self.site) is not None;families=family_policy(self.site) is not None
+            seals_first=most_seals_first(self.site)
             def candidate_priority(row):
                 from .holding_capacity import priority
                 screen=row[3]['screen'];clear=screen['conclusion']=='CLEAR'
@@ -5657,12 +5712,14 @@ class SinglePlanner(EmptyPlanner):
                 # passive_cup_neighbour (user decision 2026-11-25): among CLEAR candidates,
                 # fewer passive cups facing a neighbouring object rank first.
                 if passive_policy is not None:key=(key[0],row[1]['passive_cup_neighbour']['count'] if clear else 0)+key[1:]
+                # most_seals_first (user 2026-12-10 round 2): more sealing cups first among CLEAR candidates.
+                if seals_first:key=(key[0],-len(row[1].get('active_ids') or ()) if clear else 0)+key[1:]
                 return key
             order=sorted(screened,key=candidate_priority);ranks=None
             if families:
                 # candidate_family_order: near-duplicate lift siblings are interleaved
                 # inside each (screen, path, holding tier) class; nothing is removed.
-                width=(3 if line else 2)+(passive_policy is not None)
+                width=(3 if line else 2)+(passive_policy is not None)+seals_first
                 order,ranks=interleave_families(order,lambda row:candidate_priority(row)[:width],lambda row:family_key(row[0],row[1]))
             self.write_evidence(folder/'candidate-priority.json',[
                 dict(candidate=i,screen=s['screen']['conclusion'],
@@ -5671,6 +5728,7 @@ class SinglePlanner(EmptyPlanner):
                      if self.posture_policy and s['screen']['conclusion']=='CLEAR' else None,
                      **(dict(approach_path_screen=s['screen'].get('approach_path_screen','NOT_CHECKED')) if line else {}),
                      **(dict(passive_cups_facing_neighbour=c['passive_cup_neighbour']['count']) if passive_policy is not None else {}),
+                     **(dict(sealing_cups=len(c.get('active_ids') or ()),rule='MOST_SEALS_FIRST_AMONG_CLEAR') if seals_first else {}),
                      **(dict(family=family_label(i,c),family_rank=ranks[n]) if ranks is not None else {}))
                 for n,(i,c,sub,s) in enumerate(order)],'candidate-priority.json')
             self.search_counts[box['id']].update(phase='PLANNING',screened=len(order))

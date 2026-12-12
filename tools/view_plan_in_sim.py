@@ -324,6 +324,8 @@ def candidate_failure_states(gdir, target, candidates, failures, world, layout, 
         if 'ALL_PROFILES_REJECTED' in reason and model is not None:
             made = detach_profile_states(add, cdir, target, tname, k, reason, code_line, index, box_of, model, clearance)
             if made: continue
+        if stage == 'approach' and approach_graze_state(add, cdir, k, index, model, code_line):
+            continue
         segment = 'withdraw' if 'withdraw:' in reason else stage
         d = _native(cdir, segment)
         if d is None:
@@ -381,6 +383,46 @@ def candidate_failure_states(gdir, target, candidates, failures, world, layout, 
             lines=[f"◎ {seg}段：{'Pilz LIN ' + str(attempts) + ' 档速度都' if attempts else ''} {status}，原生没给碰撞对；机器人画在该段起点",
                    *extra, code_line])
     return group_states, group_reasons
+
+
+def approach_graze(cdir):
+    """The approach sent-path audit's first shortfall of one candidate (approach-sent-check.json), or None."""
+    f = cdir/'approach-sent-check.json'
+    if not f.is_file(): return None
+    sc = json.loads(f.read_text())
+    pf = sc.get('path_failure') or sc.get('failure')
+    return pf if pf and pf.get('pair') and pf.get('q_rad') is not None else None
+
+
+def approach_graze_state(add, cdir, k, index, model, code_line):
+    """The state where the planned approach (Pilz direct from the observation start) first lost the clearance in the
+    sent-path audit, with the TCP trace of that path; the OMPL retry of the same goal then ran out of budget. Returns
+    True when drawn. Display only (the record's own joints and probe path)."""
+    pf = approach_graze(cdir)
+    if pf is None: return False
+    pair = pf['pair']; d = pf.get('surface_distance_m'); need = pf.get('required_pair_clearance_m')
+    decor, labels, extra = [], [], []
+    probe = cdir/'approach-probe-path.npy'; nat = _native(cdir, 'approach')
+    if model is not None and probe.is_file() and nat is not None:
+        try:
+            P = np.load(probe); ftcp = _flange_from_tcp(nat.get('request') or {})
+            idx = np.unique(np.linspace(0, len(P) - 1, min(len(P), 80)).astype(int))
+            pts = [(_flange(model, P[i]) @ ftcp)[:3, 3] for i in idx]
+            for a, b in zip(pts[:-1], pts[1:]): decor.append(('line', a, b, .003, LINE_RGBA))
+            labels.append((pts[0] + [0, 0, .04], '接近起点（观测起点）')); labels.append((pts[-1] + [0, 0, .04], '预接触位'))
+            extra.append(f'◎ 黄线 = 接近段发送路径上 TCP 走过的轨迹（{len(P)} 个审核状态取 {len(idx)} 个），从观测起点到预接触位')
+        except Exception as e:
+            extra.append(f'◎ 轨迹画不出：{type(e).__name__}: {e}')
+    j = np.degrees(np.asarray(pf['q_rad'], float))
+    add('COLLISION', f"接近路径擦 {short_id(pair[1])}（{1000 * d:.4f} mm）" if d is not None else f"接近路径撞 {short_id(pair[1])}",
+        q=pf['q_rad'], hits=[(p, part_label(p, index)) for p in pair], decor=decor, labels=labels, final=True,
+        q_source='记录里的关节角：接近段发送路径审核停下的状态（规划数据，不是实测）',
+        lines=[f"◎ 接近段（从观测起点直连）规划出来了，发送路径审核在这个状态：{part_label(pair[0], index)} ↔ {part_label(pair[1], index)} "
+               f"间隙 {1000 * d:.4f} mm < 要求 {1000 * float(need or 0):.4f} mm（审核在第一次不够的状态停下，往前更近）；J1 {j[0]:.0f}°",
+               '◎ 同一目标改用 OMPL 避让搜索，5 s 预算内没找到（NATIVE_SOLVER_BUDGET_EXHAUSTED）',
+               f'◎ 来源：候选 {k} 的 approach-sent-check.json、approach-probe-path.npy', *extra, code_line],
+        key=('approach_graze', k, tuple(np.round(pf['q_rad'], 6))))
+    return True
 
 
 def detach_profile_states(add, cdir, target, tname, k, reason, code_line, index, box_of, model, clearance):
