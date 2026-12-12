@@ -117,6 +117,27 @@ J1_BASIS = ('User 2026-12-10 "L8的C3，在规划时又出现了J1逆时针转�
             'branch at J1 -98..-114 deg, whose return turned J1 about 190 deg, is outside; implementer values)')
 
 
+# User 2026-12-12 ("你的路径规划要做几点改进，一是从上箱的释放点直接去下一箱的抓取点，相邻两箱的抓放要衔接起来，二是所有箱子尽量放横带，
+# 落箱高度是箱底-5cm，三是把横带升降加入抓放环节，参考https://github.com/QGG716/pick-and-place-simulation/tree/feat/v0.5-moveit2-native-
+# single-carton，四是横带达不到落箱高度要求的，才放纵带"), applied with --decisions-20261212 (implies --decisions-20261210b):
+REQUEST_20261212 = ('2026-12-12：上箱释放后直接去下一箱（相邻两箱衔接）；尽量放横带，落箱高度 = 箱底 − 5 cm；横带升降加入抓放环节（参考 v0.5 '
+                    '的升降外部轴）；横带达不到落箱高度的才放纵带')
+FREE_RELEASE_SYNC = dict(mode='ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_SYNCHRONISED',
+                         receiver_part_patterns=list(FREE_RELEASE['receiver_part_patterns']),
+                         basis='User 2026-12-12 "所有箱子尽量放横带，落箱高度是箱底-5cm ... 横带达不到落箱高度要求的，才放纵带": both belts along Y '
+                               '(layout_part_356 and layout_part_387 both ride the lift top plate), the lift only at the synchronised height '
+                               '(belt = rest bottom - 5 cm); outside the lift range LIFT_OUT_OF_RANGE and plan B (no clamp, no lower offsets)')
+LIFT_SPEED_M_S = 0.05      # implementer's value pending calibration (task 2026-12-07: "标定时顺便测出升降速度")
+DWELL_S = 1.0              # grip / release dwell of the timeline (the viewer's display pause; the field dwell follows the pressure gate)
+CHAIN_BASIS = ('User 2026-12-12 "从上箱的释放点直接去下一箱的抓取点，相邻两箱的抓放要衔接起来": carton k+1 is planned from carton k\'s end '
+               '(plan A: the withdraw end; plan B: the release pose), its empty return still planned to the observation start (used only '
+               'by the last carton or when the chained start has no plan / the lift cannot move there). Lift (task 2026-12-07 4.4, '
+               'v0.5 COUPLED_LIFT "机器人静止、升降移动"): the lift moves only with the robot at rest and the belts empty (after the '
+               'previous carton\'s clearing time), checked once against the envelope the moving parts sweep; the next segment starts '
+               'after the lift has arrived. Within a layer (no lift move) the next approach also waits for the transverse belt to '
+               'clear (user decision 2026-12-07 5 "等清空后再规划"); after a longitudinal release the previous drop envelope is an '
+               'obstacle of approach / contact / detach and the transfer waits for the clearing time (rule L 2026-12-03)')
+
 def sim_box(spec, grip, index):
     """face.sim_box with the grip named as the planner names it; SIDE binds the carton's inner side face (the one away
     from the nearer side panel; user 2026-12-10)."""
@@ -171,6 +192,10 @@ def build_parser():
                    help='second round of 2026-12-10 (implies --decisions-20261210): most-seal array orientation, partial top grips '
                         'toward the robot, release edges along the belts, J1 window, relaxed upper-arm gate on L4-L6')
     p.add_argument('--relaxed-gate-deg', type=float, help='upper-arm gate (deg) on L4-L6 with --decisions-20261210b (user: "逐渐放开、依次测试")')
+    p.add_argument('--decisions-20261212', action='store_true',
+                   help='2026-12-12 (implies --decisions-20261210b): chained cartons (next approach from the previous end), lift moves '
+                        'between cartons in the timeline, transverse release only at the synchronised height, else longitudinal')
+    p.add_argument('--lift-speed-m-s', type=float, default=LIFT_SPEED_M_S, help='lift speed of the timeline (implementer value, pending calibration)')
     p.add_argument('--output', required=True)
     return p
 
@@ -206,10 +231,136 @@ def site_config(a, out):
         # posture_preference keys are filled one by one by the code defaults; the J1 window is added explicitly.
         cfg['posture_preference'] = dict(cfg['posture_preference'], j1_window_deg=list(J1_WINDOW_DEG),
                                          basis=cfg['posture_preference']['basis'] + '; ' + J1_BASIS)
+    if getattr(a, 'decisions_20261212', False):
+        rs['transverse']['free_release'] = deepcopy(FREE_RELEASE_SYNC)
     cfg['native_ompl_budget_s'] = a.ompl_budget_s
     cfg['native_ompl_budget_basis'] = f'SIMULATION 2026-12-09: OMPL fallback budget {a.ompl_budget_s} s (a search setting only)'
     path = out / 'sim-config.json'; path.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     return path, bounds, cfg
+
+
+LOADED_STAGES = ('detach', 'return', 'transfer', 'detach_transfer')
+
+
+def lift_height(pl, plan, got):
+    """The lift height a found plan needs: plan A its synchronised group, plan B the home height (task 2026-12-07 4.4)."""
+    return float(got['plan_a']['h_m']) if plan == 'A' else float(pl.release_strategy['home_lift']['h_m'])
+
+
+def lift_sweep_check(pl, q_rest, world_t, box, got, h_from, h_to, folder):
+    """None without a lift move; else the robot held at rest at q_rest (unloaded, no contact permission) against the
+    envelope the lift parts sweep from h_from to h_to (transverse_sync.world_at_lift h_high; 2026-12-12)."""
+    from unloading_sim.workbench.single_carton import transverse_sync as ts, transverse_plan as tp
+    if abs(float(h_to) - float(h_from)) < 1e-9:
+        return None
+    mech, T, _, layout = tp.mechanism(pl)
+    lo, hi = sorted((float(h_from), float(h_to)))
+    swept = ts.world_at_lift(world_t, mech, T, lo, layout['excluded_part_ids'], layout['source_sha256'],
+                             (pl.site.get('site') or {}).get('workspace_bounds_m'), h_high=hi)
+    context = pl.context(np.asarray(q_rest, float), swept, box, got['candidate'], 'return_empty')
+    result = pl.native_call(dict(context, op='validate'), folder, 'lift-sweep', 120)
+    failure = result.get('failure') if isinstance(result.get('failure'), dict) else {}
+    rec = dict(valid=bool(result.get('native_valid') and result.get('legacy_intersection_valid')), h_from_m=float(h_from), h_to_m=float(h_to),
+               q_rest_deg=np.rad2deg(np.asarray(q_rest, float)).round(3).tolist(), pair=failure.get('pair'),
+               surface_distance_m=failure.get('surface_distance_m'), objects=len(swept),
+               rule='ROBOT_AT_REST_AGAINST_THE_LIFT_SWEEP_ENVELOPE: mechanism.boxes(h_lo, h_hi), translations exact, turning belt sampled '
+                    'and padded (the 2026-10-19 v0.5 COUPLED_LIFT checked 10 mm steps); unchanged return_empty rules')
+    (folder / 'lift-sweep-check.json').write_text(json.dumps(rec, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    return rec
+
+
+def released_drop(got, box, plan):
+    """Plan B: the released carton its empty return was planned with, as the next carton's drop obstacle (rule L)."""
+    if plan != 'B':
+        return None
+    for s in got['segments']:
+        carton = (((s.get('evidence') or {}).get('released_carton') or {}).get('released_carton'))
+        if isinstance(carton, dict) and carton.get('size') is not None and carton.get('pose') is not None:
+            return dict(object=dict(id='previous-release-' + box['id'], size=list(carton['size']), pose=carton['pose'], category='released_carton'),
+                        source_object_id=box['id'],
+                        basis='USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD')
+    return None
+
+
+def clearing_for(pl, cfg, plan, got, box, h):
+    """Seconds until the released carton has left: plan A the per-carton transverse formula (task 2026-12-07 4.5, the
+    turning belt at the same lift height), plan B the continuous job's receiver clearing time."""
+    from unloading_sim.workbench.single_carton import transverse_sync as ts, transverse_plan as tp
+    if plan == 'A':
+        rel = (got.get('plan_a') or {}).get('release') or {}
+        mech, T, _, _ = tp.mechanism(pl); pol = pl.release_strategy
+        turning = ts.mechanism_part_frame(mech, T, pol['transverse']['turning_part_pattern'], h)
+        return dict(ts.clearing_time(np.asarray(rel['landing_pose'], float), box['size_m'], pol, turning),
+                    receiver_id=rel.get('receiver_id') or rel.get('support_id'))
+    rc = (cfg.get('continuous_job') or {}).get('receiver_clearing') or {}
+    return dict(clearing_time_s=float(rc.get('clearing_time_s', 3.)), rule='CONTINUOUS_JOB_RECEIVER_CLEARING_TIME (longitudinal belt)',
+                basis=rc.get('basis'))
+
+
+def chain_step(chain, pl, cfg, spec, start_kind, plan, got, box, sweep, plan_folder):
+    """Timeline of one chained carton (2026-12-12): optional return of the previous carton (fallback start), the wait for
+    the belts to clear, the lift move (robot at rest), the segments with the grip / release dwells; updates ``chain``."""
+    prev = chain['prev']; t = chain['t']; t_start = t; events = []; cid = spec['id']
+
+    def ev(kind, t0, t1, **kw):
+        events.append(dict(kind=kind, carton=cid, t0=round(float(t0), 4), t1=round(float(t1), 4), **kw))
+    if start_kind == 'OBSERVATION_START_FALLBACK' and prev is not None:
+        ev('return_previous', t, t + prev['return_s'], previous=prev['id'], folder=prev['folder']); t += prev['return_s']
+    h_new = lift_height(pl, plan, got); move = abs(h_new - chain['h']) > 1e-9
+    must_clear = prev is not None and (move or prev['release_to'] == 'TRANSVERSE')
+    waited = gate_wait = 0.
+    if must_clear and t < prev['clear_at']:
+        ev('wait_clear', t, prev['clear_at'], previous=prev['id'],
+           why='LIFT_MOVES_ONLY_WITH_EMPTY_BELTS' if move else 'TRANSVERSE_BELT_CLEARS_BEFORE_THE_NEXT_APPROACH')
+        waited = prev['clear_at'] - t; t = prev['clear_at']
+    lift = None
+    if move:
+        d = abs(h_new - chain['h']) / chain['lift_speed_m_s']
+        lift = dict(h_from_m=chain['h'], h_to_m=h_new, seconds=round(d, 3), sweep_valid=None if sweep is None else sweep['valid'])
+        ev('lift', t, t + d, h_from_m=chain['h'], h_to_m=h_new); t += d
+    segs = got['segments']; stages = [s['stage'] for s in segs]
+    last_loaded = max(k for k, s in enumerate(stages) if s in LOADED_STAGES)
+    t_release = None
+    for k, s in enumerate(segs):
+        if s['stage'] == 'return_empty':
+            continue
+        if s['stage'] in ('transfer', 'detach_transfer') and prev is not None and not must_clear and t < prev['clear_at']:
+            ev('wait_transfer_gate', t, prev['clear_at'], previous=prev['id']); gate_wait = prev['clear_at'] - t; t = prev['clear_at']
+        d = len(s['prepared']['points']) * 0.005
+        ev('segment', t, t + d, stage=s['stage'], index=k, folder=plan_folder); t += d
+        if s['stage'] == 'contact':
+            ev('grip', t, t + DWELL_S); t += DWELL_S
+        if k == last_loaded:
+            ev('release', t, t + DWELL_S); t += DWELL_S; t_release = t
+    ret = next(s for s in segs if s['stage'] == 'return_empty')
+    clearing = clearing_for(pl, cfg, plan, got, box, h_new)
+    end_q = [s for s in segs if s['stage'] != 'return_empty'][-1]['prepared']['points'][-1]['q']
+    chain.update(t=t, h=h_new, q=np.asarray(end_q, float),
+                 prev=dict(id=cid, release_to='TRANSVERSE' if plan == 'A' else 'LONGITUDINAL', t_release=t_release,
+                           clear_at=t_release + clearing['clearing_time_s'], return_s=len(ret['prepared']['points']) * 0.005,
+                           drop=released_drop(got, box, plan), folder=plan_folder,
+                           return_index=next(k for k, s in enumerate(segs) if s['stage'] == 'return_empty')))
+    chain['events'] += events
+    return dict(start=start_kind, folder=plan_folder, t_start_s=round(t_start, 3), t_release_s=round(t_release, 3), t_end_s=round(t, 3),
+                cycle_s=round(t - t_start, 3), h_m=h_new, lift=lift, waited_clear_s=round(waited, 3), transfer_gate_wait_s=round(gate_wait, 3),
+                clearing=clearing)
+
+
+def chain_record(chain, a, final=False):
+    """chain-timeline.json: every event in order, the lift speed and dwell values with their bases."""
+    events = list(chain['events'])
+    total = chain['t']
+    if final and chain['prev'] is not None:
+        prev = chain['prev']
+        events.append(dict(kind='return_last', carton=prev['id'], t0=round(total, 4), t1=round(total + prev['return_s'], 4),
+                           folder=prev['folder'], index=prev['return_index']))
+        total += prev['return_s']
+    return dict(scope='OFFLINE_SIMULATION_NOT_EXECUTABLE', hardware_execution='NOT_RUN', basis=CHAIN_BASIS, request=REQUEST_20261212,
+                lift_speed_m_s=chain['lift_speed_m_s'], lift_speed_basis='Implementer value pending calibration (task 2026-12-07: '
+                '"标定时顺便测出升降速度")', dwell_s=DWELL_S, dwell_basis='Display pause of the 3D viewer; the field dwell follows the '
+                'pressure gate (two fresh heartbeats spanning >= 1 s)', complete=bool(final), total_s=round(total, 3),
+                lift_h_end_m=chain['h'], lift_h_start_m=chain.get('h_home'),
+                q_observation=None if chain.get('q0') is None else np.asarray(chain['q0'], float).tolist(), events=events)
 
 
 def strategy_summary(folder, box_id):
@@ -231,6 +382,9 @@ def main():
     a = build_parser().parse_args()
     if a.gap_m < .020 - 1e-9: raise SystemExit('GAP_BELOW_USER_MINIMUM_20_MM')
     grips = [g for g in a.grips.split(',') if g]; plans = [p for p in a.plans.split(',') if p]
+    if a.decisions_20261212:
+        a.decisions_20261210b = True
+        if not 0.005 <= a.lift_speed_m_s <= 1.: raise SystemExit('LIFT_SPEED_M_S_0.005..1')
     if a.decisions_20261210b:
         a.decisions_20261210 = True
         if a.relaxed_gate_deg is None or not 45. <= a.relaxed_gate_deg <= 180.:
@@ -275,11 +429,17 @@ def main():
     print(json.dumps(dict(scissor_end_x_m=end_x, stack_front_x_m=front_x, grid={k: grid[k] for k in ('columns', 'layers', 'column_gap_m')},
                           cartons=len(specs), blocked=sorted(blocked), todo=len(todo)), ensure_ascii=False), flush=True)
     summary = []; started = time.monotonic(); search_contact = deepcopy(pl.site['contact_search'])
+    chain = None
+    if a.decisions_20261212:
+        # 2026-12-12: every empty return ends at the observation start (J1 of q0), whatever the chained start.
+        pl.return_j1_reference = q0.copy()
+        chain = dict(h=float(pl.release_strategy['home_lift']['h_m']), t=0., q=q0.copy(), prev=None, events=[],
+                     lift_speed_m_s=float(a.lift_speed_m_s), q0=q0.copy(), h_home=float(pl.release_strategy['home_lift']['h_m']))
     try:
         for n, spec in enumerate(todo):
             row = dict(id=spec['id'], layer=spec['layer'], column=spec['column'], centre=spec['centre'], extent_m=face.extent_of(spec).tolist(),
                        bottom_z_m=bottom_z(spec), bottom_above_ground_mm=round((bottom_z(spec) - face.FLOOR_Z) * 1000, 1),
-                       q_start=q.tolist(), attempts=[])
+                       q_start=(q if chain is None else chain['q']).tolist(), attempts=[])
             above = face.on_top(spec, remaining)
             if above:
                 row.update(result='NOT_ATTEMPTED_CARTON_ON_TOP', on_top=above); summary.append(row)
@@ -305,58 +465,105 @@ def main():
             attempts_order = [(plan, grip) for plan in plans for grip in order] + ([(plan, 'SIDE') for plan in plans] if side else [])
             others = [face.obstacle(o) for o in remaining.values() if o['id'] != spec['id']]
             world = deepcopy(world0) + face.walls(bounds) + others
-            found = None
-            for plan, grip in attempts_order:
-                box = sim_box(spec, grip, n)
-                world_t = world + [dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
-                folder = out / f'{n:02d}-{spec["id"]}-{plan.lower()}-{grip.lower()}'; folder.mkdir()
-                pl.site['contact_search'] = deepcopy(search_contact)
-                pl.strategy_plans = (plan,); pl.q_release = None; pl.release_for = None
-                failures = []; t0 = time.monotonic(); error = None; got = None
-                print(f'[{n + 1}/{len(todo)}] {spec["id"]} plan {plan} {grip} (bottom {row["bottom_above_ground_mm"]:.0f} mm above ground)', flush=True)
-                progress = lambda text, t0=t0: print(f'  [{time.monotonic() - t0:6.1f}s] {text}', flush=True)
-                try:
-                    pl.deadline = time.monotonic() + a.budget_s; pl.deadline_reference = time.monotonic()
-                    pl.start_task_services(world_t, folder); pl.start_main_worker(folder); pl.acquire_workers(folder, [box])
-                    got = pl.bounded_search(q, world_t, box, folder, progress, lambda: False, failures, None)
-                    if pl.evidence is not None: pl.evidence.flush(timeout=60.)
-                except Exception as e:   # recorded; the next attempt / carton continues
-                    import traceback
-                    error = f'{type(e).__name__}: {e}'[:800]; (folder / 'error.txt').write_text(traceback.format_exc(), encoding='utf-8')
-                finally:
-                    try: pl.release_workers(folder)
-                    except Exception as e: error = (error or '') + f' | release_workers {type(e).__name__}: {e}'[:300]
-                (folder / 'planning-failures.json').write_text(json.dumps(failures, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
-                attempt = dict(plan=plan, grip=grip, seconds=round(time.monotonic() - t0, 2), success=got is not None, error=error,
-                               strategy=strategy_summary(folder, box['id']),
-                               failures=[dict(candidate=f.get('candidate'), reason=str(f.get('reason'))[:400]) for f in failures][:8])
-                try:
-                    cands = json.loads((folder / (box['id'] + '-candidates.json')).read_text(encoding='utf-8'))
-                    attempt['contacts'] = [dict(index=c.get('index'), sealing=len(c.get('active_ids') or []),
-                                                tcp_m=np.asarray(c['tcp_pose'])[:3, 3].round(4).tolist()) for c in cands]
-                except (OSError, ValueError, KeyError): pass
-                if got is not None:
-                    segs = got['segments']
-                    attempt['motion_s'] = round(sum(len(s['prepared']['points']) for s in segs) * 0.005, 2)
-                    attempt['segments'] = [dict(stage=s['stage'], seconds=round(len(s['prepared']['points']) * 0.005, 2)) for s in segs]
-                    try: attempt['posture'] = face.plan_posture(pl, got)
-                    except Exception as e: attempt['posture_error'] = f'{type(e).__name__}: {e}'
-                    (folder / 'plan.json').write_text(json.dumps({k: v for k, v in got.items() if k != 'plan_a'} | dict(
-                        plan_a={k: v for k, v in (got.get('plan_a') or {}).items() if k != 'world'}),
-                        default=lambda x: x.tolist() if hasattr(x, 'tolist') else str(x)), encoding='utf-8')
-                    attempt['plan_file'] = str((folder / 'plan.json').relative_to(out))
-                    found = (plan, grip, got)
-                row['attempts'].append(attempt)
-                print(f'  -> plan {plan} {grip}: {"OK" if got is not None else "no plan"} ({attempt["seconds"]} s)', flush=True)
-                if found: break
+
+            def run_attempts(q_start, start_kind, pairs):
+                """This carton's attempts ``pairs`` (plan x grip) from q_start: (found, attempt records)."""
+                found = None; records = []
+                for plan, grip in pairs:
+                    box = sim_box(spec, grip, n)
+                    world_t = world + [dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
+                    suffix = '-obs' if start_kind == 'OBSERVATION_START_FALLBACK' else ''
+                    folder = out / f'{n:02d}-{spec["id"]}-{plan.lower()}-{grip.lower()}{suffix}'; folder.mkdir()
+                    pl.site['contact_search'] = deepcopy(search_contact)
+                    pl.strategy_plans = (plan,); pl.q_release = None; pl.release_for = None
+                    failures = []; t0 = time.monotonic(); error = None; got = None; sweep = None
+                    print(f'[{n + 1}/{len(todo)}] {spec["id"]} plan {plan} {grip} (bottom {row["bottom_above_ground_mm"]:.0f} mm above ground)'
+                          + ('' if chain is None else f' from {start_kind}'), flush=True)
+                    progress = lambda text, t0=t0: print(f'  [{time.monotonic() - t0:6.1f}s] {text}', flush=True)
+                    # Rule L after a longitudinal release (2026-12-12 chain): the previous drop envelope is an obstacle of
+                    # approach / contact / detach of a carton that also goes to the longitudinal belt (no lift move between).
+                    prev = None if chain is None else chain['prev']
+                    pl.drop_obstacle = (prev['drop'] if prev is not None and plan == 'B' and prev['release_to'] == 'LONGITUDINAL'
+                                        and prev.get('drop') is not None else None)
+                    try:
+                        pl.deadline = time.monotonic() + a.budget_s; pl.deadline_reference = time.monotonic()
+                        pl.start_task_services(world_t, folder); pl.start_main_worker(folder); pl.acquire_workers(folder, [box])
+                        got = pl.bounded_search(q_start, world_t, box, folder, progress, lambda: False, failures, None)
+                        if got is not None and chain is not None:
+                            sweep = lift_sweep_check(pl, q_start, world_t, box, got, chain['h'], lift_height(pl, plan, got), folder)
+                            if sweep is not None and not sweep['valid']:
+                                progress(f"升降从 h {sweep['h_from_m']:.3f} 到 {sweep['h_to_m']:.3f} m 时机器人停在起点会碰：{sweep.get('pair')}")
+                                got = None
+                        if pl.evidence is not None: pl.evidence.flush(timeout=60.)
+                    except Exception as e:   # recorded; the next attempt / carton continues
+                        import traceback
+                        error = f'{type(e).__name__}: {e}'[:800]; (folder / 'error.txt').write_text(traceback.format_exc(), encoding='utf-8')
+                    finally:
+                        pl.drop_obstacle = None
+                        try: pl.release_workers(folder)
+                        except Exception as e: error = (error or '') + f' | release_workers {type(e).__name__}: {e}'[:300]
+                    (folder / 'planning-failures.json').write_text(json.dumps(failures, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+                    attempt = dict(plan=plan, grip=grip, seconds=round(time.monotonic() - t0, 2), success=got is not None, error=error,
+                                   strategy=strategy_summary(folder, box['id']), folder=folder.name,
+                                   failures=[dict(candidate=f.get('candidate'), reason=str(f.get('reason'))[:400]) for f in failures][:8])
+                    if chain is not None:
+                        attempt.update(start=start_kind, q_start=np.asarray(q_start, float).tolist(),
+                                       previous_drop_obstacle=None if prev is None or plan != 'B' or prev['release_to'] != 'LONGITUDINAL' else prev['id'])
+                        if sweep is not None: attempt['lift_sweep'] = sweep
+                    try:
+                        cands = json.loads((folder / (box['id'] + '-candidates.json')).read_text(encoding='utf-8'))
+                        attempt['contacts'] = [dict(index=c.get('index'), sealing=len(c.get('active_ids') or []),
+                                                    tcp_m=np.asarray(c['tcp_pose'])[:3, 3].round(4).tolist()) for c in cands]
+                    except (OSError, ValueError, KeyError): pass
+                    if got is not None:
+                        segs = got['segments']
+                        attempt['motion_s'] = round(sum(len(s['prepared']['points']) for s in segs) * 0.005, 2)
+                        attempt['segments'] = [dict(stage=s['stage'], seconds=round(len(s['prepared']['points']) * 0.005, 2)) for s in segs]
+                        try: attempt['posture'] = face.plan_posture(pl, got)
+                        except Exception as e: attempt['posture_error'] = f'{type(e).__name__}: {e}'
+                        (folder / 'plan.json').write_text(json.dumps({k: v for k, v in got.items() if k != 'plan_a'} | dict(
+                            plan_a={k: v for k, v in (got.get('plan_a') or {}).items() if k != 'world'}),
+                            default=lambda x: x.tolist() if hasattr(x, 'tolist') else str(x)), encoding='utf-8')
+                        attempt['plan_file'] = str((folder / 'plan.json').relative_to(out))
+                        found = (plan, grip, got, box, sweep, folder.name)
+                    records.append(attempt)
+                    print(f'  -> plan {plan} {grip}: {"OK" if got is not None else "no plan"} ({attempt["seconds"]} s)', flush=True)
+                    if found: break
+                return found, records
+
+            if chain is None:
+                found, row['attempts'] = run_attempts(q, 'OBSERVATION_START', attempts_order)
+                start_kind = 'OBSERVATION_START'
+            else:
+                # 2026-12-12: the transverse belt before the chaining ("横带达不到落箱高度要求的，才放纵带"): per plan (A, then B)
+                # every grip from the chained start, then (the previous carton's return executed) from the observation start.
+                starts = [('CHAINED', chain['q'])]
+                if np.max(np.abs(chain['q'] - q0)) > 1e-9: starts.append(('OBSERVATION_START_FALLBACK', q0.copy()))
+                row['chain_tries'] = []; found = None
+                for plan_k in plans:
+                    pairs = [x for x in attempts_order if x[0] == plan_k]
+                    for start_kind, qs in starts:
+                        found, records = run_attempts(qs, start_kind, pairs)
+                        row['attempts'] += records
+                        row['chain_tries'].append(dict(plan=plan_k, start=start_kind, found=found is not None))
+                        if found: break
+                    if found: break
             if found:
-                plan, grip, got = found
-                q = np.asarray(got['segments'][-1]['prepared']['points'][-1]['q'], float); remaining.pop(spec['id'])
+                plan, grip, got, box, sweep, plan_folder = found
+                remaining.pop(spec['id'])
                 row.update(result='UNLOADED', plan=plan, grip=grip, release_to='TRANSVERSE' if plan == 'A' else 'LONGITUDINAL')
+                if chain is None:
+                    q = np.asarray(got['segments'][-1]['prepared']['points'][-1]['q'], float)
+                else:
+                    row['q_start'] = np.asarray(starts[[k for k, _ in starts].index(start_kind)][1], float).tolist()
+                    row['chain'] = chain_step(chain, pl, cfg, spec, start_kind, plan, got, box, sweep, plan_folder)
+                    print(f"  chain: {start_kind}, lift {row['chain']['lift']}, t {row['chain']['t_start_s']:.1f} -> {row['chain']['t_end_s']:.1f} s", flush=True)
             else:
                 row.update(result='NOT_UNLOADED')
             summary.append(row)
             (out / 'progress.json').write_text(json.dumps(summary, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+            if chain is not None:
+                (out / 'chain-timeline.json').write_text(json.dumps(chain_record(chain, a), ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     finally:
         try: pl.close()
         except Exception: pass
@@ -370,6 +577,9 @@ def main():
         key = r['result'] if r['result'] != 'UNLOADED' else f"UNLOADED_{r['release_to']}_{r['grip']}"
         counts[key] = counts.get(key, 0) + 1
     decisions = dict(ground=GROUND_BASIS, top_suction=TOP_SUCTION, top_contact=TOP_CONTACT)
+    if a.decisions_20261212:
+        decisions.update(request_20261212=REQUEST_20261212, free_release_sync=FREE_RELEASE_SYNC, chain_basis=CHAIN_BASIS,
+                         lift_speed_m_s=a.lift_speed_m_s, dwell_s=DWELL_S)
     if a.decisions_20261210:
         decisions.update(request_20261210=REQUEST_20261210, min_layer=MIN_LAYER_20261210, free_arm_layers=list(FREE_ARM_LAYERS_20261210),
                          free_release=FREE_RELEASE, side_contact=SIDE_CONTACT, two_leg=TWO_LEG, outward_clearances=OUTWARD_CLEARANCES,
@@ -385,6 +595,9 @@ def main():
                   grips=grips, plans=plans, blocked_by_fixed_structure=blocked, order=[s['id'] for s in todo], results=summary,
                   counts=counts, unloaded=sum(r['result'] == 'UNLOADED' for r in summary), attempted=len(summary), total=len(specs),
                   seconds=round(time.monotonic() - started, 1), stack=specs)
+    if chain is not None:
+        report['chain'] = chain_record(chain, a, final=True)
+        (out / 'chain-timeline.json').write_text(json.dumps(report['chain'], ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     (out / 'simulation-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     print(json.dumps({k: report[k] for k in ('unloaded', 'attempted', 'total', 'counts', 'seconds')}, ensure_ascii=False))
 

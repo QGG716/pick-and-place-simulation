@@ -34,17 +34,22 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src')); sys.path.insert(0, str(ROOT/'tools'))
 import view_plan_in_sim as vp  # noqa: E402
+import face_chain_playback as fcp  # noqa: E402
 
 BASE = ROOT/'outputs/sim-face-layers-20261209'
 BASE_20261210 = ROOT/'outputs/sim-face-layers-20261210'
 BASE_20261210B = ROOT/'outputs/sim-face-layers-20261210b'
 BASE_20261210B_PRE = ROOT/'outputs/sim-face-layers-20261210b-before-seal-order'
+BASE_20261212 = ROOT/'outputs/sim-face-chain-20261212'
 GATES_20261210B = (50, 60, 70, 80, 90)
 FULL_GATES_20261210B = (50, 60)   # top-down runs that finished before the user stopped the sweep
 # key: (title, base folder, [(folder relative to base, only this layer or None)]); the 2026-12-10 groups (the user's ten
 # items: layers from L4, free release on both transverse belts, two-leg detach, side grips, longer pulls, larger
 # longitudinal region, no upper-arm gate on L4 / L5) first.
 RUNS = {
+    # 2026-12-12 (user "从上箱的释放点直接去下一箱的抓取点 ... 所有箱子尽量放横带，落箱高度是箱底-5cm ... 把横带升降加入抓放环节 ...
+    # 横带达不到落箱高度要求的，才放纵带"): one chained run from the top; the overview has a second view that plays the whole chain.
+    'chain-g60': ('12-12 · 相邻两箱衔接 + 升降随动 · 从顶往下连续卸（L4–L6 大臂门 60°，预算 180 s）', BASE_20261212, [('full-gate60', None)]),
     # Second round of 2026-12-10 (most-seal array orientation, partial top grips, release edges, J1 window; the upper-arm
     # gate of L4-L6 relaxed step by step, user "你先逐渐放开、依次测试，最后我再来定"). The complete sweep is the one before the
     # most-seals-first candidate order (180 s per attempt); the rerun with that order and 600 s per attempt was stopped by
@@ -67,8 +72,11 @@ COLOURS = dict(TRANSVERSE='#3ddc84', LONGITUDINAL='#4aa3ff', NOT_UNLOADED='#ff5a
 STATUS_CN = dict(TRANSVERSE='横带卸下', LONGITUDINAL='纵带卸下', NOT_UNLOADED='规划不出', ON_TOP='上面还有箱·没试',
                  BLOCKED='与固定结构重叠', SKIPPED='按意见不试', NOT_IN_RUN='这组没有')
 GRIP_CN = dict(FRONT='正吸', TOP='顶吸', SIDE='侧吸')
+CHAIN_START_CN = dict(CHAINED='从上一箱的结束位姿直接来', OBSERVATION_START_FALLBACK='直接来规划不出，上一箱先空载回观测起点再来',
+                      OBSERVATION_START='从观测起点来')
 PLAN_CN = dict(A='方案 A（横带）', B='方案 B（纵带）')
 OVERVIEW_CAMERA = dict(lookat=(-.56, -.5, .12), distance=3.3, azimuth=180., elevation=-6.)
+CHAIN_CAMERA = dict(lookat=(-.35, -.15, .15), distance=2.4, azimuth=215., elevation=-22.)
 
 
 def carton_camera(spec):
@@ -115,6 +123,8 @@ def load_run(key):
         rep = json.loads(f.read_text(encoding='utf-8'))
         stack = stack or rep['stack']; blocked.update(rep.get('blocked_by_fixed_structure') or {})
         meta = dict(gap_m=rep.get('gap_m'), front_x=rep.get('stack_front_x_m'), floor_z=rep.get('floor_z_m'))
+        if (folder/'chain-timeline.json').is_file() and len(sources) == 1:
+            meta['chain'] = folder
         for row in rep['results']:
             if layer is None or row['layer'] == layer: rows[row['id']] = (row, folder)
     if stack is None: raise SystemExit(f'{base} 里没有 {key} 的仿真结果')
@@ -122,6 +132,8 @@ def load_run(key):
 
 
 def attempt_folder(folder, cid, attempt):
+    if attempt.get('folder') and (folder/attempt['folder']).is_dir():      # 2026-12-12 runs name it (two starts per plan)
+        return folder/attempt['folder']
     hits = sorted(glob.glob(str(folder/f"*-{cid}-{attempt['plan'].lower()}-{attempt['grip'].lower()}")))
     return Path(hits[0]) if hits else None
 
@@ -461,6 +473,13 @@ def main():
         out = [f"● {run['title']}",
                f"● L{spec['layer']} C{spec['column']}（{cid}）· 箱底离地 {row.get('bottom_above_ground_mm', 0):.0f} mm · {STATUS_CN[status]}",
                f"● 尝试：{detail}"]
+        ch = row.get('chain')
+        if ch:
+            lift = ch.get('lift')
+            out.append(f"● 衔接：{CHAIN_START_CN.get(ch['start'], ch['start'])} · 本箱 {ch['t_start_s']:.1f}–{ch['t_end_s']:.1f} s（{ch['cycle_s']:.1f} s）"
+                       + (f" · 等带空 {ch['waited_clear_s']:.1f} s" if ch.get('waited_clear_s') else '')
+                       + (f" · 等转运门 {ch['transfer_gate_wait_s']:.1f} s" if ch.get('transfer_gate_wait_s') else '')
+                       + (f" · 升降 {1000 * lift['h_from_m']:.0f}→{1000 * lift['h_to_m']:.0f} mm {lift['seconds']:.1f} s" if lift else ' · 升降不动'))
         ov = str(row.get('posture_override') or '')
         if ov.startswith('UPPER_ARM_GATE_RELAXED_TO_'):
             out.append(f"● 这层大臂门放宽到 {ov.split('_TO_')[1].split('_DEG')[0]}°（12-10 第二轮，逐步放开、由用户定；软偏好、朝向门和其余检查不变），顶吸优先")
@@ -483,6 +502,23 @@ def main():
         m.observation.q_start = q_obs; m.phase = 'FACE_OVERVIEW'; m.display_decor = decor; m.display_labels = labels
         m.display_q_source = '配置的观测起点'
         return m
+
+    def chain_mechanism():
+        from unloading_sim.workbench.single_carton.transverse_plan import mechanism
+        mech, T, _, _ = mechanism(SimpleNamespace(site=config))
+        return mech, T
+
+    def chain_view(run):
+        folder = run['chain']; record = json.loads((folder/'chain-timeline.json').read_text())
+        rows = {cid: r for cid, (r, _) in run['rows'].items()}
+        unloaded = sum(1 for r in rows.values() if r.get('result') == 'UNLOADED')
+        notes = [f"● {run['title']}",
+                 f"● 连续抓放回放：{unloaded} 箱，时间线 {record['total_s']:.0f} s（运动按计划的发送点；吸附 / 释放各停 {record['dwell_s']:g} s 示意；"
+                 f"升降 {record['lift_speed_m_s']:g} m/s 为实现者取值，待标定）",
+                 '● 下一箱从上一箱的结束位姿直接接近；换层或换带时先等带上的箱走空，再在机器人静止时升降（扫掠包络已检查）',
+                 '● 带上的箱按横带 0.2 m/s、出口 y −0.1605 的清空模型移动（示意，不是仿真）',
+                 '◎ 离线仿真结果（OFFLINE_SIMULATION_NOT_EXECUTABLE），不连接设备；底部播放条可暂停 / 拖动 / 调速']
+        return fcp.chain_manager(folder, record, run['stack'], rows, model, config, notes)
 
     def carton_manager(run, cid, k):
         title, kind, d = views_of(run, cid)[k]
@@ -562,9 +598,14 @@ def main():
 
     def show(k=None):
         run = runs[state['run']]; cid = state['carton']
+        chain_tl = None
         if cid is None:
-            titles = ['整面总览']; k = 0
-            manager, kind = overview_manager(run), 'overview'
+            titles = ['整面总览'] + (['▶ 连续抓放回放（相邻两箱衔接 · 升降随动 · 时间线）'] if run.get('chain') else [])
+            k = 0 if k is None else max(0, min(int(k), len(titles) - 1))
+            if k == 0:
+                manager, kind = overview_manager(run), 'overview'
+            else:
+                manager, chain_tl = chain_view(run); kind = 'chain'
         else:
             views = views_of(run, cid); titles = [v[0] for v in views]
             k = default_view(run, cid) if k is None else max(0, min(int(k), len(views) - 1))
@@ -575,14 +616,15 @@ def main():
 
         def camera_for():
             if kind == 'overview': return OVERVIEW_CAMERA
+            if kind == 'chain': return CHAIN_CAMERA
             if kind == 'plan' and tv.plan_a(manager.plan) is not None: return vp.PLAN_A_CAMERA
             spec = next(s for s in run['stack'] if s['id'] == cid)
             return getattr(manager, 'display_camera', None) or carton_camera(spec)
         def wire_for():
-            if kind == 'overview': return set()
+            if kind in ('overview', 'chain'): return set()
             spec = next(s for s in run['stack'] if s['id'] == cid)
             return see_through(getattr(manager, 'scene', {}).get('world') if isinstance(getattr(manager, 'scene', None), dict) else None, spec)
-        if viewer is not None and kind != 'plan' and state['kind'] != 'plan' and state['key'] == key:
+        if viewer is not None and kind not in ('plan', 'chain') and state['kind'] not in ('plan', 'chain') and state['key'] == key:
             # Same lift: swap the shown content in place (no STEP reload); a new carton or the overview moves the camera.
             state['manager'].__dict__.clear(); state['manager'].__dict__.update(manager.__dict__)
             viewer._task_sig = None; viewer._sig = None
@@ -601,11 +643,14 @@ def main():
         if hasattr(viewer, 'reset_view'):
             viewer.default_camera = camera_for(); viewer.reset_view(draw=False)
         if hasattr(viewer, 'wire'): viewer.wire.update(wire_for())
-        viewer.pack(fill='both', expand=True, padx=6, pady=6); viewer.load()
+        viewer.pack(fill='both', expand=True, padx=6, pady=6)
+        if kind == 'chain':
+            fcp.install(viewer, manager, chain_tl, *chain_mechanism())
+        viewer.load()
         if kind == 'overview' and hasattr(viewer, 'vis'):
             for g in (GROUP_ROBOT, GROUP_STEP): viewer.vis[g].set(False)
         state.update(viewer=viewer, manager=manager, key=key, kind=kind, shown=cid)
-        if args.screenshot is None and kind == 'plan':
+        if args.screenshot is None and kind in ('plan', 'chain'):
             def autoplay(tries=0):
                 v = state['viewer']
                 if v is not viewer: return
@@ -642,15 +687,16 @@ def main():
 
     from PIL import ImageGrab, ImageTk
     for shot in args.shots:
-        run_key, cid, k = (shot.split(':') + ['', ''])[:3]
+        run_key, cid, k, at = (shot.split(':') + ['', '', ''])[:4]
         state['run'] = run_key; run_var.set(run_titles[run_key])
         state['carton'] = None if cid in ('', 'overview') else cid
         draw_face(); show(int(k) if k else None); settle()
-        if state['kind'] == 'plan':
+        if state['kind'] in ('plan', 'chain'):
             viewer = state['viewer']; viewer.motion.sync(state['manager']); total = viewer.motion.timeline.total
-            viewer.motion.seek(total * .5); viewer.motion.playing = False; viewer._motion_changed()
+            viewer.motion.mode = 'PLAYBACK'
+            viewer.motion.seek(float(at) if at else total * .5); viewer.motion.playing = False; viewer._motion_changed()
             for _ in range(8): root.update(); time.sleep(.03)
-        target = args.screenshot.with_name(f"{args.screenshot.stem}-{run_key}-{cid or 'overview'}-v{state['view']}.png")
+        target = args.screenshot.with_name(f"{args.screenshot.stem}-{run_key}-{cid or 'overview'}-v{state['view']}" + (f"-t{at}" if at else '') + '.png')
         image = getattr(state['viewer'], 'photo', None)
         if image is not None:
             ImageTk.getimage(image).convert('RGB').save(target)

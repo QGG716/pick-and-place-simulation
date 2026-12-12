@@ -77,6 +77,11 @@ RAISED_TRANSVERSE_BELT = 'RAISED_TRANSVERSE_BELT'
 # by the least amount that puts it inside (fit_top_release, "就近内边界"); receivers in the order of the release's distance
 # from the detach end. Offsets are the implementer's values pending user review. Absent: unchanged.
 FREE_RELEASE_MODE = 'ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_CLAMPED'
+# User 2026-12-12 on the full-face simulation: "二是所有箱子尽量放横带，落箱高度是箱底-5cm ... 四是横带达不到落箱高度要求的，才放纵带".
+# The same release onto any listed belt (keys mode, receiver_part_patterns, basis), the lift only at the synchronised
+# height (belt = rest bottom - sync_drop); outside the lift range LIFT_OUT_OF_RANGE (plan B follows), never clamped or
+# lowered. Under this mode it supersedes the clamp and the lift offsets of FREE_RELEASE_MODE.
+FREE_RELEASE_SYNC_MODE = 'ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_SYNCHRONISED'
 OUTFEED_CORRIDOR = 'outfeed_corridor'
 # Numerical slack of "pulled until it just enters": the extra pull / shift is rounded up by this much so the
 # projected corners lie inside after floating-point composition (far below every physical tolerance).
@@ -166,6 +171,16 @@ def settings(c):
             raise ValueError('RELEASE_STRATEGY_TOP_SUCTION: {lift: ' + '|'.join(TOP_SUCTION_LIFT) + ', basis}')
         out['transverse']['top_suction'] = dict(lift=top['lift'], basis=_basis(top['basis'], 'transverse.top_suction.basis'))
     free = t.get('free_release')
+    if isinstance(free, dict) and free.get('mode') == FREE_RELEASE_SYNC_MODE:
+        patterns = free.get('receiver_part_patterns')
+        if (set(free) != {'mode', 'receiver_part_patterns', 'basis'} or not isinstance(patterns, list) or not patterns
+                or len(patterns) > 4 or len(set(patterns)) != len(patterns) or any(not isinstance(x, str) or not x.strip() for x in patterns)):
+            raise ValueError('RELEASE_STRATEGY_FREE_RELEASE: {mode: ' + FREE_RELEASE_SYNC_MODE + ', receiver_part_patterns, basis}')
+        for x in patterns:
+            re.compile(x)
+        out['transverse']['free_release'] = dict(mode=FREE_RELEASE_SYNC_MODE, receiver_part_patterns=list(patterns),
+                                                 basis=_basis(free['basis'], 'transverse.free_release.basis'))
+        free = None
     if free is not None:
         offsets = free.get('lift_offsets_m') if isinstance(free, dict) else None
         patterns = free.get('receiver_part_patterns') if isinstance(free, dict) else None
@@ -327,6 +342,10 @@ def free_heights(z_rest_bottom, policy, belt_top_z_at_h0, h_lo_hi):
     free = free_release(policy)
     target = float(z_rest_bottom) - policy['transverse']['sync_drop_m'] - float(belt_top_z_at_h0)
     lo, hi = h_lo_hi; out = []
+    if free['mode'] == FREE_RELEASE_SYNC_MODE:
+        # The synchronised height only; outside the range LIFT_OUT_OF_RANGE as sync_height (never clamped).
+        h, H = sync_height(z_rest_bottom, policy, belt_top_z_at_h0, h_lo_hi)
+        return [(h, H, dict(rule=FREE_RELEASE_SYNC_MODE, sync_h_m=target, clamped=None, basis=free['basis']))]
     sync = float(min(max(target, lo), hi))
     for offset in free['lift_offsets_m']:
         want = sync + offset; h = float(min(max(want, lo), hi))
@@ -469,19 +488,24 @@ def lift_part_ids(world):
                   and o.get('role') in ('LIFT_TOP', 'BELT_INCLINED', 'BELT_SLIDER', 'LIFT_INTERIOR'))
 
 
-def world_at_lift(world, mechanism, T_base_layout, h, excluded_part_ids=(), source_sha256=None, workspace_bounds=None):
+def world_at_lift(world, mechanism, T_base_layout, h, excluded_part_ids=(), source_sha256=None, workspace_bounds=None, h_high=None):
     """The task world with the moving lift parts replaced by mechanism.boxes(h) (task 4.2.3); every other object
     unchanged and in order. h enters every moved object's lift_h_m (and so the scene fingerprint).
 
     Every moving part is re-placed at h and pruned again by the site layout's own workspace rule (wholly outside
-    the bounds = beyond the boundary walls), so a part that a raised lift brings into the workspace is kept."""
+    the bounds = beyond the boundary walls), so a part that a raised lift brings into the workspace is kept.
+
+    ``h_high`` (a lift move, user 2026-12-12 "把横带升降加入抓放环节"): every moving part is the envelope it sweeps over
+    [h, h_high] (mechanism.boxes(h, h_high): translations exact, the turning belt sampled and padded), recorded in
+    lift_h_range_m; lift_h_m is h. The robot held at rest is checked against it once, which covers every height of the
+    move (the 2026-10-19 reference checked 10 mm steps)."""
     moving = set(lift_part_ids(world))
     kept = [o for o in world if o['id'] not in moving]
     T = np.asarray(T_base_layout, float); moved = []; excluded = set(excluded_part_ids)
     lo = hi = None
     if workspace_bounds is not None:
         lo, hi = np.asarray(workspace_bounds, float)
-    for box in mechanism.boxes(float(h)):
+    for box in (mechanism.boxes(float(h)) if h_high is None else mechanism.boxes(float(h), float(h_high))):
         if box['role'] == 'FIXED' or (box['role'] != 'LIFT_INTERIOR' and box['part_ids'][0] in excluded):
             continue
         P = T @ np.asarray(box['pose'], float)
@@ -491,7 +515,8 @@ def world_at_lift(world, mechanism, T_base_layout, h, excluded_part_ids=(), sour
                 continue
         moved.append(dict(id='site_layout_' + box['id'], pose=P.tolist(), size=box['size'], category='site_layout_cad',
                           basis='CAD_DESIGN_GEOMETRY_NOT_FIELD_MEASUREMENT', source_sha256=source_sha256, part_id=box['id'],
-                          name=box['name'], role=box['role'], part_ids=box['part_ids'], lift_h_m=float(h)))
+                          name=box['name'], role=box['role'], part_ids=box['part_ids'], lift_h_m=float(h),
+                          **({} if h_high is None else dict(lift_h_range_m=[float(h), float(h_high)]))))
     return kept + moved
 
 

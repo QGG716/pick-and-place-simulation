@@ -144,7 +144,7 @@ def test_viewer_names_the_new_profiles_and_the_skipped_layers(tmp_path):
     run = dict(blocked={}, rows={'sim_L02_C1': (dict(result='NOT_ATTEMPTED_USER_SKIPPED_LOW_LAYER'), tmp_path)}, stack=[spec])
     status, label, detail, _ = fl.carton_status(run, spec)
     assert status == 'SKIPPED' and '不试' in label and 'L1–L5' in detail and fl.GRIP_CN['SIDE'] == '侧吸'
-    assert list(fl.RUNS)[:2] == ['r2-g50', 'r2-g60'] and 'new20' in fl.RUNS and fl.RUNS['r2-g70'][2][-1] == ('gate70/L06', None)
+    assert list(fl.RUNS)[:3] == ['chain-g60', 'r2-g50', 'r2-g60'] and 'new20' in fl.RUNS and fl.RUNS['r2-g70'][2][-1] == ('gate70/L06', None)
 
 
 class _LegPlanner:

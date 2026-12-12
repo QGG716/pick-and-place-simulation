@@ -440,7 +440,12 @@ def _plan_a(planner, q, world, box, folder, progress, cancelled, candidate_filte
             # transverse.free_release (2026-12-10): every grip face; the synchronised height plus the offsets, clamped.
             from .planner import grip_kind
             z_rest = float(ts.corners(np.asarray(box['pose'], float), box['size_m'])[:, 2].min())
-            for h, H, lift in ts.free_heights(z_rest, policy, belt_top0, lo_hi):
+            try:
+                heights = ts.free_heights(z_rest, policy, belt_top0, lo_hi)
+            except ValueError as e:      # FREE_RELEASE_SYNC_MODE: LIFT_OUT_OF_RANGE, plan B follows (user 2026-12-12)
+                code = ts.LIFT_OUT_OF_RANGE if ts.LIFT_OUT_OF_RANGE in str(e) else ts.PLAN_A_NO_SEGMENT
+                a['reasons'].append(dict(code=code, stage='release', cause=code, candidate=i, reason=str(e)[:300])); continue
+            for h, H, lift in heights:
                 g = groups.setdefault(round(h, 9), dict(h=h, H=H, z_b=z_rest, candidates=[], grasp=grip_kind(c) + '_FACE', lift=lift))
                 g['candidates'].append(i)
             continue

@@ -1023,6 +1023,10 @@ class SinglePlanner(EmptyPlanner):
         # transfer gate opens. next_drop_obstacle is set by the task manager for
         # one task; None keeps every context unchanged.
         self.next_drop_obstacle=None;self.drop_obstacle=None
+        # Offline chained simulation (user 2026-12-12 "从上箱的释放点直接去下一箱的抓取点"): the empty return and the
+        # observation via take the J1 of this joint vector instead of q_start's (the round starts at the previous carton's
+        # end, the return still ends at the observation start). None keeps every goal unchanged.
+        self.return_j1_reference=None
         # multi_target_planning (5c): speculative pools shared by this planner's task copies.
         from .multi_target import Holder;self.multi_target_holder=Holder();self.multi_target_record=None
         self.wrist_limits=None;self.wrist_reference=None;self.posture_policy=None
@@ -4441,7 +4445,8 @@ class SinglePlanner(EmptyPlanner):
         goal=observation_start(self.site)
         if goal is None:raise ValueError('RETURN_TO_OBSERVATION_START_REQUIRES_OBSERVATION_START')
         lower,upper,_,_=self.limits.arrays()
-        return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
+        ref=getattr(self,'return_j1_reference',None)
+        return cycle_structure.observation_return(q if ref is None else np.asarray(ref,float),goal['q_deg'],lower,upper)
     def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 

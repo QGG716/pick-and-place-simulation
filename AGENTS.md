@@ -1,3 +1,33 @@
+# December 12 full-face simulation: chained cartons, lift in the pick-and-place cycle, transverse belt at the synchronised height (offline)
+
+User 2026-12-12: "一是从上箱的释放点直接去下一箱的抓取点，相邻两箱的抓放要衔接起来，二是所有箱子尽量放横带，落箱高度是箱底-5cm，三是把横带升降
+加入抓放环节，参考 .../feat/v0.5-moveit2-native-single-carton，四是横带达不到落箱高度要求的，才放纵带". Offline simulation only
+(no device, no lift or belt command); explicit switches and simulator options, default off; the field path, configuration and
+trees unchanged. Everything of the sections below stays in force unless named here.
+
+- `release_strategy.transverse.free_release {mode: ANY_POINT_ON_THE_TRANSVERSE_BELTS_LIFT_SYNCHRONISED, receiver_part_patterns,
+  basis}` (transverse_sync.py): any point on belts 356 / 387 with the belt surface exactly at the carton's rest bottom - sync_drop
+  (0.05 m), the carton carried out at its height; a height outside the lift range is LIFT_OUT_OF_RANGE and that carton goes to
+  plan B (longitudinal belt). Supersedes, under this mode, the 12-10 LIFT_CLAMPED free release (other lift heights / the clamp,
+  the carton lowered to 5 cm above the belt).
+- Simulator `--decisions-20261212` (with 12-10b): per carton every grip on the transverse belt first, then the longitudinal belt;
+  the next carton starts from the previous end (plan A: withdraw end, plan B: release pose); only when no plan from there (or the
+  lift sweep blocked there) the previous plan's empty return is executed and the carton planned from the observation start; the
+  empty return keeps the observation start's J1 (`planner.return_j1_reference`, None = unchanged). A lift move happens before the
+  approach with the robot at rest, checked once natively against the swept envelope `world_at_lift(..., h_high)` (v0.5 checked
+  10 mm steps); `chain-timeline.json` orders segments, 1 s grip / release dwells, waits for the belts to clear (before a lift move
+  and after a transverse release, 12-07 item 5), lift moves (0.05 m/s), rule L for plan B after plan B. Lift speed and dwells are
+  the implementer's values pending the user; gate 60 deg as round 2 (pending).
+- Bug fix: `LiftMechanism.boxes(h, h_high)` includes the largest slider shift (at dy = 0) when the interval crosses it (only the
+  swept envelope; `boxes(h)` unchanged).
+- Result (gate 60, `docs/evidence/20261212_chain_lift/README.md`): 20 of 30 (transverse 13, longitudinal 7: L10 / L11 out of the
+  lift range, L9 C1 whose contact hits the raised longitudinal belt part_191 at h 0.445); 18 chained, 2 back via the observation
+  start (L9 C2 / C3: approach from the longitudinal release pose grazes part_191); L5 C2 newly planned from the chained start;
+  drops 0.050 m, edges 0.00 deg; timeline 1190.7 s, motion 1546 -> 1108 s (-28 %) at 0.10 rad/s. L4 C2 / C3, L5 C1: gate 60 deg.
+  The field re-observes each layer (lift home, arm at the observation start), which breaks the chain there: pending the user.
+- 3D viewer: `tools/view_face_layers_in_sim.py --run chain-g60 --view 1` plays the whole chain (lift parts moving, cartons taken
+  and riding the belts by the clearing model; display only). Physical acceptance NOT_RUN.
+
 # December 10 second round of the full-face simulation (current active override)
 
 User 2026-12-10, seven items on the first round (quoted in docs/evidence/20261210b_face_round2/README.md): as many cups on the
