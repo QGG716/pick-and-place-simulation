@@ -629,7 +629,7 @@ def top_contact_settings(value):
     (entries naming the base axis the long side is not closest to are skipped), in the listed order. Every seal and
     contact check is the single contact's."""
     if (not isinstance(value,dict) or value.get('mode')!=TOP_CONTACT_MODE or not str(value.get('basis','')).strip()
-            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis','detach'}
+            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis','detach','placement'}
             or not isinstance(value.get('long_side_toward'),list) or not value['long_side_toward']
             or any(x not in TOP_CONTACT_TOWARD for x in value['long_side_toward'])
             or len(set(value['long_side_toward']))!=len(value['long_side_toward'])):
@@ -637,7 +637,31 @@ def top_contact_settings(value):
     tilt=value.get('max_normal_from_z_deg',20.)
     if type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=45:raise ValueError('CONTACT_TOP_CONTACT_INVALID')
     if 'detach' in value:top_detach_settings(value['detach'])
+    if 'placement' in value:top_placement_settings(value['placement'])
     return dict(value,max_normal_from_z_deg=float(tilt))
+
+
+TOP_PLACEMENT_MODE='IN_FACE_GRID_NEAREST_THE_J1_AXIS_PER_SEALING_COUNT'
+
+
+def top_placement_settings(value):
+    """contact_search.top_contact.placement (offline what-if 2026-12-12, user "如果可以移动机械臂的底座，其沿-x移动多少可以保证对0和1箱
+    的顶吸…成功（一是吸具的长边沿x轴还是y轴，可以根据能否够得着和碰撞情况灵活选择，二是不要求吸盘全都附着到箱面，先保证吸具能碰到箱子）";
+    absent = the array centre at the face centre, long side along the face's longer side, unchanged):
+    {mode: IN_FACE_GRID_NEAREST_THE_J1_AXIS_PER_SEALING_COUNT, grid_step_m 0.005-0.05, min_sealing_cups 1-12, basis}.
+    Every listed long_side_toward entry puts the array's long side along that base axis (projected into the face plane; no
+    entry is skipped); for each, the array is moved in the face plane on a grid (face u / v, grid_step_m, through the face
+    centre) and, for every number of sealing openings >= min_sealing_cups, the grid placement with the TCP nearest the J1
+    axis (horizontal distance; then the smaller move) is one candidate. Candidates are ordered by sealing cups (most
+    first), then the TCP nearest the J1 axis, then the listed order. Every seal and contact check is unchanged."""
+    step=value.get('grid_step_m') if isinstance(value,dict) else None
+    least=value.get('min_sealing_cups') if isinstance(value,dict) else None
+    if (not isinstance(value,dict) or value.get('mode')!=TOP_PLACEMENT_MODE
+            or not set(value)<={'mode','grid_step_m','min_sealing_cups','basis'} or not str(value.get('basis','')).strip()
+            or type(step) not in (float,int) or not np.isfinite(step) or not .005<=step<=.05
+            or type(least) is not int or not 1<=least<=12):
+        raise ValueError('CONTACT_TOP_CONTACT_PLACEMENT_INVALID')
+    return dict(value,grid_step_m=float(step))
 
 
 TOP_DETACH_MODE='HORIZONTAL_ALONG_THE_MEASURED_FRONT_FIRST'
@@ -993,39 +1017,83 @@ def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_po
     long_physical=0 if extent[0]>extent[1] else 1
     a=-n;tree=face_tree(face);found=[];skipped=[]
     record={k:v for k,v in search.items() if k!='single_contact'}
-    for toward in top['long_side_toward']:
-        if 'XY'.index(toward[1])!=axis:
+    place=top_placement_settings(top['placement']) if 'placement' in top else None
+    for order,toward in enumerate(top['long_side_toward']):
+        if place is not None:
+            base=np.eye(3)['XY'.index(toward[1])]*(1. if toward[0]=='+' else -1.)
+            long_world=base-n*(n@base);long_world/=np.linalg.norm(long_world)
+        elif 'XY'.index(toward[1])!=axis:
             skipped.append(dict(long_side_toward=toward,reason='LONG_SIDE_NOT_CLOSEST_TO_THIS_BASE_AXIS'));continue
-        long_world=Yp*np.sign(Yp[axis])*(1. if toward[0]=='+' else -1.)
+        else:long_world=Yp*np.sign(Yp[axis])*(1. if toward[0]=='+' else -1.)
         ux=long_world if long_physical==0 else np.cross(long_world,a)
         R=np.column_stack((ux,np.cross(a,ux),a))@physical.T
-        T=np.eye(4);T[:3,:3]=R;T[:3,3]=np.asarray(face['center_m'],float)-R@center
-        ok=valid_cups(T,face,rings,normal,margin_m,support_tree=tree,batch=batch)
-        sealing={k:p for k,p in rings.items() if ok[k]}
-        if not sealing or (not passive and len(sealing)!=len(rings)):
-            skipped.append(dict(long_side_toward=toward,reason='CONNECTED_CUP_SEALS_DO_NOT_FIT_TOP_FACE'));continue
-        evidence=seal_check(T,face,sealing,normal,margin_m,support_tree=tree)
-        pre=T.copy();pre[:3,3]+=n*precontact_m
-        short_world=R@physical[:,1-long_physical]
-        candidate=dict(tcp_pose=T.tolist(),precontact_pose=pre.tolist(),face=face,active_ids=list(sealing),seal_check=evidence,
-            rings_tcp={k:(seal_lists or ring_lists)[k] for k in sealing},suction_normal_tcp=normal.tolist(),
-            pneumatic_mode='COMMON_VALVE_PASSIVE_SELF_CLOSING' if passive else 'COMMON_VALVE_ALL_SEAL',
-            target_lip_contact_ids=ids,target_lip_rings_tcp=dict(ring_lists),passive_lip_contact_ids=[i for i in ids if i not in sealing],
-            commanded_cup_ids=ids,expected_passively_closed_ids=[i for i in ids if i not in sealing],
-            contact_search=dict(record,reference_tcp_pose=T.tolist(),lift_along_face_m=0.,base_z_lift_m=0.,
-                                top_contact=dict(top,long_side_toward=toward,long_side_world=long_world.tolist(),
-                                                 short_side_world=short_world.tolist(),face_normal=n.tolist(),
-                                                 array_centre_at_face_centre=True,grip='TOP_FACE')))
-        check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)
-        if not check['valid']:
-            skipped.append(dict(long_side_toward=toward,reason='TOP_CONTACT_CONTACT_CHECK_FAILED',
-                                detail=json.dumps(check.get('reason') or check.get('failure'),ensure_ascii=False,default=str)[:200]));continue
-        candidate['contact_search']['top_contact']['skipped']=list(skipped)
-        found.append(candidate)
+        T0=np.eye(4);T0[:3,:3]=R;T0[:3,3]=np.asarray(face['center_m'],float)-R@center
+        if place is None:
+            ok=valid_cups(T0,face,rings,normal,margin_m,support_tree=tree,batch=batch)
+            sealing={k:p for k,p in rings.items() if ok[k]}
+            one=top_face_candidate(T0,R,face,n,physical,long_physical,long_world,toward,sealing,passive,rings,ids,ring_lists,
+                                   seal_lists,normal,margin_m,precontact_m,record,top,None,tree,lip_points,skipped)
+            if one is not None:found.append((0,0.,order,0.,one))
+            continue
+        # The grid through the face centre, as far as any opening can still reach the face.
+        fu,fv=(np.asarray(face[k],float) for k in ('u','v'));half=np.asarray(face['size_m'],float)/2
+        ring_points=np.concatenate(list(rings.values()))-center
+        reach=np.array([np.max(np.abs((ring_points@R.T)@w)) for w in (fu,fv)])
+        step=place['grid_step_m'];span=[np.arange(-np.floor((h+r)/step),np.floor((h+r)/step)+1)*step for h,r in zip(half,reach)]
+        offsets=[(float(x),float(y)) for x in span[0] for y in span[1]]
+        poses=[]
+        for x,y in offsets:
+            T=T0.copy();T[:3,3]+=fu*x+fv*y;poses.append(T)
+        many=valid_cups_many(poses,face,rings,normal,margin_m,support_tree=tree,batch=batch)
+        best={}
+        for (x,y),T,ok in zip(offsets,poses,many):
+            count=sum(ok.values())
+            if count<place['min_sealing_cups']:continue
+            key=(round(float(np.linalg.norm(T[:2,3])),12),round(float(np.hypot(x,y)),12))
+            if count not in best or key<best[count][0]:best[count]=(key,x,y,T,ok)
+        for count,(key,x,y,T,ok) in best.items():
+            sealing={k:p for k,p in rings.items() if ok[k]}
+            one=top_face_candidate(T,R,face,n,physical,long_physical,long_world,toward,sealing,passive,rings,ids,ring_lists,
+                                   seal_lists,normal,margin_m,precontact_m,record,top,
+                                   dict(in_face_offset_m=[x,y],in_face_axes_world=[fu.tolist(),fv.tolist()],grid_step_m=step,
+                                        moved_from_face_centre_m=float(np.hypot(x,y)),sealing_cups=count,
+                                        tcp_from_j1_axis_m=float(np.linalg.norm(T[:2,3])),
+                                        rule='NEAREST_THE_J1_AXIS_FOR_THIS_SEALING_COUNT'),
+                                   tree,lip_points,skipped)
+            if one is not None:found.append((-count,key[0],order,key[1],one))
     if not found:
-        raise ValueError('TOP_CONTACT_NO_CANDIDATE: 顶面中心、阵列长边沿顶面长边的吸取位姿都不可用：'
+        raise ValueError('TOP_CONTACT_NO_CANDIDATE: '+('顶面中心、阵列长边沿顶面长边的吸取位姿都不可用：' if place is None else
+                         f'阵列长边沿所列基座轴、在顶面内平移，没有至少 {place["min_sealing_cups"]} 个吸盘落在顶面上的吸取位姿：')
                          +json.dumps(skipped,ensure_ascii=False)[:300])
-    return found
+    if place is None:return [c for *_,c in found]
+    return [c for *_,c in sorted(found,key=lambda x:x[:4])]
+
+
+def top_face_candidate(T,R,face,n,physical,long_physical,long_world,toward,sealing,passive,rings,ids,ring_lists,
+                       seal_lists,normal,margin_m,precontact_m,record,top,placement,tree,lip_points,skipped):
+    """One top-face candidate at T (top_face_center_candidates), or None with the reason appended to skipped."""
+    if not sealing or (not passive and len(sealing)!=len(rings)):
+        skipped.append(dict(long_side_toward=toward,reason='CONNECTED_CUP_SEALS_DO_NOT_FIT_TOP_FACE'));return None
+    evidence=seal_check(T,face,sealing,normal,margin_m,support_tree=tree)
+    pre=T.copy();pre[:3,3]+=n*precontact_m
+    short_world=R@physical[:,1-long_physical]
+    candidate=dict(tcp_pose=T.tolist(),precontact_pose=pre.tolist(),face=face,active_ids=list(sealing),seal_check=evidence,
+        rings_tcp={k:(seal_lists or ring_lists)[k] for k in sealing},suction_normal_tcp=normal.tolist(),
+        pneumatic_mode='COMMON_VALVE_PASSIVE_SELF_CLOSING' if passive else 'COMMON_VALVE_ALL_SEAL',
+        target_lip_contact_ids=ids,target_lip_rings_tcp=dict(ring_lists),passive_lip_contact_ids=[i for i in ids if i not in sealing],
+        commanded_cup_ids=ids,expected_passively_closed_ids=[i for i in ids if i not in sealing],
+        contact_search=dict(record,reference_tcp_pose=T.tolist(),lift_along_face_m=0.,base_z_lift_m=0.,
+                            top_contact=dict(top,long_side_toward=toward,long_side_world=long_world.tolist(),
+                                             short_side_world=short_world.tolist(),face_normal=n.tolist(),
+                                             array_centre_at_face_centre=placement is None or placement['moved_from_face_centre_m']==0.,
+                                             grip='TOP_FACE',**({} if placement is None else dict(placement=placement)))))
+    check=candidate_contact_check(T,candidate,seal=evidence if margin_m==.003 else None,lip_points=lip_points)
+    if not check['valid']:
+        skipped.append(dict(long_side_toward=toward,**({} if placement is None else dict(in_face_offset_m=placement['in_face_offset_m'])),
+                            reason='TOP_CONTACT_CONTACT_CHECK_FAILED',
+                            detail=json.dumps(check.get('reason') or check.get('failure'),ensure_ascii=False,default=str)[:200]));return None
+    candidate['contact_search']['top_contact']['skipped']=list(skipped)
+    return candidate
 
 
 def ring_batch(rings):

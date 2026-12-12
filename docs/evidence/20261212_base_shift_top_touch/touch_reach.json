@@ -1,0 +1,314 @@
+{
+ "question": "底座沿 -X 移多少吸具才能碰到第二层 0、1 号箱顶面",
+ "scope": "KINEMATICS_ONLY_NO_COLLISION",
+ "base_shift_equals_stack_shift_plus_x": true,
+ "opening_inset_m": 0.006,
+ "seeds": 40,
+ "upper_arm_gate_deg": 45.0,
+ "rows": [
+  {
+   "carton": "0",
+   "long_side_along_base": "X",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.116,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.6,
+    0.032,
+    0.289
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.485,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.1,
+    "precontact": 33.8
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "X",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": false,
+   "min_base_shift_minus_x_m": 0.116,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.6,
+    0.032,
+    0.289
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.485,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.1,
+    "precontact": 33.8
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "X",
+   "placement": "NEAREST",
+   "precontact_m": 0.02,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.066,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.599,
+    0.036,
+    0.289
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.535,
+   "upper_arm_from_vertical_deg": {
+    "contact": 30.7,
+    "precontact": 42.4
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "X",
+   "placement": "CENTRE",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.243,
+   "openings_on_face": 6,
+   "tcp_at_contact_m": [
+    -0.724,
+    0.07,
+    0.288
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.486,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.3,
+    "precontact": 34.3
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "Y",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.137,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.621,
+    0.031,
+    0.288
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.485,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.1,
+    "precontact": 33.0
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "Y",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": false,
+   "min_base_shift_minus_x_m": 0.137,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.621,
+    0.031,
+    0.288
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.485,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.1,
+    "precontact": 33.0
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "Y",
+   "placement": "NEAREST",
+   "precontact_m": 0.02,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.087,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.62,
+    0.035,
+    0.288
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.535,
+   "upper_arm_from_vertical_deg": {
+    "contact": 30.6,
+    "precontact": 41.0
+   }
+  },
+  {
+   "carton": "0",
+   "long_side_along_base": "Y",
+   "placement": "CENTRE",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.243,
+   "openings_on_face": 12,
+   "tcp_at_contact_m": [
+    -0.724,
+    0.07,
+    0.288
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.486,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.3,
+    "precontact": 34.3
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "X",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.125,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.61,
+    -0.021,
+    0.286
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.486,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.5,
+    "precontact": 33.9
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "X",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": false,
+   "min_base_shift_minus_x_m": 0.125,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.61,
+    -0.021,
+    0.286
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.486,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.5,
+    "precontact": 33.9
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "X",
+   "placement": "NEAREST",
+   "precontact_m": 0.02,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.076,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.61,
+    -0.021,
+    0.286
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.535,
+   "upper_arm_from_vertical_deg": {
+    "contact": 30.8,
+    "precontact": 40.6
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "X",
+   "placement": "CENTRE",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.275,
+   "openings_on_face": 6,
+   "tcp_at_contact_m": [
+    -0.735,
+    -0.172,
+    0.278
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.491,
+   "upper_arm_from_vertical_deg": {
+    "contact": 17.0,
+    "precontact": 34.8
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "Y",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.147,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.633,
+    0.001,
+    0.287
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.486,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.5,
+    "precontact": 34.6
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "Y",
+   "placement": "NEAREST",
+   "precontact_m": 0.06,
+   "gates": false,
+   "min_base_shift_minus_x_m": 0.147,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.633,
+    0.001,
+    0.287
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.486,
+   "upper_arm_from_vertical_deg": {
+    "contact": 15.5,
+    "precontact": 34.6
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "Y",
+   "placement": "NEAREST",
+   "precontact_m": 0.02,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.098,
+   "openings_on_face": 1,
+   "tcp_at_contact_m": [
+    -0.633,
+    0.001,
+    0.287
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.535,
+   "upper_arm_from_vertical_deg": {
+    "contact": 30.8,
+    "precontact": 41.2
+   }
+  },
+  {
+   "carton": "1",
+   "long_side_along_base": "Y",
+   "placement": "CENTRE",
+   "precontact_m": 0.06,
+   "gates": true,
+   "min_base_shift_minus_x_m": 0.275,
+   "openings_on_face": 12,
+   "tcp_at_contact_m": [
+    -0.735,
+    -0.172,
+    0.278
+   ],
+   "tcp_from_j1_at_min_shift_m": 0.491,
+   "upper_arm_from_vertical_deg": {
+    "contact": 17.0,
+    "precontact": 34.8
+   }
+  }
+ ]
+}

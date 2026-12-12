@@ -1,3 +1,31 @@
+# December 12: robot base moved along -X for a top touch of the second layer; why the front grip fails without the pull-in (offline what-if)
+
+User request 2026-12-12 on job 51dcb764 round 4 (second layer, cartons 0 / 1, frame ae234be9): "如果可以移动机械臂的底座，其沿-x移动
+多少可以保证对0和1箱的顶吸(一是吸具的长边沿x轴还是y轴，可以根据能否够得着和碰撞情况灵活选择，二是不要求吸盘全都附着到箱面，先保证吸具能碰到
+箱子)成功，二是若不拉近箱堆，0和1箱正吸失败的原因是什么，是大臂门吗还是其他原因", then "做完在三维查看器给我看". Analysis and an offline option
+only; branch `feat/eco65-direct-next-20261209`; no native change (dev21); the field tree and the active field configuration unchanged.
+
+- A base shift along -X by D is modelled as the 12-11 stack-closer shift (`--stack-closer-m D`): the whole unit (robot, belts,
+  side panels, top cover, workspace) moves with the robot. A robot moving alone past fixed panels is not modelled.
+- `contact_search.top_contact.placement {mode: IN_FACE_GRID_NEAREST_THE_J1_AXIS_PER_SEALING_COUNT, grid_step_m, min_sealing_cups,
+  basis}` (`geometry.top_placement_settings`, PYTHON flow only; absent = unchanged): every listed long_side_toward puts the
+  array's long side along that base axis; the array moves in the top face on a grid, and for each number of sealing openings
+  (>= min_sealing_cups) the placement with the TCP nearest the J1 axis is one candidate (most cups first, then nearest). Seal
+  rules unchanged; grid 0.01 m, one per count and the order are the implementer's. Variant
+  `single_carton.field_obsR_20261212_box233_top_touch.json` = `_box233_top_front` + this option (min 1 cup, +X/-X/+Y/-Y).
+- Results (`docs/evidence/20261212_base_shift_top_touch/README.md`, collision-checked planner sweep, 1 cm steps):
+  - Touch (approach and contact sent paths pass): both cartons from 0.13 m (0.12 m: no approach-end IK; kinematic 0.116 / 0.125 m).
+  - Full plan: carton 0 from 0.13 m, carton 1 from 0.15 m (both in one batch from 0.15 m). At 0.13 / 0.14 m carton 1 fails in
+    the detach (front pull end: link_2 vs the cups; other profiles native failure / payload into its support / no release).
+  - Long side along base X in every plan (reaches about 2 cm farther than along Y). Only 2-3 of 12 cups seal at
+    0.13-0.15 m, 5-6 at 0.20 m (holding capacity record-only, not judged).
+- Front grip without the pull-in is not failed by the upper-arm gate: with the gate at 45 / 65 / 90 deg the planner uses the
+  same 28-38 deg branches. Carton 1 fails on the transfer (forearm link_3 within 5 mm of the tool valve part_039 on all 21
+  belt points). Carton 0 fails at the end of its 0.30 m pull (link_5 vs link_1; its 228-229 mm face matched no 175 / 213
+  type). Without the gate the first branch is elbow-down (100-103 deg) and the straight pull cannot be planned. With type
+  233, carton 1 plans and carton 0 fails on the transfer (link_3 vs its own carried carton). Analysis variants
+  `*_gate65/90/180_analysis_20261212.json` (`make_gate_off_variants.py`). Physical acceptance NOT_RUN.
+
 # December 11 evening: carton type 233, stack pulled closer offline, top grip of the second layer (offline what-if)
 
 User request 2026-12-11 on job 51dcb764: "一是加入233×160×133mm 的箱，二是尝试把箱堆拉近后，再测试第二层的顶吸和第一层的正吸",
