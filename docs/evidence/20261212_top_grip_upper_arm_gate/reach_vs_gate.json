@@ -1,0 +1,429 @@
+{
+ "question": "第二层顶吸不拉近时没有逆解：够不着还是大臂门",
+ "upper_arm_gate_deg": 45.0,
+ "front_only": true,
+ "seeds": 80,
+ "scope": "KINEMATICS_ONLY_NO_COLLISION",
+ "rows": [
+  {
+   "carton_candidate": "0-0",
+   "pose": "precontact",
+   "tcp_m": [
+    -0.724,
+    0.069,
+    0.348
+   ],
+   "distance_from_j1_m": 0.727,
+   "planner_ik": {
+    "seeds": 65,
+    "failed": 65
+   },
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.1693,
+     "upper_arm_from_vertical_deg": 52.4,
+     "arm_facing_deg": 5.7,
+     "q_deg": [
+      -10.8,
+      -52.4,
+      -0.0,
+      -38.0,
+      88.9,
+      -6.9
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.486,
+     "upper_arm_from_vertical_deg": 35.2,
+     "arm_facing_deg": 6.9
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1728,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.8,
+     "q_deg": [
+      -10.9,
+      -45.0,
+      -12.0,
+      -33.4,
+      88.9,
+      -7.0
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.486,
+     "upper_arm_from_vertical_deg": 35.2,
+     "arm_facing_deg": 6.9
+    }
+   }
+  },
+  {
+   "carton_candidate": "0-0",
+   "pose": "contact",
+   "tcp_m": [
+    -0.724,
+    0.07,
+    0.288
+   ],
+   "distance_from_j1_m": 0.727,
+   "planner_ik": null,
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.1342,
+     "upper_arm_from_vertical_deg": 56.6,
+     "arm_facing_deg": 5.5,
+     "q_deg": [
+      -10.7,
+      -56.6,
+      0.0,
+      -33.7,
+      88.9,
+      -6.8
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.556,
+     "upper_arm_from_vertical_deg": 45.8,
+     "arm_facing_deg": 6.1
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1431,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.6,
+     "q_deg": [
+      -10.8,
+      -45.0,
+      -19.5,
+      -25.8,
+      88.9,
+      -6.9
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.556,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 6.1
+    }
+   }
+  },
+  {
+   "carton_candidate": "0-1",
+   "pose": "precontact",
+   "tcp_m": [
+    -0.724,
+    0.069,
+    0.348
+   ],
+   "distance_from_j1_m": 0.727,
+   "planner_ik": {
+    "seeds": 65,
+    "failed": 65
+   },
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.1693,
+     "upper_arm_from_vertical_deg": 52.4,
+     "arm_facing_deg": 5.7,
+     "q_deg": [
+      -10.8,
+      -52.4,
+      -0.0,
+      -38.0,
+      88.9,
+      173.1
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.486,
+     "upper_arm_from_vertical_deg": 35.2,
+     "arm_facing_deg": 6.9
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1728,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.8,
+     "q_deg": [
+      -10.9,
+      -45.0,
+      -12.0,
+      -33.4,
+      88.9,
+      173.0
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.486,
+     "upper_arm_from_vertical_deg": 35.2,
+     "arm_facing_deg": 6.9
+    }
+   }
+  },
+  {
+   "carton_candidate": "0-1",
+   "pose": "contact",
+   "tcp_m": [
+    -0.724,
+    0.07,
+    0.288
+   ],
+   "distance_from_j1_m": 0.727,
+   "planner_ik": null,
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.1342,
+     "upper_arm_from_vertical_deg": 56.6,
+     "arm_facing_deg": 5.5,
+     "q_deg": [
+      -10.7,
+      -56.6,
+      -0.0,
+      -33.7,
+      88.9,
+      173.2
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.556,
+     "upper_arm_from_vertical_deg": 45.8,
+     "arm_facing_deg": 6.1
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1431,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.6,
+     "q_deg": [
+      -10.8,
+      -45.0,
+      -19.5,
+      -25.8,
+      88.9,
+      173.1
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.556,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 6.1
+    }
+   }
+  },
+  {
+   "carton_candidate": "1-0",
+   "pose": "precontact",
+   "tcp_m": [
+    -0.736,
+    -0.175,
+    0.338
+   ],
+   "distance_from_j1_m": 0.757,
+   "planner_ik": {
+    "seeds": 65,
+    "failed": 65
+   },
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.1899,
+     "upper_arm_from_vertical_deg": 54.6,
+     "arm_facing_deg": 5.6,
+     "q_deg": [
+      8.4,
+      -54.6,
+      -0.0,
+      -36.4,
+      87.4,
+      10.5
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.496,
+     "upper_arm_from_vertical_deg": 37.1,
+     "arm_facing_deg": 6.8
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1957,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.7,
+     "q_deg": [
+      8.3,
+      -45.0,
+      -15.3,
+      -30.7,
+      87.4,
+      -349.6
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.496,
+     "upper_arm_from_vertical_deg": 37.1,
+     "arm_facing_deg": 6.8
+    }
+   }
+  },
+  {
+   "carton_candidate": "1-0",
+   "pose": "contact",
+   "tcp_m": [
+    -0.735,
+    -0.172,
+    0.278
+   ],
+   "distance_from_j1_m": 0.755,
+   "planner_ik": null,
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.156,
+     "upper_arm_from_vertical_deg": 58.8,
+     "arm_facing_deg": 5.4,
+     "q_deg": [
+      8.4,
+      -58.8,
+      0.0,
+      -32.2,
+      87.4,
+      -349.5
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.561,
+     "upper_arm_from_vertical_deg": 47.3,
+     "arm_facing_deg": 6.0
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1682,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.6,
+     "q_deg": [
+      8.2,
+      -45.0,
+      -22.6,
+      -23.5,
+      87.4,
+      10.4
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.561,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 6.0
+    }
+   }
+  },
+  {
+   "carton_candidate": "1-1",
+   "pose": "precontact",
+   "tcp_m": [
+    -0.736,
+    -0.175,
+    0.338
+   ],
+   "distance_from_j1_m": 0.757,
+   "planner_ik": {
+    "seeds": 65,
+    "failed": 65
+   },
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.1899,
+     "upper_arm_from_vertical_deg": 54.6,
+     "arm_facing_deg": 5.6,
+     "q_deg": [
+      8.4,
+      -54.6,
+      -0.0,
+      -36.4,
+      87.4,
+      -169.5
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.496,
+     "upper_arm_from_vertical_deg": 37.1,
+     "arm_facing_deg": 6.8
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1957,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.7,
+     "q_deg": [
+      8.3,
+      -45.0,
+      -15.3,
+      -30.7,
+      87.4,
+      190.4
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.496,
+     "upper_arm_from_vertical_deg": 37.1,
+     "arm_facing_deg": 6.8
+    }
+   }
+  },
+  {
+   "carton_candidate": "1-1",
+   "pose": "contact",
+   "tcp_m": [
+    -0.735,
+    -0.172,
+    0.278
+   ],
+   "distance_from_j1_m": 0.755,
+   "planner_ik": null,
+   "A_joint_limits_only": {
+    "closest": {
+     "position_error_m": 0.156,
+     "upper_arm_from_vertical_deg": 58.8,
+     "arm_facing_deg": 5.4,
+     "q_deg": [
+      8.4,
+      -58.8,
+      0.0,
+      -32.2,
+      87.4,
+      190.5
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.561,
+     "upper_arm_from_vertical_deg": 47.3,
+     "arm_facing_deg": 6.0
+    }
+   },
+   "B_with_upper_arm_and_facing_gates": {
+    "closest": {
+     "position_error_m": 0.1682,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 5.6,
+     "q_deg": [
+      8.2,
+      -45.0,
+      -22.6,
+      -23.5,
+      87.4,
+      -169.6
+     ]
+    },
+    "farthest": {
+     "reach_m": 0.561,
+     "upper_arm_from_vertical_deg": 45.0,
+     "arm_facing_deg": 6.0
+    }
+   }
+  }
+ ]
+}
