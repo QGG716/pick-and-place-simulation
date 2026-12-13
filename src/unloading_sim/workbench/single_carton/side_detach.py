@@ -9,6 +9,16 @@ as native LINs and joined by a rounded corner, without stopping (loaded_merge.co
 timed as one path (joint limits, the LIN Cartesian limits along the path) and audited in full under the detach rules,
 and joins the transfer exactly as a straight detach does (DETACH_TRANSFER_ONE_SEGMENT). This module only computes the
 side step (direction, amount, evidence); nothing here plans, checks or decides a path.
+
+Lift before the side step (user 2026-12-13 "机械臂底座的位置只能有一个", on "顶3、中2、下3这8箱" with "目前所有的条件、门控和
+layout都允许你修改"; implementer's construction): with ``lift_m`` (absent = no lift, unchanged) the carton is first raised
+straight up by lift_m, then stepped sideways, then pulled out (three native LINs, two rounded corners, no stop). The
+side-step rules then judge the lifted carton: an object counts as beside it only by the lifted height range, and an own
+adjacent contact plane on the stepping side forbids the step only when its piece reaches above the lifted carton's bottom
+less LIFT_PASS_MARGIN_M (a piece of the lower layer's top below the carton is passed over, not through). The top-layer
+right carton of job 51dcb764 (frame dcbb19bc) at a base shift of 0.12-0.15 m: the straight pull drives J5 to its limit
+near the J1 axis, and the transfer from the shortened pull sweeps it over the second layer's top; stepped 13 cm towards
+the emptied middle slot it is pulled out as the middle carton is.
 """
 import numpy as np
 
@@ -18,6 +28,9 @@ DEFAULT_STEP_M = .03            # implementer's value (proposal accepted by the 
 DEFAULT_MIN_STEP_M = .01        # below this the side step is not tried (implementer's value)
 DEFAULT_MARGIN_M = .005         # kept free to the next carton on the stepping side (implementer's value)
 STEP_LIMITS_M = (.005, .08)
+STEP_LIMITS_WITH_LIFT_M = (.005, .20)   # a lifted carton may step across an emptied slot (2026-12-13)
+LIFT_LIMITS_M = (.005, .05)
+LIFT_PASS_MARGIN_M = .005               # a piece below the lifted bottom by at least this is passed over (implementer's value)
 # An object counts as beside the carton when its depth (face normal) and height ranges overlap the carton's by at least
 # this much: a support under the carton or a carton behind it does not limit the side step (implementer's value).
 BESIDE_OVERLAP_M = .02
@@ -37,10 +50,13 @@ def policy(site):
     issue = issues(value)
     if issue:
         raise ValueError('DETACH_SIDE_STEP_INVALID: ' + issue)
-    return dict(mode=MODE, step_m=float(value.get('step_m', DEFAULT_STEP_M)),
-                min_step_m=float(value.get('min_step_m', DEFAULT_MIN_STEP_M)),
-                margin_m=float(value.get('margin_m', DEFAULT_MARGIN_M)),
-                walls_base_y_m=[float(x) for x in value['walls_base_y_m']], basis=str(value['basis']))
+    out = dict(mode=MODE, step_m=float(value.get('step_m', DEFAULT_STEP_M)),
+               min_step_m=float(value.get('min_step_m', DEFAULT_MIN_STEP_M)),
+               margin_m=float(value.get('margin_m', DEFAULT_MARGIN_M)),
+               walls_base_y_m=[float(x) for x in value['walls_base_y_m']], basis=str(value['basis']))
+    if value.get('lift_m') is not None:
+        out.update(lift_m=float(value['lift_m']), lift_basis=str(value['lift_basis']))
+    return out
 
 
 def issues(value):
@@ -49,8 +65,9 @@ def issues(value):
         return 'mode 为 DISABLED 或 ' + MODE
     if value['mode'] == 'DISABLED':
         return ''
-    if set(value) - {'mode', 'step_m', 'min_step_m', 'margin_m', 'walls_base_y_m', 'walls_basis', 'basis'}:
-        return '多余的键：' + ','.join(sorted(set(value) - {'mode', 'step_m', 'min_step_m', 'margin_m', 'walls_base_y_m', 'walls_basis', 'basis'}))
+    keys = {'mode', 'step_m', 'min_step_m', 'margin_m', 'walls_base_y_m', 'walls_basis', 'basis', 'lift_m', 'lift_basis'}
+    if set(value) - keys:
+        return '多余的键：' + ','.join(sorted(set(value) - keys))
     if not str(value.get('basis', '')).strip():
         return '需要非空 basis'
     walls = value.get('walls_base_y_m')
@@ -60,8 +77,13 @@ def issues(value):
     numbers = {k: value.get(k, d) for k, d in (('step_m', DEFAULT_STEP_M), ('min_step_m', DEFAULT_MIN_STEP_M), ('margin_m', DEFAULT_MARGIN_M))}
     if any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in numbers.values()):
         return 'step_m / min_step_m / margin_m 必须是数'
-    if not STEP_LIMITS_M[0] <= numbers['min_step_m'] <= numbers['step_m'] <= STEP_LIMITS_M[1] or not 0 <= numbers['margin_m'] <= .02:
-        return f"{STEP_LIMITS_M[0]} <= min_step_m <= step_m <= {STEP_LIMITS_M[1]}，0 <= margin_m <= 0.02"
+    lift = value.get('lift_m')
+    if lift is not None and (isinstance(lift, bool) or not isinstance(lift, (int, float)) or not LIFT_LIMITS_M[0] <= lift <= LIFT_LIMITS_M[1]
+                             or not str(value.get('lift_basis', '')).strip()):
+        return f"lift_m 为 {LIFT_LIMITS_M[0]}..{LIFT_LIMITS_M[1]} m 并需 lift_basis"
+    limits = STEP_LIMITS_M if lift is None else STEP_LIMITS_WITH_LIFT_M
+    if not limits[0] <= numbers['min_step_m'] <= numbers['step_m'] <= limits[1] or not 0 <= numbers['margin_m'] <= .02:
+        return f"{limits[0]} <= min_step_m <= step_m <= {limits[1]}，0 <= margin_m <= 0.02"
     return ''
 
 
@@ -103,18 +125,22 @@ def side_step(world, box, candidate, setting):
     wall = 'LEFT' if abs(centre_y - left) <= abs(right - centre_y) else 'RIGHT'
     wall_y = left if wall == 'LEFT' else right
     away = u if (u[1] > 0) == (wall == 'LEFT') else -u          # left wall (base -Y): away = towards +Y
-    lo_n, hi_n = (T @ n).min(), (T @ n).max(); lo_z, hi_z = (T @ z).min(), (T @ z).max()
+    lift = float(setting.get('lift_m') or 0.)
+    lo_n, hi_n = (T @ n).min(), (T @ n).max(); lo_z, hi_z = (T @ z).min() + lift, (T @ z).max() + lift
     lo_a, hi_a = (T @ away).min(), (T @ away).max()
     # The target's own adjacent contact planes (a touching neighbour found at its side, adjacent_contact.py): the native
     # rule lets the carried carton pass such a plane by at most 0.4 mm, so a plane on the stepping side forbids the step
     # whatever the piece's size (offline replay 102f3c75: an 11 mm high piece at the bottom corner).
-    own_planes = []
+    own_planes, passed_over = [], []
     for o in world or ():
         plane = o.get('support_plane') or {}
         if o.get('category') == 'adjacent_contact' and o.get('supports_target_id') == box['id'] and plane.get('normal_world') is not None:
             normal = np.asarray(plane['normal_world'], float)
             if float(normal @ away) < -.5:                  # the plane's normal points into the carton from the stepping side
-                own_planes.append(o['id'])
+                if lift > 0 and _has_geometry(o) and float((_corners(o) @ z).max()) <= lo_z - LIFT_PASS_MARGIN_M:
+                    passed_over.append(o['id'])             # below the lifted carton: passed over, not through
+                else:
+                    own_planes.append(o['id'])
     beside_away, beside_wall = [], []
     for o in world or ():
         if o.get('id') == box['id'] or o.get('category') in NOT_OBSTACLES or not _has_geometry(o):
@@ -134,6 +160,9 @@ def side_step(world, box, candidate, setting):
             # on the stepping side (an object reaching over both sides of the carton is not beside it)
             beside_away.append((max(0., float(c_lo - hi_a)), o['id']))
     record = dict(wall=wall, wall_base_y_m=wall_y, direction=away.tolist(), basis=setting['basis'])
+    if lift > 0:
+        record.update(lift_m=lift, lift_basis=setting.get('lift_basis'), lifted_bottom_z_m=float(lo_z),
+                      own_planes_passed_over=sorted(passed_over), lift_pass_margin_m=LIFT_PASS_MARGIN_M)
     if beside_wall:
         return dict(record, applies=False, reason='NOT_THE_WALL_SIDE_CARTON', cartons_towards_the_wall=sorted(beside_wall))
     if own_planes:

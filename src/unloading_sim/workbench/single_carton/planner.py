@@ -381,7 +381,25 @@ def detach_outward_rise(site):
     if value is None:return 'WORLD_Z'
     if not isinstance(value,dict) or value.get('mode') not in DETACH_RISE_MODES:raise ValueError('DETACH_OUTWARD_RISE_INVALID: '+'|'.join(DETACH_RISE_MODES))
     if value['mode']!='WORLD_Z' and not str(value.get('basis','')).strip():raise ValueError('DETACH_OUTWARD_RISE_BASIS_REQUIRED')
+    detach_outward_rise_amount(site)
     return value['mode']
+
+
+DETACH_RISE_AMOUNT_M=.01
+
+
+def detach_outward_rise_amount(site):
+    """detach_outward_rise.amount_m (2026-12-13, user "隔远了底层顶吸够不着"和"隔近了上层箱子无法脱垛" ... "目前所有的条件、门控和
+    layout都允许你修改"; absent = 0.01 m, unchanged): the OUTWARD detach profiles rise at least amount_m (0.01-0.10 m, basis
+    required) along the rise mode's direction instead of 10 mm, so that a carton pulled out by little more than its own extent
+    clears the top of a lower neighbour standing a few mm higher than its own bottom before the transfer turns."""
+    value=(site or {}).get('detach_outward_rise')
+    if not isinstance(value,dict) or 'amount_m' not in value:return DETACH_RISE_AMOUNT_M
+    amount=value['amount_m']
+    if type(amount) not in (float,int) or not np.isfinite(amount) or not .01<=amount<=.10:raise ValueError('DETACH_OUTWARD_RISE_AMOUNT_INVALID')
+    if not str(value.get('basis','')).strip() or not str(value.get('amount_basis','')).strip():
+        raise ValueError('DETACH_OUTWARD_RISE_AMOUNT_BASIS_REQUIRED')
+    return float(amount)
 
 
 def near_vertical_lift_axis(box):
@@ -392,10 +410,11 @@ def near_vertical_lift_axis(box):
     return edge if edge[2]>=np.cos(np.deg2rad(NEAR_VERTICAL_EDGE_DEG)) else up
 
 
-def add_outward_rise(goal,actual,box,rise):
-    """In place: the OUTWARD goal's rise up to 10 mm world Z, along world Z or the near-vertical edge
-    (same amount). An exactly vertical edge or the world-Z fallback keeps the original arithmetic."""
-    amount=max(0.,.01-(goal[2,3]-actual[2,3]))
+def add_outward_rise(goal,actual,box,rise,rise_amount=DETACH_RISE_AMOUNT_M):
+    """In place: the OUTWARD goal's rise up to rise_amount (10 mm unless detach_outward_rise.amount_m) world Z, along
+    world Z or the near-vertical edge (same amount). An exactly vertical edge or the world-Z fallback keeps the original
+    arithmetic."""
+    amount=max(0.,rise_amount-(goal[2,3]-actual[2,3]))
     if rise=='ALONG_NEAR_VERTICAL_EDGE':
         axis=near_vertical_lift_axis(box)
         if not np.array_equal(axis,np.array([0.,0.,1.])):
@@ -407,8 +426,11 @@ def add_outward_rise(goal,actual,box,rise):
 
 def detach_rise_record(site,box):
     """The rise rule of a plan's OUTWARD detach profiles, for its evidence."""
-    rise=detach_outward_rise(site)
+    rise=detach_outward_rise(site);amount=detach_outward_rise_amount(site)
     out=dict(mode=rise,amount_rule='UP_TO_10_MM_WORLD_Z_RISE_UNCHANGED_AMOUNT',direction_world=[0.,0.,1.])
+    if amount!=DETACH_RISE_AMOUNT_M:
+        out.update(amount_rule='AT_LEAST_AMOUNT_M_WORLD_Z_RISE',amount_m=amount,
+                   amount_basis=str((site.get('detach_outward_rise') or {}).get('amount_basis')))
     if rise=='ALONG_NEAR_VERTICAL_EDGE':
         out.update(direction_world=near_vertical_lift_axis(box).tolist(),user_decision=DETACH_RISE_DECISION,user_decision_date='2026-12-05',
                    basis=str((site.get('detach_outward_rise') or {}).get('basis')))
@@ -3633,7 +3655,7 @@ class SinglePlanner(EmptyPlanner):
         else:
             plan=[(int(edges[k]),int(edges[k+1]),None,audit,count,k) for k in range(count)]
         for a,b,part,method,n,k in plan:
-            name=record+'-sent'+('' if part is None else '-'+part['stage'])+('' if n==1 else f'-p{k}')
+            name=record+'-sent'+('' if part is None else '-'+part.get('name',part['stage']))+('' if n==1 else f'-p{k}')
             check=dict(context if part is None else part['context'],op='validate',probe_path=path[a:b+1])
             if self.enabled('path_endpoint_reuse'):check['path_endpoint_reuse']=True
             if method in ('ADAPTIVE','ADAPTIVE_CONTACT'):
@@ -3859,7 +3881,7 @@ class SinglePlanner(EmptyPlanner):
         self.sent_check(segment,folder,progress,cancelled)
         return dict(stage=stage,prepared=segment['prepared'],evidence=segment['evidence'])
     @staticmethod
-    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=(),rise='WORLD_Z',extent=None):
+    def detach_goals(actual,box,candidate,outward_clearance_m=.01,more_outward_m=(),rise='WORLD_Z',extent=None,rise_amount=DETACH_RISE_AMOUNT_M):
         """Deterministic detach TCP goals, tried in order.
 
         OUTWARD separates along the face normal by the box's largest extent with
@@ -3875,11 +3897,11 @@ class SinglePlanner(EmptyPlanner):
         pull=max(box['size_m']) if extent is None else extent
         far=rigid(actual).copy();far[:3,3]+=outward*(pull+outward_clearance_m)
         # detach_outward_rise (round 2, D5 5.7): the rise along world Z or the near-vertical edge.
-        add_outward_rise(far,actual,box,rise)
+        add_outward_rise(far,actual,box,rise,rise_amount)
         goals=[('OUTWARD',far)]
         for extra in more_outward_m:
             # Further straight profiles (detach_outward_clearance_m list, 2026-12-02).
-            goal=rigid(actual).copy();goal[:3,3]+=outward*(pull+extra);add_outward_rise(goal,actual,box,rise)
+            goal=rigid(actual).copy();goal[:3,3]+=outward*(pull+extra);add_outward_rise(goal,actual,box,rise,rise_amount)
             goals.append((f'OUTWARD_{int(round(extra*1000)):03d}MM',goal))
         for name,out,lift in DETACH_ALTERNATIVES:
             goal=rigid(actual).copy();goal[:3,3]+=outward*out+up*lift
@@ -3900,19 +3922,20 @@ class SinglePlanner(EmptyPlanner):
     def allowed_detach_goals(self,actual,box,candidate):
         """detach_goals, filtered by detach_profile_policy (2026-11-28)."""
         clearances=detach_outward_clearances(self.site)
-        rise=detach_outward_rise(self.site)
+        rise=detach_outward_rise(self.site);amount=detach_outward_rise_amount(self.site)
         mode=detach_pull_extent(self.site)
         if mode!='LARGEST_EXTENT':
             # detach_pull_extent ALONG_PULL_DIRECTION (2026-12-07): thickness along the face normal + clearance.
-            goals=self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise,extent=pull_extent(box,candidate,mode)[0])
+            goals=self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise,extent=pull_extent(box,candidate,mode)[0],
+                                    rise_amount=amount)
         else:
-            goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
-                   self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
+            goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise_amount=amount) if rise=='WORLD_Z' else
+                   self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise,rise_amount=amount))
         if detach_transfer_early_turn(self.site) is not None and cycle_structure.merged_loaded(self.cycle_policy):
             # detach_transfer_early_turn (2026-12-13): the LIN of the early-turn profile ends at the pull extent.
             extent=pull_extent(box,candidate,mode)[0] if mode!='LARGEST_EXTENT' else float(max(box['size_m']))
             outward=np.asarray(candidate['face']['normal'],float)
-            goal=rigid(actual).copy();goal[:3,3]+=outward*extent;add_outward_rise(goal,actual,box,rise)
+            goal=rigid(actual).copy();goal[:3,3]+=outward*extent;add_outward_rise(goal,actual,box,rise,amount)
             last=max(k for k,(name,_) in enumerate(goals) if name=='OUTWARD' or name.startswith('OUTWARD_'))
             goals=list(goals[:last+1])+[(EARLY_TURN_PROFILE,goal)]+list(goals[last+1:])
         top=((candidate.get('contact_search') or {}).get('top_contact') or {})
@@ -4973,6 +4996,8 @@ class SinglePlanner(EmptyPlanner):
         if len(path)<2:return None
         tail=dict(extraction,record=extraction['record']+'-end-precheck',
                   prepared=dict(extraction['prepared'],collision_path=path[-2:]))
+        # A detach audited in parts (detach_side_step lift_m, 2026-12-13): the final edge lies in the last part.
+        if extraction.get('audit_parts'):tail['context']=extraction['audit_parts'][-1]['context']
         tail.pop('audit_parts',None)
         audit,chunks=self.sent_check_chunks(tail,folder,1)
         a,b,name,check,extra=chunks[0]
@@ -4989,32 +5014,70 @@ class SinglePlanner(EmptyPlanner):
         failure=reply.get('path_failure') or reply.get('failure')
         if isinstance(failure,dict):failure=dict(failure,precheck='DETACH_END_EDGE_BEFORE_RELEASE_REGION',edge_in_path=len(path)-2+int(failure.get('edge',0)))
         return SegmentRejected('detach','detach:SENT_PATH_REJECTED:'+str(failure),record)
+    @staticmethod
+    def after_lift_supports(original,side):
+        """detach_side_step lift_m (2026-12-13): the detach supports after the lift - without the own adjacent contact
+        planes the lifted carton passes over (side['own_planes_passed_over']); those pieces stay world objects."""
+        passed=set(side.get('own_planes_passed_over') or ())
+        return [x for x in original if x['id'] not in passed]
+    def lift_split(self,collision_path,q_contact,side,back_m):
+        """The first state of ``collision_path`` from which the after-lift rules apply: the TCP risen at least lift_m less
+        the first corner's back distance above the contact (the corner into the side step starts there; the lifted
+        carton's bottom is then lift_m - back_m above its rest, the passed-over pieces at least LIFT_PASS_MARGIN_M below
+        its fully lifted bottom). None when no inner state qualifies."""
+        tcp=self.coordinate_model.tcp;z0=float(np.asarray(tcp(q_contact),float)[2,3])
+        need=float(side['lift_m'])-float(back_m)
+        for i,q in enumerate(collision_path):
+            if float(np.asarray(tcp(q),float)[2,3])-z0>=need-1e-9:
+                return None if not 0<i<len(collision_path)-1 else dict(state=int(i),rise_m=need)
+        return None
     def plan_side_detach(self,r,world,box,candidate,side,scale,sub,progress,cancelled,plan,client=None):
         """detach_side_step (user decision 2026-12-10 "按这个做"): the side step LIN (TCP moved ``side['step_m']`` along
         ``side['direction']``, attitude kept) and the outward LIN from its end (the OUTWARD profile's pull: extent along
         the pull + the first clearance, with its rise), both native, joined by a rounded corner without stopping
         (loaded_merge.corner_path) and timed as one path. Returns the detach segment ``detach-side`` (the profile's own
-        detach, audited in full under the detach rules like a straight detach LIN; it joins the transfer as one)."""
+        detach, audited in full under the detach rules like a straight detach LIN; it joins the transfer as one).
+        With ``side['lift_m']`` (2026-12-13) a vertical lift LIN comes first and the three LINs are joined by two rounded
+        corners (loaded_merge.chain_corner_path); everything else unchanged."""
         from . import loaded_merge as lm
         from .native_kernels import implementation as kernel_implementation
         tcp=self.coordinate_model.tcp;record='detach-side'
         direction=np.asarray(side['direction'],float);step=float(side['step_m'])
         context=self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original'])
-        side_goal=rigid(r['actual']).copy();side_goal[:3,3]+=direction*step
+        lift=float(side.get('lift_m') or 0.);lifted=None
+        if lift>0:
+            # detach_side_step lift_m (2026-12-13 "机械臂底座的位置只能有一个"): first straight up by lift_m (a LIN, attitude
+            # kept), then the side step from there; the three LINs are joined by rounded corners without stopping.
+            lift_goal=rigid(r['actual']).copy();lift_goal[2,3]+=lift
+            progress(f'脱垛 先抬起 {lift*100:.1f} cm')
+            lifted=plan(context,lift_goal,'detach',scale,sub,progress,True,cancelled,record+'-lift')
+            ql=lifted['prepared']['points'][-1]['q'];start_side=tcp(ql)
+            # The own adjacent contact planes the lifted carton passes over (side_detach.side_step) are half-space rules
+            # in the worker (every payload corner on the piece's side of the plane); above the piece they would forbid
+            # any side step. After the lift they leave the detach supports: an adjacent contact plane is then an ordinary
+            # obstacle with the full pair clearance (stricter); a piece payload_support_contact (12-07) already allows
+            # record-only stays so. The lift itself keeps them as before.
+            after_lift=self.after_lift_supports(r['original'],side)
+            context_side=self.context(ql,world,box,candidate,'detach',r['attachment'],after_lift)
+        else:
+            start_side=r['actual'];context_side=context;after_lift=None
+        side_goal=rigid(start_side).copy();side_goal[:3,3]+=direction*step
         progress(f'脱垛 横移 {step*100:.1f} cm（离开{"左" if side.get("wall")=="LEFT" else "右"}壁）再外拉')
-        first=plan(context,side_goal,'detach',scale,sub,progress,True,cancelled,record+'-step')
+        first=plan(context_side,side_goal,'detach',scale,sub,progress,True,cancelled,record+'-step')
         qa=first['prepared']['points'][-1]['q'];actual_a=tcp(qa)
         mode=detach_pull_extent(self.site)
         pull=float(pull_extent(box,candidate,mode)[0]) if mode!='LARGEST_EXTENT' else float(max(box['size_m']))
         outward=np.asarray(candidate['face']['normal'],float)
         far=rigid(actual_a).copy();far[:3,3]+=outward*(pull+detach_outward_clearances(self.site)[0])
-        add_outward_rise(far,actual_a,box,detach_outward_rise(self.site))
-        second=plan(self.context(qa,world,box,candidate,'detach',r['attachment'],r['original']),far,'detach',scale,sub,progress,True,
-                    cancelled,record+'-outward')
+        add_outward_rise(far,actual_a,box,detach_outward_rise(self.site),detach_outward_rise_amount(self.site))
+        second=plan(self.context(qa,world,box,candidate,'detach',r['attachment'],r['original'] if after_lift is None else after_lift),far,'detach',
+                    scale,sub,progress,True,cancelled,record+'-outward')
         wa=[p['q'] for p in merge_coincident_knots(first['native_result']['points'])[0]]
         wb=[p['q'] for p in merge_coincident_knots(second['native_result']['points'])[0]]
         reject=lambda status,reason:SegmentRejected('detach',f'detach:{status}:{reason}',dict(status=status,failure=dict(reason=reason)))
-        try:path=lm.corner_path(wa,wb,tcp)
+        try:
+            if lifted is None:path=lm.corner_path(wa,wb,tcp)
+            else:path=lm.chain_corner_path([[p['q'] for p in merge_coincident_knots(lifted['native_result']['points'])[0]],wa,wb],tcp)
         except lm.MergeUnavailable as error:raise reject('SIDE_STEP_CORNER',str(error)) from error
         _,_,vmax,amax=self.limits.arrays()
         fraction=float((self.site.get('lin_time_parametrization') or {}).get('joint_limit_fraction',.95))
@@ -5033,9 +5096,25 @@ class SinglePlanner(EmptyPlanner):
                                                                 np.asarray([p['q'] for p in prepared['points']],float).reshape(-1,6)])
             if violation:raise reject('ARM_FACING_REACH_OVER_STATE',json.dumps(violation))
         corner={k:path[k] for k in ('side_m','outward_m','corner_back_m','corner_cut_m','corner_angle_deg')}
+        if lifted is not None:corner.update(leg_lengths_m=path['leg_lengths_m'],corners=path['corners'])
         evidence=dict(side,corner=corner,step_record=first['record'],outward_record=second['record'],
                       rule='SIDE_STEP_LIN_ROUNDED_CORNER_OUTWARD_LIN_NO_STOP_AUDITED_AS_ONE_DETACH')
-        planner=dict(pipeline_id='SIDE_STEP_LIN_CORNER_OUTWARD_LIN',planner_id=timed.get('method'),
+        audit_parts=None
+        if lifted is not None:
+            evidence.update(lift_record=lifted['record'],rule='LIFT_LIN_SIDE_STEP_LIN_OUTWARD_LIN_ROUNDED_CORNERS_NO_STOP_AUDITED_AS_ONE_DETACH')
+            split=self.lift_split(prepared['collision_path'],r['qc'],side,path['corners'][0]['back_m'])
+            if split is None:raise reject('SIDE_STEP_LIFT_SPLIT','NO_STATE_PAST_THE_LIFT_INSIDE_THE_PATH')
+            evidence.update(after_lift=dict(rise_m=split['rise_m'],state=split['state'],
+                                            supports_removed=[x['id'] for x in r['original'] if x not in after_lift],
+                                            rule='PASSED_OVER_ADJACENT_PLANES_ORDINARY_OBSTACLES_AFTER_THE_LIFT'))
+            audit_parts=[dict(stage='detach',name='detach-lift',context=context,start_state=0,end_state=split['state']),
+                         # q_start of this part's requests: its first state (the carton is clear of the passed-over
+                         # pieces there; at the contact pose it rests on them).
+                         dict(stage='detach',context=self.context(list(map(float,prepared['collision_path'][split['state']])),world,box,candidate,
+                                                                  'detach',r['attachment'],after_lift),
+                              start_state=split['state'],end_state=len(prepared['collision_path'])-1)]
+        planner=dict(pipeline_id='SIDE_STEP_LIN_CORNER_OUTWARD_LIN' if lifted is None else 'LIFT_LIN_CORNER_SIDE_STEP_LIN_CORNER_OUTWARD_LIN',
+                     planner_id=timed.get('method'),
                      velocity_scale=float(timed.get('velocity_fraction',fraction)),acceleration_scale=float(timed.get('acceleration_fraction',fraction)),
                      goal='POSE',configured_time_scale=scale,send_time_scale=prepared['time_scale'],
                      native_output_check=second['planner'].get('native_output_check'),side_step=evidence,
@@ -5043,6 +5122,7 @@ class SinglePlanner(EmptyPlanner):
         segment=dict(stage='detach',record=record,prepared=prepared,context=context,planner=planner,side_step=evidence,
                      native_result=dict(status='SUCCESS',native_output_status=second['native_result'].get('native_output_status'),
                                         points=knots,rule='COMPOSED_FROM_THE_SIDE_STEP_LIN_AND_THE_OUTWARD_LIN_ROUNDED_CORNER'))
+        if audit_parts is not None:segment['audit_parts']=audit_parts
         self.write_evidence(sub/(record+'-side-step.json'),dict(evidence,timing=planner['side_step_timing']),'detach-side-step.json')
         hook=getattr(self,'segment_ready_hook',None)
         if hook is not None and getattr(_LOOP_REFERENCE,'planner',None)!=id(self):hook(sub,segment)
@@ -5160,6 +5240,15 @@ class SinglePlanner(EmptyPlanner):
         segment=dict(stage=cycle_structure.MERGED_STAGE,record=record,prepared=prepared,context=context,native_result=native,planner=planner,
                      audit_parts=[dict(stage='detach',context=extraction['context'],start_state=0,end_state=k),
                                   dict(stage='transfer',context=context,start_state=k,end_state=len(prepared['collision_path'])-1)])
+        if side is not None and side.get('after_lift') is not None:
+            # detach_side_step lift_m (2026-12-13): the detach part split at the lift as the side detach's own audit was.
+            split=self.lift_split(prepared['collision_path'][:k+1],r['qc'],side,side['corner']['corners'][0]['back_m'])
+            if split is None:raise reject('SIDE_STEP_LIFT_SPLIT',dict(reason='NO_STATE_PAST_THE_LIFT_BEFORE_THE_TURN'))
+            after=self.context(list(map(float,prepared['collision_path'][split['state']])),world,box,candidate,'detach',r['attachment'],
+                               self.after_lift_supports(r['original'],side))
+            segment['audit_parts']=[dict(stage='detach',name='detach-lift',context=extraction['context'],start_state=0,end_state=split['state']),
+                                    dict(stage='detach',context=after,start_state=split['state'],end_state=k)]+segment['audit_parts'][1:]
+            planner['loaded_motion']['after_lift']=dict(side['after_lift'],state=split['state'])
         if self.cycle_policy.get('transfer_j1') is not None:
             view=dict(segment,prepared=after);self.check_j1_direction(view,'transfer_j1');segment['j1_direction']=view['j1_direction']
         hook=getattr(self,'segment_ready_hook',None)
@@ -5417,7 +5506,8 @@ class SinglePlanner(EmptyPlanner):
         """Detach profile and rejected profiles on the segment that carries the detach."""
         planned['extraction']['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'])
         rise=None
-        if detach_outward_rise(self.site)!='WORLD_Z' and str(planned['profile']).startswith('OUTWARD'):
+        if ((detach_outward_rise(self.site)!='WORLD_Z' or detach_outward_rise_amount(self.site)!=DETACH_RISE_AMOUNT_M)
+                and str(planned['profile']).startswith('OUTWARD')):
             # Round 2 (2.7): the rise direction and the user decision date are recorded with the profile.
             rise=detach_rise_record(self.site,planned.get('capacity_box') or {})
             planned['extraction']['evidence']['detach_outward_rise']=rise

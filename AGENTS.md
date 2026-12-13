@@ -1,3 +1,39 @@
+# December 13 (night): one base position for the eight cartons - lift, side step into the emptied slot, pull (offline what-if)
+
+User request 2026-12-13: "最近的几个对话都在调试真机测试中的顶3、中2、下3这8箱的连续卸货问题，问题主要集中在"隔远了底层顶吸够不着"和
+"隔近了上层箱子无法脱垛"这两大问题上，我要你去解决这两个问题，目前所有的条件、门控和layout都允许你修改", then "机械臂底座的位置只能有一个"
+(a two-position answer - top layer at 0.05 m, the lower layers at 0.15 m - was rejected). Offline only; branch
+`feat/eco65-eight-carton-20261213` (from 987c853); no native change (dev21); the field tree and the active field configuration
+unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
+
+- Far: the second layer's top grip is limited by the arm length (TCP <= ~0.534-0.539 m from the J1 axis, tool down, z 0.28), not by
+  the upper-arm gate (45 / 60 / 75 / 180 deg give the same reach). `contact_search.top_contact.precontact_m` (0.02-0.15 m with
+  precontact_basis; absent = contact_search.precontact_m) lets the top-grip approach end 2 cm above the top (about 5 cm farther):
+  4-6 sealing openings on both second-layer cartons need a base shift of 0.13-0.15 m along -X.
+- Near: only the top-layer right carton (+Y side) fails there: its straight pull drives J5 to its limit (J5 = 88.5 deg - J1 with the
+  tool along -X); a shorter pull leaves the transfer sweeping over the second layer's top (1.48 mm of 1.5 from the lower carton under
+  the taken middle one); a higher outward rise (`detach_outward_rise.amount_m`, 0.01-0.10 m with amount_basis, absent = 1 cm) does
+  not help without an elbow flip.
+- `detach_side_step.lift_m` + `lift_basis` (0.005-0.05 m; absent = unchanged; with a lift step_m up to 0.20 m): the carton is first
+  raised straight up by lift_m (free gap and height overlap judged at the lifted height); an own adjacent contact plane on the stepping
+  side whose piece tops out at least 5 mm (`LIFT_PASS_MARGIN_M`) below the lifted bottom is passed over instead of refusing the step.
+  Lift, side and outward Pilz LINs are joined by joint-space Bezier corners without a stop (`loaded_merge.chain_corner_path`, equal
+  to `corner_path` for two lines). From the state where the TCP has risen lift_m less the first corner's back distance, the
+  passed-over pieces leave the detach supports (half-space rules): an adjacent contact plane becomes an ordinary obstacle with the
+  full pair clearance (stricter); a support piece already allowed record-only by payload_support_contact (12-07) stays so;
+  the detach audit, the merged detach_transfer audit and the detach end precheck are split there (q_start of the after-lift part =
+  its first state). Implementer's construction; supersedes for this backup profile only the 12-10 refusal
+  OWN_ADJACENT_CONTACT_PLANE_ON_THE_STEPPING_SIDE when the plane is passed over.
+- `grip_face_policy {mode: TOP_FACE_AT_OR_BELOW_HEIGHT_ELSE_FRONT, max_top_z_m, basis}` (absent = unchanged; field flow and replay):
+  a measured carton with its measured top at or below max_top_z_m is bound to its top face, one above it to its front.
+- Variant `single_carton.field_obsR_20261213_eight_single.json` (`make_variants.py`) = `_box233_top_touch` + precontact 0.02 +
+  min_sealing_cups 4 + grip_face_policy 0.36 m + detach_side_step step_m 0.14 / lift_m 0.03 (values the implementer's). At a base
+  shift of 0.15 m all 8 PLAN_READY: top 3/3 front (right carton lift 3 cm, step 14 cm towards -Y into the emptied middle slot, pull),
+  second layer 2/2 top (6 cups, long side X), bottom 3/3 top (9 / 9 / 6 cups); holding capacity record-only PASS. The right
+  carton's step needs the middle AND the left carton taken (0.121 m between it and the left carton). The same variant also plans
+  8/8 at 0.13 and 0.17 m (at 0.13 m second-layer carton 1 seals 4 cups, holding record-only INSUFFICIENT). Physical acceptance
+  NOT_RUN; no field tree.
+
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 
 User request 2026-12-13: "尝试缩短外拉、提前转身这两个办法" (the options left open by the section below). Analysis and offline

@@ -230,6 +230,16 @@ def main():
                 lambda name, value: timing.write_json(out/name, value, name, indent=2, ensure_ascii=False, default=str), ROOT)
         mark_incomplete_scene(scene,config.get('geometry'),rejected)
     top_grip_records = None
+    if config.get('grip_face_policy') is not None and not (args.top_grip or args.front_grip):
+        # grip_face_policy (2026-12-13): the field rule, applied where the field flow applies it (after the scene build).
+        from unloading_sim.workbench.single_carton.top_grip import apply_grip_face_policy
+        from unloading_sim.workbench.single_carton.site_scene import _valid_world_points
+        from unloading_sim.workbench.single_carton.geometry import rigid
+        _, _, valid_px, world_px = _valid_world_points(frame, rigid(obs['T_world_camera']))
+        boxes, grip_records = apply_grip_face_policy(boxes, config['grip_face_policy'], world_px, valid_px, masks)
+        scene['grip_face_policy'] = dict(records=grip_records, basis=config['grip_face_policy']['basis'])
+        timing.write_json(out/'grip-face-policy.json', dict(records=grip_records, scope='FIELD_RULE_GRIP_FACE_POLICY'),
+                          'grip-face-policy.json', indent=2, ensure_ascii=False)
     if args.top_grip:
         from unloading_sim.workbench.single_carton.top_grip import rebind_to_top_face
         from unloading_sim.workbench.single_carton.site_scene import _valid_world_points

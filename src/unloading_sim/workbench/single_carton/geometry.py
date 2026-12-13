@@ -629,7 +629,7 @@ def top_contact_settings(value):
     (entries naming the base axis the long side is not closest to are skipped), in the listed order. Every seal and
     contact check is the single contact's."""
     if (not isinstance(value,dict) or value.get('mode')!=TOP_CONTACT_MODE or not str(value.get('basis','')).strip()
-            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis','detach','placement'}
+            or not set(value)<={'mode','long_side_toward','max_normal_from_z_deg','basis','detach','placement','precontact_m','precontact_basis'}
             or not isinstance(value.get('long_side_toward'),list) or not value['long_side_toward']
             or any(x not in TOP_CONTACT_TOWARD for x in value['long_side_toward'])
             or len(set(value['long_side_toward']))!=len(value['long_side_toward'])):
@@ -638,6 +638,14 @@ def top_contact_settings(value):
     if type(tilt) not in (float,int) or not np.isfinite(tilt) or not 5<=tilt<=45:raise ValueError('CONTACT_TOP_CONTACT_INVALID')
     if 'detach' in value:top_detach_settings(value['detach'])
     if 'placement' in value:top_placement_settings(value['placement'])
+    if 'precontact_m' in value:
+        # 2026-12-13 (user "隔远了底层顶吸够不着" ... "目前所有的条件、门控和layout都允许你修改"; absent = contact_search.precontact_m,
+        # unchanged): the approach of a top grip ends precontact_m above the top face. With the tool straight down the TCP
+        # reaches about 5 cm farther from the J1 axis 2 cm above a 0.29 m top than 6 cm above it (kinematics, 2026-12-12).
+        d=value['precontact_m']
+        if (type(d) not in (float,int) or not np.isfinite(d) or not .02<=d<=.15
+                or not str(value.get('precontact_basis','')).strip()):raise ValueError('CONTACT_TOP_CONTACT_PRECONTACT_INVALID')
+        return dict(value,max_normal_from_z_deg=float(tilt),precontact_m=float(d))
     return dict(value,max_normal_from_z_deg=float(tilt))
 
 
@@ -1008,6 +1016,7 @@ def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_po
                                passive,margin_m,precontact_m,face_tree,seal_lists=None):
     """contact_search.top_contact (see top_contact_settings): one candidate per listed long-side direction."""
     top=top_contact_settings(search['top_contact'])
+    if 'precontact_m' in top:precontact_m=top['precontact_m']   # contact_search.top_contact.precontact_m (2026-12-13)
     n=np.asarray(face['normal'],float);n=n/np.linalg.norm(n)
     size=np.asarray(face['size_m'],float);long_dir=np.asarray(face['u'] if size[0]>=size[1] else face['v'],float)
     Yp=long_dir-n*(n@long_dir);Yp/=np.linalg.norm(Yp)

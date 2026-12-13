@@ -196,3 +196,63 @@ def _rebind(box, world_points, valid, mask, w):
                      samples_above_face_median_m=float(np.median(offset)), **{f'{w}_moved_to_the_plane_m': float(t-hn[2]),
                      f'envelope_{w}_above_face_m': float(ehi[2]-h2[2]),
                      f'previous_envelope_{w}_above_face_m': float(previous_top-shift[2]-h2[2])})
+
+
+GRIP_FACE_MODE = 'TOP_FACE_AT_OR_BELOW_HEIGHT_ELSE_FRONT'
+
+
+def grip_face_settings(value):
+    """grip_face_policy (2026-12-13, user "顶3、中2、下3这8箱的连续卸货 ... 问题主要集中在'隔远了底层顶吸够不着'和'隔近了上层箱子
+    无法脱垛'这两大问题上，我要你去解决这两个问题，目前所有的条件、门控和layout都允许你修改"; absent = the face box recovery bound,
+    unchanged): {mode: TOP_FACE_AT_OR_BELOW_HEIGHT_ELSE_FRONT, max_top_z_m 0-1, basis}. Needs contact_search.top_contact.
+    A measured carton whose measured top (base z, on its centre line) is at or below max_top_z_m is gripped on its measured
+    top (rebind_to_top_face when box recovery bound its front), one whose top is above it on its measured front
+    (rebind_to_front_face when bound to its top). A rebinding refused (no measured top / front plane, too few samples, ...)
+    keeps the carton's binding and is recorded. With the tool straight down the TCP reaches about 0.49-0.54 m from the J1 axis
+    above a 0.29 m top and about 0.61 m above a 0.12 m top, about 0.45 m above a 0.44 m top: the top layer (tops 0.44 m) is
+    gripped on its front, the lower layers (0.29 / 0.12 m) on their tops (2026-12-13 kinematics)."""
+    top = value.get('max_top_z_m') if isinstance(value, dict) else None
+    if (not isinstance(value, dict) or value.get('mode') != GRIP_FACE_MODE or not set(value) <= {'mode', 'max_top_z_m', 'basis'}
+            or not str(value.get('basis', '')).strip() or type(top) not in (float, int) or not np.isfinite(top) or not 0. <= top <= 1.):
+        raise ValueError('GRIP_FACE_POLICY_INVALID')
+    return dict(value, max_top_z_m=float(top))
+
+
+def bound_face_kind(box):
+    """'top' when the box's bound face (local +Z) lies within MAX_TOP_TILT_DEG of base +Z, else 'front'."""
+    z = rigid(box['pose'])[:3, 2]
+    return 'top' if z @ np.asarray(FACE_DIRECTION['top']) >= np.cos(np.deg2rad(MAX_TOP_TILT_DEG)) else 'front'
+
+
+def measured_top_z(box):
+    """Base z of the carton's measured top on its measured box's centre line: the bound face when it is a top, else the
+    measured top plane (None without one)."""
+    m = box.get('measured_box') or {}
+    T = rigid(m.get('pose', box['pose'])); c = T[:3, 3]
+    if bound_face_kind(box) == 'top':
+        return float(c[2] + np.asarray(m.get('size_m', box['size_m']), float)[2] / 2 * T[2, 2])
+    plane = top_plane(box)
+    if plane is None: return None
+    n = plane['normal']
+    return float(plane['center'][2] - (n[0] * (c[0] - plane['center'][0]) + n[1] * (c[1] - plane['center'][1])) / n[2])
+
+
+def apply_grip_face_policy(boxes, setting, world_points, valid, masks):
+    """(boxes, records) under grip_face_policy (see grip_face_settings); the list is a new one, boxes not rebound are the same
+    objects."""
+    setting = grip_face_settings(setting); out = []; records = []
+    for box in boxes:
+        kind = bound_face_kind(box); z = measured_top_z(box)
+        want = 'front' if z is None or z > setting['max_top_z_m'] else 'top'
+        record = dict(box_id=box['id'], bound_face=kind, measured_top_z_m=z, max_top_z_m=setting['max_top_z_m'], wanted_face=want)
+        if want == kind:
+            out.append(box); records.append(dict(record, result='KEPT_BOUND_FACE')); continue
+        index = box['detection_index']
+        rebound, rec = _rebind(box, world_points, valid, masks[index], want)
+        if rebound is None:
+            out.append(box); records.append(dict(record, result='REBINDING_REFUSED_BOUND_FACE_KEPT', rebinding=rec)); continue
+        q = dict(rebound.get('quality') or {})
+        q['grip_face_policy'] = dict(record, result=f'REBOUND_TO_{want.upper()}', basis=setting['basis'])
+        rebound['quality'] = q
+        out.append(rebound); records.append(dict(record, result=f'REBOUND_TO_{want.upper()}', rebinding=rec))
+    return out, records

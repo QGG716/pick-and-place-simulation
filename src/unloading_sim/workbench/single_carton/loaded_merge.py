@@ -229,6 +229,61 @@ def corner_path(side_waypoints, outward_waypoints, tcp, back_m=CORNER_BACK_M):
                 corner_angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.)))))
 
 
+def chain_corner_path(legs, tcp, back_m=CORNER_BACK_M):
+    """corner_path for two or more LINs meeting end to start (detach_side_step lift_m, 2026-12-13: lift, side step,
+    outward): every junction rounded by the same cubic Bezier as corner_path, each leg's straight part kept between its
+    corners (a leg gives at most a third of its length to each of its corners). With two legs use corner_path (kept
+    unchanged). Returns dict(samples, ...) for retime (whole path ``curved``); ``side_m`` is the path length of every
+    leg but the last (the turn into the transfer never starts before it plus the pull extent, as for the side step)."""
+    if len(legs) < 2:
+        raise MergeUnavailable('CORNER_CHAIN_NEEDS_TWO_LINES')
+    lines = [straight_line(w, tcp) for w in legs]
+    for a, b in zip(legs[:-1], legs[1:]):
+        if float(np.max(np.abs(np.asarray(a, float)[-1]-np.asarray(b, float)[0]))) > 1e-7:
+            raise MergeUnavailable('CORNER_LINES_DO_NOT_MEET')
+    backs = []
+    for k in range(len(legs)-1):
+        back = float(min(back_m, lines[k][4]/3, lines[k+1][4]/3))
+        if back <= 1e-4:
+            raise MergeUnavailable('CORNER_LINES_TOO_SHORT')
+        backs.append(back)
+    def dense(spline, lam, a, b):
+        fine = np.linspace(a, b, 4*len(lam)+1)
+        joint = np.r_[0., np.cumsum(np.linalg.norm(np.diff(spline(fine), axis=0), axis=1))]
+        count = max(2, int(np.ceil(joint[-1]/SAMPLE_STEP_RAD)))
+        return spline(np.interp(np.linspace(0., joint[-1], count+1), joint, fine))
+    parts, corners = [], []
+    for k, (spline, lam, start, axis, length) in enumerate(lines):
+        a = 0. if k == 0 else backs[k-1]; b = length if k == len(lines)-1 else length-backs[k]
+        parts.append(dense(spline, lam, a, b))
+    samples = [parts[0]]
+    for k in range(len(lines)-1):
+        sa, sb = lines[k][0], lines[k+1][0]; back = backs[k]
+        q_end = np.asarray(legs[k], float)[-1]
+        p1, p2 = parts[k][-1], parts[k+1][0]
+        t1 = sa(lines[k][4]-back, 1); t1 = t1/max(np.linalg.norm(t1), 1e-12)
+        t2 = sb(back, 1); t2 = t2/max(np.linalg.norm(t2), 1e-12)
+        c1 = float(np.linalg.norm(q_end-p1)); c2 = float(np.linalg.norm(p2-q_end))
+        B = [p1, p1+t1*(2/3)*c1, p2-t2*(2/3)*c2, p2]
+        polygon = sum(float(np.linalg.norm(B[i+1]-B[i])) for i in range(3))
+        n = max(8, int(np.ceil(polygon/SAMPLE_STEP_RAD)))
+        x = np.linspace(0., 1., n+1)[1:-1, None]
+        samples.append((1-x)**3*B[0]+3*(1-x)**2*x*B[1]+3*(1-x)*x**2*B[2]+x**3*B[3])
+        samples.append(parts[k+1])
+        P = np.array([np.asarray(tcp(q), float)[:3, 3] for q in (p1, (1/8)*B[0]+(3/8)*B[1]+(3/8)*B[2]+(1/8)*B[3], p2)])
+        junction = np.asarray(tcp(q_end), float)[:3, 3]
+        corners.append(dict(back_m=back, cut_m=float(np.linalg.norm(P[1]-junction)),
+                            angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.))))))
+    samples = np.concatenate(samples)
+    keep = np.r_[True, np.linalg.norm(np.diff(samples, axis=0), axis=1) > 1e-12]
+    samples = samples[keep]
+    last = lines[-1]
+    return dict(samples=samples, split=len(samples)-1, line_start=lines[0][2].tolist(), line_axis=last[3].tolist(), curved=True,
+                leg_lengths_m=[float(x[4]) for x in lines], side_m=float(sum(x[4] for x in lines[:-1])), outward_m=float(last[4]),
+                corner_back_m=float(backs[-1]), corner_cut_m=float(corners[-1]['cut_m']), corner_angle_deg=float(corners[-1]['angle_deg']),
+                corners=corners)
+
+
 def _topp(s, Q1, Q2, vmax, amax, xcap, implementation='PYTHON'):
     """Time-optimal parametrisation on grid ``s`` (rest at both ends): constraints
     |Q1 u + Q2 x| <= amax and |Q1| sqrt(x) <= vmax per column, x <= xcap; returns (t, x, u).

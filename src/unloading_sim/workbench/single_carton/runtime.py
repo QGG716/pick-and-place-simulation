@@ -622,6 +622,16 @@ class TaskManager:
             if deferred and getattr(target,'rejected_contact_faces',None):
                 target.scene['rejected_contact_evidence']=dict(status='PENDING_AFTER_PLAN_READY',file=REJECTED_CONTACT_FILE,
                     detections=[i for i,_ in target.rejected_contact_faces],scope='OBSERVED_CONTACT_GEOMETRY_ONLY_NOT_A_PLAN')
+            if self.config.get('grip_face_policy') is not None:
+                # grip_face_policy (2026-12-13): a carton whose measured top is at or below max_top_z_m is gripped on its
+                # top, one above it on its front; the scene is built before (as the offline --top-grip rebinding).
+                from .top_grip import apply_grip_face_policy
+                from .site_scene import _valid_world_points
+                from .geometry import rigid as _rigid
+                with timing.span('observe.grip_face_policy'):
+                    _,_,valid_px,world_px=_valid_world_points(observation.frame,_rigid(observation.world_camera))
+                    target.boxes,grip_records=apply_grip_face_policy(target.boxes,self.config['grip_face_policy'],world_px,valid_px,result.masks)
+                target.scene['grip_face_policy']=dict(records=grip_records,basis=self.config['grip_face_policy']['basis'])
             if cancelled() or observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             with timing.span('observe.record_scene'):record('site-scene.json',target.scene)   # round 4 2.1: measurement only
         geometry_record=dict(boxes=target.boxes,rejected=rejected,detections=result.detections)

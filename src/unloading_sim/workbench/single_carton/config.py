@@ -593,6 +593,14 @@ def issues(c):
                 errors.append('detach_transfer_early_turn 需要 cycle_structure OBSERVATION_RELEASE_SEPARATE + loaded_motion DETACH_TRANSFER_ONE_SEGMENT')
             if _pull_mode(c)!='ALONG_PULL_DIRECTION':errors.append('detach_transfer_early_turn 需要 detach_pull_extent ALONG_PULL_DIRECTION')
     except ValueError as e:errors.append('detach_transfer_early_turn: '+str(e))
+    # grip_face_policy (user request 2026-12-13 "顶3、中2、下3这8箱", absent = the face box recovery bound).
+    if c.get('grip_face_policy') is not None:
+        try:
+            from .top_grip import grip_face_settings
+            grip_face_settings(c['grip_face_policy'])
+            if not (c.get('contact_search') or {}).get('top_contact'):errors.append('grip_face_policy 需要 contact_search.top_contact')
+            if c.get('planning_module')=='NATIVE':errors.append('grip_face_policy 仅 PYTHON 规划流程支持')
+        except ValueError as e:errors.append('grip_face_policy: '+str(e))
     # detach_end_precheck (task 2026-12-03 step 5f, absent = off).
     try:
         from .planner import detach_end_precheck
