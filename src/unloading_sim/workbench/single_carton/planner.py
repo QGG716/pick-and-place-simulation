@@ -4373,8 +4373,11 @@ class SinglePlanner(EmptyPlanner):
 
         release_pose transverse_belts (user 2026-12-11 "0号和1号可以放横带"): for a belt point (``receiver``) a turn
         is used only when the carried carton's footprint at that goal lies inside the belt rectangle shrunk by the
-        reserve (checked before its IK); ``note`` (a dict) receives the footprint evidence."""
+        reserve (checked before its IK); ``note`` (a dict) receives the footprint evidence. With
+        transverse_belts.tool_orientation (user 2026-12-13) a belt point is solved by belt_release_tool_yz instead."""
         from . import release_pose as rp
+        if receiver is not None and rp.belt_tool_yz(self.release_policy) is not None:
+            return self.belt_release_tool_yz(point,qe,seeds,T_contact,drop,sub,tag,cancelled,client,box,receiver,note)
         position=np.array([point[0],point[1],self.release_policy['start_height_m']],float)
         C=np.asarray(T_contact,float);turn=float(np.arctan2(position[1],position[0])-np.arctan2(C[1,3],C[0,3]))
         Rz=np.array([[np.cos(turn),-np.sin(turn),0.],[np.sin(turn),np.cos(turn),0.],[0.,0.,1.]])
@@ -4413,6 +4416,38 @@ class SinglePlanner(EmptyPlanner):
                            valid=bool(c['valid'] and e['valid']))
                 if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,g,c)
             if best is not None:break
+        return best
+    def belt_release_tool_yz(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled,client,box,receiver,note):
+        """release_pose transverse_belts tool_orientation TOOL_FACE_PARALLEL_TO_BASE_YZ (user 2026-12-13 "改为脱垛后以吸具
+        平行于yz平面的姿态释放到横带上"): (q_release, goal_tcp, check) of one belt point, or None.
+
+        The goal is release_pose.tool_yz_goal (tool axis base -X, the carried measured carton upright, its footprint centre
+        at the point, its bottom at the tool-down rule's height: start_height_m lowered by ``drop``, or at
+        tool_orientation.carton_bottom_z_m when given); the footprint must lie inside the belt shrunk by the reserve before
+        the IK (unchanged rule); among the native IK solutions matching it by FK (release_pose.check_tool_yz) the one with
+        the least raw travel from the detach end ``qe``, which is also the first seed. Every later check (loaded endpoint,
+        transfer line, layout clearance, empty return) is the caller's, unchanged."""
+        from . import release_pose as rp
+        if box is None:raise ValueError('RELEASE_TRANSVERSE_BELT_NEEDS_THE_CARRIED_CARTON')
+        C=np.asarray(T_contact,float);carton=box.get('measured_box') or box
+        T_rel=np.linalg.inv(C)@rigid(carton['pose'])
+        goal,evidence=rp.tool_yz_goal(point,C,T_rel,carton['size_m'],float(self.release_policy['start_height_m'])-float(drop),
+                                      rp.belt_tool_yz(self.release_policy).get('carton_bottom_z_m'))
+        f=rp.footprint_on_belt(goal,T_rel,carton['size_m'],receiver)
+        if note is not None:
+            note['footprint']=[dict(f,turn_deg=None,carton='MEASURED_BOX' if box.get('measured_box') else 'PLANNING_BOX')]
+            note['tool_orientation']=evidence
+        if not f['inside']:
+            if note is not None:note['reason']='CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT'
+            return None
+        qe=np.asarray(qe,float);best=None
+        solutions,_=self.endpoint_ik(goal,[list(map(float,qe))]+[list(map(float,x)) for x in seeds],sub,'release-belt-tool-yz-ik-'+tag,
+                                     cancelled,list(map(float,qe)),client=client)
+        for sol in solutions:
+            sol=np.asarray(sol,float);c=rp.check_tool_yz(goal,self.coordinate_model.tcp(sol),T_rel[:3,:3])
+            c=dict(c,lowered_by_m=float(drop),tool_orientation=evidence)
+            if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,goal,c)
+        if best is None and note is not None:note['reason']='NO_IK_SOLUTION_TOOL_PARALLEL_TO_BASE_YZ'
         return best
     def region_transfer(self,q,qe,r,name,world,box,candidate,sub,progress,cancelled,plan,scale,primary,release_supports,clients=None,
                         extraction=None):
@@ -4481,6 +4516,7 @@ class SinglePlanner(EmptyPlanner):
             note={};row['receiver']=receiver['id']
             option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,box=box,receiver=receiver,note=note)
             row['belt_footprint']=note.get('footprint')
+            if note.get('tool_orientation') is not None:row['belt_tool_orientation']=note['tool_orientation']
             if option is None:reject(row,note.get('reason') or 'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT')
             return option
         def line_states(a,b,step=np.deg2rad(.05)):

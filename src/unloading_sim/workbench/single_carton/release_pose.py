@@ -201,7 +201,7 @@ def belts(value):
     t = (value or {}).get('transverse_belts')
     if t is None:
         return None
-    if (not isinstance(t, dict) or t.get('mode') != BELTS_MODE or set(t) - {'mode', 'belts', 'step_m', 'reserve_m', 'basis'}
+    if (not isinstance(t, dict) or t.get('mode') != BELTS_MODE or set(t) - {'mode', 'belts', 'step_m', 'reserve_m', 'basis', 'tool_orientation'}
             or not str(t.get('basis', '')).strip() or not isinstance(t.get('belts'), list) or not t['belts']):
         raise ValueError('RELEASE_POSE_TRANSVERSE_BELTS_INVALID: {mode: ' + BELTS_MODE + ', belts, step_m, reserve_m, basis}')
     step, reserve = t.get('step_m'), t.get('reserve_m')
@@ -223,7 +223,75 @@ def belts(value):
                         top_z_m=float(b['top_z_m']), geometry_basis=str(b['geometry_basis'])))
     if len({b['id'] for b in out}) != len(out):
         raise ValueError('RELEASE_POSE_TRANSVERSE_BELT_IDS_NOT_UNIQUE')
-    return dict(mode=BELTS_MODE, belts=out, step_m=float(step), reserve_m=float(reserve), basis=str(t['basis']))
+    result = dict(mode=BELTS_MODE, belts=out, step_m=float(step), reserve_m=float(reserve), basis=str(t['basis']))
+    o = t.get('tool_orientation')
+    if o is not None:
+        bottom = o.get('carton_bottom_z_m') if isinstance(o, dict) else None
+        if (not isinstance(o, dict) or o.get('mode') != TOOL_YZ_MODE or not {'mode', 'basis'} <= set(o)
+                or set(o) - {'mode', 'basis', 'carton_bottom_z_m'} or not str(o['basis']).strip()
+                or (bottom is not None and (type(bottom) not in (int, float) or not -0.5 <= bottom <= 0.5))):
+            raise ValueError('RELEASE_POSE_TRANSVERSE_BELTS_TOOL_ORIENTATION_INVALID: {mode: ' + TOOL_YZ_MODE
+                             + ', basis, carton_bottom_z_m (optional, -0.5 .. 0.5 m)}')
+        result['tool_orientation'] = dict(mode=TOOL_YZ_MODE, basis=str(o['basis']), tool_axis_base=list(TOOL_YZ_AXIS),
+                                          tolerance_deg=FK_AXIS_TOLERANCE_DEG,
+                                          carton_bottom_z_m=None if bottom is None else float(bottom))
+    return result
+
+
+def belt_tool_yz(value):
+    """The validated transverse_belts.tool_orientation (TOOL_FACE_PARALLEL_TO_BASE_YZ), or None (absent: tool -Z)."""
+    t = belts(value)
+    return None if t is None else t.get('tool_orientation')
+
+
+# transverse_belts.tool_orientation={mode: TOOL_FACE_PARALLEL_TO_BASE_YZ, basis} (user 2026-12-13 "二是第二层的1号箱的正吸
+# 失败，改为脱垛后以吸具平行于yz平面的姿态释放到横带上，能否成功"; absent = tool -Z as the region). On a belt point only: the
+# tool axis (TCP +Z, the suction direction) is base -X, the plate parallel to the base YZ plane, reached from the contact
+# orientation by the smallest rotation (no turn about Z), then rolled about base X by the smallest angle that puts the
+# carried carton's near-vertical axis into the base XZ plane (it stands as gripped, no edge turn); the belt point is the
+# carried carton's footprint centre (its measured box centre); its bottom is at the height the tool-down rule gives the same
+# carton (TCP at start_height_m lowered by the same drop, carton hanging below the tool), or at carton_bottom_z_m when given
+# (offline analysis option). Implementer's reading; the footprint, IK, FK and every later check unchanged.
+TOOL_YZ_MODE = 'TOOL_FACE_PARALLEL_TO_BASE_YZ'
+TOOL_YZ_AXIS = (-1., 0., 0.)
+_SIGNS = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float)
+
+
+def tool_yz_goal(point, T_contact, T_carton_in_tcp, size, tool_down_tcp_z, bottom_z=None):
+    """(goal TCP pose, evidence) of a belt point with the tool parallel to the base YZ plane (see TOOL_YZ_MODE); the carton
+    bottom at the tool-down rule's height, or at ``bottom_z`` when given."""
+    C = np.asarray(T_contact, float); Tr = np.asarray(T_carton_in_tcp, float)
+    R1 = _rotation(C[:3, 2], TOOL_YZ_AXIS) @ C[:3, :3]
+    Rc = R1 @ Tr[:3, :3]; k = int(np.argmax(np.abs(Rc[2, :]))); a = Rc[:, k]
+    phi = float(np.arctan2(a[1], a[2]) if a[2] >= 0 else np.arctan2(-a[1], -a[2]))
+    c, s = np.cos(phi), np.sin(phi)
+    R = np.array([[1., 0., 0.], [0., c, -s], [0., s, c]]) @ R1
+    corners = (Tr[:3, :3] @ (_SIGNS * np.asarray(size, float) / 2).T).T + Tr[:3, 3]      # carton corners in the TCP frame
+    depth = float(corners[:, 2].max())                  # below the TCP with the tool down (TCP +Z = world -Z)
+    bottom = float(tool_down_tcp_z) - depth if bottom_z is None else float(bottom_z)
+    world = (R @ corners.T).T; centre = R @ Tr[:3, 3]
+    G = np.eye(4); G[:3, :3] = R
+    G[:3, 3] = [float(point[0]) - centre[0], float(point[1]) - centre[1], bottom - float(world[:, 2].min())]
+    tilt = float(np.degrees(np.arccos(np.clip(abs((R @ Tr[:3, :3])[2, k]), -1, 1))))
+    return G, dict(mode=TOOL_YZ_MODE, contact_tool_axis_from_minus_x_deg=float(np.degrees(np.arccos(np.clip(
+                       np.asarray(C[:3, 2]) @ TOOL_YZ_AXIS, -1, 1)))), roll_about_base_x_deg=float(np.degrees(phi)),
+                   carton_vertical_axis_tilt_deg=tilt, carton_bottom_z_m=bottom, tool_down_tcp_z_m=float(tool_down_tcp_z),
+                   carton_depth_below_tool_down_m=depth, footprint_centre_xy_m=[float(point[0]), float(point[1])],
+                   tcp_m=G[:3, 3].tolist(), rule=('CARTON_FOOTPRINT_CENTRE_AT_THE_BELT_POINT_BOTTOM_AT_THE_TOOL_DOWN_HEIGHT'
+                                                  if bottom_z is None else 'CARTON_FOOTPRINT_CENTRE_AT_THE_BELT_POINT_BOTTOM_AT_THE_CONFIGURED_Z'))
+
+
+def check_tool_yz(G, T_tcp, R_carton_in_tcp):
+    """FK evidence of a solved release with the tool parallel to the base YZ plane."""
+    G = np.asarray(G, float); T = np.asarray(T_tcp, float)
+    position = float(np.linalg.norm(G[:3, 3] - T[:3, 3]))
+    axis = float(np.degrees(np.arccos(np.clip(T[:3, 2] @ np.asarray(TOOL_YZ_AXIS), -1, 1))))
+    turn = float(np.degrees(np.arccos(np.clip((np.trace(G[:3, :3].T @ T[:3, :3]) - 1) / 2, -1, 1))))
+    off, tilt = edge_angle(T[:3, :3] @ np.asarray(R_carton_in_tcp, float))
+    return dict(position_error_m=position, tool_axis_from_minus_x_deg=axis, orientation_error_deg=turn,
+                carton_edge_from_base_xy_deg=float(np.degrees(off)), carton_vertical_axis_tilt_deg=tilt,
+                valid=position <= FK_POSITION_TOLERANCE_M and axis <= FK_AXIS_TOLERANCE_DEG and turn <= FK_AXIS_TOLERANCE_DEG,
+                tolerance=dict(position_m=FK_POSITION_TOLERANCE_M, axis_deg=FK_AXIS_TOLERANCE_DEG))
 
 
 def belt_points(value):

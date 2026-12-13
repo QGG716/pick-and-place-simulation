@@ -78,6 +78,11 @@ def main():
                              'along base +X before box recovery and the scene, so every measured return (cartons, supports, '
                              'observed obstacles) is D closer to the robot while the STEP layout, the workspace bounds and the '
                              'robot stay; the shifted pose is written to the output observation.json (offline_stack_shift)')
+    parser.add_argument('--stack-shift-y-m', type=float, default=None, metavar='DY',
+                        help='offline what-if (user 2026-12-13 "将机械臂底座向-y方向移动"): the frozen camera pose is moved DY metres '
+                             'along base +Y (with --stack-closer-m: both), so every measured return is DY further along +Y; a '
+                             'robot base moved by -DY along Y relative to the machine also needs the variant\'s '
+                             'site_layout.offline_robot_base_shift and its shifted machine coordinates (recorded in offline_stack_shift)')
     parser.add_argument('--top-grip', default=None, metavar='DETS',
                         help='offline what-if (user 2026-12-11 "再测试第二层的顶吸"): after the scene is built, the measured cartons '
                              'of these detection indices (comma list or "all") are bound to their measured top face '
@@ -114,17 +119,28 @@ def main():
     # Replay logs belong to this diagnostic, never the live task record root.
     config['record_root'] = str(out/'workers')
     obs = json.loads((record/'observation.json').read_text())
-    if args.stack_closer_m is not None:
-        # Offline what-if only: a rigid shift of the measured scene along base +X (towards the robot at the base origin).
-        # The image, masks, q_capture and q_start are the record's; world = base (identity) for ECO65.
-        if not 0 < abs(args.stack_closer_m) <= 0.6: raise SystemExit('STACK_CLOSER_M_OUT_OF_RANGE (0, 0.6] m')
-        T = np.asarray(obs['T_world_camera'], float); original = T.copy(); T[0, 3] += float(args.stack_closer_m)
+    if args.stack_closer_m is not None or args.stack_shift_y_m is not None:
+        # Offline what-if only: a rigid shift of the measured scene along base +X (towards the robot at the base origin)
+        # and/or base +Y. The image, masks, q_capture and q_start are the record's; world = base (identity) for ECO65.
+        if args.stack_closer_m is not None and not 0 < abs(args.stack_closer_m) <= 0.6: raise SystemExit('STACK_CLOSER_M_OUT_OF_RANGE (0, 0.6] m')
+        if args.stack_shift_y_m is not None and not 0 < abs(args.stack_shift_y_m) <= 0.4: raise SystemExit('STACK_SHIFT_Y_M_OUT_OF_RANGE (0, 0.4] m')
+        T = np.asarray(obs['T_world_camera'], float); original = T.copy()
+        T[0, 3] += float(args.stack_closer_m or 0.); T[1, 3] += float(args.stack_shift_y_m or 0.)
         obs['T_world_camera'] = T.tolist()
-        obs['offline_stack_shift'] = dict(base_x_m=float(args.stack_closer_m), original_T_world_camera=original.tolist(),
-            rule='CAMERA_POSE_MOVED_ALONG_BASE_X_SO_THE_MEASURED_SCENE_MOVES_TOWARDS_THE_ROBOT',
-            basis='user 2026-12-11 "尝试把箱堆拉近后，再测试第二层的顶吸和第一层的正吸"; offline what-if, never a field frame',
-            not_modelled='the camera would see a nearer stack differently (larger in the image, other occlusions); the same '
-                         'image and masks are used')
+        if args.stack_closer_m is not None:
+            obs['offline_stack_shift'] = dict(base_x_m=float(args.stack_closer_m), original_T_world_camera=original.tolist(),
+                rule='CAMERA_POSE_MOVED_ALONG_BASE_X_SO_THE_MEASURED_SCENE_MOVES_TOWARDS_THE_ROBOT',
+                basis='user 2026-12-11 "尝试把箱堆拉近后，再测试第二层的顶吸和第一层的正吸"; offline what-if, never a field frame',
+                not_modelled='the camera would see a nearer stack differently (larger in the image, other occlusions); the same '
+                             'image and masks are used')
+        else:
+            obs['offline_stack_shift'] = dict(original_T_world_camera=original.tolist(),
+                not_modelled='the camera would see the moved stack differently; the same image and masks are used')
+        if args.stack_shift_y_m is not None:
+            obs['offline_stack_shift'].update(base_y_m=float(args.stack_shift_y_m),
+                base_y_rule='CAMERA_POSE_MOVED_ALONG_BASE_Y_SO_THE_MEASURED_SCENE_MOVES_ALONG_BASE_Y',
+                base_y_basis='user 2026-12-13 "将机械臂底座向-y方向移动，能否解决顶层右箱的直线外拉问题"; the robot base moved by '
+                             '-DY relative to the machine and the stack; offline what-if, never a field frame')
         (out/'observation.json').write_text(json.dumps(obs, indent=2, ensure_ascii=False))
     record_q_start = list(obs['q_start'])
     if args.start_arm_deg is not None:

@@ -1,3 +1,32 @@
+# December 13: robot base along -Y for the top-layer right carton, tool parallel to YZ on the transverse belt, top-grip cups (offline what-if)
+
+User request 2026-12-13: "一是将机械臂底座向-y方向移动，能否解决顶层右箱的直线外拉问题，这点你也去问问“放箱改到横带升降同步”这个对话，二是第二层的
+1号箱的正吸失败，改为脱垛后以吸具平行于yz平面的姿态释放到横带上，能否成功？三是第二层的1号箱和0号箱的顶吸成功，吸盘有多少附着到了箱面". Analysis
+and offline options only; branch `feat/eco65-direct-next-20261209`; no native change (dev21); the field tree and the active field
+configuration unchanged. Evidence `docs/evidence/20261213_base_shift_y/README.md`.
+
+- Robot base along -Y, modelled as the robot alone moving relative to the machine and the stack (the whole unit would push the right
+  side panel layout_part_341 into the stack): `site_layout.offline_robot_base_shift {xyz_m, basis}` (offline only; STEP parts at
+  -xyz_m in the base frame) + `tools/replay_single_carton_record.py --stack-shift-y-m DY` + the variant's machine coordinates moved
+  (release point / region, both belts, side-step walls, channel bounds): `_box233_ybase{05,10,15}_analysis_20261213`, with the 12-12
+  base shift 0.15 m along -X. Result: the right carton's straight pull fails at every -Y (0.05 / 0.10 / 0.15 m) at the same point
+  (0.225 m of 0.251 m, TCP x -0.284, J1 -88 deg, J5 +/-176 deg): with the tool axis horizontal along -X, J5 is locked to J1 and the
+  wrist point reaching x ~-0.06 m (the arm-plane offset 0.0589 m) drives J5 to its limit, independent of Y (explanation from the
+  session "放箱改到横带升降同步", confirmed by the replays). Middle / left: planned at 0.05 m; at 0.10 / 0.15 m the carried carton
+  hits the right side panel on the transfer line (left at 0.10 m: approach OMPL budget). Options left to the user (criterion
+  changes, not done): pull only the extent along the pull (0.191 m), less -X shift (0.10 m: pull passes, transfer hits part_341),
+  turn earlier in the merged segment.
+- `release_pose.transverse_belts.tool_orientation {mode: TOOL_FACE_PARALLEL_TO_BASE_YZ, basis, carton_bottom_z_m (optional)}`
+  (absent = tool -Z unchanged; belt points only): tool axis base -X (plate parallel to base YZ) by the smallest rotation from the
+  contact, rolled about base X so that the carried carton stands upright; the belt point is the carton footprint centre; the carton
+  bottom at the tool-down rule's height or at carton_bottom_z_m; footprint, IK (detach end first seed, least travel), FK (1 mm,
+  0.5 deg) and every later check unchanged. Implementer's reading. Variants `_box233_belt_tool_yz` / `_low` (bottom z -0.12 m).
+  Second-layer carton 1 at base -X 0.15 m: no plan with either (belt 356 keeps the TCP at x -0.26 .. -0.30, on the same J1/J5 lock
+  line: 10 of 15 fitting points without IK, 5 folded to J3 -155 deg with link_2 vs link_5 1.48 mm on the transfer line; low: no
+  native IK; tool +X out of reach; belt 387 0.20 m along Y < the 0.233 m carton).
+- Second-layer top grip at base -X 0.15 m (12-12 plans): 3 of 12 cups on the top face for each carton (part_002 / 004 / 006, one
+  row); holding capacity record-only HOLDING_CAPACITY_INSUFFICIENT (peel margin 0.155 / 0.171). Physical acceptance NOT_RUN.
+
 # December 12 evening: base moved 0.15 m along -X - front grip of the top and second layers, top and front grip of the bottom layer (offline what-if)
 
 User request 2026-12-12: "在底座沿 -X 移0.15m处，尝试两件事，一是顶层3箱和第二层的2箱，正吸能否成功，二是最底层的3箱，其尺寸和第二层的2箱

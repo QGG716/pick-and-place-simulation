@@ -25,6 +25,24 @@ def registration_limits(config):
     return limits
 
 
+def offline_robot_base_shift(c):
+    """``offline_robot_base_shift={xyz_m: [dx, dy, dz], basis}`` (offline what-if only, user 2026-12-13
+    "将机械臂底座向-y方向移动"; absent = unchanged): the robot base is moved by xyz_m (base axes) relative to the
+    machine, so in the moved base frame every STEP layout part (side panels, belts, lift, top cover) lies at -xyz_m
+    from its design pose. The measured stack is moved by the replay tool (--stack-shift-y-m); configured base-frame
+    coordinates of machine parts (release region, belts, walls) are the variant's. Returns (4x4 S, record) or None."""
+    s=(c or {}).get('offline_robot_base_shift')
+    if s is None:return None
+    if (not isinstance(s,dict) or set(s)!={'xyz_m','basis'} or not isinstance(s['basis'],str) or not s['basis'].strip()
+            or not isinstance(s['xyz_m'],(list,tuple)) or len(s['xyz_m'])!=3 or any(type(v) not in (int,float) for v in s['xyz_m'])):
+        raise ValueError('SITE_LAYOUT_OFFLINE_ROBOT_BASE_SHIFT_INVALID: {xyz_m: [dx, dy, dz], basis}')
+    v=np.asarray(s['xyz_m'],float)
+    if not np.isfinite(v).all() or np.linalg.norm(v)>.5:raise ValueError('SITE_LAYOUT_OFFLINE_ROBOT_BASE_SHIFT_OUT_OF_RANGE: |xyz_m| <= 0.5 m')
+    S=np.eye(4);S[:3,3]=-v
+    return S,dict(xyz_m=v.tolist(),basis=s['basis'],rule='LAYOUT_PARTS_MOVED_BY_MINUS_THE_ROBOT_BASE_SHIFT_IN_THE_BASE_FRAME',
+                  scope='OFFLINE_WHAT_IF_NOT_A_FIELD_LAYOUT')
+
+
 TRANSFORM_SOURCES=('RGBD_REGISTRATION','CAD_DESIGN_USER_CONFIRMED')
 DEPTH_POLICIES=('KEEP_ALL_RGBD','STEP_PARTS_REPLACE_RGBD')
 
@@ -155,6 +173,8 @@ def _load_layout_uncached(config,root,frozen_lift=None):
             raise ValueError('LAYOUT_ASSOCIATION_DISTANCE_REQUIRED_ABOVE_ACCEPTANCE_GATE')
     for key in keys:
         if not isinstance(c.get(key),str) or not c[key].strip():raise ValueError('SITE_LAYOUT_BASIS_REQUIRED:'+key)
+    shift=offline_robot_base_shift(c)
+    if shift is not None:T=shift[0]@T
     excluded=c.get('excluded_part_ids')
     ids={p['id'] for p in report['parts']}
     if not isinstance(excluded,list) or any(not isinstance(i,str) for i in excluded) or len(set(excluded))!=len(excluded) or not set(excluded)<=ids:
@@ -254,6 +274,7 @@ def _load_layout_uncached(config,root,frozen_lift=None):
             kept=len(world),pruned=len(pruned),pruned_ids=sorted(o['id'] for o in pruned),
             basis='WHOLLY_OUTSIDE_WORKSPACE_BOUNDS_BEYOND_BOUNDARY_WALLS'))
     if mechanism_identity is not None:identity['mechanism']=mechanism_identity
+    if shift is not None:identity['offline_robot_base_shift']=shift[1]
     return dict(world=world,triangles=np.concatenate(triangles),inputs=inputs,fixed_mount_pairs=pairs,
         fixed_mount_basis='; '.join(m['basis'] for m in mounts),
         identity=identity,transform_source=mode,rgbd_depth_policy=depth,transform_basis=c['transform_basis'],
