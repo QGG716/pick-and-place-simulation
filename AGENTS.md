@@ -1,3 +1,22 @@
+# December 13 full-face simulation: upper-arm gate opened step by step, second pass over L4 / L5 (offline)
+
+User 2026-12-13: "适当放开上臂门，再试试L5和L4未卸下的箱子" (with 12-10 "你先逐渐放开、依次测试，最后我再来定"). Offline simulation only;
+simulator options, default off; no change to `single_carton/*.py`, the field path, configuration or trees. Everything of the
+sections below stays in force unless named here.
+
+- Simulator `--resume-chain RUN` (a finished `--decisions-20261212` run): the cartons it unloaded stay gone, the ones it left are
+  tried again in the job order, continuing its chain from its last unloaded carton (end pose, lift height, clock, that carton's
+  release / clearing / empty return); its attempt folders are linked and report and timeline merged. `--gate-steps-deg 65,70,75,80,90`
+  (needs --decisions-20261212): per carton on L4-L6 the upper-arm gate (checked on the approach-end IK branches only) opened step by
+  step, the first step with a plan kept; transverse belt over every step first, then longitudinal; chained start first, then the
+  observation start. Steps and the 90 deg cap are the implementer's values.
+- Result (`docs/evidence/20261213_gate_pass2/README.md`, resumed from `full-gate60`): L5 C1 at 65 deg, L4 C3 at 70, L4 C2 at 75
+  (top grip, longitudinal belt, all chained; upper arm 61-73 deg at the approach end, 70-86 deg at the contact end): 23 of 30
+  (transverse 13, longitudinal 10), timeline 1324.2 s. L4 C1 none up to 90 deg: at 90 its top-grip approach paths keep tool part_000
+  1.497-1.498 mm from the left side panel 072 (1.5 mm required). L5 C1 on the transverse belt fails at every step only on its empty
+  return (not executed when chained): cup lips 1.493-1.496 mm from 072. Pending the user: the gate value, the L4 C1 approach, whether
+  each chained carton's return must still be planned. 3D viewer `--run chain-g60-pass2`. Physical acceptance NOT_RUN.
+
 # December 12 full-face simulation: chained cartons, lift in the pick-and-place cycle, transverse belt at the synchronised height (offline)
 
 User 2026-12-12: "一是从上箱的释放点直接去下一箱的抓取点，相邻两箱的抓放要衔接起来，二是所有箱子尽量放横带，落箱高度是箱底-5cm，三是把横带升降

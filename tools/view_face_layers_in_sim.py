@@ -49,6 +49,9 @@ FULL_GATES_20261210B = (50, 60)   # top-down runs that finished before the user 
 RUNS = {
     # 2026-12-12 (user "从上箱的释放点直接去下一箱的抓取点 ... 所有箱子尽量放横带，落箱高度是箱底-5cm ... 把横带升降加入抓放环节 ...
     # 横带达不到落箱高度要求的，才放纵带"): one chained run from the top; the overview has a second view that plays the whole chain.
+    # 2026-12-13 (user "适当放开上臂门，再试试L5和L4未卸下的箱子"): the chain-g60 run continued by a second pass over the cartons
+    # it left, the upper-arm gate opened 65 / 70 / 75 / 80 / 90 deg per carton (the first step with a plan kept).
+    'chain-g60-pass2': ('12-13 · 12-12 连续卸 + 第二遍：L4/L5 剩下的箱子上臂门逐档放开（65–90°）', BASE_20261212, [('pass2-gates', None)]),
     'chain-g60': ('12-12 · 相邻两箱衔接 + 升降随动 · 从顶往下连续卸（L4–L6 大臂门 60°，预算 180 s）', BASE_20261212, [('full-gate60', None)]),
     # Second round of 2026-12-10 (most-seal array orientation, partial top grips, release edges, J1 window; the upper-arm
     # gate of L4-L6 relaxed step by step, user "你先逐渐放开、依次测试，最后我再来定"). The complete sweep is the one before the
@@ -433,7 +436,7 @@ def main():
         out = []
         for a in row.get('attempts') or []:
             adir = attempt_folder(folder, cid, a)
-            tag = f"{a['plan']} {GRIP_CN[a['grip']]}"
+            tag = f"{a['plan']} {GRIP_CN[a['grip']]}" + (f" · 门 {a['gate_deg']:g}°" if a.get('gate_deg') else '')
             if adir is None:
                 continue
             world = json.loads((adir/'native-scene.json').read_text())['world'] if (adir/'native-scene.json').is_file() else []
@@ -481,7 +484,13 @@ def main():
                        + (f" · 等转运门 {ch['transfer_gate_wait_s']:.1f} s" if ch.get('transfer_gate_wait_s') else '')
                        + (f" · 升降 {1000 * lift['h_from_m']:.0f}→{1000 * lift['h_to_m']:.0f} mm {lift['seconds']:.1f} s" if lift else ' · 升降不动'))
         ov = str(row.get('posture_override') or '')
-        if ov.startswith('UPPER_ARM_GATE_RELAXED_TO_'):
+        steps = row.get('gate_steps_deg')
+        if steps:
+            tried = sorted({t['gate_deg'] for t in row.get('chain_tries') or [] if t.get('gate_deg') is not None})
+            out.append(f"● 第二遍（12-13 '适当放开上臂门'）：上臂门逐档 {'/'.join(f'{g:g}' for g in steps)}°，"
+                       + (f"放到 {row['gate_deg']:g}° 规划成功" if row.get('gate_deg') else '各档都没规划出')
+                       + f"（试过 {'/'.join(f'{g:g}' for g in tried)}°；横带各档先试，再纵带；软偏好、朝向门、J1 窗口和其余检查不变）")
+        elif ov.startswith('UPPER_ARM_GATE_RELAXED_TO_'):
             out.append(f"● 这层大臂门放宽到 {ov.split('_TO_')[1].split('_DEG')[0]}°（12-10 第二轮，逐步放开、由用户定；软偏好、朝向门和其余检查不变），顶吸优先")
         elif ov:
             out.append('● 这层按 12-10 第九条去掉了 45° 大臂门（软偏好、朝向门和其余检查不变），顶吸优先')

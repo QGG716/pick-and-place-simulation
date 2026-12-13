@@ -138,6 +138,71 @@ CHAIN_BASIS = ('User 2026-12-12 "从上箱的释放点直接去下一箱的抓�
                'clear (user decision 2026-12-07 5 "等清空后再规划"); after a longitudinal release the previous drop envelope is an '
                'obstacle of approach / contact / detach and the transfer waits for the clearing time (rule L 2026-12-03)')
 
+
+# User 2026-12-13 "适当放开上臂门，再试试L5和L4未卸下的箱子" (with 2026-12-10 "你先逐渐放开、依次测试，最后我再来定"), applied with
+# --resume-chain RUN --gate-steps-deg ...: a second pass over the cartons a finished 2026-12-12 chain left, continuing that chain
+# (its end pose, lift height, clock and previous carton), the upper-arm gate of L4-L6 opened step by step per carton.
+REQUEST_20261213 = '2026-12-13：适当放开上臂门，再试试 L5 和 L4 未卸下的箱子（接着 12-12 连续卸完的状态，第二遍）'
+GATE_STEPS_BASIS = ('User 2026-12-13 "适当放开上臂门，再试试L5和L4未卸下的箱子" with 2026-12-10 "你先逐渐放开、依次测试，最后我再来定": per '
+                    'carton the upper-arm gate of L4-L6 is opened step by step and the first step with a complete plan is kept; the '
+                    'transverse belt over every step first, then the longitudinal belt (2026-12-12 "所有箱子尽量放横带 ... 横带达不到落箱'
+                    '高度要求的，才放纵带"); within a step the chained start first, then the observation start (2026-12-12 chain rule). '
+                    'Steps and the 90 deg cap (upper arm horizontal, the 12-10 sweep 50-90) are implementer values; the soft posture '
+                    'preference, the arm-facing rule, the J1 window and every other check unchanged')
+RESUME_BASIS = ('User 2026-12-13 "再试试L5和L4未卸下的箱子": the cartons the earlier chain unloaded stay gone, the ones it left (not '
+                'unloaded, or not attempted under one) are tried again in the continuous-job order, continuing its chain from the end '
+                'of its last unloaded carton (end pose, lift height, clock, that carton\'s release, clearing and empty return); its '
+                'attempt folders are linked, so the merged report and timeline cover the whole face')
+
+
+def parse_gate_steps(text):
+    """--gate-steps-deg: ascending distinct upper-arm gates (deg), each within 45..180."""
+    steps = [float(x) for x in str(text).split(',') if x.strip()]
+    if not steps or any(not 45. <= g <= 180. for g in steps) or steps != sorted(set(steps)):
+        raise SystemExit('GATE_STEPS_DEG: ascending distinct values within 45..180')
+    return steps
+
+
+def resume_state(run_dir):
+    """The finished chain of an earlier --decisions-20261212 run (2026-12-13 second pass): its report, the ids it unloaded
+    and left, and the chain state after its last unloaded carton (end pose, lift height, clock, the previous-carton
+    record the next carton's waits, drop obstacle and fallback return need)."""
+    run_dir = Path(run_dir)
+    rep = json.loads((run_dir / 'simulation-report.json').read_text(encoding='utf-8'))
+    rec = rep.get('chain') or {}
+    if not rec.get('complete') or not rec.get('events'):
+        raise SystemExit('RESUME_CHAIN_NEEDS_A_FINISHED_DECISIONS_20261212_RUN')
+    rows = rep['results']
+    done = [r for r in rows if r['result'] == 'UNLOADED']
+    left = [r['id'] for r in rows if r['result'] in ('NOT_UNLOADED', 'NOT_ATTEMPTED_CARTON_ON_TOP')]
+    if not done:
+        raise SystemExit('RESUME_CHAIN_RUN_UNLOADED_NOTHING')
+    last = max(done, key=lambda r: r['chain']['t_end_s'])
+    ch = last['chain']
+    plan = json.loads((run_dir / ch['folder'] / 'plan.json').read_text(encoding='utf-8'))
+    segs = plan['segments']
+    end_q = [s for s in segs if s['stage'] != 'return_empty'][-1]['prepared']['points'][-1]['q']
+    ret_k = next(k for k, s in enumerate(segs) if s['stage'] == 'return_empty')
+    prev = dict(id=last['id'], release_to=last['release_to'], t_release=float(ch['t_release_s']),
+                clear_at=float(ch['t_release_s']) + float(ch['clearing']['clearing_time_s']),
+                return_s=len(segs[ret_k]['prepared']['points']) * 0.005, drop=released_drop(plan, dict(id=last['id']), last['plan']),
+                folder=ch['folder'], return_index=ret_k)
+    return dict(report=rep, done=[r['id'] for r in done], left=left, q=np.asarray(end_q, float), h=float(rec['lift_h_end_m']),
+                t=float(ch['t_end_s']), prev=prev, events=[e for e in rec['events'] if e['kind'] != 'return_last'],
+                h_home=rec.get('lift_h_start_m'), last=last['id'])
+
+
+def link_attempts(src, out):
+    """Relative links in ``out`` to every attempt folder of the earlier run (``NN-<carton>-...``); returns how many."""
+    import os
+    import re
+    n = 0
+    for p in sorted(Path(src).iterdir()):
+        if p.is_dir() and re.match(r'\d\d-sim_', p.name):
+            (out / p.name).symlink_to(os.path.relpath(p, out)); n += 1
+    return n
+
+
 def sim_box(spec, grip, index):
     """face.sim_box with the grip named as the planner names it; SIDE binds the carton's inner side face (the one away
     from the nearer side panel; user 2026-12-10)."""
@@ -196,6 +261,9 @@ def build_parser():
                    help='2026-12-12 (implies --decisions-20261210b): chained cartons (next approach from the previous end), lift moves '
                         'between cartons in the timeline, transverse release only at the synchronised height, else longitudinal')
     p.add_argument('--lift-speed-m-s', type=float, default=LIFT_SPEED_M_S, help='lift speed of the timeline (implementer value, pending calibration)')
+    p.add_argument('--resume-chain', help='finished --decisions-20261212 run folder: try the cartons it left, continuing its chain (2026-12-13)')
+    p.add_argument('--gate-steps-deg', help='upper-arm gates of L4-L6 tried in turn per carton, e.g. 65,70,75,80,90 (needs --decisions-20261212; '
+                                            'user 2026-12-13 "适当放开上臂门")')
     p.add_argument('--output', required=True)
     return p
 
@@ -382,6 +450,12 @@ def main():
     a = build_parser().parse_args()
     if a.gap_m < .020 - 1e-9: raise SystemExit('GAP_BELOW_USER_MINIMUM_20_MM')
     grips = [g for g in a.grips.split(',') if g]; plans = [p for p in a.plans.split(',') if p]
+    gate_steps = None
+    if a.gate_steps_deg:
+        if not a.decisions_20261212: raise SystemExit('GATE_STEPS_NEED_DECISIONS_20261212')
+        gate_steps = parse_gate_steps(a.gate_steps_deg)
+        if a.relaxed_gate_deg is None: a.relaxed_gate_deg = gate_steps[0]
+    if a.resume_chain and not a.decisions_20261212: raise SystemExit('RESUME_CHAIN_NEEDS_DECISIONS_20261212')
     if a.decisions_20261212:
         a.decisions_20261210b = True
         if not 0.005 <= a.lift_speed_m_s <= 1.: raise SystemExit('LIFT_SPEED_M_S_0.005..1')
@@ -393,7 +467,10 @@ def main():
     if not set(grips) <= {'FRONT', 'TOP', 'SIDE'} or not grips: raise SystemExit('GRIPS: FRONT, TOP, SIDE')
     if 'SIDE' in grips and not a.decisions_20261210: raise SystemExit('SIDE_GRIP_NEEDS_DECISIONS_20261210')
     if not set(plans) <= {'A', 'B'} or not plans: raise SystemExit('PLANS: A, B')
+    resume = resume_state(Path(a.resume_chain).resolve()) if a.resume_chain else None
     out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
+    if resume is not None:
+        resume['linked'] = link_attempts(Path(a.resume_chain).resolve(), out)
     path, bounds, cfg = site_config(a, out)
     conf = load(path)
     from unloading_sim.workbench.single_carton.site_layout import load_layout
@@ -414,7 +491,8 @@ def main():
     pl = SinglePlanner(conf, load_mapping(conf['execution']['mapping']), Authority('eco65_single_carton_segment_v1'), model)
     pl.build()
     q0 = np.deg2rad(np.asarray(cfg['observation_start']['q_deg'], float)); q = q0.copy()
-    remaining = {s['id']: s for s in specs if s['id'] not in blocked and (a.start_layer is None or s['layer'] <= a.start_layer)}
+    remaining = {s['id']: s for s in specs if s['id'] not in blocked and (a.start_layer is None or s['layer'] <= a.start_layer)
+                 and (resume is None or s['id'] not in resume['done'])}
     todo = face.order([s for s in specs if s['id'] in remaining])
     skipped_low = []
     if a.decisions_20261210:
@@ -423,18 +501,26 @@ def main():
         skipped_low = [s['id'] for s in todo if s['layer'] < MIN_LAYER_20261210]
         todo = [s for s in todo if s['layer'] >= MIN_LAYER_20261210]
     gate_policy = deepcopy(pl.posture_policy)
+    if resume is not None: todo = [s for s in todo if s['id'] in resume['left']]
     if a.only: todo = [s for s in todo if s['id'] in a.only.split(',')]
     if a.layer: todo = [s for s in todo if s['layer'] == a.layer]
     if a.max_cartons: todo = todo[:a.max_cartons]
     print(json.dumps(dict(scissor_end_x_m=end_x, stack_front_x_m=front_x, grid={k: grid[k] for k in ('columns', 'layers', 'column_gap_m')},
                           cartons=len(specs), blocked=sorted(blocked), todo=len(todo)), ensure_ascii=False), flush=True)
     summary = []; started = time.monotonic(); search_contact = deepcopy(pl.site['contact_search'])
-    chain = None
+    chain = None; index_offset = 0
     if a.decisions_20261212:
         # 2026-12-12: every empty return ends at the observation start (J1 of q0), whatever the chained start.
         pl.return_j1_reference = q0.copy()
         chain = dict(h=float(pl.release_strategy['home_lift']['h_m']), t=0., q=q0.copy(), prev=None, events=[],
                      lift_speed_m_s=float(a.lift_speed_m_s), q0=q0.copy(), h_home=float(pl.release_strategy['home_lift']['h_m']))
+    if resume is not None:
+        # 2026-12-13 second pass: the earlier chain continues from its last unloaded carton; its rows stay in the report
+        # (the cartons it left are replaced by this pass's rows), its folders are linked, new folders number after its own.
+        chain.update(h=resume['h'], t=resume['t'], q=resume['q'].copy(), prev=deepcopy(resume['prev']), events=list(resume['events']))
+        left = set(resume['left'])
+        summary = [r for r in resume['report']['results'] if r['id'] not in left and r['result'] != 'NOT_ATTEMPTED_USER_SKIPPED_LOW_LAYER']
+        index_offset = len(resume['report']['order'])
     try:
         for n, spec in enumerate(todo):
             row = dict(id=spec['id'], layer=spec['layer'], column=spec['column'], centre=spec['centre'], extent_m=face.extent_of(spec).tolist(),
@@ -466,19 +552,20 @@ def main():
             others = [face.obstacle(o) for o in remaining.values() if o['id'] != spec['id']]
             world = deepcopy(world0) + face.walls(bounds) + others
 
-            def run_attempts(q_start, start_kind, pairs):
-                """This carton's attempts ``pairs`` (plan x grip) from q_start: (found, attempt records)."""
+            def run_attempts(q_start, start_kind, pairs, gate=None):
+                """This carton's attempts ``pairs`` (plan x grip) from q_start (upper-arm gate step ``gate``, None = the
+                carton's policy above): (found, attempt records)."""
                 found = None; records = []
                 for plan, grip in pairs:
                     box = sim_box(spec, grip, n)
                     world_t = world + [dict(id=box['id'], size=box['size_m'], pose=box['pose'], category='carton')]
-                    suffix = '-obs' if start_kind == 'OBSERVATION_START_FALLBACK' else ''
-                    folder = out / f'{n:02d}-{spec["id"]}-{plan.lower()}-{grip.lower()}{suffix}'; folder.mkdir()
+                    suffix = ('-obs' if start_kind == 'OBSERVATION_START_FALLBACK' else '') + ('' if gate is None else f'-g{gate:g}')
+                    folder = out / f'{n + index_offset:02d}-{spec["id"]}-{plan.lower()}-{grip.lower()}{suffix}'; folder.mkdir()
                     pl.site['contact_search'] = deepcopy(search_contact)
                     pl.strategy_plans = (plan,); pl.q_release = None; pl.release_for = None
                     failures = []; t0 = time.monotonic(); error = None; got = None; sweep = None
                     print(f'[{n + 1}/{len(todo)}] {spec["id"]} plan {plan} {grip} (bottom {row["bottom_above_ground_mm"]:.0f} mm above ground)'
-                          + ('' if chain is None else f' from {start_kind}'), flush=True)
+                          + ('' if chain is None else f' from {start_kind}') + ('' if gate is None else f' gate {gate:g} deg'), flush=True)
                     progress = lambda text, t0=t0: print(f'  [{time.monotonic() - t0:6.1f}s] {text}', flush=True)
                     # Rule L after a longitudinal release (2026-12-12 chain): the previous drop envelope is an obstacle of
                     # approach / contact / detach of a carton that also goes to the longitudinal belt (no lift move between).
@@ -506,6 +593,7 @@ def main():
                     attempt = dict(plan=plan, grip=grip, seconds=round(time.monotonic() - t0, 2), success=got is not None, error=error,
                                    strategy=strategy_summary(folder, box['id']), folder=folder.name,
                                    failures=[dict(candidate=f.get('candidate'), reason=str(f.get('reason'))[:400]) for f in failures][:8])
+                    if gate is not None: attempt['gate_deg'] = float(gate)
                     if chain is not None:
                         attempt.update(start=start_kind, q_start=np.asarray(q_start, float).tolist(),
                                        previous_drop_obstacle=None if prev is None or plan != 'B' or prev['release_to'] != 'LONGITUDINAL' else prev['id'])
@@ -539,15 +627,27 @@ def main():
                 # every grip from the chained start, then (the previous carton's return executed) from the observation start.
                 starts = [('CHAINED', chain['q'])]
                 if np.max(np.abs(chain['q'] - q0)) > 1e-9: starts.append(('OBSERVATION_START_FALLBACK', q0.copy()))
-                row['chain_tries'] = []; found = None
+                row['chain_tries'] = []; found = None; found_gate = None
+                # 2026-12-13 "适当放开上臂门": the gate steps on L4-L6 (transverse over every step first); one step (None) else.
+                steps = gate_steps if gate_steps is not None and free_arm else [None]
+                if steps[0] is not None: row['gate_steps_deg'] = list(steps)
                 for plan_k in plans:
                     pairs = [x for x in attempts_order if x[0] == plan_k]
-                    for start_kind, qs in starts:
-                        found, records = run_attempts(qs, start_kind, pairs)
-                        row['attempts'] += records
-                        row['chain_tries'].append(dict(plan=plan_k, start=start_kind, found=found is not None))
+                    for gate in steps:
+                        if gate is not None:
+                            pl.posture_policy = dict(deepcopy(gate_policy), upper_arm_max_from_vertical_deg=float(gate))
+                        for start_kind, qs in starts:
+                            found, records = run_attempts(qs, start_kind, pairs, gate)
+                            row['attempts'] += records
+                            row['chain_tries'].append(dict(plan=plan_k, start=start_kind, found=found is not None,
+                                                           **({} if gate is None else dict(gate_deg=float(gate)))))
+                            if found: found_gate = gate; break
                         if found: break
                     if found: break
+                if steps[0] is not None:
+                    row['posture_override'] = (f'UPPER_ARM_GATE_RELAXED_TO_{found_gate:g}_DEG_USER_2026_12_13_STEPWISE' if found
+                                               else f'UPPER_ARM_GATE_STEPS_{steps[0]:g}_TO_{steps[-1]:g}_DEG_USER_2026_12_13_NONE_PLANNED')
+                    if found: row['gate_deg'] = float(found_gate)
             if found:
                 plan, grip, got, box, sweep, plan_folder = found
                 remaining.pop(spec['id'])
@@ -588,13 +688,25 @@ def main():
         decisions.update(request_20261210b=REQUEST_20261210B, gate_layers=list(GATE_LAYERS_20261210B), relaxed_gate_deg=a.relaxed_gate_deg,
                          orientation=ORIENTATION, top_partial=TOP_PARTIAL, edge_alignment=EDGE_ALIGNMENT, j1_window_deg=J1_WINDOW_DEG,
                          j1_basis=J1_BASIS)
+    if gate_steps is not None or resume is not None:
+        decisions.update(request_20261213=REQUEST_20261213)
+        if gate_steps is not None: decisions.update(gate_steps_deg=gate_steps, gate_steps_basis=GATE_STEPS_BASIS)
+    order = [s['id'] for s in todo]
+    if resume is not None:
+        decisions.update(resume_basis=RESUME_BASIS)
+        order = list(resume['report']['order']) + order
     report = dict(scope='OFFLINE_SIMULATION_NOT_EXECUTABLE', hardware_execution='NOT_RUN', user_request=REQUEST, config=a.config,
                   decisions=decisions,
                   gap_m=a.gap_m, scissor_end_x_m=end_x, stack_front_x_m=front_x, floor_z_m=face.FLOOR_Z, grid=grid,
                   carton_size_lwh_m=list(face.CARTON_SIZE_LWH), budget_s=a.budget_s, ompl_budget_s=a.ompl_budget_s,
-                  grips=grips, plans=plans, blocked_by_fixed_structure=blocked, order=[s['id'] for s in todo], results=summary,
+                  grips=grips, plans=plans, blocked_by_fixed_structure=blocked, order=order, results=summary,
                   counts=counts, unloaded=sum(r['result'] == 'UNLOADED' for r in summary), attempted=len(summary), total=len(specs),
                   seconds=round(time.monotonic() - started, 1), stack=specs)
+    if resume is not None:
+        report['resumed_from'] = dict(run=str(Path(a.resume_chain).resolve().relative_to(ROOT)), last_unloaded=resume['last'],
+                                      unloaded_before=len(resume['done']), left=resume['left'], second_pass=[s['id'] for s in todo],
+                                      linked_folders=resume['linked'], chain_t_s=resume['t'], lift_h_m=resume['h'],
+                                      seconds_before=resume['report'].get('seconds'))
     if chain is not None:
         report['chain'] = chain_record(chain, a, final=True)
         (out / 'chain-timeline.json').write_text(json.dumps(report['chain'], ensure_ascii=False, indent=1, default=str), encoding='utf-8')
