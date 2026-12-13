@@ -583,6 +583,16 @@ def issues(c):
         from .planner import detach_pull_extent
         if detach_pull_extent(c)!='LARGEST_EXTENT' and c.get('planning_module')=='NATIVE':errors.append('detach_pull_extent 仅 PYTHON 规划流程支持')
     except ValueError as e:errors.append('detach_pull_extent: '+str(e))
+    # detach_transfer_early_turn (user request 2026-12-13, offline what-if, absent = off).
+    try:
+        from .planner import detach_transfer_early_turn,detach_pull_extent as _pull_mode
+        if detach_transfer_early_turn(c) is not None:
+            if c.get('planning_module')=='NATIVE':errors.append('detach_transfer_early_turn 仅 PYTHON 规划流程支持')
+            cs=c.get('cycle_structure') or {}
+            if cs.get('mode')!='OBSERVATION_RELEASE_SEPARATE' or cs.get('loaded_motion')!='DETACH_TRANSFER_ONE_SEGMENT':
+                errors.append('detach_transfer_early_turn 需要 cycle_structure OBSERVATION_RELEASE_SEPARATE + loaded_motion DETACH_TRANSFER_ONE_SEGMENT')
+            if _pull_mode(c)!='ALONG_PULL_DIRECTION':errors.append('detach_transfer_early_turn 需要 detach_pull_extent ALONG_PULL_DIRECTION')
+    except ValueError as e:errors.append('detach_transfer_early_turn: '+str(e))
     # detach_end_precheck (task 2026-12-03 step 5f, absent = off).
     try:
         from .planner import detach_end_precheck

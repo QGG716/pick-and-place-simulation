@@ -1,0 +1,48 @@
+early/dcbb19bc         carton 1 det 4 PLAN_READY planning 3.8 s motion 7.1 s profile OUTWARD pull 0.11893279045858167 turn {'back_m': 0.02, 'straight_m': 0.1590413528773429, 'turn_angle_deg': 70.02924412517295} at_rest False
+    turn try {}
+early/dcbb19bc         carton 2 det 3 PLAN_READY planning 7.2 s motion 8.5 s profile OUTWARD pull 0.18593546423988985 turn {'back_m': 0.02, 'straight_m': 0.22594087676025312, 'turn_angle_deg': 95.15102411264412} at_rest False
+    turn try {}
+early/dcbb19bc         carton 3 det None NO_PLAN    planning 23.9 s motion 0 s
+    failed -carton-1 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"}, {"profile": "OUTWARD_EARLY_TURN", "reason": "tr
+        OUTWARD detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED
+        OUTWARD_EARLY_TURN transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\", \\"site_layout_layout_part_341\\"], \\"edge
+early/e0db8266         carton 1 det None NO_PLAN    planning 14.9 s motion 0 s
+    failed -carton-1 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pa
+        OUTWARD transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"link_3\\", \\"part_039\\"], \\"edge\\": 0, \\"fraction\\": 0.1930419833514296, \\"surface_dis
+        OUTWARD_EARLY_TURN transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"e0db8266-254b-4f31-a080-ca367601d988-carton-1\\", \\"e0db8266-254b-4f31-a080-ca367601d988-car
+    failed -carton-0 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair
+        OUTWARD detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-1.0203928129597644, 1.168212258641622, -2.4592663567711353, -1.86467
+        OUTWARD_EARLY_TURN detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'link_5'], 'q_rad': [-0.6387609557338302, 0.7723991755493175, -2.418613591882705, -1.50510
+early-line-screen/dcbb19bc carton 1 det 4 PLAN_READY planning 4.5 s motion 7.1 s profile OUTWARD pull 0.11893279045858167 turn {'back_m': 0.02, 'straight_m': 0.1590413528773429, 'turn_angle_deg': 70.02924412517295} at_rest False
+    turn try {}
+early-line-screen/dcbb19bc carton 2 det 3 PLAN_READY planning 7.5 s motion 8.5 s profile OUTWARD pull 0.18593546423988985 turn {'back_m': 0.02, 'straight_m': 0.22594087676025312, 'turn_angle_deg': 95.15102411264412} at_rest False
+    turn try {}
+early-line-screen/dcbb19bc carton 3 det None NO_PLAN    planning 20.1 s motion 0 s
+    failed -carton-1 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"}, {"profile": "OUTWARD_EARLY_TURN", "reason": "tr
+        OUTWARD detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED
+        OUTWARD_EARLY_TURN transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\", \\"site_layout_layout_part_341\\"], \\"edge
+early-line-screen/e0db8266 carton 1 det None NO_PLAN    planning 27.7 s motion 0 s
+    failed -carton-1 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pa
+        OUTWARD transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"link_3\\", \\"part_039\\"], \\"edge\\": 0, \\"fraction\\": 0.1930419833514296, \\"surface_dis
+        OUTWARD_EARLY_TURN transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"e0db8266-254b-4f31-a080-ca367601d988-carton-1\\", \\"e0db8266-254b-4f31-a080-ca367601d988-car
+    failed -carton-0 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair
+        OUTWARD detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-1.0203928129597644, 1.168212258641622, -2.4592663567711353, -1.86467
+        OUTWARD_EARLY_TURN detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'link_5'], 'q_rad': [-0.6387609557338302, 0.7723991755493175, -2.418613591882705, -1.50510
+short/dcbb19bc         carton 1 det 4 PLAN_READY planning 4.6 s motion 7.1 s profile OUTWARD pull 0.11893279045858167 turn {'back_m': 0.02, 'straight_m': 0.1590413528773429, 'turn_angle_deg': 70.02924412517295} at_rest False
+    turn try {}
+short/dcbb19bc         carton 2 det 3 PLAN_READY planning 7.6 s motion 8.5 s profile OUTWARD pull 0.18593546423988985 turn {'back_m': 0.02, 'straight_m': 0.22594087676025312, 'turn_angle_deg': 95.15102411264412} at_rest False
+    turn try {}
+short/dcbb19bc         carton 3 det None NO_PLAN    planning 31.2 s motion 0 s
+    failed -carton-1 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"}, {"profile": "OUTWARD_020MM", "reason": "transfe
+        OUTWARD detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED
+        OUTWARD_020MM transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\", \\"site_layout_layout_part_341\\"], \\"edge
+        OUTWARD_005MM transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\", \\"site_layout_layout_part_341\\"], \\"edge
+short/e0db8266         carton 1 det None NO_PLAN    planning 24.5 s motion 0 s
+    failed -carton-1 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pa
+        OUTWARD transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"link_3\\", \\"part_039\\"], \\"edge\\": 0, \\"fraction\\": 0.1930419833514296, \\"surface_dis
+        OUTWARD_020MM transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"link_3\\", \\"part_039\\"], \\"edge\\": 0, \\"fraction\\": 0.21690951923915888, \\"surface_di
+        OUTWARD_005MM transfer:NO_RELEASE_REGION_POINT_PASSED:[{"point": [-0.1, -0.3], "reason": "TRANSFER_LINE:{\\"pair\\": [\\"link_3\\", \\"part_039\\"], \\"edge\\": 0, \\"fraction\\": 0.22437446074201897, \\"surface_di
+    failed -carton-0 detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair
+        OUTWARD detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-1.0203928129597644, 1.168212258641622, -2.4592663567711353, -1.86467
+        OUTWARD_020MM detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-0.7263293444871315, 0.8987968170908892, -2.4434459885929045, -1.6072
+        OUTWARD_005MM detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-0.6583833356549074, 0.8033772090575518, -2.4257552085471197, -1.5290

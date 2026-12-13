@@ -1,0 +1,368 @@
+[
+ {
+  "run": "early/dcbb19bc",
+  "carton": 1,
+  "det": 4,
+  "outcome": "PLAN_READY",
+  "planning_s": 3.8,
+  "motion_s": 7.1,
+  "segments_s": {
+   "approach": 1.67,
+   "contact": 1.1,
+   "detach_transfer": 3.39,
+   "return_empty": 0.9
+  },
+  "profile": "OUTWARD",
+  "rejected": [],
+  "turn": {
+   "back_m": 0.02,
+   "straight_m": 0.1590413528773429,
+   "turn_angle_deg": 70.02924412517295
+  },
+  "joined_at_rest": false,
+  "tries": [
+   {}
+  ],
+  "pull": 0.11893279045858167,
+  "pull_rule": "ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL"
+ },
+ {
+  "run": "early/dcbb19bc",
+  "carton": 2,
+  "det": 3,
+  "outcome": "PLAN_READY",
+  "planning_s": 7.2,
+  "motion_s": 8.5,
+  "segments_s": {
+   "approach": 2.23,
+   "contact": 1.1,
+   "detach_transfer": 4.24,
+   "return_empty": 0.92
+  },
+  "profile": "OUTWARD",
+  "rejected": [],
+  "turn": {
+   "back_m": 0.02,
+   "straight_m": 0.22594087676025312,
+   "turn_angle_deg": 95.15102411264412
+  },
+  "joined_at_rest": false,
+  "tries": [
+   {}
+  ],
+  "pull": 0.18593546423988985,
+  "pull_rule": "ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL"
+ },
+ {
+  "run": "early/dcbb19bc",
+  "carton": 3,
+  "det": null,
+  "outcome": "NO_PLAN",
+  "planning_s": 23.9,
+  "motion_s": 0,
+  "segments_s": {},
+  "failures": [
+   {
+    "target": "-carton-1",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}, {\"profile\": \"OUTWARD_EARLY_TURN\", \"reason\": \"tr",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "profile": "OUTWARD_EARLY_TURN",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\\\\", \\\\\"site_layout_layout_part_341\\\\\"], \\\\\"edge"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "run": "early/e0db8266",
+  "carton": 1,
+  "det": null,
+  "outcome": "NO_PLAN",
+  "planning_s": 14.9,
+  "motion_s": 0,
+  "segments_s": {},
+  "failures": [
+   {
+    "target": "-carton-1",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pa",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"link_3\\\\\", \\\\\"part_039\\\\\"], \\\\\"edge\\\\\": 0, \\\\\"fraction\\\\\": 0.1930419833514296, \\\\\"surface_dis"
+     },
+     {
+      "profile": "OUTWARD_EARLY_TURN",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"e0db8266-254b-4f31-a080-ca367601d988-carton-1\\\\\", \\\\\"e0db8266-254b-4f31-a080-ca367601d988-car"
+     }
+    ]
+   },
+   {
+    "target": "-carton-0",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-1.0203928129597644, 1.168212258641622, -2.4592663567711353, -1.86467"
+     },
+     {
+      "profile": "OUTWARD_EARLY_TURN",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'link_5'], 'q_rad': [-0.6387609557338302, 0.7723991755493175, -2.418613591882705, -1.50510"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "run": "early-line-screen/dcbb19bc",
+  "carton": 1,
+  "det": 4,
+  "outcome": "PLAN_READY",
+  "planning_s": 4.5,
+  "motion_s": 7.1,
+  "segments_s": {
+   "approach": 1.67,
+   "contact": 1.1,
+   "detach_transfer": 3.39,
+   "return_empty": 0.9
+  },
+  "profile": "OUTWARD",
+  "rejected": [],
+  "turn": {
+   "back_m": 0.02,
+   "straight_m": 0.1590413528773429,
+   "turn_angle_deg": 70.02924412517295
+  },
+  "joined_at_rest": false,
+  "tries": [
+   {}
+  ],
+  "pull": 0.11893279045858167,
+  "pull_rule": "ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL"
+ },
+ {
+  "run": "early-line-screen/dcbb19bc",
+  "carton": 2,
+  "det": 3,
+  "outcome": "PLAN_READY",
+  "planning_s": 7.5,
+  "motion_s": 8.5,
+  "segments_s": {
+   "approach": 2.23,
+   "contact": 1.1,
+   "detach_transfer": 4.24,
+   "return_empty": 0.92
+  },
+  "profile": "OUTWARD",
+  "rejected": [],
+  "turn": {
+   "back_m": 0.02,
+   "straight_m": 0.22594087676025312,
+   "turn_angle_deg": 95.15102411264412
+  },
+  "joined_at_rest": false,
+  "tries": [
+   {}
+  ],
+  "pull": 0.18593546423988985,
+  "pull_rule": "ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL"
+ },
+ {
+  "run": "early-line-screen/dcbb19bc",
+  "carton": 3,
+  "det": null,
+  "outcome": "NO_PLAN",
+  "planning_s": 20.1,
+  "motion_s": 0,
+  "segments_s": {},
+  "failures": [
+   {
+    "target": "-carton-1",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}, {\"profile\": \"OUTWARD_EARLY_TURN\", \"reason\": \"tr",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "profile": "OUTWARD_EARLY_TURN",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\\\\", \\\\\"site_layout_layout_part_341\\\\\"], \\\\\"edge"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "run": "early-line-screen/e0db8266",
+  "carton": 1,
+  "det": null,
+  "outcome": "NO_PLAN",
+  "planning_s": 27.7,
+  "motion_s": 0,
+  "segments_s": {},
+  "failures": [
+   {
+    "target": "-carton-1",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pa",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"link_3\\\\\", \\\\\"part_039\\\\\"], \\\\\"edge\\\\\": 0, \\\\\"fraction\\\\\": 0.1930419833514296, \\\\\"surface_dis"
+     },
+     {
+      "profile": "OUTWARD_EARLY_TURN",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"e0db8266-254b-4f31-a080-ca367601d988-carton-1\\\\\", \\\\\"e0db8266-254b-4f31-a080-ca367601d988-car"
+     }
+    ]
+   },
+   {
+    "target": "-carton-0",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-1.0203928129597644, 1.168212258641622, -2.4592663567711353, -1.86467"
+     },
+     {
+      "profile": "OUTWARD_EARLY_TURN",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'link_5'], 'q_rad': [-0.6387609557338302, 0.7723991755493175, -2.418613591882705, -1.50510"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "run": "short/dcbb19bc",
+  "carton": 1,
+  "det": 4,
+  "outcome": "PLAN_READY",
+  "planning_s": 4.6,
+  "motion_s": 7.1,
+  "segments_s": {
+   "approach": 1.67,
+   "contact": 1.1,
+   "detach_transfer": 3.39,
+   "return_empty": 0.9
+  },
+  "profile": "OUTWARD",
+  "rejected": [],
+  "turn": {
+   "back_m": 0.02,
+   "straight_m": 0.1590413528773429,
+   "turn_angle_deg": 70.02924412517295
+  },
+  "joined_at_rest": false,
+  "tries": [
+   {}
+  ],
+  "pull": 0.11893279045858167,
+  "pull_rule": "ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL"
+ },
+ {
+  "run": "short/dcbb19bc",
+  "carton": 2,
+  "det": 3,
+  "outcome": "PLAN_READY",
+  "planning_s": 7.6,
+  "motion_s": 8.5,
+  "segments_s": {
+   "approach": 2.23,
+   "contact": 1.1,
+   "detach_transfer": 4.24,
+   "return_empty": 0.92
+  },
+  "profile": "OUTWARD",
+  "rejected": [],
+  "turn": {
+   "back_m": 0.02,
+   "straight_m": 0.22594087676025312,
+   "turn_angle_deg": 95.15102411264412
+  },
+  "joined_at_rest": false,
+  "tries": [
+   {}
+  ],
+  "pull": 0.18593546423988985,
+  "pull_rule": "ENVELOPE_EXTENT_ALONG_THE_FACE_NORMAL"
+ },
+ {
+  "run": "short/dcbb19bc",
+  "carton": 3,
+  "det": null,
+  "outcome": "NO_PLAN",
+  "planning_s": 31.2,
+  "motion_s": 0,
+  "segments_s": {},
+  "failures": [
+   {
+    "target": "-carton-1",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}, {\"profile\": \"OUTWARD_020MM\", \"reason\": \"transfe",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"
+     },
+     {
+      "profile": "OUTWARD_020MM",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\\\\", \\\\\"site_layout_layout_part_341\\\\\"], \\\\\"edge"
+     },
+     {
+      "profile": "OUTWARD_005MM",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"dcbb19bc-d22e-427a-aa8a-826de387107e-carton-1\\\\\", \\\\\"site_layout_layout_part_341\\\\\"], \\\\\"edge"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "run": "short/e0db8266",
+  "carton": 1,
+  "det": null,
+  "outcome": "NO_PLAN",
+  "planning_s": 24.5,
+  "motion_s": 0,
+  "segments_s": {},
+  "failures": [
+   {
+    "target": "-carton-1",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pa",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"link_3\\\\\", \\\\\"part_039\\\\\"], \\\\\"edge\\\\\": 0, \\\\\"fraction\\\\\": 0.1930419833514296, \\\\\"surface_dis"
+     },
+     {
+      "profile": "OUTWARD_020MM",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"link_3\\\\\", \\\\\"part_039\\\\\"], \\\\\"edge\\\\\": 0, \\\\\"fraction\\\\\": 0.21690951923915888, \\\\\"surface_di"
+     },
+     {
+      "profile": "OUTWARD_005MM",
+      "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[{\"point\": [-0.1, -0.3], \"reason\": \"TRANSFER_LINE:{\\\\\"pair\\\\\": [\\\\\"link_3\\\\\", \\\\\"part_039\\\\\"], \\\\\"edge\\\\\": 0, \\\\\"fraction\\\\\": 0.22437446074201897, \\\\\"surface_di"
+     }
+    ]
+   },
+   {
+    "target": "-carton-0",
+    "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair",
+    "profiles": [
+     {
+      "profile": "OUTWARD",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-1.0203928129597644, 1.168212258641622, -2.4592663567711353, -1.86467"
+     },
+     {
+      "profile": "OUTWARD_020MM",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-0.7263293444871315, 0.8987968170908892, -2.4434459885929045, -1.6072"
+     },
+     {
+      "profile": "OUTWARD_005MM",
+      "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_1', 'link_5'], 'q_rad': [-0.6583833356549074, 0.8033772090575518, -2.4257552085471197, -1.5290"
+     }
+    ]
+   }
+  ]
+ }
+]

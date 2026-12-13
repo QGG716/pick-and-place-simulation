@@ -1,3 +1,28 @@
+# December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
+
+User request 2026-12-13: "尝试缩短外拉、提前转身这两个办法" (the options left open by the section below). Analysis and offline
+options only, robot base 0.15 m along -X (whole unit), no -Y shift; branch `feat/eco65-direct-next-20261209`; no native change
+(dev21); the field tree and the active field configuration unchanged. Evidence `docs/evidence/20261213_pull_short_early_turn/README.md`.
+
+- Shorter pull: variant `_box233_pull_short_analysis` = `_box233` + `detach_outward_clearance_m [0.06, 0.02, 0.005]` (6 cm first
+  as before, then 2 cm, 0.5 cm beyond the extent along the pull; the 12-02 turn rule unchanged). No code change.
+- `detach_transfer_early_turn {mode: TURN_AT_THE_PULL_EXTENT, basis}` (absent = off; PYTHON flow, OBSERVATION_RELEASE_SEPARATE +
+  DETACH_TRANSFER_ONE_SEGMENT + detach_pull_extent ALONG_PULL_DIRECTION, config.issues): one more straight profile
+  OUTWARD_EARLY_TURN after the OUTWARD ones (before the side step) whose LIN ends at the extent along the pull (rise unchanged);
+  in the merged segment the turn starts at the LIN end, rounding a corner extrapolated in joint space by 6 / 3 / 1.5 cm of TCP
+  travel along the LIN (loaded_merge.early_turn_path; turn samples inside the joint limits; none: joined at rest as before), and
+  the release-point screen of that profile checks the path it would send (turn + joint line, 0.05 deg) instead of the joint line
+  from the LIN end. Every other check unchanged. Implementer's construction; supersedes for that profile only the 12-02 "turn
+  2 / 1 / 0.5 cm before the end". Variant `_box233_early_turn_analysis`.
+- Results: the right carton's straight pull now plans and passes its audit with both (2 cm: J5 166 deg, 0.5 cm: 158, early turn:
+  155), but every longitudinal release point fails at the start of the transfer at 1.47-1.50 mm (1.5 mm required): the carried
+  carton vs the lower carton under the taken middle carton (its adjacent-contact piece, allowed in the detach only; after a pull
+  by the extent only the carton's back bottom edge is ~5 mm from its front edge), vs the right side panel part_341 (4.4 cm at
+  rest), vs observed returns. Middle / left unchanged (7.1 / 8.5 s). Second layer still 0/2 (carton 1: link_3 vs valve part_039,
+  early turn: still touching carton 0's adjacent piece; carton 0: link_1 / link_2 vs link_5 in the detach audit). Options left to
+  the user (not done): record-only contact with that lower carton in the transfer, take the right carton before the middle one.
+  Physical acceptance NOT_RUN.
+
 # December 13: robot base along -Y for the top-layer right carton, tool parallel to YZ on the transverse belt, top-grip cups (offline what-if)
 
 User request 2026-12-13: "一是将机械臂底座向-y方向移动，能否解决顶层右箱的直线外拉问题，这点你也去问问“放箱改到横带升降同步”这个对话，二是第二层的

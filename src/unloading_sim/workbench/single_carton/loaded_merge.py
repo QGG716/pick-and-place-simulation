@@ -126,6 +126,64 @@ def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False
                 turn_angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.)))))
 
 
+# detach_transfer_early_turn (user request 2026-12-13 "尝试缩短外拉、提前转身这两个办法", offline what-if; the
+# implementer's construction): the straight LIN ends where the carton is out by its extent along the pull, and the turn
+# starts there instead of 2 / 1 / 0.5 cm before the end of a pull that adds the clearance. The corner the turn rounds is
+# the LIN continued by ``tail_m`` of TCP travel, extrapolated in joint space with the LIN's own joint rate at its end
+# (no IK there: near the J1/J5 lock of a horizontal tool the IK of the full pull does not exist). Tails tried in order
+# (implementer's values): the 6 cm clearance of the straight profile, then half, then a quarter of it.
+EARLY_TURN_TAILS_M = (.06, .03, .015)
+
+
+def early_turn_path(waypoints, tcp, q_release, tail_m, straight_min_m, lower=None, upper=None):
+    """Dense joint samples of the whole LIN, a turn leaving its end tangentially and the direct joint line to q_release.
+
+    The turn is the cubic Bezier of ``blended_path`` with the corner at qv = q_end + (dq/dlambda at the end) x tail_m
+    (joint extrapolation of the LIN by tail_m of TCP travel) and the joint line qv -> q_release after it; every turn
+    sample must lie inside [lower, upper] when given (the corner itself need not)."""
+    spline, lam, start, axis, length = straight_line(waypoints, tcp)
+    tail = float(tail_m)
+    if tail <= 0:
+        raise MergeUnavailable('MERGE_EARLY_TURN_TAIL_NOT_POSITIVE')
+    if length < straight_min_m-1e-6:
+        raise MergeUnavailable('MERGE_EARLY_TURN_LIN_SHORTER_THAN_THE_PULL_EXTENT')
+    qR = np.asarray(q_release, float)
+    straight = straight_path(waypoints, tcp)['samples']
+    qe = straight[-1]
+    rate = np.asarray(spline(lam[-1], 1), float)
+    if not np.isfinite(rate).all() or np.linalg.norm(rate) < 1e-9:
+        raise MergeUnavailable('MERGE_EARLY_TURN_NO_JOINT_RATE_AT_THE_LIN_END')
+    qv = qe+rate*tail
+    d1 = float(np.linalg.norm(qv-qe)); total = float(np.linalg.norm(qR-qv))
+    if total < 1e-9 or d1 > total/2:
+        raise MergeUnavailable('MERGE_TURN_LONGER_THAN_HALF_THE_TRANSFER_LINE')
+    t1 = rate/np.linalg.norm(rate); t2 = (qR-qv)/total
+    p1 = qe; p2 = qv+t2*d1
+    B = [p1, p1+t1*(2/3)*d1, p2-t2*(2/3)*d1, p2]
+    polygon = sum(float(np.linalg.norm(B[k+1]-B[k])) for k in range(3))
+    n = max(8, int(np.ceil(polygon/SAMPLE_STEP_RAD)))
+    x = np.linspace(0., 1., n+1)[1:, None]
+    turn = (1-x)**3*B[0]+3*(1-x)**2*x*B[1]+3*(1-x)*x**2*B[2]+x**3*B[3]
+    if lower is not None and upper is not None:
+        lo, hi = np.asarray(lower, float), np.asarray(upper, float)
+        bad = np.flatnonzero(np.any((turn < lo) | (turn > hi), axis=1))
+        if len(bad):
+            j = int(np.argmax(np.max(np.maximum(turn[bad]-hi, lo-turn[bad]), axis=0)))
+            raise MergeUnavailable(f'MERGE_EARLY_TURN_OUTSIDE_JOINT_LIMITS: joint_{j+1} '
+                                   f'{np.degrees(turn[bad][:, j]).min():.1f}..{np.degrees(turn[bad][:, j]).max():.1f} deg')
+    line = np.asarray(_line(p2, qR))[1:]
+    samples = np.r_[straight, turn, line]
+    split = len(straight)-1; joined = split+len(turn)
+    corner = (1/8)*B[0]+(3/8)*B[1]+(3/8)*B[2]+(1/8)*B[3]
+    P = np.array([np.asarray(tcp(q), float)[:3, 3] for q in turn])
+    outward = float(np.max((P-np.asarray(tcp(qe), float)[:3, 3])@axis))
+    return dict(samples=samples, split=split, turn_end=joined, back_m=0., tail_m=tail, straight_m=length, pull_m=length,
+                line_start=start.tolist(), line_axis=axis.tolist(), joint_turn_rad=d1,
+                corner_offset_deg=float(np.degrees(np.linalg.norm(corner-qe))),
+                turn_angle_deg=float(np.degrees(np.arccos(np.clip(float(t1@t2), -1., 1.)))),
+                turn_tcp_further_out_m=outward, rule='EARLY_TURN_AT_THE_PULL_EXTENT_CORNER_EXTRAPOLATED_IN_JOINT_SPACE')
+
+
 # side_detach (user decision 2026-12-10 "按这个做"): the rounded corner between the side step LIN and the outward
 # LIN starts this far (TCP distance) before the side step's end and ends as far after the outward LIN's start, at most
 # a third of either line (implementer's value).

@@ -255,6 +255,25 @@ def pull_extent_record(site,box,candidate):
     if mode!='LARGEST_EXTENT':out['basis']=str(site['detach_pull_extent']['basis'])
     return out
 
+# detach_transfer_early_turn (user request 2026-12-13 "尝试缩短外拉、提前转身这两个办法", offline what-if; absent = off):
+# one more straight profile OUTWARD_EARLY_TURN after the OUTWARD ones (before the side step): its LIN pulls the carton
+# out by its extent along the pull only (the rise unchanged), and in the merged detach_transfer segment the turn starts
+# at the LIN end, rounding a corner extrapolated in joint space by loaded_merge.EARLY_TURN_TAILS_M of TCP travel
+# (loaded_merge.early_turn_path); the turn samples stay inside the joint limits; no tail passing: joined at rest at the
+# LIN end as for the other profiles. Every check unchanged. PYTHON flow, OBSERVATION_RELEASE_SEPARATE with
+# DETACH_TRANSFER_ONE_SEGMENT and detach_pull_extent ALONG_PULL_DIRECTION only (config.issues).
+EARLY_TURN_MODE='TURN_AT_THE_PULL_EXTENT'
+EARLY_TURN_PROFILE='OUTWARD_EARLY_TURN'
+
+
+def detach_transfer_early_turn(site):
+    value=(site or {}).get('detach_transfer_early_turn')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=EARLY_TURN_MODE or set(value)!={'mode','basis'}
+            or not str(value.get('basis','')).strip()):
+        raise ValueError('DETACH_TRANSFER_EARLY_TURN_INVALID: {mode: '+EARLY_TURN_MODE+', basis}')
+    return dict(value)
+
 RELEASE_BRANCH_MODES=('POSTURE_ORDER','NEAREST_GRASP_BRANCH')
 
 
@@ -3889,6 +3908,13 @@ class SinglePlanner(EmptyPlanner):
         else:
             goals=(self.detach_goals(actual,box,candidate,clearances[0],clearances[1:]) if rise=='WORLD_Z' else
                    self.detach_goals(actual,box,candidate,clearances[0],clearances[1:],rise=rise))
+        if detach_transfer_early_turn(self.site) is not None and cycle_structure.merged_loaded(self.cycle_policy):
+            # detach_transfer_early_turn (2026-12-13): the LIN of the early-turn profile ends at the pull extent.
+            extent=pull_extent(box,candidate,mode)[0] if mode!='LARGEST_EXTENT' else float(max(box['size_m']))
+            outward=np.asarray(candidate['face']['normal'],float)
+            goal=rigid(actual).copy();goal[:3,3]+=outward*extent;add_outward_rise(goal,actual,box,rise)
+            last=max(k for k,(name,_) in enumerate(goals) if name=='OUTWARD' or name.startswith('OUTWARD_'))
+            goals=list(goals[:last+1])+[(EARLY_TURN_PROFILE,goal)]+list(goals[last+1:])
         top=((candidate.get('contact_search') or {}).get('top_contact') or {})
         if top.get('grip')=='TOP_FACE' and top.get('detach'):
             # contact_search.top_contact.detach (offline what-if 2026-12-11, implementer's proposal pending the user):
@@ -4502,6 +4528,43 @@ class SinglePlanner(EmptyPlanner):
         edge_box=dict(box=box) if rp.edge_alignment(self.release_policy) is not None else {}
         standoff=float(np.linalg.norm(np.asarray(candidate['precontact_pose'])[:3,3]-np.asarray(candidate['tcp_pose'])[:3,3]))
         transfer_context=self.context(qe,world,box,candidate,'transfer',r['attachment'],release_supports)
+        # detach_transfer_early_turn (2026-12-13): the early-turn profile's transfer is screened along the path it would
+        # send - the turn at the LIN end (first tail whose turn stays inside the joint limits) and the joint line from the
+        # turn to q_release - instead of the joint line from the LIN end; no such tail: that joint line (the at-rest join
+        # plan_detach_transfer then uses). Absent switch or another profile: the unchanged joint line.
+        early_turn=None;early_paths={}
+        if name==EARLY_TURN_PROFILE and extraction is not None and cycle_structure.merged_loaded(self.cycle_policy):
+            from . import loaded_merge as lm
+            knots_,_=merge_coincident_knots(extraction['native_result']['points'])
+            early_turn=dict(lin=[list(map(float,p_['q'])) for p_ in knots_],straight_min=self.detach_transfer_straight_min(box,candidate,name),
+                            limits=self.limits.arrays()[:2])
+        def transfer_path(qR):
+            """(dense states from the LIN end to q_release, tail_m) of the early-turn profile; (None, None) otherwise."""
+            if early_turn is None:return None,None
+            key_=tuple(np.round(np.asarray(qR,float),12))
+            if key_ not in early_paths:
+                early_paths[key_]=(None,None)
+                for tail in lm.EARLY_TURN_TAILS_M:
+                    try:path=lm.early_turn_path(early_turn['lin'],self.coordinate_model.tcp,qR,tail,early_turn['straight_min'],*early_turn['limits'])
+                    except lm.MergeUnavailable:continue
+                    coarse=np.asarray(path['samples'][path['split']:],float)
+                    dense=[coarse[0]]
+                    for a_,b_ in zip(coarse[:-1],coarse[1:]):
+                        n_=max(1,int(np.ceil(np.max(np.abs(b_-a_))/np.deg2rad(.05))))
+                        dense.extend(a_+(b_-a_)*t_ for t_ in np.linspace(0.,1.,n_+1)[1:])
+                    early_paths[key_]=(np.asarray(dense),tail);break
+            return early_paths[key_]
+        def line_request_of(qR,row):
+            """joint_line_request of the transfer (the early-turn path as its probe path for that profile)."""
+            check,audit=self.joint_line_request(transfer_context,qe,qR)
+            states,tail=transfer_path(qR)
+            if states is not None:
+                row['screen']['early_turn_tail_m']=tail
+                check['probe_path']=[list(map(float,x)) for x in states]
+            return check,audit
+        def screened_states(qR):
+            states,_=transfer_path(qR)
+            return line_states(qe,qR) if states is None else states
         workers=[c for c in (clients or [primary])] or [primary]
         rows=[];fallback=None;started=time.monotonic()
         def reject(row,reason):
@@ -4548,10 +4611,15 @@ class SinglePlanner(EmptyPlanner):
                 if not line_first and not loaded_endpoint():return row
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
                 if wrong:reject(row,'TRANSFER_J1:'+json.dumps(wrong));return row
-                line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
+                if early_turn is None:line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
+                else:
+                    check_,audit_=line_request_of(qR,row);started_=time.monotonic()
+                    with timing.span('search.approach_line_check'):
+                        line=self.joint_line_result(self.native_call(check_,sub,'release-region-transfer-line-'+tag,120,cancelled,client),
+                                                    audit_,started_)
                 row['screen']['transfer_line']=line['conclusion'] if line['clear'] else line['failure']
                 if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));return row
-                states=line_states(qe,qR)
+                states=screened_states(qR)
                 if posture.front_only(self.posture_policy):
                     over=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
                     if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');return row
@@ -4613,7 +4681,7 @@ class SinglePlanner(EmptyPlanner):
                         'release-region-loaded-'+tag)
                 line_request=None
                 if not wrong_transfer:
-                    line_request,line_audit=self.joint_line_request(transfer_context,qe,qR)
+                    line_request,line_audit=line_request_of(qR,row)
                     add('line',line_request,'release-region-transfer-line-'+tag)
                     if landing_error is None and not wrong_return:
                         back_request,back_audit=self.joint_line_request(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q)
@@ -4644,7 +4712,7 @@ class SinglePlanner(EmptyPlanner):
                 line=self.joint_line_result(reply('line'),line_audit,started)
                 row['screen']['transfer_line']=line['conclusion'] if line['clear'] else line['failure']
                 if not line['clear']:reject(row,'TRANSFER_LINE:'+json.dumps(line['failure'],default=str));finish();return row
-                states=line_states(qe,qR)
+                states=screened_states(qR)
                 if posture.front_only(self.posture_policy):
                     over=posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
                     if over:row['screen']['reach_over']=over;reject(row,'TRANSFER_LINE_REACH_OVER');finish();return row
@@ -4681,7 +4749,7 @@ class SinglePlanner(EmptyPlanner):
                 record_only=self.loaded_return_record_only('transfer')
                 # The Python steps of the sequential screen, in its order (no side effects).
                 wrong_transfer=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
-                states=line_states(qe,qR)
+                states=screened_states(qR)
                 over=(posture.reach_over_violation(self.posture_policy,implementation=kernel_impl(self.site,"reach_over_implementation"),states=states)
                       if posture.front_only(self.posture_policy) else None)
                 verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
@@ -4693,7 +4761,7 @@ class SinglePlanner(EmptyPlanner):
                 qw=qR
                 wrong_return=None if landing_error is not None else cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
                 endpoint_request=dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate')
-                line_request,line_audit=self.joint_line_request(transfer_context,qe,qR)
+                line_request,line_audit=line_request_of(qR,row)
                 back_context=self.context(qw,release_world,rbox,rcandidate,'return_empty') if landing_error is None else None
                 back_request,back_audit=self.joint_line_request(back_context,qw,q) if back_context is not None else (None,None)
                 # The native checks the sequential walk reaches when every earlier native check passes.
@@ -5030,7 +5098,12 @@ class SinglePlanner(EmptyPlanner):
             def tcp_many(Q):
                 frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
                 return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
-        if side is None and self.native_detach_transfer_scope(client) is None:
+        early=profile==EARLY_TURN_PROFILE
+        if early:
+            chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
+                                                                               cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries,
+                                                                               early=True)
+        elif side is None and self.native_detach_transfer_scope(client) is None:
             # candidate_loop_implementation slice DETACH_TRANSFER: the loop below, the at-rest join and the
             # preparation in one sc_detach_transfer request; records, rows and checks as below.
             chosen,tries,knots,timed,prepared,scale=self.native_detach_transfer(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
@@ -5064,6 +5137,8 @@ class SinglePlanner(EmptyPlanner):
                                         straight_part_probe_states=[0,k],transfer_part_probe_states=[k,len(prepared['collision_path'])-1],
                                         detach_record=extraction['record'],q_release=qR.tolist(),
                                         **({} if side is None else dict(side_step=side,straight_min_m=straight_min)),
+                                        **({} if not early else dict(early_turn=dict(detach_transfer_early_turn(self.site),
+                                                                                     tails_m=list(lm.EARLY_TURN_TAILS_M)))),
                                         rule='STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT'))
         if chosen is None:planner['loaded_motion']['at_rest_timing']={k:timed[k] for k in ('detach_timing','transfer_timing')}
         if pull_mode!='LARGEST_EXTENT':
@@ -5269,15 +5344,19 @@ class SinglePlanner(EmptyPlanner):
                         speed_at_turn_rad_s=t['speed_at_turn_rad_s'],detach_timing=retimed(t['detach_timing']),transfer_timing=retimed(t['transfer_timing']))
         return retimed(t)
     def _detach_transfer_python(self,lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,vmax,amax,
-                                topp_impl,tcp_many,tries,curved=False):
-        """plan_detach_transfer's turn loop, at-rest join and preparation (the Python reference)."""
+                                topp_impl,tcp_many,tries,curved=False,early=False):
+        """plan_detach_transfer's turn loop, at-rest join and preparation (the Python reference). ``early``:
+        detach_transfer_early_turn (2026-12-13), the turn at the LIN end, tails loaded_merge.EARLY_TURN_TAILS_M."""
         from . import loaded_merge as lm
         tcp=self.coordinate_model.tcp;chosen=None;knots=None
-        for back in lm.BLEND_BACK_M:
-            row=dict(back_m=back)
-            try:path=lm.blended_path(lin,tcp,qR,back,straight_min,curved=curved)
+        lower,upper=self.limits.arrays()[:2]
+        for back in (lm.EARLY_TURN_TAILS_M if early else lm.BLEND_BACK_M):
+            row=dict(back_m=0.,tail_m=back) if early else dict(back_m=back)
+            try:path=(lm.early_turn_path(lin,tcp,qR,back,straight_min,lower,upper) if early else
+                      lm.blended_path(lin,tcp,qR,back,straight_min,curved=curved))
             except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
             row.update({k:path[k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
+            if early:row['turn_tcp_further_out_m']=path['turn_tcp_further_out_m']
             states=[list(map(float,x)) for x in path['samples'][path['split']:path['turn_end']+1]]
             context=transfer(states[0]);check=dict(context,op='validate',probe_path=states)
             audit=self.audit_method(context)
@@ -5286,7 +5365,7 @@ class SinglePlanner(EmptyPlanner):
                 if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
                 if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
             with timing.span('plan.detach_transfer_turn_screen',states=len(states)):
-                result=self.native_call(check,sub,f'{record}-turn-{int(round(back*1000)):02d}mm',120,cancelled,client)
+                result=self.native_call(check,sub,f'{record}-{"early-turn" if early else "turn"}-{int(round(back*1000)):02d}mm',120,cancelled,client)
             clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
             failure=result.get('path_failure') or (None if clear else result.get('failure'))
             if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
@@ -5304,7 +5383,8 @@ class SinglePlanner(EmptyPlanner):
                                       dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error
             progress(f'{record} 转弯都未通过检查，直线脱垛与转运在同一段内停一下再走（{timed["duration_s"]:.1f} s）')
         else:
-            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（转弯 {chosen["back_m"]*100:.1f} cm，'
+            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（'
+                     +(f'在直线末端转身，转角按再外拉 {chosen["tail_m"]*100:.1f} cm 外推，' if early else f'转弯 {chosen["back_m"]*100:.1f} cm，')+
                      f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
         a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
         scale=self.site['time_scale']
