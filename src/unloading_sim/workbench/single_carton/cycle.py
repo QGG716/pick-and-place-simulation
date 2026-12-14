@@ -111,6 +111,20 @@ class Cycle:
         self.rest_samples=None;self.on_transition=None
         # Direct start of the next carton from the release pose (2026-12-09); None = unchanged.
         self.after_release=None;self.ended_at=None;self.q_end=None;self.next_decision=None
+        # arrival_rule LAST_COMMAND_SENT_TRACKING (user decision 2026-12-14 "到位规则取消"): a segment ends at its last
+        # command with the arm still closing on it, so the at-end / at-rest guards below (release pose, return
+        # start, waits there) use the tracking bound the motion monitor held up to that end (3 deg) instead of 0.5 deg.
+        self.arrival_rule=(config or {}).get('arrival_rule')
+        self.at_end_rad=MonitorConfig().tracking_rad if self.arrival_rule else AT_START_RAD
+        # pressure_heartbeat_rule (user decision 2026-12-14 "吸盘压力读快一点"): the dwell of the pressure rule.
+        rule=(config or {}).get('pressure_heartbeat_rule')
+        self.dwell_override=None if not rule else float(rule['min_span_s'])
+        # segment_chain APPROACH_THEN_CONTACT_QUEUED (user decision 2026-12-14 item 2): the approach and the contact are
+        # submitted together, the contact queued behind the approach in the execution process (engine.CHAIN_MODE).
+        self.chain=(config or {}).get('segment_chain');self.chained_id=None
+    def _dwell(self,prefix):
+        """The pressure rule's span: the reviewed {grip,release}_dwell_s, or pressure_heartbeat_rule.min_span_s."""
+        return self.config[prefix+'_dwell_s'] if self.dwell_override is None else self.dwell_override
     @property
     def active(self):return self.state not in TERMINAL|{'IDLE','PLAN_READY'}
     def transition(self,state,**details):
@@ -194,7 +208,7 @@ class Cycle:
             self.stop_requested.clear();self.hardware_motion='NOT_STARTED'
             self.release_attempted=False;self.release_sent=False
             self.gate_index=None;self.release_s=None
-            self.ended_at=None;self.q_end=None;self.next_decision=None
+            self.ended_at=None;self.q_end=None;self.next_decision=None;self.chained_id=None
             self.transition('PLAN_READY')
     def start(self):
         with self.lock:
@@ -222,9 +236,14 @@ class Cycle:
         ticket=self.robot.submission_ticket()
         if self.state=='STOPPING' or self.stop_requested.is_set():raise ValueError('STOPPING')
         self.transition(self.movements[index])
+        chain=(self.chain is not None and index==0 and len(self.movements)>1 and self.movements[0]=='APPROACH'
+               and self.movements[1]=='CONTACT' and hasattr(self.robot,'submit_chain'))
         try:
             with timing.span('cycle.submit',segment=index):
-                self.motion_id=self.robot.submit(self.plan['segments'][index]['package'],cancel_ticket=ticket)
+                if chain:
+                    self.motion_id,self.chained_id=self.robot.submit_chain(self.plan['segments'][0]['package'],
+                                                                           self.plan['segments'][1]['package'],cancel_ticket=ticket)
+                else:self.motion_id=self.robot.submit(self.plan['segments'][index]['package'],cancel_ticket=ticket)
         except SubmissionRejected as e:
             self.record(kind='motion_rejected_before_start',cycle_task_id=self.task_id,segment=index,
                         reason=str(e),segment_motion='NOT_STARTED')
@@ -238,6 +257,8 @@ class Cycle:
             raise
         self.hardware_motion='SUBMITTED'
         self.record(kind='motion_task',cycle_task_id=self.task_id,motion_task_id=self.motion_id,segment=index)
+        if chain:self.record(kind='motion_task_queued',cycle_task_id=self.task_id,motion_task_id=self.chained_id,segment=1,
+                             rule=self.chain['mode'],basis=self.chain['basis'])
     def _advance(self,index):
         """Submit segment ``index``; the transfer waits for the receiver gate first (decision L)."""
         if self.transfer_gate is not None and self.movements[index] in GATED_MOVEMENTS:
@@ -315,6 +336,10 @@ class Cycle:
             if (pressure is not None and (self.state in LOADED_MOVEMENTS or (self.state==WAIT_RECEIVER and self.vacuum.monitor_holding))
                     and pressure['kpa']>self.config['hold_below_kpa'] and not self.grip_failed):raise ValueError('GRIPPER_PRESSURE_LOST')
             if self.state in ALL_MOVEMENTS:
+                if self.state=='APPROACH' and self.chained_id is not None and status.get('task_id')==self.chained_id:
+                    # segment_chain: the execution process went on with the queued contact at the approach's last command.
+                    self.motion_id,self.chained_id=self.chained_id,None
+                    self.transition('CONTACT',chained=True,motion_task_id=self.motion_id)
                 if status.get('task_id')!=self.motion_id:raise ValueError('ROBOT_TASK_ID_CHANGED')
                 if status.get('state')!='SUCCEEDED' or not status.get('arrival_confirmed'):return
                 if self.state=='APPROACH':self._motion(1)
@@ -329,7 +354,7 @@ class Cycle:
                 elif self.state=='RETURN_EMPTY':
                     # Separate cycle: back at the start (or the observation arm,
                     # return_to) after a confirmed release.
-                    if np.max(abs(q-self.end_q()))>AT_START_RAD:raise ValueError('RETURN_START_NOT_CONFIRMED')
+                    if np.max(abs(q-self.end_q()))>self.at_end_rad:raise ValueError('RETURN_START_NOT_CONFIRMED')
                     if not self.release_confirmed:raise ValueError('RELEASE_NOT_CONFIRMED_BEFORE_RETURN')
                     if self.dry_run:self.transition('COMPLETE',result=DRY_RUN_RESULT,q_returned=q.tolist());return
                     if self.grip_failed:
@@ -338,7 +363,7 @@ class Cycle:
                     self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',
                                     q_returned=q.tolist())
                 else:
-                    if np.max(abs(q-self.release_q()))>AT_START_RAD:
+                    if np.max(abs(q-self.release_q()))>self.at_end_rad:
                         raise ValueError('RETURN_START_NOT_CONFIRMED' if self.q_release is None else 'RELEASE_POSE_NOT_CONFIRMED')
                     self.release_check(q,self.plan)
                     if self.dry_run:
@@ -353,7 +378,7 @@ class Cycle:
             elif self.state==WAIT_RECEIVER:
                 # At rest at the previous segment's end until the receiver gate opens.
                 end=np.asarray(self.plan['segments'][self.gate_index-1]['package']['prepared']['points'][-1]['q'],float)
-                if np.max(abs(q-end))>AT_START_RAD:raise ValueError('ROBOT_MOVED_WHILE_WAITING_FOR_RECEIVER')
+                if np.max(abs(q-end))>self.at_end_rad:raise ValueError('ROBOT_MOVED_WHILE_WAITING_FOR_RECEIVER')
                 remaining=float(self.transfer_gate['remaining_s']())
                 if remaining>0:return
                 self.record(kind='receiver_gate_open',next_segment=self.gate_index,remaining_s=remaining,
@@ -361,7 +386,7 @@ class Cycle:
                 self._motion(self.gate_index)
             elif self.state==WAIT_NEXT:
                 # Empty, valve released and confirmed, at rest at the release pose (2026-12-09).
-                if np.max(abs(q-self.release_q()))>AT_START_RAD:raise ValueError('ROBOT_MOVED_WHILE_WAITING_AT_RELEASE')
+                if np.max(abs(q-self.release_q()))>self.at_end_rad:raise ValueError('ROBOT_MOVED_WHILE_WAITING_AT_RELEASE')
                 try:decision=dict(self.after_release(self,q) or {})
                 except Exception as e:decision=dict(action='RETURN',reason=f'DECISION_ERROR:{type(e).__name__}:{e}'[:300])
                 action=decision.get('action')
@@ -386,7 +411,7 @@ class Cycle:
                 self.last_pressure=pressure['received_s']
                 if pressure['kpa']<self.config['release_above_kpa']:self.stable_since=None;return
                 if self.stable_since is None:self.stable_since=pressure['received_s']
-                if pressure['received_s']-self.stable_since>=self.config['release_dwell_s']:
+                if pressure['received_s']-self.stable_since>=self._dwell('release'):
                     with getattr(self.vacuum,'lock',None) or nullcontext():self.vacuum.holding=False
                     self.grip_failure_evidence=dict(self.grip_failure_evidence or {},release_pressure=pressure,
                                                     release_first_qualifying_s=self.stable_since)
@@ -396,7 +421,7 @@ class Cycle:
             elif self.state in {'ESTABLISH_VACUUM','RELEASE'}:
                 gripping=self.state=='ESTABLISH_VACUUM';prefix='grip' if gripping else 'release'
                 if gripping:self.contact_check(q,self.plan)
-                elif np.max(abs(q-self.release_q()))>AT_START_RAD:raise ValueError('ROBOT_MOVED_DURING_RELEASE')
+                elif np.max(abs(q-self.release_q()))>self.at_end_rad:raise ValueError('ROBOT_MOVED_DURING_RELEASE')
                 if now-self.entered>self.config[prefix+'_timeout_s']:
                     if gripping and self.grip_failure is not None:
                         last=pressure if pressure['received_s']>self.vacuum_after_s else None
@@ -415,10 +440,11 @@ class Cycle:
                 met=pressure['kpa']<=self.config['grip_below_kpa'] if gripping else pressure['kpa']>=self.config['release_above_kpa']
                 if not met:self.stable_since=None;return
                 if self.stable_since is None:self.stable_since=pressure['received_s']
-                if pressure['received_s']-self.stable_since>=self.config[prefix+'_dwell_s']:
+                if pressure['received_s']-self.stable_since>=self._dwell(prefix):
                     self.record(kind='pressure_rule_satisfied',phase=prefix,valve_completed_s=self.vacuum_after_s,
                                 first_qualifying_s=self.stable_since,pressure_received_s=pressure['received_s'],
-                                rule_dwell_s=self.config[prefix+'_dwell_s'])
+                                rule_dwell_s=self._dwell(prefix),
+                                **({} if self.dwell_override is None else dict(pressure_heartbeat_rule=self.config['pressure_heartbeat_rule'])))
                     if gripping:
                         self.transition('ATTACHMENT_CONFIRMED',pressure=pressure)
                         self.vacuum.monitor_holding=True;self._advance(2)

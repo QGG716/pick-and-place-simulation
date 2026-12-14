@@ -490,6 +490,65 @@ def _sensor_free(frame,W,centers,vertices,lap):
     return free
 
 
+# User decision 2026-12-14 "一是1-5都改" (item 5, the criterion change "恢复不出的检测改为点云障碍物，不再整帧作废";
+# frame 930c593e of job 38a94eaa ended NO_COMPLETE_PLAN on UNBOUNDED_INSTANCE_GEOMETRY before any search):
+# ``geometry.unmodeled_detection_policy {mode: RAY_SPAN_FROM_RING_DEPTH, ring_px, min_ring_points, margin_m, pixel_step,
+# basis}`` (absent = unchanged). A detection that is neither a measured box nor otherwise represented and whose mask has
+# no valid depth (NO_VALID_SURFACE_UNMODELED, which refuses the whole frame) is represented by its own camera rays:
+# every pixel_step-th mask pixel's optical ray, sampled every half voxel from the nearest valid depth of the ring_px
+# ring around the mask minus margin_m to its farthest plus the neighbour extrusion depth (the configured maximum
+# carton extent); with fewer than min_ring_points ring returns the whole sensor range 0.1-3 m. The samples enter the
+# neighbour shadow (static obstacle, not payload; measured boxes, robot-owned and sensor-free cells cut out as for
+# every shadow) and the record says NO_DEPTH_RAY_SPAN_REPRESENTED, which counts as represented. It runs after
+# no_depth_detection_policy (a ring wholly outside the workspace is outside and never reaches this). Values the
+# implementer's.
+UNMODELED_RAY_MODE='RAY_SPAN_FROM_RING_DEPTH'
+
+
+def unmodeled_detection_policy(geometry):
+    value=(geometry or {}).get('unmodeled_detection_policy')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=UNMODELED_RAY_MODE
+            or set(value)-{'mode','ring_px','min_ring_points','margin_m','pixel_step','basis'}
+            or type(value.get('ring_px',8)) is not int or not 2<=value.get('ring_px',8)<=20
+            or type(value.get('min_ring_points',20)) is not int or not 5<=value.get('min_ring_points',20)<=500
+            or type(value.get('margin_m',.05)) not in (int,float) or not 0<=value.get('margin_m',.05)<=.3
+            or type(value.get('pixel_step',2)) is not int or not 1<=value.get('pixel_step',2)<=8
+            or not str(value.get('basis','')).strip()):
+        raise ValueError(f'UNMODELED_DETECTION_POLICY_INVALID: {{mode: {UNMODELED_RAY_MODE}, ring_px 2-20, min_ring_points 5-500, '
+                         'margin_m 0-0.3, pixel_step 1-8, basis}')
+    return dict(mode=UNMODELED_RAY_MODE,ring_px=value.get('ring_px',8),min_ring_points=value.get('min_ring_points',20),
+                margin_m=float(value.get('margin_m',.05)),pixel_step=value.get('pixel_step',2),basis=str(value['basis']))
+
+
+def no_depth_ray_span(frame,mask,points,valid,extent_m,cell,policy):
+    """unmodeled_detection_policy: (record, camera-frame samples along the mask's rays)."""
+    from ..reference.camera_geometry import ProjectionInfo,opencv_brown_coefficients
+    k=frame.intrinsics
+    r=policy['ring_px'];mask=np.asarray(mask,bool)
+    kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))
+    ring=cv2.dilate(mask.astype(np.uint8),kernel).astype(bool)&~mask&valid
+    depths=points[ring][:,2]
+    if len(depths)>=policy['min_ring_points']:
+        near=max(.1,float(depths.min())-policy['margin_m']);far=min(3.,float(depths.max())+extent_m);rule='RING_DEPTH_SPAN'
+    else:
+        near,far,rule=.1,3.,'NO_RING_DEPTH_WHOLE_SENSOR_RANGE'
+    ys,xs=np.nonzero(mask);step=policy['pixel_step']
+    keep=(ys%step==0)&(xs%step==0);ys,xs=ys[keep],xs[keep]
+    info=ProjectionInfo('realsense',k['width'],k['height'],k['fx'],k['fy'],k['ppx'],k['ppy'],distortion=tuple(k['coeffs']),distortion_model=k['model'])
+    coeff=(0.,)*5 if k['model']=='SYNTHETIC_PINHOLE' else opencv_brown_coefficients(info)
+    K=np.array([[k['fx'],0,k['ppx']],[0,k['fy'],k['ppy']],[0,0,1.]])
+    uv=np.stack((xs,ys),-1).astype(np.float32).reshape(-1,1,2)
+    rays=cv2.undistortPoints(uv,K,np.asarray(coeff)).reshape(-1,2) if len(uv) else np.empty((0,2))
+    rays=np.concatenate((rays,np.ones((len(rays),1))),1)
+    z=np.arange(near,far+cell/4,cell/2)
+    samples=(rays[:,None,:]*z[None,:,None]).reshape(-1,3)
+    record=dict(rule=rule,mode=policy['mode'],basis=policy['basis'],ring_px=r,ring_valid_points=int(len(depths)),
+                min_ring_points=policy['min_ring_points'],optical_depth_m=[near,far],mask_pixels=int(mask.sum()),
+                ray_pixels=int(len(rays)),samples=int(len(samples)),margin_m=policy['margin_m'],extrusion_m=extent_m)
+    return record,samples
+
+
 def _valid_world_points(frame,W):
     depth=frame.depth.astype(float)*frame.depth_scale_m
     points=metric_points(frame);valid=np.isfinite(points).all(-1)&(depth>.1)&(depth<3.)
@@ -746,7 +805,8 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
         reconstructed={b['detection_index'] for b in boxes}|lower_indices(stack_bodies)
         unreconstructed=[i for i in range(len(result.masks)) if i not in reconstructed and i not in outside_ignored]
         pick=np.zeros(valid.shape,bool)
-        filtered_surfaces=[]
+        filtered_surfaces=[];span_cells=[]
+        unmodeled_policy=unmodeled_detection_policy(geometry)
         for i in unreconstructed:
             mask=np.asarray(result.masks[i],bool);pick|=mask
             raw=mask&valid;selected=raw&~claimed&~flying&~jump
@@ -756,16 +816,33 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
                                   else self_filter.contains(transform(W,surface),observation.q_capture))]
             status=('NEIGHBOR_SHADOW_REPRESENTED' if cleared_unknown else 'OCCUPIED_UNKNOWN_REPRESENTED')
             if not len(surface):status='ALL_SURFACE_POINTS_OWNED_OR_FLYING' if raw.any() else 'NO_VALID_SURFACE_UNMODELED'
+            ray_span=None
+            if status=='NO_VALID_SURFACE_UNMODELED' and unmodeled_policy is not None:
+                # unmodeled_detection_policy (user decision 2026-12-14): the mask's own camera rays over the depth
+                # span of its ring (or the whole sensor range without a ring) become possible occupancy.
+                ray_span,span_points=no_depth_ray_span(frame,mask,points,valid,float(neighbor_depth_m),cell,unmodeled_policy)
+                status='NO_DEPTH_RAY_SPAN_REPRESENTED';surface=span_points
             extrusion_records.append(dict(detection_index=i,status=status,valid_surface_points=int(raw.sum()),
                 filtered_surface_points=len(surface),depth_m=float(neighbor_depth_m),
                 direction='CAMERA_OPTICAL_RAY_AWAY_FROM_CAMERA',user_clearance_applied=False,
-                basis='USER_2026_11_19_MAX_CARTON_EXTENT_STATIC_NEIGHBOR_SHADOW_NOT_PAYLOAD'))
+                basis='USER_2026_11_19_MAX_CARTON_EXTENT_STATIC_NEIGHBOR_SHADOW_NOT_PAYLOAD',
+                **({} if ray_span is None else dict(ray_span=ray_span))))
+            if ray_span is not None:span_cells.append(span_points);continue
             filtered_surfaces.append(surface)
         surface=np.concatenate(filtered_surfaces) if filtered_surfaces else np.empty((0,3))
         if len(surface):
             rays=surface/np.linalg.norm(surface,axis=1,keepdims=True)
             steps=np.arange(cell/2,float(neighbor_depth_m)+cell/2,cell/2)
             samples=transform(W,(surface[:,None,:]+rays[:,None,:]*steps[None,:,None]).reshape(-1,3))
+            for box in boxes:
+                half=np.asarray(box['size_m'],float)/2
+                samples=samples[~np.all(abs(transform(np.linalg.inv(np.asarray(box['pose'],float)),samples))<=half,axis=1)]
+            cells_hit=np.floor((samples-lo)/cell).astype(int)
+            cells_hit=cells_hit[np.all(cells_hit>=0,axis=1)&np.all(cells_hit<shape,axis=1)]
+            if len(cells_hit):shadow[tuple(cells_hit.T)]=True
+        for span_points in span_cells:
+            # Already camera-frame samples along the rays (no further extrusion); measured boxes cut out as above.
+            samples=transform(W,span_points)
             for box in boxes:
                 half=np.asarray(box['size_m'],float)/2
                 samples=samples[~np.all(abs(transform(np.linalg.inv(np.asarray(box['pose'],float)),samples))<=half,axis=1)]

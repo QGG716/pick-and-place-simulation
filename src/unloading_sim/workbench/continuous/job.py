@@ -80,6 +80,7 @@ TWO_CARTON_LAYER_ORDERS = ('LEFT_THEN_RIGHT',)
 # obstacle and the next carton of the same frame is planned again with it), but a later observation
 # searches it again in the normal order. MAX_CONSECUTIVE_GRIP_FAILURES still ends the job.
 GRIP_FAILED_TARGET_MODES = ('SKIP_REST_OF_JOB', 'SEARCHED_AGAIN_NEXT_OBSERVATION')
+AFTER_GRIP_NEW_LOOK = 'NEW_OBSERVATION'
 # A later frame's measured box is the failed carton when its centre lies within this distance of
 # the failed carton's measured centre (cartons are >= 100 mm wide; implementer's value).
 DEFAULT_GRIP_FAILED_MATCH_M = 0.05
@@ -284,6 +285,22 @@ def settings(config):
         deadline = batch.get('preplan_deadline', 'NONE')
         if deadline not in ('NONE', 'PLAN_VALIDITY'):
             raise ValueError('CONTINUOUS_BATCH_PREPLAN_DEADLINE_INVALID: NONE|PLAN_VALIDITY')
+        # User decision 2026-12-14 "一是1-5都改" (item 1): after_grip_failure {mode: NEW_OBSERVATION, basis} - a
+        # grip-failed round ends the batch (no same-frame preplan from the observation start, no recheck frame);
+        # the job goes on with a new look. preplan_budget {max_s, basis}: every in-batch preplan's absolute
+        # deadline is its start + min(max_s, plan validity). Absent = unchanged.
+        after_grip = batch.get('after_grip_failure')
+        if after_grip is not None:
+            if (not isinstance(after_grip, dict) or set(after_grip) - {'mode', 'basis'} or after_grip.get('mode') != AFTER_GRIP_NEW_LOOK
+                    or not str(after_grip.get('basis', '')).strip()):
+                raise ValueError(f'CONTINUOUS_BATCH_AFTER_GRIP_FAILURE_INVALID: {{mode: {AFTER_GRIP_NEW_LOOK}, basis}}')
+            after_grip = dict(mode=AFTER_GRIP_NEW_LOOK, basis=str(after_grip['basis']))
+        budget = batch.get('preplan_budget')
+        if budget is not None:
+            if (not isinstance(budget, dict) or set(budget) - {'max_s', 'basis'} or type(budget.get('max_s')) not in (int, float)
+                    or not 1 <= budget['max_s'] <= MAX_PLAN_VALIDITY_S or not str(budget.get('basis', '')).strip()):
+                raise ValueError('CONTINUOUS_BATCH_PREPLAN_BUDGET_INVALID: {max_s 1-120, basis}')
+            budget = dict(max_s=float(budget['max_s']), basis=str(budget['basis']))
         # 6d item 7 taken_gone: with REQUIRE_GONE every taken carton must be gone from the recheck frame before
         # the next carton runs. Explicit switch {mode: REQUIRE_GONE|OFF, basis}; absent = OFF, settings and
         # recheck unchanged (user decision 2026-12-07 15:2x "已取箱不再做复核").
@@ -324,6 +341,8 @@ def settings(config):
                                                         **({} if start is None else dict(next_carton_start=start)),
                                                         **({} if presence is None else dict(taken_presence=presence)),
                                                         **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)),
+                                                        **({} if after_grip is None else dict(after_grip_failure=after_grip)),
+                                                        **({} if budget is None else dict(preplan_budget=budget)),
                                                         **({} if behind is None else dict(hidden_behind_taken=behind)),
                                                         **({} if pieces is None else dict(taken_carton_pieces=pieces)),
                                                         **({} if recheck_tol is None else dict(recheck_tolerance=recheck_tol)))
@@ -1378,10 +1397,13 @@ class ContinuousJob:
                 if planner is not None and before_transfer:
                     planner.next_drop_obstacle = drop
                 extra = {}
-                if self.settings['batch'].get('preplan_deadline') == 'PLAN_VALIDITY':
-                    # D5 5.5: one absolute deadline, the plan validity from the planning start.
-                    extra['deadline'] = time.monotonic() + self.settings['plan_validity_s']
-                    state['deadline_s'] = self.settings['plan_validity_s']
+                budget = self.settings['batch'].get('preplan_budget')
+                if self.settings['batch'].get('preplan_deadline') == 'PLAN_VALIDITY' or budget is not None:
+                    # D5 5.5: one absolute deadline, the plan validity from the planning start; preplan_budget
+                    # (user decision 2026-12-14) caps it at max_s.
+                    limit = self.settings['plan_validity_s'] if budget is None else min(budget['max_s'], self.settings['plan_validity_s'])
+                    extra['deadline'] = time.monotonic() + limit
+                    state['deadline_s'] = limit
                 if return_j1 is not None:
                     extra['return_j1_rad'] = return_j1
                 state['handle'] = m.preplan(list(queue), q_start=q_start, boxes=boxes, scene=scene, head=head,
@@ -1700,6 +1722,11 @@ class ContinuousJob:
                     go_on = (bool(remaining) and self._count_toward_limit() < self.settings['max_cartons']
                              and ('grip_failed_streak' in self.settings
                                   or self._grip_failed_streak() < MAX_CONSECUTIVE_GRIP_FAILURES))
+                    if go_on and batch.get('after_grip_failure') is not None:
+                        # after_grip_failure NEW_OBSERVATION (user decision 2026-12-14): back to a new look at once.
+                        go_on = False
+                        self._event(kind='batch_ends_after_grip_failure', batch=self.batch_no, failed_target=current_box['id'],
+                                    queue=list(remaining), rule=AFTER_GRIP_NEW_LOOK, policy=batch['after_grip_failure'])
                     if go_on:
                         pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
                     self._event(kind='batch_after_grip_failure', batch=self.batch_no, failed_target=current_box['id'],

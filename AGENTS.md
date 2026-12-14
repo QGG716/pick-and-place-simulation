@@ -1,3 +1,49 @@
+# December 14 (night, later): smoother field cycle - grip failure looks again, approach and contact chained, no arrival wait, background package record, both grip faces, unmodeled detections as obstacles, faster pressure rule (field variant)
+
+User decisions 2026-12-14 on the analysis of the field jobs of trees 20261214-fbe072a / 20261211-06a8427 (per carton ~9 s at
+rest at half speed, grip-failure path 10-133 s, plan failures on a rotated carton and a no-depth detection): "一是1-5都改，二是
+到位规则"0.5°、持续 0.4 s"取消，三是吸盘压力读快一点，四是所有改动和"连续作业6"通个气". Branch `feat/eco65-field-smooth-20261214`
+(from 491d4bb of the session "连续作业 6"); every item an explicit switch, default off; no native change (dev21). Evidence
+`docs/evidence/20261214_field_smooth/README.md`.
+
+- `continuous_job.batch.after_grip_failure {mode: NEW_OBSERVATION, basis}`: a grip-failed round ends the batch (no same-frame
+  preplan from the observation start, no recheck); the job looks again. `continuous_job.batch.preplan_budget {max_s, basis}`:
+  every in-batch preplan's absolute deadline is its start + min(max_s, plan validity); field 20 s (implementer's value).
+- `segment_chain {mode: APPROACH_THEN_CONTACT_QUEUED, basis}` (controlled/engine.py, service.submit_chain, cycle): the approach
+  and the contact, each planned, audited, permitted and recorded as before, are submitted together before the motion starts;
+  the execution process queues the contact and starts it at the approach's last send (next point one period later, one
+  command stream); the approach's result is SUCCEEDED / CHAINED_TO_THE_QUEUED_SEGMENT_NO_ARRIVAL_WAIT; a stop drops the queued
+  segment (its record CANCELLED, NOT_STARTED). Read of "接近和接触合成一段，预接触点不停车": joined at rest at the planned zero
+  velocity (no rounded corner, so geometry and audits are unchanged); the controller payload check of the approach's submit
+  covers the contact.
+- `arrival_rule {mode: LAST_COMMAND_SENT_TRACKING, basis}` (user "到位规则取消"; implementer's reading): a segment ends SUCCEEDED
+  at the first fresh feedback received after its last command, the tracking monitor passing (no 0.5 deg goal bound, no
+  stationary speed, no 0.4 s dwell); a continuation of the held command may be submitted while the arm closes on it (tracking
+  bound 3 deg, no stationary check); every other start (0.01 / 0.02 deg, stationary, hard cap 0.5 deg) and every stop rule
+  (stop reply + stationary dwell 0.4 s) unchanged; the cycle's at-end guards (release pose, return start, waits there) use the
+  tracking bound 3 deg. The valve opens while the arm closes the last ~1 deg. Supersedes, under this switch, the reviewed
+  arrival rule (11-11 controlled execution) and "Field files may only tighten" for that rule only.
+- `trajectory_package_record {mode: BACKGROUND_IN_UI_PROCESS, basis}`: trajectory-package.json (same bytes) is written after the
+  segment was accepted by one nice-19 thread of the UI process, streamed, via a .partial file, plus
+  trajectory-package-record.json; not in the execution process (its helper threads run SCHED_FIFO below the sender). A failed
+  write refuses every later submit (PACKAGE_RECORD_WRITE_FAILED).
+- `grip_face_policy.other_face SEARCHED_AFTER_THE_PREFERRED` + `rotated_front_top_deg` + `other_face_basis`: the other face of
+  the same measured carton (top or front, the unchanged rebinding) is searched right after the preferred one (planner, own
+  folder other-face-*); a front-bound carton whose measured front lies more than rotated_front_top_deg (field 45) from base X
+  prefers its top whatever its height.
+- `geometry.unmodeled_detection_policy {mode: RAY_SPAN_FROM_RING_DEPTH, ring_px, min_ring_points, margin_m, pixel_step, basis}`
+  (the user-approved criterion change "恢复不出的检测改为点云障碍物，不再整帧作废"): a detection without valid mask depth that is
+  neither a box nor outside the workspace (after no_depth_detection_policy) is its own camera rays from the ring's nearest
+  depth - margin_m to its farthest + the maximum carton extent (0.1-3 m without ring depth), static neighbour shadow, recorded
+  NO_DEPTH_RAY_SPAN_REPRESENTED (represented, so no UNBOUNDED_INSTANCE_GEOMETRY). Values the implementer's.
+- `vacuum.pressure_heartbeat_rule {mode: TWO_CONSECUTIVE_HEARTBEATS, min_span_s 0.8-0.99, basis}` (user "吸盘压力读快一点";
+  implementer's reading): the board pushes one heartbeat per second (0.979-1.020 s; 48 % of gaps under 1.000 s each waited for a
+  third reading) and our code only listens, so the reading rate cannot be raised here; the grip / release rule needs two fresh
+  qualifying readings spanning >= min_span_s (field 0.9 s) instead of >= 1.0 s. Supersedes, under this switch, the 11-11
+  ">= 1 second" span. A faster rate needs the undocumented query 0x31 (bench capture first) or a board firmware change.
+- Variant `single_carton.field_obsR_20261214_eight_smooth.json` = `_eight_norecheck` + all of the above
+  (`docs/evidence/20261214_field_smooth/make_variant.py`). Physical acceptance NOT_RUN.
+
 # December 14 (night): no between-carton recheck, resident pool kept after a normal no-plan, no-depth detections outside the workspace, relaxed stationary range (field variant)
 
 User decisions 2026-12-14 on field jobs 89ae9ad9 / d47746a3 / 38a94eaa of tree 20261214-fbe072a: "一是取消箱间复核，我记得之前说过

@@ -51,5 +51,6 @@ def unmodeled_cartons(scene):
         and (r.get('sensor_free_cells_excluded') is True or r.get('representation_complete') is True)
         and r.get('user_clearance_applied') is False}
     represented.update(r['detection_index'] for r in scene.get('unresolved_neighbor_extrusion',[])
-        if r.get('status') in ('NEIGHBOR_SHADOW_REPRESENTED','OCCUPIED_UNKNOWN_REPRESENTED','ALL_SURFACE_POINTS_OWNED_OR_FLYING'))
+        if r.get('status') in ('NEIGHBOR_SHADOW_REPRESENTED','OCCUPIED_UNKNOWN_REPRESENTED','ALL_SURFACE_POINTS_OWNED_OR_FLYING',
+                              'NO_DEPTH_RAY_SPAN_REPRESENTED'))
     return [i for i in scene.get('unbounded_carton_indices',[]) if i not in represented]

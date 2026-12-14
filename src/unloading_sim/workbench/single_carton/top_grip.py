@@ -212,10 +212,35 @@ def grip_face_settings(value):
     above a 0.29 m top and about 0.61 m above a 0.12 m top, about 0.45 m above a 0.44 m top: the top layer (tops 0.44 m) is
     gripped on its front, the lower layers (0.29 / 0.12 m) on their tops (2026-12-13 kinematics)."""
     top = value.get('max_top_z_m') if isinstance(value, dict) else None
-    if (not isinstance(value, dict) or value.get('mode') != GRIP_FACE_MODE or not set(value) <= {'mode', 'max_top_z_m', 'basis'}
+    if (not isinstance(value, dict) or value.get('mode') != GRIP_FACE_MODE
+            or not set(value) <= {'mode', 'max_top_z_m', 'basis', 'other_face', 'rotated_front_top_deg', 'other_face_basis'}
             or not str(value.get('basis', '')).strip() or type(top) not in (float, int) or not np.isfinite(top) or not 0. <= top <= 1.):
         raise ValueError('GRIP_FACE_POLICY_INVALID')
-    return dict(value, max_top_z_m=float(top))
+    out = dict(value, max_top_z_m=float(top))
+    if 'other_face' in value or 'rotated_front_top_deg' in value:
+        # User decision 2026-12-14 "一是1-5都改" (item 4): other_face SEARCHED_AFTER_THE_PREFERRED - the other face's
+        # binding is searched for the same carton after the preferred one failed (contact_search.top_contact and the
+        # front rules unchanged); rotated_front_top_deg: a carton whose measured front normal lies more than this from
+        # base X in the horizontal plane prefers its top whatever its height. Absent = one face, unchanged.
+        deg = value.get('rotated_front_top_deg')
+        if (value.get('other_face') != OTHER_FACE_MODE or type(deg) not in (float, int) or not 10. <= deg <= 80.
+                or not str(value.get('other_face_basis', '')).strip()):
+            raise ValueError('GRIP_FACE_POLICY_INVALID: other_face ' + OTHER_FACE_MODE + ', rotated_front_top_deg 10-80, other_face_basis')
+        out['rotated_front_top_deg'] = float(deg)
+    return out
+
+
+OTHER_FACE_MODE = 'SEARCHED_AFTER_THE_PREFERRED'
+ALTERNATE_KEY = 'grip_face_alternate'
+
+
+def front_yaw_from_base_x_deg(box):
+    """Horizontal angle (deg, 0-90) between the measured front's normal and base X, or None (no front / vertical normal)."""
+    if bound_face_kind(box) != 'front': return None   # only a front binding carries its measured front normal
+    n = rigid(box['pose'])[:3, 2]
+    h = np.asarray(n[:2], float)
+    if np.linalg.norm(h) < 1e-6: return None
+    return float(np.rad2deg(np.arccos(min(1., abs(h[0]) / np.linalg.norm(h)))))
 
 
 def bound_face_kind(box):
@@ -241,18 +266,39 @@ def apply_grip_face_policy(boxes, setting, world_points, valid, masks):
     """(boxes, records) under grip_face_policy (see grip_face_settings); the list is a new one, boxes not rebound are the same
     objects."""
     setting = grip_face_settings(setting); out = []; records = []
+    other = setting.get('other_face') == OTHER_FACE_MODE
     for box in boxes:
+        box = {k: v for k, v in box.items() if k != ALTERNATE_KEY} if ALTERNATE_KEY in box else box
         kind = bound_face_kind(box); z = measured_top_z(box)
         want = 'front' if z is None or z > setting['max_top_z_m'] else 'top'
         record = dict(box_id=box['id'], bound_face=kind, measured_top_z_m=z, max_top_z_m=setting['max_top_z_m'], wanted_face=want)
-        if want == kind:
-            out.append(box); records.append(dict(record, result='KEPT_BOUND_FACE')); continue
+        if other:
+            yaw = front_yaw_from_base_x_deg(box)
+            record['front_yaw_from_base_x_deg'] = yaw
+            if yaw is not None and yaw > setting['rotated_front_top_deg'] and want == 'front':
+                want = record['wanted_face'] = 'top'; record['rule'] = 'ROTATED_CARTON_PREFERS_ITS_TOP'
         index = box['detection_index']
-        rebound, rec = _rebind(box, world_points, valid, masks[index], want)
-        if rebound is None:
-            out.append(box); records.append(dict(record, result='REBINDING_REFUSED_BOUND_FACE_KEPT', rebinding=rec)); continue
-        q = dict(rebound.get('quality') or {})
-        q['grip_face_policy'] = dict(record, result=f'REBOUND_TO_{want.upper()}', basis=setting['basis'])
-        rebound['quality'] = q
-        out.append(rebound); records.append(dict(record, result=f'REBOUND_TO_{want.upper()}', rebinding=rec))
+        if want == kind:
+            chosen = box; records.append(dict(record, result='KEPT_BOUND_FACE'))
+        else:
+            rebound, rec = _rebind(box, world_points, valid, masks[index], want)
+            if rebound is None:
+                chosen = box; records.append(dict(record, result='REBINDING_REFUSED_BOUND_FACE_KEPT', rebinding=rec))
+            else:
+                q = dict(rebound.get('quality') or {})
+                q['grip_face_policy'] = dict(record, result=f'REBOUND_TO_{want.upper()}', basis=setting['basis'])
+                rebound['quality'] = q
+                chosen = rebound; records.append(dict(record, result=f'REBOUND_TO_{want.upper()}', rebinding=rec))
+        if other:
+            # The other face of the same measured carton, searched after the preferred one (planner: alternate face).
+            chosen_kind = bound_face_kind(chosen); second = dict(top='front', front='top')[chosen_kind]
+            if second == kind:
+                alternate, rec = box, dict(rule='ORIGINAL_BINDING')
+            else:
+                alternate, rec = _rebind(box, world_points, valid, masks[index], second)
+            records[-1] = dict(records[-1], other_face=second, other_face_result='READY' if alternate is not None else 'REBINDING_REFUSED',
+                               **({} if alternate is not None else dict(other_face_rebinding=rec)))
+            if alternate is not None:
+                chosen = dict(chosen, **{ALTERNATE_KEY: dict(alternate, grip_face_order=2, grip_face=second)})
+        out.append(chosen)
     return out, records

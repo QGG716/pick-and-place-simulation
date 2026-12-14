@@ -33,6 +33,7 @@ def release_policy_evidence(c):
 # the 3 s timeout gave 9 false timeouts, 4 s none
 # (docs/evidence/20261126_vacuum_bench_test). Dwell and freshness unchanged.
 VACUUM_MIN_DWELL_S=1.
+PRESSURE_HEARTBEAT_MODE='TWO_CONSECUTIVE_HEARTBEATS'
 VACUUM_MAX_TIMEOUT_S=4.
 VACUUM_MAX_AGE_S=3.
 
@@ -996,6 +997,15 @@ def issues(c):
             if looser:
                 errors.append('vacuum：'+'、'.join(looser)+f' 比用户批准值宽松；停留须 ≥ {VACUUM_MIN_DWELL_S:g} s，'
                               f'抓取/释放超时须 ≤ {VACUUM_MAX_TIMEOUT_S:g} s，压力数据年龄须 ≤ {VACUUM_MAX_AGE_S:g} s（只能收紧）')
+            # User decision 2026-12-14 "吸盘压力读快一点": the board pushes one heartbeat a second (0.979-1.020 s measured,
+            # 48 % under 1.000 s, each then waiting for a third reading); our code cannot raise that rate (it only
+            # listens). pressure_heartbeat_rule {mode: TWO_CONSECUTIVE_HEARTBEATS, min_span_s 0.8-0.99, basis}: the
+            # pressure rule still needs two fresh qualifying readings, spanning >= min_span_s instead of the dwell.
+            rule=vacuum.get('pressure_heartbeat_rule')
+            if rule is not None and (not isinstance(rule,dict) or rule.get('mode')!=PRESSURE_HEARTBEAT_MODE or set(rule)-{'mode','min_span_s','basis'}
+                                     or type(rule.get('min_span_s')) not in (int,float) or not .8<=rule['min_span_s']<1.
+                                     or not str(rule.get('basis','')).strip()):
+                errors.append(f'vacuum.pressure_heartbeat_rule：{{mode: {PRESSURE_HEARTBEAT_MODE}, min_span_s 0.8-0.99, basis}}')
     return errors
 
 
@@ -1046,6 +1056,18 @@ def load(path, code_defaults=True):
     from ..controlled.engine import tracking_lag_settings
     lag=tracking_lag_settings(c.get('tracking_lag_allowance'))
     if lag is not None:c['execution']['tracking_lag_allowance']=lag
+    # User decision 2026-12-14 "到位规则'0.5°、持续 0.4 s'取消": arrival_rule for the execution process (absent = unchanged).
+    from ..controlled.engine import arrival_rule_settings
+    arrival=arrival_rule_settings(c.get('arrival_rule'))
+    if arrival is not None:c['execution']['arrival_rule']=arrival;c['vacuum']['arrival_rule']=arrival
+    # User decision 2026-12-14 (item 3): trajectory_package_record for the execution service (absent = unchanged).
+    from ..controlled.service import package_record_settings
+    package_record=package_record_settings(c.get('trajectory_package_record'))
+    if package_record is not None:c['execution']['trajectory_package_record']=package_record
+    # User decision 2026-12-14 (item 2): segment_chain for the cycle (absent = unchanged).
+    from ..controlled.engine import segment_chain_settings
+    chain=segment_chain_settings(c.get('segment_chain'))
+    if chain is not None:c['vacuum']['segment_chain']=chain
     c['execution']['controller_payload_kg']=c.get('controller_payload_kg')
     c['execution']['controller_payload_basis']=c.get('controller_loaded_payload_basis')
     paths=[c['config_path'],c['execution_config'],c['site_scene'],c['camera_extrinsics'],

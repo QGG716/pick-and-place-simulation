@@ -6101,6 +6101,10 @@ class SinglePlanner(EmptyPlanner):
             shared_world=world
             fast=fast_planning(self.site);self.fast_record=None
             targets=selected_targets(boxes,selected)
+            # grip_face_policy other_face (user decision 2026-12-14 item 4): the other face of the same carton right
+            # after its preferred one, in its own search folder.
+            from .top_grip import ALTERNATE_KEY
+            targets=[x for b in targets for x in ((b,b[ALTERNATE_KEY]) if b.get(ALTERNATE_KEY) else (b,))]
             if fast is None:tiers=[(None,b) for b in targets]
             else:
                 tiers=[('FAST',b) for b in targets]+([] if getattr(self,'fast_only',False) else [('FULL',b) for b in targets])
@@ -6119,6 +6123,9 @@ class SinglePlanner(EmptyPlanner):
                 search_folder=base
                 if tier=='FULL':
                     search_folder=base/'full-chain-fallback';search_folder.mkdir(exist_ok=True)
+                if box.get('grip_face_order')==2:
+                    search_folder=search_folder/('other-face-'+str(box.get('grip_face')));search_folder.mkdir(exist_ok=True)
+                    progress(f"{box['id']}：首选吸面无解，改搜{dict(top='顶面',front='正面').get(box.get('grip_face'),'另一面')}")
                 with timing.span('plan_cycle.search_box',target=box['id'],tier=tier):
                     if tier=='FAST':found=owner.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
                     elif owner.deadline is None:found=owner.search_box(q,world,box,search_folder,progress,cancelled,failures)
