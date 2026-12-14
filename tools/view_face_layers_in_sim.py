@@ -18,14 +18,21 @@ configuration, robot with tool and mast) showing
   IK follows it, the needed belt height of a lift beyond its range; for a pose without IK, "最近的姿态" computes on
   selection the nearest numeric IK without the 45 deg upper-arm gate (display only, cached).
 
+2026-12-14 (user "全面梳理'放箱改到横带升降同步 1'的工作，把最新的进展整理到三维查看器里"): the first group "★ 最新进展" is the
+latest state (the 12-13 second pass) with, per carton, its result in every earlier round, the round that first unloaded it
+and the evidence's conclusion; its overview adds "各箱第一次卸下在哪一轮" and "为什么放纵带 / 没卸下"; the "梳理" button shows
+docs/evidence/20261214_transverse_sync_review/README.md and opens the 12-07 / 12-08 field-frame replay viewer.
+
 Display only: reads saved simulation folders, never plans, never connects a device; every plan shown is an offline
 simulation result (OFFLINE_SIMULATION_NOT_EXECUTABLE). ``--screenshot STEM --shots run:carton:view ...`` writes PNGs.
 """
 import argparse
 import glob
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from types import SimpleNamespace
 
@@ -47,6 +54,9 @@ FULL_GATES_20261210B = (50, 60)   # top-down runs that finished before the user 
 # items: layers from L4, free release on both transverse belts, two-leg detach, side grips, longer pulls, larger
 # longitudinal region, no upper-arm gate on L4 / L5) first.
 RUNS = {
+    # 2026-12-14 review: the latest state, i.e. the 12-13 second pass (same folder as 'chain-g60-pass2'), shown with the
+    # history of every carton over the rounds below (HISTORY) and the evidence's conclusions (LATEST_NOTES).
+    'latest': ('★ 最新进展 · 全面梳理（12-07 → 12-13，最新 = 12-13 第二遍）', BASE_20261212, [('pass2-gates', None)]),
     # 2026-12-12 (user "从上箱的释放点直接去下一箱的抓取点 ... 所有箱子尽量放横带，落箱高度是箱底-5cm ... 把横带升降加入抓放环节 ...
     # 横带达不到落箱高度要求的，才放纵带"): one chained run from the top; the overview has a second view that plays the whole chain.
     # 2026-12-13 (user "适当放开上臂门，再试试L5和L4未卸下的箱子"): the chain-g60 run continued by a second pass over the cartons
@@ -80,6 +90,67 @@ CHAIN_START_CN = dict(CHAINED='从上一箱的结束位姿直接来', OBSERVATIO
 PLAN_CN = dict(A='方案 A（横带）', B='方案 B（纵带）')
 OVERVIEW_CAMERA = dict(lookat=(-.56, -.5, .12), distance=3.3, azimuth=180., elevation=-6.)
 CHAIN_CAMERA = dict(lookat=(-.35, -.15, .15), distance=2.4, azimuth=215., elevation=-22.)
+LATEST_CAMERA = dict(lookat=(-.56, -.5, .27), distance=3.9, azimuth=180., elevation=-6.)   # stack below the longer notes
+
+# --- 2026-12-14 review group ('latest') ----------------------------------------------------------------------------
+LATEST = 'latest'
+REVIEW = ROOT/'docs/evidence/20261214_transverse_sync_review/README.md'
+FIELD_REPLAYS = ROOT/'outputs/transverse-sync-replays-20261207/VA'      # 12-07 phase 1: 25 field records, plan A / plan B
+FIELD_REPLAY_CONFIG = ROOT/'outputs/workbench/single_carton.offline_transverse_sync_plan_a_20261208.json'
+# Rounds over the same face (175x133x113 mm cartons, 11 layers x 3, stack front 20 mm from the scissor end), oldest
+# first: (group key, label, continuous top-down unloading in the job order). The layer-by-layer probes assume every layer
+# above already gone, so only the continuous rounds decide the round that first unloaded a carton.
+HISTORY = (('full20', '12-09', True), ('layers20', '12-09', False), ('newfull20', '12-10 十条', True),
+           ('new20', '12-10 十条', False), ('r2full-g60', '12-10 第二轮 门60°', True), ('chain-g60', '12-12 衔接+升降', True),
+           ('chain-g60-pass2', '12-13 第二遍', True))
+ROUND_COLOURS = {'full20': '#fde725', 'newfull20': '#a0da39', 'r2full-g60': '#4ac16d', 'chain-g60': '#1fa187',
+                 'chain-g60-pass2': '#3d7cc9'}
+ROUND_SHORT = {'full20': '12-09', 'newfull20': '12-10', 'r2full-g60': '12-10b', 'chain-g60': '12-12', 'chain-g60-pass2': '12-13'}
+_LIFT_LOW = '横带同步要 h −0.220 m，低于升降下限 −0.088 m'
+# Reasons of the evidence, one footnote mark each (the 3D "why" view writes the mark on the carton, the notes list them).
+LATEST_REASONS = {
+    'lift_high': ('①', '纵带：横带同步要的升降高度超出上限 0.512 m（L10 要 0.578，L11 要 0.711）；12-12 起带面严格 = 箱底 − 5 cm'),
+    'lift_low': ('②', '纵带：' + _LIFT_LOW + '（L4 C2 门 75°、L4 C3 门 70°）'),
+    'belt191_contact': ('③', '纵带：同步到 L9（h 0.445）时升起的纵带 part_191 上端到 z 0.23 m，挡住正吸接触直线（大臂 link_2）'),
+    'return_072': ('④', '纵带（门 65°）：放横带只差这一箱照常规划的空载返回，吸盘唇边离左侧板 072 1.493 mm（要 1.5）；衔接时这条返回不执行'),
+    'approach_072': ('⑤', '规划不出：门放到 90° 也不行，每条接近路线都让吸具 part_000 贴着左侧板 072 走，1.497 mm（要 1.5）；横带同样够不到'),
+    'belt191_approach': ('⑥', '横带：从上一箱的释放位姿直接接近擦升起的纵带 191，先回观测起点再来'),
+    'chained_only': ('⑦', '横带：靠 12-12 的衔接才成（12-10 第二轮从观测起点接近擦左侧板 072）'),
+}
+# Conclusions of the evidence for the cartons of the latest state that went to the longitudinal belt, stayed, or reached
+# the transverse belt only through a later change: cid -> (latest status, LATEST_REASONS key, line in the carton's notes).
+# tests/test_face_latest_20261214.py checks the statuses (and the lift reasons) against the records.
+LATEST_NOTES = {
+    'sim_L04_C1': ('NOT_UNLOADED', 'approach_072',
+                   '规划不出：' + _LIFT_LOW + '；纵带顶吸门放到 90° 时接近终点、接触、脱垛都过了，但每条接近路线（直线、经观测起点、'
+                   'Pilz、OMPL）都让吸具 part_000 贴着左侧板 072 走，最近 1.497–1.498 mm（要求 1.5 mm）——卡的是路线，再放门没用'
+                   '（20261213_gate_pass2 §3）'),
+    'sim_L04_C2': ('LONGITUDINAL', 'lift_low', '纵带，门 75°（大臂 73.2° → 接触时 85.5°）：' + _LIFT_LOW + '（20261213_gate_pass2 §2–3）'),
+    'sim_L04_C3': ('LONGITUDINAL', 'lift_low', '纵带，门 70°（大臂 68.6° → 接触时 81.5°）：' + _LIFT_LOW + '（20261213_gate_pass2 §2–3）'),
+    'sim_L05_C1': ('LONGITUDINAL', 'return_072',
+                   '纵带，门 65°：放横带时接近、接触、脱垛、落带都过了，挡住它的是这一箱照常规划的空载返回（横带上方回观测起点）：'
+                   '吸盘唇边 part_020 / part_002_lip 离左侧板 072 1.493–1.496 mm（要求 1.5 mm）；衔接时它放完直接去下一箱，'
+                   '这条返回其实不执行（20261213_gate_pass2 §3）'),
+    'sim_L05_C2': ('TRANSVERSE', 'chained_only',
+                   '横带：衔接带来的——12-10 第二轮从观测起点接近擦左侧板 072 规划不出，12-12 起从 L6 C3 放完后的位姿直接来就通了'
+                   '（20261212_chain_lift §3）'),
+    'sim_L09_C1': ('LONGITUDINAL', 'belt191_contact',
+                   '纵带：同步到 L9（h 0.445 m）时纵带 part_191（铰在顶板上随升降转）上端抬到 z 0.23 m，正吸接触直线大臂 link_2 碰它'
+                   '（20261212_chain_lift §4）；12-10 第二轮升降停得低（箱子拉出后降下去放）时放的是横带'),
+    **{f'sim_L09_C{c}': ('TRANSVERSE', 'belt191_approach',
+                         f'横带，但从上一箱（L10 C3 放纵带）的释放位姿直接接近时吸盘唇边 {lip} 擦升起的纵带 part_191，'
+                         '先执行上一箱的空载返回、从观测起点再来（20261212_chain_lift §4）') for c, lip in ((2, 'part_002_lip'), (3, 'part_008_lip'))},
+    **{f'sim_L{n}_C{c}': ('LONGITUDINAL', 'lift_high',
+                          f'纵带：横带同步要 h {h} m，高于升降上限 0.512 m（20261212_chain_lift §3，12-12 起带面严格 = 箱底 − 5 cm）'
+                          + ('；12-10 第二轮升降可停在行程内别的高度、箱子降下去放时，这箱放的是横带' if earlier else ''))
+       for n, h, cs in (('10', '0.578', ((1, False), (2, True), (3, True))), ('11', '0.711', ((1, False), (2, True), (3, False))))
+       for c, earlier in cs},
+}
+# Still the user's (evidence 20261213_gate_pass2 §4, 20261212_chain_lift §2): one line each in the overview.
+LATEST_OPEN = ('上臂门取多少：这 3 箱分别要 65° / 70° / 75°（门只查接近终点，接触时大臂还会再前倾 9–12°）',
+               'L4 C1：换一条离开左侧板 072 的接近路线，还是调这一对的 1.5 mm 间隙要求（都是准则变化，没做）',
+               '衔接时，后面还有箱的那一箱是否还要求空载返回规划通（L5 C1 放横带只差它）',
+               '升降速度 0.05 m/s、吸附 / 释放各 1 s 是假设；现场每层重新观测（拍照前升降回 home）会让换层处的衔接断开，仿真没模拟')
 
 
 def carton_camera(spec):
@@ -247,7 +318,42 @@ def attempt_short(adir, cid, attempt):
 
 
 def carton_status(run, spec):
-    """(status, map label, detail line, (plan, grip, token) of the attempt the label names) of one carton in a run."""
+    """(status, map label, detail line, (plan, grip, token) of the attempt the label names) of one carton in a run;
+    kept in the run (the records do not change while the viewer runs; a full map read 4 s of records on every redraw)."""
+    memo = run.setdefault('_status', {})
+    if spec['id'] not in memo: memo[spec['id']] = _carton_status(run, spec)
+    return memo[spec['id']]
+
+
+def first_unloaded(runs, cid):
+    """Key of the first continuous round (HISTORY order) that unloaded ``cid``, or None."""
+    for key, _, continuous in HISTORY:
+        got = runs[key]['rows'].get(cid) if continuous and key in runs else None
+        if got and got[0].get('result') == 'UNLOADED': return key
+    return None
+
+
+def history_lines(runs, spec):
+    """(continuous rounds, layer-by-layer probes): 'label result' per round that has this carton, oldest first."""
+    out = ([], [])
+    for key, label, continuous in HISTORY:
+        if key not in runs: continue
+        status, short, _, _ = carton_status(runs[key], spec)
+        if status == 'NOT_IN_RUN': continue
+        # '✗' is not in the 3D overlay font (Noto Sans CJK): '×' there
+        out[0 if continuous else 1].append(f"{label} {short.replace(chr(10), ' ').replace('✗', '×')}")
+    return out
+
+
+def progress_counts(run):
+    """dict(unloaded, transverse, longitudinal) of one run's rows."""
+    rows = [r for r, _ in run['rows'].values()]
+    done = [r for r in rows if r.get('result') == 'UNLOADED']
+    return dict(unloaded=len(done), transverse=sum(r.get('plan') == 'A' for r in done), longitudinal=sum(r.get('plan') == 'B' for r in done),
+                tried=sum(r.get('result') != 'NOT_ATTEMPTED_USER_SKIPPED_LOW_LAYER' for r in rows), rows=len(rows))
+
+
+def _carton_status(run, spec):
     cid = spec['id']
     if cid in run['blocked']:
         return 'BLOCKED', '固定结构', '与固定结构重叠，摆不进去：' + '、'.join(vp.short_id(x) for x in run['blocked'][cid]), None
@@ -395,6 +501,94 @@ def reach_state(state, model, policy, cache):
                 q=r['q'], lines=lines, final=False, q_source='显示用数值逆解（不是规划数据）', hits=[])
 
 
+def _width(text):
+    import unicodedata
+    return sum(2 if unicodedata.east_asian_width(ch) in 'WF' else 1 for ch in text)
+
+
+def wrap_note(text, limit=150):
+    """Split one overlay note into lines of at most ``limit`` display columns (CJK double width), breaking after
+    Chinese punctuation where possible; continuation lines keep the first line's bullet followed by an ideographic
+    space so the overlay draws them in the same colour. Display only."""
+    bullet = text[:1] if text[:1] in '●◎★▶◆' else ''
+    out, rest = [], text
+    while _width(rest) > limit:
+        cut, used = 0, 0
+        for i, ch in enumerate(rest):
+            used += _width(ch)
+            if used > limit: break
+            if ch in '；，。）、 ':
+                cut = i + 1
+        if cut <= len(bullet) + 1:
+            cut = i
+        out.append(rest[:cut])
+        rest = (bullet + '\u3000' if bullet else '\u3000') + rest[cut:].lstrip()
+    out.append(rest)
+    return out
+
+
+def review_lines(markdown):
+    """[(text, tag)] of the review README for a Tk text widget: headings, quotes, tables padded to aligned columns
+    (CJK counted double width), code fences dropped; '**' and backticks removed. Display only."""
+    out, table = [], []
+
+    def flush():
+        if not table: return
+        cells = [[c.strip() for c in row.strip().strip('|').split('|')] for row in table
+                 if not re.fullmatch(r'\|?[\s:|-]+\|?', row.strip())]
+        widths = [max(_width(r[i]) for r in cells if i < len(r)) for i in range(max(len(r) for r in cells))]
+        for j, r in enumerate(cells):
+            out.append((' │ '.join(c + ' ' * (widths[i] - _width(c)) for i, c in enumerate(r)), 'table_head' if j == 0 else 'table'))
+        table.clear()
+    for raw in markdown.splitlines():
+        line = raw.replace('**', '').replace('`', '')
+        if raw.lstrip().startswith('|'):
+            table.append(line); continue
+        flush()
+        if raw.startswith('```'): continue
+        if raw.startswith('# '): out.append((line[2:].strip(), 'h1'))
+        elif raw.startswith('#'): out.append((line.lstrip('#').strip(), 'h2'))
+        elif raw.startswith('>'): out.append((line.lstrip('> ').rstrip(), 'quote'))
+        else: out.append((line.rstrip(), None))
+    flush()
+    return out
+
+
+def open_field_replays():
+    """The 12-07 / 12-08 viewer of the 25 field records replayed with plan A then plan B (view_plan_in_sim), as its own process."""
+    env = dict(os.environ)
+    env['PYTHONPATH'] = os.pathsep.join([str(ROOT/'src'), str(ROOT/'tools')] + ([env['PYTHONPATH']] if env.get('PYTHONPATH') else []))
+    return subprocess.Popen([sys.executable, str(ROOT/'tools/view_plan_in_sim.py'), str(FIELD_REPLAYS), '--first', '0289b141',
+                             '--config', str(FIELD_REPLAY_CONFIG)], env=env, cwd=str(ROOT))
+
+
+def open_review(root):
+    """A window with the whole review (docs/evidence/20261214_transverse_sync_review/README.md)."""
+    import tkinter as tk
+    from tkinter import ttk
+    win = tk.Toplevel(root); win.title('放箱改到横带（升降同步）· 全面梳理 12-07 → 12-13（只读）'); win.geometry('1240x900')
+    top = ttk.Frame(win); top.pack(side='top', fill='x', padx=6, pady=6)
+    ttk.Button(top, text='打开 12-07 / 12-08 现场帧回放（25 条记录，方案 A / B 和方案 A 失败状态）', command=open_field_replays,
+               state='normal' if FIELD_REPLAYS.is_dir() and FIELD_REPLAY_CONFIG.is_file() else 'disabled').pack(side='left')
+    ttk.Label(top, text=f"  {REVIEW.relative_to(ROOT)}").pack(side='left')
+    frame = ttk.Frame(win); frame.pack(fill='both', expand=True)
+    text = tk.Text(frame, wrap='word', font=('Noto Sans CJK SC', 10), padx=12, pady=8, bg='#101a25', fg='#e2ecf4',
+                   insertbackground='#e2ecf4', relief='flat')
+    sy = ttk.Scrollbar(frame, command=text.yview); sx = ttk.Scrollbar(frame, orient='horizontal', command=text.xview)
+    text.configure(yscrollcommand=sy.set, xscrollcommand=sx.set)
+    sy.pack(side='right', fill='y'); sx.pack(side='bottom', fill='x'); text.pack(fill='both', expand=True)
+    text.tag_configure('h1', font=('Noto Sans CJK SC', 15, 'bold'), foreground='#8ce8aa', spacing1=8, spacing3=6)
+    text.tag_configure('h2', font=('Noto Sans CJK SC', 12, 'bold'), foreground='#8ce8aa', spacing1=12, spacing3=4)
+    text.tag_configure('quote', foreground='#ffd68c')
+    text.tag_configure('table', font=('Noto Sans Mono CJK SC', 9), foreground='#c8d6e2', wrap='none')
+    text.tag_configure('table_head', font=('Noto Sans Mono CJK SC', 9, 'bold'), foreground='#e2ecf4', wrap='none')
+    body = REVIEW.read_text(encoding='utf-8') if REVIEW.is_file() else f'# 没有找到梳理文档\n\n{REVIEW}'
+    for line, tag in review_lines(body):
+        text.insert('end', line + '\n', (tag,) if tag else ())
+    text.configure(state='disabled')
+    return win
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--run', choices=sorted(RUNS), help='group shown first (default: the first one with results)')
@@ -494,20 +688,70 @@ def main():
             out.append(f"● 这层大臂门放宽到 {ov.split('_TO_')[1].split('_DEG')[0]}°（12-10 第二轮，逐步放开、由用户定；软偏好、朝向门和其余检查不变），顶吸优先")
         elif ov:
             out.append('● 这层按 12-10 第九条去掉了 45° 大臂门（软偏好、朝向门和其余检查不变），顶吸优先')
+        if run['key'] == LATEST:
+            cont, layer = history_lines(runs, spec)
+            first = first_unloaded(runs, cid)
+            out += wrap_note('● 历程 · 从顶往下连续卸：' + ' → '.join(cont)
+                             + (f"（第一次卸下：{dict((k, l) for k, l, _ in HISTORY)[first]}）" if first else ''))
+            if layer: out += wrap_note('● 历程 · 逐层单独试（上面各层当作已卸）：' + ' · '.join(layer))
+            note = LATEST_NOTES.get(cid)
+            if note: out += wrap_note(f'● 结论 {LATEST_REASONS[note[1]][0]}：' + note[2])
         return out
 
-    def overview_manager(run):
-        decor, labels, counts = [], [], {}
+    def latest_lines(run):
+        """Overview notes of the review group: progress over the continuous rounds, what is left, what is the user's."""
+        steps = [f"{label} {progress_counts(runs[key])['unloaded']}" for key, label, continuous in HISTORY if continuous and key in runs]
+        layers = [f"{label} {progress_counts(runs[key])['unloaded']}/{progress_counts(runs[key])['tried']}"
+                  for key, label, continuous in HISTORY if not continuous and key in runs]
+        c = progress_counts(run)
+        left = [s for s in run['stack'] if run['rows'].get(s['id'], ({},))[0].get('result') == 'NOT_UNLOADED']
+        why = lambda s: LATEST_REASONS[LATEST_NOTES[s['id']][1]][1].split('：', 1)[-1].split('；')[0] if s['id'] in LATEST_NOTES else '见单箱'
+        return [f"● 进展 · 从顶往下连续卸（同一面 30 箱可试）：{' → '.join(steps)}；现在横带 {c['transverse']} · 纵带 {c['longitudinal']}",
+                f"● 逐层单独试（上面各层当作已卸）：{' → '.join(layers)}（12-10 起 L1–L3 按意见不试）",
+                '● 还没卸下：' + '；'.join(f"L{s['layer']} C{s['column']} → {why(s)}" for s in left)
+                + '；L1–L3 的 C1 / C2 按 12-10 意见不试，C3 与固定结构重叠',
+                '● 待你定：' + ' ｜ '.join(f"{i + 1}. {t}" for i, t in enumerate(LATEST_OPEN[:2])),
+                '　　　　　' + ' ｜ '.join(f"{i + 3}. {t}" for i, t in enumerate(LATEST_OPEN[2:])),
+                '● 视图 1 = 23 箱连续回放 · 视图 2 = 各箱哪一轮第一次卸下 · 视图 3 = 为什么放纵带 / 没卸下 · 顶上"梳理全文"= 任务、各轮改动、用户决定、提交']
+
+    def overview_manager(run, mode='status'):
+        """mode 'status': coloured by the result; 'round': by the continuous round that first unloaded the carton;
+        'why': by the result, the evidence's conclusion written at each carton of LATEST_NOTES."""
+        decor, labels, counts, rounds = [], [], {}, {}
         for spec in run['stack']:
             status, short, _, _ = carton_status(run, spec); counts[status] = counts.get(status, 0) + 1
+            colour = COLOURS[status]
+            if mode == 'round' and status in ('TRANSVERSE', 'LONGITUDINAL'):
+                first = first_unloaded(runs, spec['id']) or LATEST
+                rounds[first] = rounds.get(first, 0) + 1; colour = ROUND_COLOURS.get(first, colour)
             P = np.eye(4); P[:3, 3] = spec['centre']
-            decor.append(('box', P, np.asarray(spec['extent_m'], float) / 2 - .002, rgba(COLOURS[status], .9)))
-        m = vp.record_manager(None, dict(world=[]), [], [
-            f"● {run['title']} · 整面总览（{len(run['stack'])} 箱，前面 x = {run['front_x']:.3f} m）",
-            '● ' + ' · '.join(f"{STATUS_CN[k]} {counts[k]}" for k in COLOURS if counts.get(k)),
-            '● 颜色：绿 = 横带卸下 · 蓝 = 纵带卸下 · 红 = 规划不出 · 灰 = 上面还有箱、没试 · 暗红 = 与固定结构重叠 · 深灰 = 按 12-10 意见不试（L1–L3）',
-            '● 左边的箱位图可点选单个箱子；总览默认隐藏机器人和 STEP 零件（升降机构挡住下面几层；上方勾选框可打开）',
-            '◎ 离线仿真结果（OFFLINE_SIMULATION_NOT_EXECUTABLE），不连接设备'])
+            decor.append(('box', P, np.asarray(spec['extent_m'], float) / 2 - .002, rgba(colour, .9)))
+            front = np.asarray(spec['centre'], float) + [spec['extent_m'][0] / 2 + .01, 0, 0]
+            if mode == 'round' and status in ('TRANSVERSE', 'LONGITUDINAL'):
+                labels.append((front, ROUND_SHORT.get(first_unloaded(runs, spec['id']), '?')))
+            elif mode == 'why' and spec['id'] in LATEST_NOTES:
+                labels.append((front, LATEST_REASONS[LATEST_NOTES[spec['id']][1]][0]))
+        head = {'status': '整面总览', 'round': '各箱第一次卸下在哪一轮（从顶往下连续卸的几轮）',
+                'why': '为什么放纵带 / 没卸下 / 靠后来的改动才放上横带（逐箱结论，出自证据文档）'}[mode]
+        notes = [f"● {run['title']} · {head}（{len(run['stack'])} 箱，前面 x = {run['front_x']:.3f} m）",
+                 '● ' + ' · '.join(f"{STATUS_CN[k]} {counts[k]}" for k in COLOURS if counts.get(k))]
+        if mode == 'round':
+            notes.append('● 颜色 = 第一次卸下的那一轮：' + ' · '.join(f"{'黄 绿黄 绿 青 蓝'.split()[i]} {ROUND_SHORT[k]}（{label}）{rounds.get(k, 0)} 箱"
+                                                     for i, (k, label) in enumerate((k, l) for k, l, c in HISTORY if c))
+                         + ' · 红 = 规划不出 · 深灰 = 按意见不试 · 暗红 = 与固定结构重叠')
+            notes.append('● 箱子正面的字 = 第一次卸下的那一轮（12-10b = 12-10 第二轮）；后来几轮的条件变了（衔接、严格同步），同一箱的去处可能换过，点箱子看历程')
+        else:
+            notes.append('● 颜色：绿 = 横带卸下 · 蓝 = 纵带卸下 · 红 = 规划不出 · 灰 = 上面还有箱、没试 · 暗红 = 与固定结构重叠 · 深灰 = 按 12-10 意见不试（L1–L3）')
+        if run['key'] == LATEST and mode == 'status':
+            notes += latest_lines(run)
+        if mode == 'why':
+            for key, (mark, text) in LATEST_REASONS.items():
+                cells = [f"L{s['layer']} C{s['column']}" for s in run['stack'] if LATEST_NOTES.get(s['id'], (None, None))[1] == key]
+                notes.append(f"● {mark} {text}　→ {' · '.join(cells)}")
+            notes.append('● 箱子正面的编号对应上面各条；每箱的全文（含门、大臂角、出处）点左边的箱子看"● 结论"一行')
+        notes += ['● 左边的箱位图可点选单个箱子；总览默认隐藏机器人和 STEP 零件（升降机构挡住下面几层；上方勾选框可打开）',
+                  '◎ 离线仿真结果（OFFLINE_SIMULATION_NOT_EXECUTABLE），不连接设备；方案 A（横带）没有升降接口，不可执行']
+        m = vp.record_manager(None, dict(world=[]), [], notes)
         m.observation.q_start = q_obs; m.phase = 'FACE_OVERVIEW'; m.display_decor = decor; m.display_labels = labels
         m.display_q_source = '配置的观测起点'
         return m
@@ -564,6 +808,7 @@ def main():
     ttk.Label(bar, text='视图').pack(side='left', padx=(12, 4))
     view_var = tk.StringVar()
     vbox = ttk.Combobox(bar, textvariable=view_var, values=[], state='readonly', width=92); vbox.pack(side='left')
+    ttk.Button(bar, text='梳理全文', command=lambda: open_review(root)).pack(side='left', padx=(12, 0))
     body = ttk.Frame(root); body.pack(fill='both', expand=True)
     face = tk.Canvas(body, width=300, bg='#101a25', highlightthickness=0); face.pack(side='left', fill='y', padx=(6, 0), pady=6)
     holder = ttk.Frame(body); holder.pack(side='left', fill='both', expand=True)
@@ -576,15 +821,22 @@ def main():
         face.create_text(8, 8, anchor='nw', fill='#e2ecf4', text='整面箱位图（面向箱堆看）', font=('Noto Sans CJK SC', 11, 'bold'))
         face.create_text(8, 28, anchor='nw', fill='#9fb2c4', text='点箱子看三维；点这里看总览', font=('Noto Sans CJK SC', 9))
         face.tag_bind(face.create_rectangle(0, 0, w, 46, outline='', fill=''), '<Button-1>', lambda e: select(None))
+        latest = run['key'] == LATEST
+        by_round = latest and state['carton'] is None and state.get('mode') == 'round'   # overview coloured by first round
         for spec in run['stack']:
             status, short, detail, _ = carton_status(run, spec)
+            first = first_unloaded(runs, spec['id']) if latest and status in ('TRANSVERSE', 'LONGITUDINAL') else None
+            colour = ROUND_COLOURS.get(first, COLOURS[status]) if by_round and first else COLOURS[status]
             # Seen from the robot facing the stack (base -X): base -Y (C1, panel 072) on the left, +Y (C3, panel 341) on the right.
             c = spec['column'] - 1
             x0 = left + c * cell_w + 2; y0 = top + (layers - spec['layer']) * cell_h + 2
             sel = state['carton'] == spec['id']
-            r = face.create_rectangle(x0, y0, x0 + cell_w - 4, y0 + cell_h - 4, fill=COLOURS[status],
+            r = face.create_rectangle(x0, y0, x0 + cell_w - 4, y0 + cell_h - 4, fill=colour,
                                       outline='#ffffff' if sel else '#0b1219', width=3 if sel else 1)
-            t = face.create_text(x0 + (cell_w - 4) / 2, y0 + (cell_h - 4) / 2, text=f"C{spec['column']}\n{short}", fill='#0b1219' if status in ('TRANSVERSE', 'LONGITUDINAL', 'ON_TOP') else '#ffffff',
+            text = f"C{spec['column']}\n{short}" + (f"\n首次 {ROUND_SHORT[first]}" if first else '')
+            if latest and state['carton'] is None and state.get('mode') == 'why' and spec['id'] in LATEST_NOTES:
+                text = f"C{spec['column']}\n{short}\n{LATEST_REASONS[LATEST_NOTES[spec['id']][1]][0]}"     # the 3D view's mark
+            t = face.create_text(x0 + (cell_w - 4) / 2, y0 + (cell_h - 4) / 2, text=text, fill='#0b1219' if status in ('TRANSVERSE', 'LONGITUDINAL', 'ON_TOP') else '#ffffff',
                                  font=('Noto Sans CJK SC', 8), justify='center', width=cell_w - 8)
             if spec['id'] in run['rows'] and status not in ('BLOCKED',):
                 for item in (r, t): face.tag_bind(item, '<Button-1>', lambda e, cid=spec['id']: select(cid))
@@ -594,10 +846,12 @@ def main():
             y = top + (layers - layer + .5) * cell_h
             face.create_text(left - 4, y, anchor='e', fill='#c8d6e2', text=f"L{layer}\n{above:.0f}mm", font=('Noto Sans CJK SC', 8), justify='right')
         y = h - bottom + 8
-        for i, k in enumerate(('TRANSVERSE', 'LONGITUDINAL', 'NOT_UNLOADED', 'ON_TOP', 'BLOCKED', 'SKIPPED')):
+        legend = ([(ROUND_COLOURS[k], f'首次 {ROUND_SHORT[k]}') for k in ROUND_COLOURS] + [(COLOURS['NOT_UNLOADED'], STATUS_CN['NOT_UNLOADED'])]
+                  if by_round else [(COLOURS[k], STATUS_CN[k]) for k in ('TRANSVERSE', 'LONGITUDINAL', 'NOT_UNLOADED', 'ON_TOP', 'BLOCKED', 'SKIPPED')])
+        for i, (colour, text) in enumerate(legend):
             x = 8 + (i % 2) * 145; yy = y + (i // 2) * 18
-            face.create_rectangle(x, yy, x + 12, yy + 12, fill=COLOURS[k], outline='')
-            face.create_text(x + 17, yy + 6, anchor='w', fill='#c8d6e2', text=STATUS_CN[k], font=('Noto Sans CJK SC', 8))
+            face.create_rectangle(x, yy, x + 12, yy + 12, fill=colour, outline='')
+            face.create_text(x + 17, yy + 6, anchor='w', fill='#c8d6e2', text=text, font=('Noto Sans CJK SC', 8))
         face.create_text(left, top - 4, anchor='sw', fill='#9fb2c4', text='← −Y（侧板 072）   +Y（侧板 341）→', font=('Noto Sans CJK SC', 8))
 
     face.bind('<Configure>', lambda e: draw_face())
@@ -609,22 +863,29 @@ def main():
         run = runs[state['run']]; cid = state['carton']
         chain_tl = None
         if cid is None:
-            titles = ['整面总览'] + (['▶ 连续抓放回放（相邻两箱衔接 · 升降随动 · 时间线）'] if run.get('chain') else [])
+            modes = [('status', '整面总览' + (' · 进展和待定事项' if run['key'] == LATEST else ''))] + (
+                [('chain', '▶ 连续抓放回放（相邻两箱衔接 · 升降随动 · 时间线）')] if run.get('chain') else [])
+            if run['key'] == LATEST:
+                modes += [('round', '各箱第一次卸下在哪一轮（12-09 → 12-13，从顶往下连续卸）'),
+                          ('why', '为什么放纵带 / 没卸下 / 靠后来的改动才放上横带（逐箱结论）')]
+            titles = [t for _, t in modes]
             k = 0 if k is None else max(0, min(int(k), len(titles) - 1))
-            if k == 0:
-                manager, kind = overview_manager(run), 'overview'
-            else:
+            state['mode'] = modes[k][0]
+            if modes[k][0] == 'chain':
                 manager, chain_tl = chain_view(run); kind = 'chain'
+            else:
+                manager, kind = overview_manager(run, modes[k][0]), 'overview'
         else:
-            views = views_of(run, cid); titles = [v[0] for v in views]
+            views = views_of(run, cid); titles = [v[0] for v in views]; state['mode'] = None
             k = default_view(run, cid) if k is None else max(0, min(int(k), len(views) - 1))
             manager, kind = carton_manager(run, cid, k)
         vbox.configure(values=titles); view_var.set(titles[k]); state['view'] = k
+        if run['key'] == LATEST and cid is None: draw_face()      # the map follows the overview's colouring
         key = vp.layout_key(manager)
         viewer = state['viewer']
 
         def camera_for():
-            if kind == 'overview': return OVERVIEW_CAMERA
+            if kind == 'overview': return LATEST_CAMERA if run['key'] == LATEST else OVERVIEW_CAMERA
             if kind == 'chain': return CHAIN_CAMERA
             if kind == 'plan' and tv.plan_a(manager.plan) is not None: return vp.PLAN_A_CAMERA
             spec = next(s for s in run['stack'] if s['id'] == cid)
@@ -647,7 +908,7 @@ def main():
             return
         if viewer is not None:
             viewer.destroy(); state['viewer'] = None
-        root.title(f"三维仿真环境 · 整面分层卸箱仿真 2026-12-09 · {run['title']}" + (f" · {cid}" if cid else ' · 总览') + '（只读，不连接设备）')
+        root.title(f"三维仿真环境 · 放箱改到横带（升降同步）· 整面卸箱仿真 · {run['title']}" + (f" · {cid}" if cid else ' · 总览') + '（只读，不连接设备）')
         viewer = make_scene_view(holder, config=config, planner=planner, model=model, manager=manager, backend=SimpleNamespace(joint=None), standalone=True)
         if hasattr(viewer, 'reset_view'):
             viewer.default_camera = camera_for(); viewer.reset_view(draw=False)
@@ -713,7 +974,17 @@ def main():
             try:
                 ImageGrab.grab((x, y, x + face.winfo_width(), y + face.winfo_height())).save(target.with_name(target.stem + '-map.png'))
             except Exception as e:
-                print('map grab failed', e)
+                # XWayland refuses screen grabs: write the map's cells as text instead (fill colour and label per cell)
+                cells = sorted((face.coords(i)[1], face.coords(i)[0], face.itemcget(i, 'fill'), i) for i in face.find_all()
+                               if face.type(i) == 'rectangle' and face.itemcget(i, 'fill'))
+                texts = {i: face.itemcget(i, 'text').replace('\n', ' / ') for i in face.find_all() if face.type(i) == 'text'}
+                lines = []
+                for y0, x0, fill, i in cells:
+                    x1, y1 = face.coords(i)[2:]
+                    inside = [t for j, t in texts.items() if x0 <= face.coords(j)[0] <= x1 and y0 <= face.coords(j)[1] <= y1]
+                    lines.append(f"{x0:5.0f},{y0:5.0f} {fill} | {' ; '.join(inside)}")
+                target.with_name(target.stem + '-map.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+                print('map grab failed', e, '- cells written as text')
             print(target, '|', view_var.get())
     root.destroy()
 
