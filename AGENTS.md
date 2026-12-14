@@ -55,7 +55,8 @@ unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
   下来测试运动规划，所以把'三轮吸附未确认而停止'的条件去掉": `continuous_job.grip_failed_streak {mode:
   NO_JOB_STOP_EVERY_COMPLETED_ROUND_COUNTS_TOWARD_THE_BOX_COUNT, basis}` (absent = unchanged): no job end on consecutive grip
   failures; every completed round counts toward max_cartons (implementer's reading, so the job still ends at the operator's
-  count; `completed` still counts confirmed cartons). Variant `single_carton.field_obsR_20261214_eight_nostop.json`.
+  count; `completed` still counts confirmed cartons). Variant `single_carton.field_obsR_20261214_eight_nostop.json`. Field tree `/home/jd/eco65-field/20261214-fbe072a`
+  (start.sh points to it, old entry start.sh.bak-20261214-25cf3fb); checks passed. Physical acceptance NOT_RUN.
 
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 

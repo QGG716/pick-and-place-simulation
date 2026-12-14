@@ -229,4 +229,7 @@ docs/evidence/20261213_eight_carton/view.sh single
   `tests/test_grip_failed_streak_no_stop_20261214.py`（5 个）与连续作业相关的 133 个通过。变体
   `single_carton.field_obsR_20261214_eight_nostop.json` = eight_single + 这个开关（`make_variants.nostop`；其它变体逐字节不变），
   `--check-config` 两类问题为空；规划不受影响，不需要重放。
+- 现场树 `/home/jd/eco65-field/20261214-fbe072a`（`make_field_tree.sh fbe072a /home/jd/eco65-field/20261214-25cf3fb`，启动脚本用
+  eight_nostop 变体）：`--check-config` 两类问题为空，`--ui-smoke` 退出码 0、无残留进程；`/home/jd/eco65-field/start.sh` 指向本树
+  （旧入口 start.sh.bak-20261214-25cf3fb；这次用写新文件再换名的方式替换，终端里还开着的旧 bash 不受影响），`start.sh --check` 通过。
 
