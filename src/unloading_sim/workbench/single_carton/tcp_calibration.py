@@ -1007,6 +1007,16 @@ def field_config_with(config_path, extrinsics_path, out_path):
     if ext.get('status') != STATUS_PASS or ext.get('schema') != SCHEMA:
         raise ValueError('CALIBRATION_RESULT_NOT_USABLE')
     raw['camera_extrinsics'] = str(Path(extrinsics_path).resolve())
+    # A Gemini 335L configuration is bound to its camera serial (camera_model.issues, user 2026-12-14):
+    # the copy takes the serial the solved photos came from; a different configured serial is refused.
+    cam = raw.get('camera')
+    if isinstance(cam, dict) and cam.get('model') == 'GEMINI_335L':
+        serial = ext.get('camera_serial')
+        if not isinstance(serial, str) or not serial.strip():
+            raise ValueError('CALIBRATION_RESULT_HAS_NO_CAMERA_SERIAL')
+        if str(cam.get('serial') or '').strip() not in ('', serial):
+            raise ValueError(f'CALIBRATION_CAMERA_SERIAL_DIFFERS_FROM_CONFIG: {serial} vs {cam.get("serial")}')
+        raw['camera'] = dict(cam, serial=serial)
     raw['camera_extrinsics_basis'] = (f'2026-11-27 TCP recalibration ({ext["method"]}), fingerprint '
                                       f'{ext["observation_fingerprint"][:16]}, operator review required; '
                                       f'previous file {json.loads(Path(config_path).read_text(encoding="utf-8-sig")).get("camera_extrinsics")}')

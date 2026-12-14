@@ -385,6 +385,46 @@ def test_calibration_records_the_camera_serial_and_refuses_mixed_sessions(tmp_pa
 
 
 
+def test_written_config_takes_the_serial_of_the_solved_gemini(tmp_path):
+    """User 2026-12-14 "标定要重新做": the panel's "写入配置" copy is complete for a Gemini (extrinsics and serial)."""
+    from unloading_sim.workbench.single_carton import tcp_calibration as tc
+    ext = tmp_path / 'extrinsics.json'
+    ext.write_text(json.dumps(dict(schema=tc.SCHEMA, status=tc.STATUS_PASS, method='TIP_TOUCH',
+                                   observation_fingerprint='f' * 64, camera_serial='CP2AA63000NG')))
+    def run(camera, name):
+        cfg = tmp_path / f'{name}.json'
+        cfg.write_text(json.dumps(dict(camera=camera, camera_extrinsics='', other=1)))
+        out = tc.field_config_with(cfg, ext, tmp_path / f'{name}.calib.json')
+        return json.loads(Path(out).read_text())
+    gem = dict(model='GEMINI_335L', serial='', width=848, height=480, fps=30)
+    got = run(gem, 'empty')
+    assert got['camera'] == dict(gem, serial='CP2AA63000NG') and got['camera_extrinsics'] == str(ext.resolve()) and got['other'] == 1
+    assert run(dict(gem, serial='CP2AA63000NG'), 'same')['camera']['serial'] == 'CP2AA63000NG'
+    with pytest.raises(ValueError, match='CALIBRATION_CAMERA_SERIAL_DIFFERS_FROM_CONFIG'):
+        run(dict(gem, serial='CP2AA630010R'), 'other')
+    d435 = dict(serial='', width=640, height=480, fps=30)
+    assert run(d435, 'd435i')['camera'] == d435                     # D435i configuration unchanged
+    ext.write_text(json.dumps(dict(schema=tc.SCHEMA, status=tc.STATUS_PASS, method='TIP_TOUCH', observation_fingerprint='f' * 64)))
+    with pytest.raises(ValueError, match='CALIBRATION_RESULT_HAS_NO_CAMERA_SERIAL'):
+        run(gem, 'noserial')
+    assert run(d435, 'd435i_noserial')['camera'] == d435
+
+
+def test_saved_boards_are_listed_without_the_file_dialog(tmp_path):
+    from unloading_sim.workbench.single_carton.calibration_panel import saved_boards
+    from unloading_sim.workbench.single_carton import tcp_calibration as tc
+    grid = tc.Board.grid(5, 5, .08, .024, border_bits=2, name='g')
+    layout = [[t] for t in sorted(grid.corners)]
+    field = dict(board_type='aprilgrid', dictionary='DICT_APRILTAG_36h11', marker_border_bits=2, marker_m=.08, marker_gap_m=.024,
+                 marker_layout=layout, marker_corners_m=[np.asarray(grid.corners[t]).tolist() for t in sorted(grid.corners)],
+                 name='现场 AprilGrid 5×5 · 36h11 · 80 mm · 间隙 24 mm')
+    (tmp_path / '现场AprilGrid.json').write_text(json.dumps(field, ensure_ascii=False), encoding='utf-8')
+    (tmp_path / 'broken.json').write_text('{')
+    boards = saved_boards(tmp_path)
+    assert list(boards) == ['现场 AprilGrid 5×5 · 36h11 · 80 mm · 间隙 24 mm'] and len(boards[field['name']].corners) == 25
+    assert saved_boards(tmp_path, exclude={field['name']: None}) == {} and saved_boards(tmp_path / 'missing') == {}
+
+
 # --- collision model: the camera body becomes the Gemini 335L box -----------------------
 
 def test_camera_body_replace_box_rule_and_attachments(tmp_path, monkeypatch):

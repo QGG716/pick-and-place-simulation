@@ -140,6 +140,10 @@ class CalibrationPanel:
         settings = ref.get('settings') or {}
         if settings.get('board_type') == 'aprilgrid':
             boards['现场 AprilGrid 5×5 · 80 mm（上次标定用板）'] = tc.Board.from_extrinsics_settings(settings)
+        # Boards saved under the record root (the field AprilGrid JSON of 2026-11-30): listed without the
+        # file dialog, so a camera without extrinsics yet (Gemini 335L, user 2026-12-14 "标定要重新做")
+        # still offers the board the field calibration used. Unreadable files are skipped (display only).
+        boards.update(saved_boards(self.record_root/'calibration'/'boards', exclude=boards))
         for name, g in GENERATED_BOARDS.items():
             boards[name] = tc.Board.grid(g['rows'], g['cols'], g['marker_m'], g['gap_m'], border_bits=g['border_bits'], name=name)
         return boards
@@ -402,6 +406,20 @@ class CalibrationPanel:
         q = self.backend.joint
         joints = ' '.join(f'{x:.1f}' for x in np.degrees(q.q_rad)) if q is not None else '无读数'
         self.preview_text.set(f'标签 {len(found)} 个 · J1..J6 {joints}°')
+
+
+def saved_boards(folder, exclude=()):
+    """{name: Board} of the board JSON files in ``folder`` (sorted by file name), skipping
+    unreadable ones and names already present in ``exclude``."""
+    out = {}
+    for path in sorted(Path(folder).glob('*.json')) if Path(folder).is_dir() else ():
+        try:
+            b = tc.Board.from_json(path)
+        except Exception:
+            continue
+        if b.name not in exclude and b.name not in out:
+            out[b.name] = b
+    return out
 
 
 def _corner_pixel(found, board, name, K, dist):
