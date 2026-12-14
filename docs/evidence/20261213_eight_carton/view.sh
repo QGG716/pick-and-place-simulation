@@ -6,6 +6,8 @@
 #                   第二层、底层顶吸
 #   two：被否掉的两位置方案（顶层 -X 0.05 m、下面两层 -X 0.15 m，配置 _eight_final）
 #   rise：-X 0.15 m 时顶层右箱外拉抬升 4 cm 仍失败的对照（配置 _eight_final 的 r04p02 变体）
+# 底座移动：图以现在的底座为原点；橙杆 + 半透明橙块 = 移动前的底座，白杆 = 现在的底座，杆顶橙色箭头 = 移动方向和距离
+#   （“底座移动视角”从侧面看，“相机视角”从相机看）
 cd "$(dirname "$0")/../../.."
 group=${1:-single}; [ $# -gt 0 ] && shift
 W=outputs/workbench; O=outputs/eight-carton-20261213

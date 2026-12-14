@@ -350,11 +350,79 @@ def main():
     state = dict(item=items[0], row=0, line=0, view=None, painted=[], cache={},
                  highlight=dict(target=None, overlap=set(), close=set(), neighbour=set(), pressed=set(), on_top=set()))
     typed = M.typed_task_objects(scene_gpu.task_objects)
+    SHIFT_COLOUR = '#ff9f1c'
+
+    def base_shift(item):
+        """(x, y) m of an offline replay's base shift (replay_single_carton_record --stack-closer-m / --stack-shift-y-m,
+        observation.json offline_stack_shift): the measured scene moved by +(x, y) towards the robot, i.e. the base (and the
+        machine with it) moved by -(x, y) relative to the stack. (0, 0) for a field record."""
+        key = ('shift', str(item['geo']))
+        if key not in state['cache']:
+            s = (M.read_json(item['geo']/'observation.json', {}) or {}).get('offline_stack_shift') or {}
+            state['cache'][key] = (float(s.get('base_x_m') or 0.), float(s.get('base_y_m') or 0.))
+        return state['cache'][key]
+
+    def base_box(d):
+        """Axis-aligned box (lo, hi) of the robot's base_link meshes in base_link (the display's mocap body at identity)."""
+        if 'base_box' not in state['cache']:
+            import mujoco
+            pts = []
+            for g in d.ids('robot:base_link'):
+                R = np.zeros(9); mujoco.mju_quat2Mat(R, d.model.geom_quat[g]); R = R.reshape(3, 3)
+                c, half = d.model.geom_aabb[g][:3], d.model.geom_aabb[g][3:]
+                for sx in (-1, 1):
+                    for sy in (-1, 1):
+                        for sz in (-1, 1):
+                            pts.append(d.model.geom_pos[g] + R @ (c + half * np.array([sx, sy, sz])))
+            state['cache']['base_box'] = (np.min(pts, 0), np.max(pts, 0)) if pts else (np.array([-.1, -.1, 0.]), np.array([.1, .1, .2]))
+        return state['cache']['base_box']
+
+    def shift_geometry(shift):
+        """Display boxes of the base before the shift (base_link box and the STEP base plate, both moved back by the shift)
+        and a dimension arrow from there to the base now, plus the label anchors; ([], {}) without a shift or a 3D view."""
+        view = state['view']; d = getattr(view, 'display', None)
+        bx, by = shift
+        if not (bx or by) or d is None:
+            return [], {}
+        lo, hi = base_box(d); back = np.array([bx, by, 0.])
+        out = []
+        def box(key, label, centre, half, rgba, R=None):
+            P = np.eye(4); P[:3, 3] = centre
+            if R is not None: P[:3, :3] = R
+            out.append((key, label, P, np.asarray(half, float), rgba))
+        box('base-shift-before-base', f'移动前的底座（base_link 外接盒，往 +X 退回 {bx:.2f} m）', (lo + hi) / 2 + back, (hi - lo) / 2,
+            _rgba(SHIFT_COLOUR, .5))
+        for o in (getattr(view, 'layout', None) or {}).get('kept') or []:
+            if str(o['id']).endswith('part_006'):
+                P = np.asarray(o['pose'], float).copy(); P[:3, 3] += back
+                out.append(('base-shift-before-plate', '移动前的底座底板 STEP part_006', P, np.asarray(o['size'], float) / 2, _rgba(SHIFT_COLOUR, .5)))
+        # A pole at the base before (orange) and now (white), the arrow between their tops, above the machine's moving
+        # parts so that it is seen from any side; the labels at different heights (they would overlap from the side).
+        u = -back / np.linalg.norm(back); yaw = np.arctan2(u[1], u[0])
+        Rz = lambda t: np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]])
+        centre = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.]); top = .62
+        rgba = _rgba(SHIFT_COLOUR, .95)
+        for k, c, colour in (('before', centre + back, rgba), ('now', centre, _rgba('#f1f5f9', .9))):
+            box(f'base-shift-pole-{k}', '移动前的底座位置' if k == 'before' else '现在的底座位置', c + [0, 0, (lo[2] + top) / 2],
+                (.004, .004, (top - lo[2]) / 2), colour)
+        a, b = centre + back + [0, 0, top - .03], centre + [0, 0, top - .03]
+        box('base-shift-arrow', f'底座移动 {np.linalg.norm(back):.2f} m', (a + b) / 2, (np.linalg.norm(back) / 2, .005, .005), rgba, Rz(yaw))
+        for t in (yaw + np.pi - np.radians(28), yaw + np.pi + np.radians(28)):    # arrow head at the base now
+            box(f'base-shift-head{t:.2f}', '', b + Rz(t) @ np.array([.025, 0, 0]), (.025, .005, .005), rgba, Rz(t))
+        anchors = dict(before=centre + back + [0, 0, top + .11], now=centre + [0, 0, top + .04], arrow=(a + b) / 2 + [0, 0, -.07])
+        return out, anchors
+
+    def shift_words(shift):
+        bx, by = shift
+        move = ' '.join(x for x in ((f'沿 −X 移 {bx:.2f} m' if bx > 0 else f'沿 +X 移 {-bx:.2f} m' if bx < 0 else ''),
+                                    (f'沿 −Y 移 {by:.2f} m' if by > 0 else f'沿 +Y 移 {-by:.2f} m' if by < 0 else '')) if x)
+        return move
 
     def highlighted(manager, hide=None):
         out = []
         h = state['highlight']
-        for item in list(typed(manager, hide)) + list(getattr(manager, 'extra_objects', None) or []):
+        shift_boxes = shift_geometry(getattr(manager, 'base_shift', (0., 0.)))[0]
+        for item in list(typed(manager, hide)) + list(getattr(manager, 'extra_objects', None) or []) + shift_boxes:
             oid = item[0]
             if oid in h['on_top'] and oid != h['target']:
                 item = (oid, item[1] + ' · ' + ON_TOP, item[2], item[3], _rgba(EXTRA_COLOURS[ON_TOP], .95))
@@ -418,6 +486,22 @@ def main():
             def update_model():
                 out = update(); paint(view); return out
             view._update_model = update_model
+        overlay = getattr(view, '_overlay', None)
+        if overlay is not None:
+            def overlay_with_shift(image, q, source):
+                overlay(image, q, source)
+                shift = getattr(view.manager, 'base_shift', (0., 0.))
+                anchors = shift_geometry(shift)[1]
+                if not anchors or view.renderer is None: return
+                w, h = image.size; colour = (255, 186, 90)
+                for key, text in (('before', '橙杆：移动前的底座（原位）'), ('now', '白杆：现在的底座'),
+                                  ('arrow', f'底座{shift_words(shift)}（整机：机械臂、皮带、侧板、顶盖一起移）')):
+                    xy = view.project(np.asarray(anchors[key], float), w, h)[0]
+                    if xy is None: continue
+                    sp = scene_gpu._sprite(text, 15, colour)
+                    view._panel(image, (xy[0] - sp.width / 2 - 7, xy[1] - 13, xy[0] + sp.width / 2 + 7, xy[1] + 13), .6)
+                    scene_gpu._put(image, text, 15, colour, xy, 'mm')
+            view._overlay = overlay_with_shift
 
     config = load_config(config_path)
     installation = Installation.load(config['execution']['installation'])
@@ -478,9 +562,25 @@ def main():
     tvar = tk.StringVar()
     tbox = ttk.Combobox(top, textvariable=tvar, values=[], state='readonly', width=56); tbox.pack(side='left')
     def camera():
+        state['cam_mode'] = 'camera'
         M.FIELD = state['item']['geo'].parent
         return state['view'] is not None and M.camera_view(state['view'], state['item']['geo'].name, state['view'].manager.boxes) and state['view'].draw()
     ttk.Button(top, text='相机视角', command=camera).pack(side='left', padx=(10, 0))
+
+    def base_view(draw=True):
+        """From the side (the -Y side, looking along +Y): the base before and after the shift and the stack in one view."""
+        state['cam_mode'] = 'base'
+        view = state['view']
+        if view is None or not hasattr(view, 'camera'): return False
+        boxes = [np.asarray(b['pose'], float)[:3, 3] for b in view.manager.boxes or [] if 'pose' in b]
+        stack = np.mean(boxes, 0) if boxes else np.array([-.6, 0., .25])
+        bx, by = base_shift(state['item'])
+        cam = view.camera; cam.type = view.mj.mjtCamera.mjCAMERA_FREE
+        cam.lookat[:] = [(stack[0] + bx) / 2, 0., .3]; cam.distance = 1.5 + abs(stack[0] - bx) / 2
+        cam.azimuth = 90.; cam.elevation = -10.
+        if draw: view.draw()
+        return True
+    ttk.Button(top, text='底座移动视角', command=base_view).pack(side='left', padx=(6, 0))
     top2 = ttk.Frame(root); top2.pack(side='top', fill='x', padx=6, pady=(4, 0))
     ttk.Label(top2, text='失败线路').pack(side='left', padx=(0, 2))
     pvar = tk.StringVar()
@@ -644,8 +744,9 @@ def main():
             except Exception as e:
                 current = dict(current, text=current['text'] + f'（回放构造失败 {type(e).__name__}: {e}）')
         scene = dict(frame_scene, world=world)
+        shift = base_shift(item)
         manager = SimpleNamespace(plan=plan, reset=None, scene=scene, boxes=boxes, cycle=None, phase='PLAN_READY' if plan else 'NO_PLAN',
-                                  extra_objects=extras_of(item) + belt_boxes(belt['receiver'] if belt else None),
+                                  extra_objects=extras_of(item) + belt_boxes(belt['receiver'] if belt else None), base_shift=shift,
                                   observation=SimpleNamespace(q_start=np.asarray(plan['q_start'], float) if plan else None),
                                   vacuum=SimpleNamespace(holding=False))
         view = state['view']
@@ -658,7 +759,10 @@ def main():
         if new:
             M.FIELD = item['geo'].parent
             back, az, elev = (float(v) for v in args.cam.split(',')) if args.cam else (.35, 0., -28.)
-            M.camera_view(view, item['geo'].name, boxes, back_m=back, az_offset=az, elevation=elev)
+            if state.get('cam_mode') == 'base' or (state.get('cam_mode') is None and any(shift)):
+                base_view(draw=False)
+            else:
+                M.camera_view(view, item['geo'].name, boxes, back_m=back, az_offset=az, elevation=elev)
         rnd = item['rnd']
         head = [f"{item['time']} · {rnd.get('plan_source', '')} · 观测 {str(rnd.get('observation_id', ''))[:8]} · {world_note}",
                 f"顺序 {(rnd.get('target_order') or {}).get('order')} · 本批 {rnd.get('batch_queue')} · 结果 {rnd.get('planning') or '没进规划'}"
@@ -675,6 +779,10 @@ def main():
             extra += FP.neighbour_words(neighbour, names)
         if belt is not None:
             extra += belt_words(belt)
+        if any(shift):
+            extra.append(f"底座{shift_words(shift)}（离线建模：整机——机械臂、两条皮带、侧板、顶盖——一起移，相对箱堆近了；图以现在的底座为原点，"
+                         f"所以皮带、侧板与机械臂的相对位置不变，箱堆看上去近了。橙色半透明 = 移动前的底座，橙色箭头 = 移动方向和距离；"
+                         f"“底座移动视角”从侧面看，“相机视角”从相机看）")
         text.configure(text='\n'.join(head + body + extra))
         view._sig = None; view.refresh(); view.draw(); show_rgb()
         root.title(f"三维仿真 · 规划成功与失败 · 作业停下的原因 · {item['time']} · {sel[0] if sel else ''} 号（只读）")

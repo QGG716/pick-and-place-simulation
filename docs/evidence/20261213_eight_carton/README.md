@@ -159,5 +159,7 @@ ROS_DOMAIN_ID=49 docs/evidence/20261213_eight_carton/run.sh single 20261213_eigh
 # 汇总
 python3 docs/evidence/20261213_eight_carton/summarize.py outputs/eight-carton-20261213/single/top-d015
 # 三维查看器（single 默认；two：被否的两位置方案；rise：外拉抬升 4 cm 仍失败的对照）
+# 图以现在的底座为原点：橙杆 + 半透明橙块 = 移动前的底座，白杆 = 现在的底座，杆顶橙色箭头 = 移动方向和距离；
+# 有底座移动的重放默认用“底座移动视角”（从 -Y 侧看），“相机视角”切回相机
 docs/evidence/20261213_eight_carton/view.sh single
 ```
