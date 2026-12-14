@@ -32,7 +32,14 @@ unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
   second layer 2/2 top (6 cups, long side X), bottom 3/3 top (9 / 9 / 6 cups); holding capacity record-only PASS. The right
   carton's step needs the middle AND the left carton taken (0.121 m between it and the left carton). The same variant also plans
   8/8 at 0.13 and 0.17 m (at 0.13 m second-layer carton 1 seals 4 cups, holding record-only INSUFFICIENT). Physical acceptance
-  NOT_RUN; no field tree.
+  NOT_RUN.
+- User 2026-12-14 "生成现场树，做真机测试": field tree `/home/jd/eco65-field/20261214-8901493` (make_field_tree.sh from
+  20261211-06a8427, the variant regenerated and checked equal to the replayed one; dev21, ROS domain 42; start.sh points to it,
+  old entry start.sh.bak-20261214-06a8427); --check-config clean, --ui-smoke rc 0. Field premise: the stack is 0.15 m nearer
+  the whole unit (front faces ~0.51 m from the J1 axis, job 51dcb764 ~0.66 m). Not modelled by the replays (same image): from
+  the recorded observation start the nearer stack leaves the image - top layer 659 px wide for 640 (left carton's left edge
+  ~33 px out), second layer fronts' lower ~25-33 px out, bottom layer fronts below the image and its top faces' front edge just
+  out (estimate: measured boxes projected with the original camera pose, README).
 
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 

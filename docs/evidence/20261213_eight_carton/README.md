@@ -163,3 +163,24 @@ python3 docs/evidence/20261213_eight_carton/summarize.py outputs/eight-carton-20
 # 有底座移动的重放默认用“底座移动视角”（从 -Y 侧看），“相机视角”切回相机
 docs/evidence/20261213_eight_carton/view.sh single
 ```
+
+## 现场树（2026-12-14，用户"生成现场树，做真机测试"）
+
+- 树 `/home/jd/eco65-field/20261214-8901493`，由 `make_field_tree.sh 8901493` 从 20261211-06a8427 建：符号链接、GPU 连接文件、
+  标定照抄（路径改到本树，已核）；变体 `single_carton.field_obsR_20261213_eight_single.json` 用 `make_variants.single()` 从主目录
+  `_box233_top_touch` 重新生成，核对与离线重放用的那份完全相同，且相对上一棵树的 speed_half 只多了 12-11 .. 12-13 的开关
+  （contact_search / detach_side_step / geometry / grip_face_policy / release_pose 与 variant_basis_*），外参文件内容相同。
+  原生 dev21、ROS 域 42 不变。`--check-config` 两类问题为空，`--ui-smoke` 退出码 0、无残留进程；
+  `/home/jd/eco65-field/start.sh` 指向本树（旧入口 start.sh.bak-20261214-06a8427），`start.sh --check` 配置通过
+  （当时 GPU 服务器端口 41360 拒绝连接）。
+- 现场前提：箱堆相对整机近 0.15 m。按重放的测得箱体，各箱正面到 J1 轴（沿 X）现在约 0.50-0.52 m，作业 51dcb764 时约
+  0.65-0.67 m；离线 0.13-0.17 m 都是 8/8，即正面 0.49-0.53 m 都在规划范围内。只移机械臂、不移皮带和侧板时本树布局不对。
+- 重放没覆盖的：相机视野。重放用的是原图（相机位姿平移），近 0.15 m 后真实相机看到的箱堆更大。把重放的测得箱体用原相机位姿
+  （`offline_stack_shift.original_T_world_camera`，640×480，fx 607）投影估算，观测起点同 51dcb764（J1 92.9°）：
+  - 顶层三箱正面横跨 u -33..626（659 像素 > 640）：左箱左边约 33 像素出画（转 J1 也只能把出画的移到右箱），
+    靠 image_border_policy 按箱型补全；
+  - 第二层两箱顶面在画内，正面下部约 25-33 像素出画，左箱左边约 17 像素出画；
+  - 底层（合成帧的位置）正面全部在画面下方，顶面前棱 v 501-509 也刚出画，只看得到顶面后部约 3/4；顶吸位置取离 J1 轴最近，
+    正落在看不到的前部，靠箱型补全。这是真机最没把握的一层。
+  相机装在 link_1 上，观测姿态只能改相机的偏航，不能往下看。
+
