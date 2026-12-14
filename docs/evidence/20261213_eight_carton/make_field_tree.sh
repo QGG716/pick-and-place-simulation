@@ -6,9 +6,13 @@
 # replays used, and checked to differ from the reference tree's speed_half only by the 12-11 .. 12-13 switches (the main
 # tree's speed_half equals the reference's except the calibration path, whose file content is checked identical); its
 # camera_extrinsics then names this tree's calibration copy. start-field.sh is the reference script with this tree, this
-# variant (dev21 and ROS domain 42 kept) and a new header. Never touches a running field tree. Usage: make_field_tree.sh COMMIT
+# variant (dev21 and ROS domain 42 kept) and a new header. Never touches a running field tree. Usage: make_field_tree.sh COMMIT [GPU_FROM]
+# GPU_FROM (optional, a later field tree): its remote_detector / remote_vlm .local.json (the GPU address the launcher switched
+# there, 2026-12-14 westb:38887) replace the reference tree's. A COMMIT containing 1487ad1 (neighbour piece over the target's
+# top, user 2026-12-14 "修好左箱这个临箱识别缺口，然后再真机测一遍") gets one more header line.
 set -eu
 COMMIT=$1
+GPU_FROM=${2:-}
 MAIN="/home/jd/下载/code/eco65 pick and place"
 WT="$MAIN/outputs/eight-carton-20261213"
 REF=/home/jd/eco65-field/20261211-06a8427
@@ -27,6 +31,8 @@ mkdir -p "$TREE/outputs/workbench" "$TREE/outputs/single_carton"
 for f in "$REF"/outputs/workbench/*; do b=$(basename "$f"); [ -L "$f" ] && continue; [ -e "$TREE/outputs/workbench/$b" ] || cp -a "$f" "$TREE/outputs/workbench/$b"; done
 cp -a "$REF/outputs/single_carton/calibration" "$TREE/outputs/single_carton/"
 cp -an "$MAIN/outputs/eco65_native/." "$TREE/outputs/eco65_native/"
+if [ -n "$GPU_FROM" ]; then for b in remote_detector.local.json remote_vlm.local.json; do cp -p "$GPU_FROM/outputs/workbench/$b" "$TREE/outputs/workbench/$b"; done; fi
+FIX=0; (cd "$WT" && git merge-base --is-ancestor 1487ad1 "$COMMIT") && FIX=1
 for f in "$TREE"/outputs/workbench/*.json; do
 python3 - "$f" "$REF" "$TREE" <<'PY'
 import json, sys
@@ -66,9 +72,9 @@ out = copy.deepcopy(eight); out['camera_extrinsics'] = ref_sh['camera_extrinsics
 (tree / 'outputs/workbench' / variant).write_text(json.dumps(out, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print('variant', variant, 'changed vs speed_half:', sorted(changed))
 PY
-python3 - "$REF/start-field.sh" "$TREE/start-field.sh" "$TREE" "$COMMIT" "$OLD" "$V" "$REF" <<'PY'
+python3 - "$REF/start-field.sh" "$TREE/start-field.sh" "$TREE" "$COMMIT" "$OLD" "$V" "$REF" "$FIX" <<'PY'
 import sys
-src, dst, tree, commit, old, variant, ref = sys.argv[1:]
+src, dst, tree, commit, old, variant, ref, fix = sys.argv[1:]
 lines = open(src, encoding='utf-8').read().split('\n')
 start = lines.index('set -u')
 old_header = lines[1:start]
@@ -84,6 +90,8 @@ header = ['#!/bin/bash',
           '#   前提：整机（机械臂、两条皮带、侧板、顶盖）相对箱堆近 0.15 m —— 箱堆正面到 J1 轴约 0.51 m（作业 51dcb764 时约 0.66 m）；',
           '#   离线 0.13-0.17 m 都能规划出 8 箱。只移机械臂、不移皮带和侧板，本树的布局就不对。',
           '#   第一次请先单箱、手放急停旁边看。',
+          *(['#   12-14 晚修复（作业 3e664f7c 第 3 轮左箱）：两箱缝里属于另一只箱子的贴邻点云，切块后高出本箱顶面的那一小段',
+             '#     仍算那只临箱（脱垛段允许被抓箱碰临箱、只记录，12-10）；以前被当成普通观测点，箱子在原位就被判碰撞。'] if fix == '1' else []),
           '# 以下为上一棵树的说明（仍然有效）：'] + \
          [l for l in old_header if '启动：' not in l and '界面运行时' not in l and not l.startswith('#!/')] + \
          [f'# 启动：bash /home/jd/eco65-field/start.sh （或 bash {tree}/start-field.sh；先做只读检查，通过后才打开界面）。',

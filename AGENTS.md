@@ -40,6 +40,13 @@ unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
   the recorded observation start the nearer stack leaves the image - top layer 659 px wide for 640 (left carton's left edge
   ~33 px out), second layer fronts' lower ~25-33 px out, bottom layer fronts below the image and its top faces' front edge just
   out (estimate: measured boxes projected with the original camera pose, README).
+- Field job 3e664f7c (2026-12-14, pump off - grip failures ignored by the user) round 3: the left middle carton was refused at
+  rest by the right carton's seam returns (adjacent_contact bound to the right carton) whose part over the left carton's top
+  the rest-overlap split had put back to category observed, so the 12-10 detach neighbour permission missed it; the right
+  carton needs the side step into the emptied left slot. User "修好左箱这个临箱识别缺口，然后再真机测一遍": under
+  payload_neighbour_contact such a piece keeps adjacent_contact and its binding (`rest_overlap.target_world neighbour_pieces`,
+  1487ad1; implementer's construction of the existing rules, no new criterion; off = unchanged). Offline replay of that frame:
+  left PLAN_READY (OUTWARD), then right PLAN_READY (SIDE_OUTWARD into the emptied slot).
 
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 

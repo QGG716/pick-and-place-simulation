@@ -184,3 +184,24 @@ docs/evidence/20261213_eight_carton/view.sh single
     正落在看不到的前部，靠箱型补全。这是真机最没把握的一层。
   相机装在 link_1 上，观测姿态只能改相机的偏航，不能往下看。
 
+## 真机作业 3e664f7c 与临箱识别修复（2026-12-14 晚，用户"真机跑了一次，你去看看"、"修好左箱这个临箱识别缺口，然后再真机测一遍"）
+
+- 作业 3e664f7c（树 20261214-8901493）：箱堆是顶 1（大箱）、中 2、下一排，正面到 J1 轴约 0.51 m，推近到位。第 1、2 轮顶箱
+  规划成功，按真空泵未开整圈空跑（吸附超时，用户"没开真空泵，不用管"）。第 3 轮中层两箱都 NO_COMPLETE_PLAN：
+  - 左箱（carton-1，两箱一层先左）：脱垛段终态预检时箱子还在原位就碰到 `rgbd_observed_7_18_13_s0_adj0_rest_…carton-1_1`
+    （-1.0 mm，要求 1.5 mm）。这是右箱侧面在两箱接缝处的点云（adjacent_contact，绑在右箱），右箱比左箱高约 8 mm，后部有一段
+    高出左箱顶面；按左箱做静止重叠切块（rest_overlap）时，顶面以上那段没有自己的支撑 / 贴邻平面，退回原始类别 observed，
+    12-10 的"脱垛段允许被抓箱与其临箱接触"按类别挑临箱，就没认出它。
+  - 右箱（carton-0）：中心 y ≈ 0，直线外拉 0.24 m 把手腕拉到 J1 轴附近（J1/J5 锁死），原生 LIN 失败；横移要等左箱取走。
+- 修复（提交 1487ad1，只在 payload_neighbour_contact 打开时生效）：`rest_overlap.target_world(neighbour_pieces=True)`——
+  从另一只箱子的贴邻块（adjacent_contact，绑在别的箱子）切出、落在本箱顶面以上的那段，保留 adjacent_contact 和原绑定
+  （规则 OTHER_CARTONS_ADJACENT_PIECE_OVER_THE_TARGET_KEPT_AS_NEIGHBOUR_2026_12_14），于是只在脱垛段作为临箱放行；机械臂、
+  吸具、吸盘和其它阶段规则不变，开关关时结果与以前逐字节相同。测试 `tests/test_neighbour_piece_over_top_20261214.py`（3 个）
+  与相关 70 个通过。
+- 离线重放第 3 轮那一帧（84f73aef，界面关闭后，`field1214-fix/round3`，批量、--direct-next，不移箱堆）：
+  左箱 PLAN_READY 3.9 s（直线外拉 OUTWARD，脱垛放行的临箱只有 `…carton-1_1`，脱垛+转运 4.0 s）；左箱取走后右箱 PLAN_READY 5.3 s
+  （SIDE_OUTWARD：抬 3 cm，向 −Y 横移进左箱空位，再外拉；脱垛+转运 5.6 s）；两箱都放到纵带释放点 (-0.10, -0.30, 0.20)。
+  离线工具不跑计划后的只记录复查（PLAN_PROCESS_NOT_AVAILABLE），现场会跑。
+- 建树脚本 `make_field_tree.sh COMMIT [GPU_FROM]`：GPU 连接文件可从较新的树取（12-14 换到 westb:38887 的只在 8901493 和主目录），
+  含 1487ad1 的提交在启动脚本头部多一行说明。
+
