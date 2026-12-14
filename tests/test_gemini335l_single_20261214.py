@@ -410,6 +410,25 @@ def test_written_config_takes_the_serial_of_the_solved_gemini(tmp_path):
     assert run(d435, 'd435i_noserial')['camera'] == d435
 
 
+def test_device_file_never_replaces_the_configured_gemini_serial(tmp_path):
+    """stage1.local.json carries camera_serial '' in the field: it overrode the configured serial on load."""
+    from unloading_sim.workbench.single_carton.config import load
+    import shutil
+    base = json.loads(Path('outputs/workbench/single_carton.field_obsR_20261214_eight_nostop_gemini335l.json').read_text()) \
+        if Path('outputs/workbench/single_carton.field_obsR_20261214_eight_nostop_gemini335l.json').is_file() else None
+    if base is None:
+        pytest.skip('field variant not generated in this tree')
+    def run(camera, device_serial):
+        dev = tmp_path / 'device.json'; dev.write_text(json.dumps(dict(camera_serial=device_serial)))
+        cfg = tmp_path / 'c.json'; cfg.write_text(json.dumps(dict(base, camera=camera, device_config=str(dev))))
+        return load(cfg)['camera']['serial']
+    gem = dict(base['camera'])
+    assert run(dict(gem, serial='CP2AA63000NG'), '') == 'CP2AA63000NG'
+    assert run(dict(gem, serial='CP2AA63000NG'), 'CP2AA630010R') == 'CP2AA63000NG'
+    assert run(dict(gem, serial=''), 'CP2AA630010R') == 'CP2AA630010R'
+    assert run(dict(width=640, height=480, fps=30, serial='X'), '') == ''          # D435i: unchanged (device file wins)
+
+
 def test_saved_boards_are_listed_without_the_file_dialog(tmp_path):
     from unloading_sim.workbench.single_carton.calibration_panel import saved_boards
     from unloading_sim.workbench.single_carton import tcp_calibration as tc

@@ -1029,7 +1029,12 @@ def load(path, code_defaults=True):
         c['execution']['port']=device.get('robot_port',c['execution']['port'])
         c['serial_port']=device.get('serial_port',c['serial_port'])
         c['robot_network']=device.get('robot_network',c.get('robot_network',{}))
-        c.setdefault('camera',{})['serial']=device.get('camera_serial',c.get('camera',{}).get('serial',''))
+        cam=c.setdefault('camera',{})
+        if cam.get('model')=='GEMINI_335L':
+            # The Gemini serial is bound to its extrinsics (camera_model.issues, user 2026-12-14): the device file
+            # (camera_serial '' in the field) only fills an empty one, never replaces the configured serial.
+            cam['serial']=cam.get('serial') or device.get('camera_serial','')
+        else:cam['serial']=device.get('camera_serial',cam.get('serial',''))
     # Remote GPU host/port/user/key live in a separate ignored local file, so
     # connection details never enter the repository or the robot device config.
     remote_file=c['detector'].get('remote_config')
