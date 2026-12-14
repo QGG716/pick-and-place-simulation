@@ -49,6 +49,13 @@ unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
   left PLAN_READY (OUTWARD), then right PLAN_READY (SIDE_OUTWARD into the emptied slot).
   Field tree `/home/jd/eco65-field/20261214-25cf3fb` (same variant and GPU files as 8901493; start.sh points to it, old entry
   start.sh.bak-20261214-8901493); --check-config clean, --ui-smoke rc 0, start.sh --check passed. Physical acceptance NOT_RUN.
+- Field job f496bca5 (tree 25cf3fb, pump off): top and second layer planned and run (top carton by SIDE_OUTWARD: centred on
+  the J1 axis its straight pull fails, so it is lifted 3 cm, stepped ~14 cm along -Y and pulled); the job ended
+  GRIP_FAILED_REPEATEDLY after 3 grip-failed rounds before the bottom layer. User decision 2026-12-14 "目前都在没有开真空泵的条件
+  下来测试运动规划，所以把'三轮吸附未确认而停止'的条件去掉": `continuous_job.grip_failed_streak {mode:
+  NO_JOB_STOP_EVERY_COMPLETED_ROUND_COUNTS_TOWARD_THE_BOX_COUNT, basis}` (absent = unchanged): no job end on consecutive grip
+  failures; every completed round counts toward max_cartons (implementer's reading, so the job still ends at the operator's
+  count; `completed` still counts confirmed cartons). Variant `single_carton.field_obsR_20261214_eight_nostop.json`.
 
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 

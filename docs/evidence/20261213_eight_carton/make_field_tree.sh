@@ -71,8 +71,20 @@ assert changed <= allowed, sorted(changed - allowed)
 out = copy.deepcopy(eight); out['camera_extrinsics'] = ref_sh['camera_extrinsics']
 (tree / 'outputs/workbench' / variant).write_text(json.dumps(out, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print('variant', variant, 'changed vs speed_half:', sorted(changed))
+if hasattr(mv, 'nostop'):
+    # 2026-12-14 "把'三轮吸附未确认而停止'的条件去掉": the same variant + continuous_job.grip_failed_streak only.
+    ns = mv.nostop(out)
+    wt_ns = load(wt / 'outputs/workbench' / mv.NOSTOP_NAME)
+    assert {k: v for k, v in ns.items() if k != 'camera_extrinsics'} == {k: v for k, v in wt_ns.items() if k != 'camera_extrinsics'}
+    diff = {k for k in set(ns) | set(out) if ns.get(k) != out.get(k)}
+    sub = {k for k in set(ns['continuous_job']) | set(out['continuous_job']) if ns['continuous_job'].get(k) != out['continuous_job'].get(k)}
+    assert diff == {'continuous_job'} and sub == {'grip_failed_streak'}, (diff, sub)
+    (tree / 'outputs/workbench' / mv.NOSTOP_NAME).write_text(json.dumps(ns, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print('variant', mv.NOSTOP_NAME, '= the above + continuous_job.grip_failed_streak')
 PY
-python3 - "$REF/start-field.sh" "$TREE/start-field.sh" "$TREE" "$COMMIT" "$OLD" "$V" "$REF" "$FIX" <<'PY'
+NOSTOP=single_carton.field_obsR_20261214_eight_nostop.json
+VUSE=$V; [ -e "$W/$NOSTOP" ] && VUSE=$NOSTOP
+python3 - "$REF/start-field.sh" "$TREE/start-field.sh" "$TREE" "$COMMIT" "$OLD" "$VUSE" "$REF" "$FIX" <<'PY'
 import sys
 src, dst, tree, commit, old, variant, ref, fix = sys.argv[1:]
 lines = open(src, encoding='utf-8').read().split('\n')
@@ -92,6 +104,8 @@ header = ['#!/bin/bash',
           '#   第一次请先单箱、手放急停旁边看。',
           *(['#   12-14 晚修复（作业 3e664f7c 第 3 轮左箱）：两箱缝里属于另一只箱子的贴邻点云，切块后高出本箱顶面的那一小段',
              '#     仍算那只临箱（脱垛段允许被抓箱碰临箱、只记录，12-10）；以前被当成普通观测点，箱子在原位就被判碰撞。'] if fix == '1' else []),
+          *(['#   12-14 晚（"没有开真空泵测运动规划，把\'三轮吸附未确认而停止\'的条件去掉"）：连续吸附未确认不再停止作业；',
+             '#     吸附未确认的轮次也计入"开始作业"的箱数，作业到这个箱数（或没箱子、按停止）结束。'] if 'nostop' in variant else []),
           '# 以下为上一棵树的说明（仍然有效）：'] + \
          [l for l in old_header if '启动：' not in l and '界面运行时' not in l and not l.startswith('#!/')] + \
          [f'# 启动：bash /home/jd/eco65-field/start.sh （或 bash {tree}/start-field.sh；先做只读检查，通过后才打开界面）。',
