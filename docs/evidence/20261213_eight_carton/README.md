@@ -204,4 +204,8 @@ docs/evidence/20261213_eight_carton/view.sh single
   离线工具不跑计划后的只记录复查（PLAN_PROCESS_NOT_AVAILABLE），现场会跑。
 - 建树脚本 `make_field_tree.sh COMMIT [GPU_FROM]`：GPU 连接文件可从较新的树取（12-14 换到 westb:38887 的只在 8901493 和主目录），
   含 1487ad1 的提交在启动脚本头部多一行说明。
+- 现场树 `/home/jd/eco65-field/20261214-25cf3fb`（`make_field_tree.sh 25cf3fb /home/jd/eco65-field/20261214-8901493`）：变体、
+  GPU 连接文件与 8901493 相同（只差树路径），启动脚本头部多一行修复说明；`--check-config` 两类问题为空，`--ui-smoke` 退出码 0、
+  无残留进程；`/home/jd/eco65-field/start.sh` 指向本树（旧入口 start.sh.bak-20261214-8901493），`start.sh --check` 通过
+  （westb:38887 密钥登录，数据盘剩余 1 GB）。真机验收 NOT_RUN。
 

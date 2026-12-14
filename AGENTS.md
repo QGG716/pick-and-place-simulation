@@ -47,6 +47,8 @@ unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
   payload_neighbour_contact such a piece keeps adjacent_contact and its binding (`rest_overlap.target_world neighbour_pieces`,
   1487ad1; implementer's construction of the existing rules, no new criterion; off = unchanged). Offline replay of that frame:
   left PLAN_READY (OUTWARD), then right PLAN_READY (SIDE_OUTWARD into the emptied slot).
+  Field tree `/home/jd/eco65-field/20261214-25cf3fb` (same variant and GPU files as 8901493; start.sh points to it, old entry
+  start.sh.bak-20261214-8901493); --check-config clean, --ui-smoke rc 0, start.sh --check passed. Physical acceptance NOT_RUN.
 
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 
