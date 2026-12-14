@@ -1,0 +1,64 @@
+{
+ "b7f6a343-d0": {
+  "planning_s": 6.37,
+  "plan_ready": true,
+  "failures": 0,
+  "by_kind": {}
+ },
+ "b7f6a343-d3": {
+  "planning_s": 9.95,
+  "plan_ready": true,
+  "failures": 0,
+  "by_kind": {}
+ },
+ "b7f6a343-d5": {
+  "planning_s": 12.29,
+  "plan_ready": true,
+  "failures": 0,
+  "by_kind": {}
+ },
+ "b7f6a343-d7": {
+  "planning_s": 16.49,
+  "plan_ready": true,
+  "failures": 0,
+  "by_kind": {}
+ },
+ "c6da7e59-d0": {
+  "planning_s": 71.75,
+  "plan_ready": null,
+  "failures": 28,
+  "by_kind": {
+   "contact_end_1.25mm": 6,
+   "approach_budget": 22
+  }
+ },
+ "c6da7e59-d3": {
+  "planning_s": 70.25,
+  "plan_ready": null,
+  "failures": 28,
+  "by_kind": {
+   "contact_end_1.25mm": 16,
+   "approach_budget": 12
+  }
+ },
+ "c6da7e59-d5": {
+  "planning_s": 38.49,
+  "plan_ready": null,
+  "failures": 28,
+  "by_kind": {
+   "contact_end_1.25mm": 19,
+   "other": 3,
+   "approach_budget": 6
+  }
+ },
+ "c6da7e59-d7": {
+  "planning_s": 16.62,
+  "plan_ready": null,
+  "failures": 28,
+  "by_kind": {
+   "contact_end_1.25mm": 25,
+   "other": 1,
+   "approach_budget": 2
+  }
+ }
+}

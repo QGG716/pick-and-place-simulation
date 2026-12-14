@@ -115,6 +115,44 @@ def nostop(c):
     return c
 
 
+NORECHECK_NAME = 'single_carton.field_obsR_20261214_eight_norecheck.json'
+USER_1214 = ('用户 2026-12-14 "一是取消箱间复核，我记得之前说过取消，但一直没取消掉，…三是一次正常的\u201c规划不出\u201d之后保留常驻进程池，'
+             '四是D按你的意见改"; "\u201c关节在 0.55 s 内的变化不超过 0.02°\u201d，这个阈值太严格了，要放宽"')
+
+
+def norecheck(c):
+    """``nostop`` + the four items of 2026-12-14 (field jobs 89ae9ad9 / d47746a3 / 38a94eaa):
+    continuous_job.batch.between_carton_recheck (no 6d frame between cartons; the start from the live joints),
+    resident_pool_after_no_plan (a normal no-plan keeps the resident workers), geometry.no_depth_detection_policy
+    (a detection without valid depth whose 8 px ring lies outside the workspace is outside it) and stationary_rule
+    (stationary position range 0.1 deg instead of 0.02 deg)."""
+    c = json.loads(json.dumps(c))
+    c['continuous_job']['batch']['between_carton_recheck'] = dict(
+        mode='OFF_START_FROM_LIVE_JOINTS',   # continuous.job.RECHECK_OFF_MODE (test)
+        basis=f'{USER_1214}: no 6d recheck frame between the cartons of a batch, also after a grip failure (job 89ae9ad9: the '
+              'recheck frame after the empty return waited 4 s for 0.02 deg and the job ended OBSERVATION_TIMEOUT); the cycle '
+              'item stays, the start item is judged on the live joints (tolerance 0.02 deg, else the approach is replanned '
+              'from the joints at rest within the hard cap 0.5 deg) (implementer\'s reading).')
+    c['resident_pool_after_no_plan'] = dict(
+        mode='KEPT_FOR_THE_NEXT_TASK',   # single_carton.lifecycle.POOL_AFTER_NO_PLAN_MODE (test)
+        basis=f'{USER_1214}: a planning result without a plan (no complete plan, budget exhausted) keeps the resident worker '
+              'pool for the next task (reset as after every task); a cancellation or a worker failure still closes it.')
+    c['geometry']['no_depth_detection_policy'] = dict(
+        mode='RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE',   # single_carton.perception.NO_DEPTH_RING_MODE (test)
+        ring_px=8, min_ring_points=20,
+        basis=f'{USER_1214} (item D): a detection whose mask has no valid depth is outside the workspace when at least 20 valid '
+              'returns of the 8 px ring around its mask lie all outside the workspace (frame 930c593e det 4: 48 returns, the '
+              'nearest 1.77 m away, none inside; 12 px reached the stack) (implementer\'s values).')
+    c['stationary_rule'] = dict(
+        mode='RELAXED_POSITION_RANGE',   # single_carton.perception.STATIONARY_RULE_MODE (test)
+        range_deg=0.1,
+        basis=f'{USER_1214}: the stationary position range becomes 0.1 deg over the 0.4 s window (speed 0.5 deg/s, gap 0.1 s, '
+              'frame age and pairing unchanged; job 89ae9ad9: 0.17 deg residual still converging after the return, '
+              'encoder jitter at rest <= 0.006 deg); the start tolerance 0.02 deg and hard cap 0.5 deg are unchanged, a start '
+              'between them is replanned from the live joints before execution (implementer\'s value).')
+    return c
+
+
 def main():
     base = json.loads(BASE.read_text()); top = json.loads(TOP.read_text())
     out = {'pull_short': pull_short(base)}
@@ -131,6 +169,9 @@ def main():
         print(path.relative_to(ROOT))
     path = W / NOSTOP_NAME
     path.write_text(json.dumps(nostop(out['single']), ensure_ascii=False, indent=2) + '\n')
+    print(path.relative_to(ROOT))
+    path = W / NORECHECK_NAME
+    path.write_text(json.dumps(norecheck(nostop(out['single'])), ensure_ascii=False, indent=2) + '\n')
     print(path.relative_to(ROOT))
 
 

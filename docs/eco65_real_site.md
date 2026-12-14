@@ -3978,3 +3978,22 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
   D435i 的 15 mm 外参修正没带过来，待定。
 - **离线重放。** 用中间版本盒子，顶层 3/3、第二层 2/2；底层和最终盒子未跑（现场界面开着）。
 - **没评估。** 检测、几何阈值仍按 D435i，Gemini 帧上的表现没评估。
+
+## 2026-12-14 夜 取消箱间复核、"规划不出"后保留常驻进程池、无深度检测按工作空间外、放宽取帧停稳判据
+
+用户 2026-12-14："一是取消箱间复核 … 三是一次正常的"规划不出"之后保留常驻进程池，四是D按你的意见改"，以及""关节在 0.55 s 内的变化不超过
+0.02°"，这个阈值太严格了，要放宽"。新变体 `single_carton.field_obsR_20261214_eight_norecheck.json` = `_eight_nostop` + 四个开关：
+
+- `continuous_job.batch.between_carton_recheck` OFF_START_FROM_LIVE_JOINTS：批内下一箱（含吸附失败后）不拍复核帧，起点按实时关节
+  （0.02° 内照原计划；停稳且 0.5° 内从实时关节重规划接近段；否则这一批结束）。
+- `resident_pool_after_no_plan` KEPT_FOR_THE_NEXT_TASK：没有计划（ValueError / 预算用完）的规划任务把常驻进程池还给规划器；取消、
+  规划器关闭、主进程退出仍关闭。
+- `geometry.no_depth_detection_policy` RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE（8 px、至少 20 点）：掩码无有效深度、外圈有效点全在
+  工作空间外的检测按工作空间外忽略（帧 930c593e det 4；离线回放第四层第一箱 PLAN_READY）。
+- `stationary_rule` RELAXED_POSITION_RANGE 0.1°：取帧停稳的位置范围 0.02° → 0.1°；执行起点容差 0.02°、硬上限 0.5° 不变，执行前先按
+  实时关节判断起点。
+- 第三层右箱规划慢（只分析，未改）：那一帧被吸顶面的包络外边界比拟合平面高 5.45 mm（下一帧 5.07 mm），吸盘刚性芯对目标箱 1.25 mm
+  （要 1.5 mm），所有能封住的顶吸位置都卡在接触终态；离线推近 3 / 5 / 7 cm 仍规划不出。根因不是摆放。
+
+证据 `docs/evidence/20261214_norecheck_pool_nodepth/README.md`。测试：新增 19 个通过；相关 14 个文件 319 通过、3 个失败同 HEAD。
+物理验收 NOT_RUN。

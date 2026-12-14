@@ -115,6 +115,40 @@ STATIONARY_WINDOW_S=.4
 STATIONARY_MAX_GAP_S=.1
 STATIONARY_RANGE_DEG=.02
 STATIONARY_SPEED_DEG_S=.5
+# User decision 2026-12-14 "'关节在 0.55 s 内的变化不超过 0.02°'，这个阈值太严格了，要放宽" (field job 89ae9ad9: after the
+# empty return the arm ended 0.17 deg off its goal and still converging; the recheck frame waited 4 s and the job
+# ended OBSERVATION_TIMEOUT). ``stationary_rule`` {mode: RELAXED_POSITION_RANGE, range_deg, basis} (top level of the
+# configuration; absent = 0.02 deg unchanged): the position range of the stationary rule becomes range_deg
+# (0.02 < range_deg <= 0.2, the speed bound over the window) for this process - the freeze, standing observation,
+# recheck frame and every other stationary_checks caller. Window 0.4 s, history 0.55 s, gap 0.1 s, speed 0.5 deg/s,
+# frame age 100 ms and the 30 ms joint/frame pairing stay: with the speed bound the joints move at most 0.015 deg
+# between a frame and its paired sample. The start tolerance (0.02 deg) and hard cap (0.5 deg) are not changed; the
+# continuous job replans the approach from the live joints when a plan's start is between them (see job.py).
+# range_deg 0.1 in the field variant is the implementer's value (stationary encoder jitter <= 0.006 deg).
+STATIONARY_RULE_MODE='RELAXED_POSITION_RANGE'
+_STATIONARY=dict(range_deg=STATIONARY_RANGE_DEG,setting=None)
+
+
+def stationary_rule(config):
+    value=(config or {}).get('stationary_rule')
+    if value is None:return None
+    r=value.get('range_deg') if isinstance(value,dict) else None
+    if (not isinstance(value,dict) or set(value)-{'mode','range_deg','basis'} or value.get('mode')!=STATIONARY_RULE_MODE
+            or type(r) not in (int,float) or not STATIONARY_RANGE_DEG<r<=STATIONARY_SPEED_DEG_S*STATIONARY_WINDOW_S
+            or not str(value.get('basis','')).strip()):
+        raise ValueError(f'STATIONARY_RULE_INVALID: {{mode: {STATIONARY_RULE_MODE}, range_deg 0.02-0.2, basis}}')
+    return dict(mode=STATIONARY_RULE_MODE,range_deg=float(r),basis=str(value['basis']))
+
+
+def configure_stationary(config):
+    """Set this process's stationary position range from ``stationary_rule`` (absent: 0.02 deg). Returns the setting."""
+    setting=stationary_rule(config)
+    _STATIONARY.update(range_deg=STATIONARY_RANGE_DEG if setting is None else setting['range_deg'],setting=setting)
+    return setting
+
+
+def stationary_range_deg():
+    return _STATIONARY['range_deg']
 
 
 def stationary_checks(history):
@@ -132,8 +166,10 @@ def stationary_checks(history):
         np.asarray(h.get('velocity')).shape==(6,) and np.isfinite(h['velocity']).all() for h in history)
     speed=float(np.max(abs(np.asarray([h['velocity'] for h in history])))) if measured else float(np.max(abs(np.diff(values,axis=0)/dt[:,None])))
     spread=float(np.max(np.ptp(values,axis=0)));window=float(times[-1]-times[0]);gap=float(dt.max())
-    return dict(stationary=bool(window>=STATIONARY_WINDOW_S and gap<=STATIONARY_MAX_GAP_S and spread<=np.deg2rad(STATIONARY_RANGE_DEG)
+    limit=stationary_range_deg()
+    return dict(stationary=bool(window>=STATIONARY_WINDOW_S and gap<=STATIONARY_MAX_GAP_S and spread<=np.deg2rad(limit)
                                 and speed<=np.deg2rad(STATIONARY_SPEED_DEG_S)),
+        **({} if _STATIONARY['setting'] is None else dict(range_limit_deg=limit,range_rule=STATIONARY_RULE_MODE)),
         window_s=window,samples=len(history),max_gap_s=gap,range_deg=float(np.rad2deg(spread)),
         speed_deg_s=float(np.rad2deg(speed)),speed_source='MEASURED_UDP_SPEED' if measured else 'FINITE_DIFFERENCE_OF_ACTUAL_SAMPLES')
 
@@ -141,7 +177,7 @@ def stationary_checks(history):
 def capture_status(d):
     def value(key,scale=1):return '—' if d.get(key) is None else f'{d[key]*scale:.1f}'
     return (f"准备取景 {d.get('elapsed_s',0):.1f}/4.0 s · {d.get('waiting','等待数据')}\n"
-            f"停稳窗口 {d.get('window_s',0):.3f}/0.400 s · 位置范围 {d.get('range_deg',0):.4f}/0.0200° · "
+            f"停稳窗口 {d.get('window_s',0):.3f}/0.400 s · 位置范围 {d.get('range_deg',0):.4f}/{stationary_range_deg():.4f}° · "
             f"速度 {d.get('speed_deg_s',0):.3f}/0.500°/s ({d.get('speed_source','等待反馈')})\n"
             f"RGB-D 年龄 {value('frame_age_s',1000)}/100 ms · 关节配对差 {value('pair_skew_s',1000)}/30 ms")
 
@@ -175,7 +211,7 @@ class FreezeGate:
         start=len(kept)
         while start>0:
             d=stationary_checks(kept[start-1:])
-            if len(kept)-start+1>=2 and not (d['max_gap_s']<=STATIONARY_MAX_GAP_S and d['range_deg']<=STATIONARY_RANGE_DEG
+            if len(kept)-start+1>=2 and not (d['max_gap_s']<=STATIONARY_MAX_GAP_S and d['range_deg']<=stationary_range_deg()
                                              and d['speed_deg_s']<=STATIONARY_SPEED_DEG_S):break
             start-=1
         for sample in kept[start:]:
@@ -217,7 +253,7 @@ class FreezeGate:
                     capture=tuple(paired['q']);T=self.model.camera(capture,self.calibration)['T_world_camera']
                     return Observation(frame,tuple(q),capture,dict(paired),tuple(self.history),self.generation,
                         tuple(map(tuple,T)),tuple(map(tuple,self.model.tcp(q))),dict(diagnostic,waiting='已锁定'))
-        elif diagnostic.get('range_deg',0)>STATIONARY_RANGE_DEG:diagnostic['waiting']=f'关节位置变化超过 {STATIONARY_RANGE_DEG:g}°'
+        elif diagnostic.get('range_deg',0)>stationary_range_deg():diagnostic['waiting']=f'关节位置变化超过 {stationary_range_deg():g}°'
         elif diagnostic.get('speed_deg_s',0)>STATIONARY_SPEED_DEG_S:diagnostic['waiting']=f'关节速度超过 {STATIONARY_SPEED_DEG_S:g}°/s'
         elif diagnostic.get('max_gap_s',0)>STATIONARY_MAX_GAP_S:diagnostic['waiting']=f'连续关节反馈间隔超过 {STATIONARY_MAX_GAP_S*1000:g} ms'
         return None
@@ -355,6 +391,53 @@ def _recover_one_child(frame,world_camera,item,masks,i,geometry,policy,options=N
     return _recover_one(frame,metric_points(frame),world_camera,item,masks,i,geometry,policy,options)
 
 
+# User decision 2026-12-14 "D按你的意见改" (field job 38a94eaa round 3, frame 182f91af: detection 4, a small white
+# object on the floor behind the stack, score 0.26, had no valid depth in its mask - the frame was refused
+# UNBOUNDED_INSTANCE_GEOMETRY before any search; the 48 valid returns of an 8 px ring around it lie 1.77-2.3 m away,
+# base x ~-1.77 m, outside the workspace). ``geometry.no_depth_detection_policy`` {mode:
+# RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE, ring_px, min_ring_points, basis} (absent = unchanged): a detection with
+# no valid return in its mask (the same validity as the outside-workspace rule: finite, 0.1-3 m) whose ring of
+# ring_px pixels around the mask (other detections' pixels included) has at least min_ring_points valid returns,
+# every one outside the workspace bounds, is taken as wholly outside the workspace (OUTSIDE_WORKSPACE_IGNORED, no
+# obstacle), recorded with its ring evidence. One ring return inside the workspace keeps the old handling. Proposed
+# by the implementer as option D and chosen by the user; ring_px 8 and min_ring_points 20 are the implementer's
+# values (133 field observations of 2026-12-07..14: this is the only detection without mask depth; a 12 px ring
+# reaches 16 returns 0.68 m away). It assumes a detected object without returns stands as far as what surrounds it.
+NO_DEPTH_RING_MODE='RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE'
+
+
+def no_depth_detection_policy(geometry):
+    value=(geometry or {}).get('no_depth_detection_policy')
+    if value is None:return None
+    ring=value.get('ring_px',8) if isinstance(value,dict) else None
+    count=value.get('min_ring_points',20) if isinstance(value,dict) else None
+    if (not isinstance(value,dict) or set(value)-{'mode','ring_px','min_ring_points','basis'} or value.get('mode')!=NO_DEPTH_RING_MODE
+            or type(ring) is not int or not 2<=ring<=20 or type(count) is not int or not 5<=count<=500 or not str(value.get('basis','')).strip()):
+        raise ValueError(f'NO_DEPTH_DETECTION_POLICY_INVALID: {{mode: {NO_DEPTH_RING_MODE}, ring_px 2-20, min_ring_points 5-500, basis}}')
+    return dict(mode=NO_DEPTH_RING_MODE,ring_px=ring,min_ring_points=count,basis=str(value['basis']))
+
+
+def no_depth_ring_outside(points,world_camera,mask,workspace_bounds_m,policy):
+    """no_depth_detection_policy: the evidence dict when the ring of a mask without valid depth lies wholly
+    outside the workspace, else None."""
+    import cv2
+    from .geometry import transform
+    r=policy['ring_px']
+    kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))
+    mask=np.asarray(mask,bool)
+    ring=cv2.dilate(mask.astype(np.uint8),kernel).astype(bool)&~mask
+    valid=ring&np.isfinite(points).all(-1)&(points[...,2]>.1)&(points[...,2]<3.)
+    around=transform(world_camera,points[valid]);lo,hi=np.asarray(workspace_bounds_m)
+    inside=int(np.count_nonzero(np.all((around>=lo)&(around<=hi),axis=1))) if len(around) else 0
+    evidence=dict(rule=NO_DEPTH_RING_MODE,basis=policy['basis'],valid_depth_points=0,ring_px=r,ring_pixels=int(ring.sum()),
+                  ring_valid_points=int(len(around)),ring_points_inside_workspace=inside,min_ring_points=policy['min_ring_points'],
+                  ring_depth_m=None if not len(around) else [float(points[valid][:,2].min()),float(points[valid][:,2].max())],
+                  ring_base_x_m=None if not len(around) else [float(around[:,0].min()),float(around[:,0].max())],
+                  workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)
+    if len(around)>=policy['min_ring_points'] and inside==0:return evidence
+    return None
+
+
 def recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bounds_m=None,pool=None,options=None):
     """See _recover_boxes; ``options`` (round 3 5.2/5.3) and ECO65_VERIFY_BOX_RECOVERY=1 (the unchanged
     path also run and compared under the D9 carton tolerances, box_recovery_options.compare)."""
@@ -380,6 +463,7 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
     # children's work; nothing else changes.
     prefilter=timing.span('observe.reconstruct.prefilter');prefilter.__enter__()
     points=metric_points(f);boxes=[];rejected=[];seen=[];work=[]
+    no_depth=no_depth_detection_policy(geometry)
     for i,(item,mask) in enumerate(zip(detections,masks)):
         # Also handle old saved observations produced before detector NMS.
         if any(np.count_nonzero(mask&previous)/max(1,np.count_nonzero(mask|previous))>=.95 for previous in seen):continue
@@ -393,6 +477,12 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
                     evidence=dict(valid_depth_points=len(surface),all_valid_depth_outside_workspace=True,
                         workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)))))
                 continue
+            if not len(surface) and no_depth is not None:
+                # no_depth_detection_policy (user decision 2026-12-14): judged by the ring around the mask.
+                ring=no_depth_ring_outside(points,world_camera,mask,workspace_bounds_m,no_depth)
+                if ring is not None:
+                    work.append((i,('REJECTED_OUTSIDE',dict(detection_index=i,reason='OUTSIDE_WORKSPACE_IGNORED',evidence=ring))))
+                    continue
         work.append((i,None))
     prefilter.__exit__(None,None,None)
     release=None

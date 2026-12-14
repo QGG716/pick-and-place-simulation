@@ -81,9 +81,24 @@ if hasattr(mv, 'nostop'):
     assert diff == {'continuous_job'} and sub == {'grip_failed_streak'}, (diff, sub)
     (tree / 'outputs/workbench' / mv.NOSTOP_NAME).write_text(json.dumps(ns, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('variant', mv.NOSTOP_NAME, '= the above + continuous_job.grip_failed_streak')
+    if hasattr(mv, 'norecheck'):
+        # 2026-12-14 "取消箱间复核 ... 保留常驻进程池 ... D按你的意见改" + "0.02° 这个阈值太严格了，要放宽".
+        nr = mv.norecheck(ns)
+        wt_nr = load(wt / 'outputs/workbench' / mv.NORECHECK_NAME)
+        assert {k: v for k, v in nr.items() if k != 'camera_extrinsics'} == {k: v for k, v in wt_nr.items() if k != 'camera_extrinsics'}
+        diff = {k for k in set(nr) | set(ns) if nr.get(k) != ns.get(k)}
+        assert diff == {'continuous_job', 'geometry', 'resident_pool_after_no_plan', 'stationary_rule'}, diff
+        assert {k for k in set(nr['geometry']) | set(ns['geometry']) if nr['geometry'].get(k) != ns['geometry'].get(k)} == {'no_depth_detection_policy'}
+        assert {k for k in set(nr['continuous_job']) | set(ns['continuous_job'])
+                if nr['continuous_job'].get(k) != ns['continuous_job'].get(k)} == {'batch'}
+        b0, b1 = ns['continuous_job']['batch'], nr['continuous_job']['batch']
+        assert {k for k in set(b0) | set(b1) if b0.get(k) != b1.get(k)} == {'between_carton_recheck'}
+        (tree / 'outputs/workbench' / mv.NORECHECK_NAME).write_text(json.dumps(nr, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        print('variant', mv.NORECHECK_NAME, '= nostop + between_carton_recheck, resident_pool_after_no_plan, no_depth_detection_policy, stationary_rule')
 PY
 NOSTOP=single_carton.field_obsR_20261214_eight_nostop.json
-VUSE=$V; [ -e "$W/$NOSTOP" ] && VUSE=$NOSTOP
+NORECHECK=single_carton.field_obsR_20261214_eight_norecheck.json
+VUSE=$V; [ -e "$W/$NOSTOP" ] && VUSE=$NOSTOP; [ -e "$W/$NORECHECK" ] && VUSE=$NORECHECK
 python3 - "$REF/start-field.sh" "$TREE/start-field.sh" "$TREE" "$COMMIT" "$OLD" "$VUSE" "$REF" "$FIX" <<'PY'
 import sys
 src, dst, tree, commit, old, variant, ref, fix = sys.argv[1:]
@@ -105,7 +120,15 @@ header = ['#!/bin/bash',
           *(['#   12-14 晚修复（作业 3e664f7c 第 3 轮左箱）：两箱缝里属于另一只箱子的贴邻点云，切块后高出本箱顶面的那一小段',
              '#     仍算那只临箱（脱垛段允许被抓箱碰临箱、只记录，12-10）；以前被当成普通观测点，箱子在原位就被判碰撞。'] if fix == '1' else []),
           *(['#   12-14 晚（"没有开真空泵测运动规划，把\'三轮吸附未确认而停止\'的条件去掉"）：连续吸附未确认不再停止作业；',
-             '#     吸附未确认的轮次也计入"开始作业"的箱数，作业到这个箱数（或没箱子、按停止）结束。'] if 'nostop' in variant else []),
+             '#     吸附未确认的轮次也计入"开始作业"的箱数，作业到这个箱数（或没箱子、按停止）结束。'] if variant.endswith(('nostop.json', 'norecheck.json')) else []),
+          *(['#   12-14 夜（作业 89ae9ad9 / d47746a3 / 38a94eaa 之后）：',
+             '#     - 取消箱间复核：批内下一箱（含吸附失败后）不再拍复核帧，只看上一轮完成、释放确认，起点按实时关节判断',
+             '#       （0.02° 内照原计划走；停稳且在 0.5° 内就从实时关节重规划接近段；否则这一批结束）；',
+             '#     - 一次正常的"规划不出"（没有完整计划、预算用完）之后保留常驻进程池，下一次规划不再冷启动；取消或进程故障仍关闭；',
+             '#     - 掩码里没有有效深度的检测，若其外圈 8 px 的有效点（至少 20 个）全在工作空间外，就按"工作空间外"忽略；',
+             '#     - 取帧的停稳判据放宽："0.4 s 内关节变化不超过 0.02°"改为 0.1°（速度 0.5°/s 等其余不变）；',
+             '#       执行起点检查（0.02°）和硬上限（0.5°）不变，臂还在收敛时执行前先等它停稳，必要时从实时关节重规划接近段。']
+            if variant.endswith('norecheck.json') else []),
           '# 以下为上一棵树的说明（仍然有效）：'] + \
          [l for l in old_header if '启动：' not in l and '界面运行时' not in l and not l.startswith('#!/')] + \
          [f'# 启动：bash /home/jd/eco65-field/start.sh （或 bash {tree}/start-field.sh；先做只读检查，通过后才打开界面）。',
