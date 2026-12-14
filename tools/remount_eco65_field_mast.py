@@ -22,7 +22,8 @@ from unloading_sim.eco65.native_io import file_hash
 from unloading_sim.eco65.native_scene import verify_scene
 from unloading_sim.eco65.native_model import build_native_model
 from unloading_sim.eco65.layout_installation import (apply_layout_installation, apply_bar_yaw, BAR_YAW_SCHEMA,
-    apply_pole_to_bar_end, POLE_TO_BAR_END_SCHEMA, apply_camera_drop, CAMERA_DROP_SCHEMA)
+    apply_pole_to_bar_end, POLE_TO_BAR_END_SCHEMA, apply_camera_drop, CAMERA_DROP_SCHEMA,
+    apply_camera_body_replace, CAMERA_BODY_SCHEMA)
 from unloading_sim.eco65.camera_installation import pole_axis, apply_pitch_mount_yaw, PITCH_MOUNT_YAW_SCHEMA
 from unloading_sim.moveit2_backend import digest
 from unloading_sim.workbench.scene import load_snapshot
@@ -52,6 +53,8 @@ def remount(source, config_path, output, calibrated, native_asset_root):
         scene, layout_assets = apply_pole_to_bar_end(old['scene'], config), {}
     elif config['schema'] == CAMERA_DROP_SCHEMA:
         scene, layout_assets = apply_camera_drop(old['scene'], config), {}
+    elif config['schema'] == CAMERA_BODY_SCHEMA:
+        scene, layout_assets = apply_camera_body_replace(old['scene'], config, out/'camera_body', ROOT)
     elif config['schema'] == BAR_YAW_SCHEMA:
         scene, layout_assets = apply_bar_yaw(old['scene'], config, out/'layout_attachments', ROOT)
     elif config['schema'] == 'eco65_incremental_mast_remount_v2':
@@ -70,8 +73,10 @@ def remount(source, config_path, output, calibrated, native_asset_root):
     snapshot['fingerprint'] = digest(snapshot)
     save_json(out/'snapshot.json', snapshot)
     load_snapshot(out/'snapshot.json', geometry_only=True)
-    old_ids = [r['id'] for r in old['scene']['moving_attachments'] if r['role'] != 'permanent_mounting_seat']
-    new_ids = [r['id'] for r in scene['moving_attachments'] if r['role'] != 'permanent_mounting_seat']
+    # A camera body replacement (2026-12-14) changes only the camera's own attachments.
+    skip = {'permanent_mounting_seat'} | ({'permanent_camera'} if config['schema'] == CAMERA_BODY_SCHEMA else set())
+    old_ids = [r['id'] for r in old['scene']['moving_attachments'] if r['role'] not in skip]
+    new_ids = [r['id'] for r in scene['moving_attachments'] if r['role'] not in skip]
     if old_ids != new_ids:
         raise ValueError('MAST_REMOUNT_CHANGED_NON_SEAT_ATTACHMENTS')
     old_pole = pole_point(old['scene']['mast'])
@@ -94,6 +99,7 @@ def remount(source, config_path, output, calibrated, native_asset_root):
                   pole_to_bar_end=scene['mast'].get('pole_to_bar_end'),
                   camera_drop={k: v for k, v in (scene['permanent_camera'].get('camera_drop') or {}).items()
                                if k != 'old_T_link1_optical'} or None,
+                  camera_body_replace=scene['permanent_camera'].get('body_replace'),
                   other_moving_attachment_ids_unchanged=True)
     save_json(out/'remount_report.json', report)
     return report

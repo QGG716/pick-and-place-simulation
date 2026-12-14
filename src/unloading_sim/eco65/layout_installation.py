@@ -420,3 +420,81 @@ def apply_camera_drop(scene, config):
     camera['camera_drop']['moved_attachments'] = moved
     result['scene_fingerprint'] = digest({k: v for k, v in result.items() if k != 'scene_fingerprint'})
     return result
+
+
+CAMERA_BODY_SCHEMA = 'eco65_camera_body_replace_v1'
+CAMERA_BODY_RULE = ('UNION_OF_THE_OLD_BODY_ENVELOPE_AND_THE_NEW_CAMERA_BOX_ON_THE_OLD_LATERAL_CENTRE_'
+                    'BOTTOM_PLANE_AND_FRONT_PLANE_PLUS_MARGIN')
+
+
+def _points(T, points):
+    T = np.asarray(T, float); return np.asarray(points, float)@T[:3, :3].T+T[:3, 3]
+
+
+def _box_corners(lo, hi):
+    from itertools import product
+    return np.array([[x, y, z] for x, y, z in product(*zip(lo, hi))], float)
+
+
+def apply_camera_body_replace(scene, config, out, root=ROOT):
+    """User decision 2026-12-14: one Orbbec Gemini 335L replaces the field camera on the same
+    pitch mount ("D435i 原位置"). The camera parts of the collision model (the XD500 CAD,
+    attachments of role ``permanent_camera``) are replaced by one box of the new camera's
+    outer size (``size_m``: width along the optical x, height along y, depth along z) grown
+    by ``margin_m`` on every side. In the model's optical frame the box is the smallest box
+    holding both the old camera body's envelope and the new camera's outer box placed on the
+    old body's lateral centre (x), bottom plane (largest y) and front plane (largest z): where
+    the new camera sits on this mount is not measured, so every place the old body occupied
+    stays covered. Pitch mount, mast, model optical frame and the field extrinsics are
+    unchanged. Collision model only.
+    """
+    import trimesh
+    from .native_io import file_hash
+    size, margin = config.get('size_m'), config.get('margin_m')
+    if (config.get('schema') != CAMERA_BODY_SCHEMA or config.get('enable_hardware')
+            or not isinstance(size, list) or len(size) != 3 or any(type(v) not in (int, float) or not 0 < v <= 0.3 for v in size)
+            or type(margin) not in (int, float) or not 0 <= margin <= 0.03
+            or not str(config.get('model', '')).strip() or not str(config.get('basis', '')).strip()):
+        raise ValueError('CAMERA_BODY_CONFIG_INVALID')
+    if scene['permanent_camera'].get('body_replace'):
+        raise ValueError('CAMERA_BODY_ALREADY_REPLACED')
+    result = deepcopy(scene); camera = result['permanent_camera']; mast = result['mast']
+    M = check_transform(mast['T_link1_mast'])
+    C = check_transform(camera['T_mast_CAD']); O = check_transform(camera['T_mast_optical'])
+    cad_to_optical = np.linalg.inv(O)@C
+    corners = np.vstack([_points(cad_to_optical, _box_corners(*np.asarray(p['bounds_m'], float))) for p in camera['parts']])
+    lo, hi = corners.min(0), corners.max(0)
+    width, height, depth = (float(v) for v in size)
+    centre_x = (lo[0]+hi[0])/2
+    new_lo = np.array([centre_x-width/2, hi[1]-height, hi[2]-depth]); new_hi = np.array([centre_x+width/2, hi[1], hi[2]])
+    box_lo = np.minimum(lo, new_lo)-margin; box_hi = np.maximum(hi, new_hi)+margin
+    centre = np.eye(4); centre[:3, 3] = (box_lo+box_hi)/2
+    box = trimesh.creation.box(extents=box_hi-box_lo, transform=centre)
+    box.apply_transform(np.linalg.inv(cad_to_optical))        # vertices in the CAD frame like the replaced parts
+    out = Path(out); out.mkdir(parents=True, exist_ok=False)
+    ident = 'camera_body_' + str(config['model']).lower()
+    path = out/(ident + '.obj'); box.export(path, digits=17)
+    relative = path.relative_to(root).as_posix(); sha = file_hash(path)
+    replaced = [p['id'] for p in camera['parts']]
+    rows, inserted = [], False
+    for row in result['moving_attachments']:
+        if row['role'] != 'permanent_camera':
+            rows.append(row); continue
+        if not inserted:
+            rows.append(dict(id='eco65_camera_' + ident, parent_link='link_1', T_parent_local=(M@C).tolist(),
+                             mesh=relative, mesh_sha256=sha, role='permanent_camera',
+                             source=dict(part_id=ident, mesh=relative, sha256=sha)))
+            inserted = True
+    if not inserted:
+        raise ValueError('CAMERA_BODY_NO_CAMERA_ATTACHMENTS')
+    result['moving_attachments'] = rows
+    cad_bounds = box.bounds
+    camera['parts'] = [dict(id=ident, instance='GENERATED_BOX', name=str(config['model']), bounds_m=cad_bounds.tolist(),
+                            size_m=(cad_bounds[1]-cad_bounds[0]).tolist(), generated=True,
+                            visual=relative, visual_sha256=sha, collision=relative, collision_sha256=sha)]
+    camera['body_replace'] = dict(config=deepcopy(config), rule=CAMERA_BODY_RULE, replaced_part_ids=replaced,
+        old_body_optical_bounds_m=[lo.tolist(), hi.tolist()], new_body_optical_bounds_m=[box_lo.tolist(), box_hi.tolist()],
+        mesh=relative, mesh_sha256=sha, source_scene_fingerprint=scene['scene_fingerprint'],
+        source_camera_installation_fingerprint=installation_fingerprint(scene['permanent_camera']))
+    result['scene_fingerprint'] = digest({k: v for k, v in result.items() if k != 'scene_fingerprint'})
+    return result, {relative: sha}

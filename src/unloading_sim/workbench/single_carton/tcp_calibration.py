@@ -952,6 +952,12 @@ def solve_session(session, frames, reference=None):
     if reference is not None:
         report['against_reference'] = dict(path=str(reference.get('path')), sha256=reference.get('sha256'),
                                            **difference(np.asarray(reference['matrix'], float), Y))
+    # The camera the photos came from (Gemini 335L, 2026-12-14): a Gemini configuration binds
+    # its extrinsics file to that camera's serial; photos of different cameras never mix.
+    serials = {p.get('evidence', {}).get('camera_serial') for p in d['photos'] if p.get('active', True)}
+    serials.discard(None); serials.discard('')
+    if len(serials) > 1:
+        raise ValueError('CALIBRATION_SESSION_MIXES_CAMERAS:' + ','.join(sorted(serials)))
     out = dict(schema=SCHEMA, status=STATUS_PASS if report['passed'] else STATUS_FAIL, usage=USAGE,
                parent_frame='link_1', child_frame='camera_optical', frame_from='camera', frame_to='link_1',
                direction='T_parent_child maps camera_optical into parent', unit='m', matrix=Y.tolist(),
@@ -963,6 +969,8 @@ def solve_session(session, frames, reference=None):
                training={k: report[k] for k in ('reprojection_rms_px', 'checks', 'pnp', 'corner_order', 'std_rotvec_deg',
                                                  'std_translation_m', 'touch_registration') if k in report},
                against_reference=report.get('against_reference'))
+    if serials:
+        out['camera_serial'] = next(iter(serials))
     overlay = report.pop('_overlay', [])
     write_overlays(session.folder, overlay)
     name = 'extrinsics.json' if report['passed'] else 'extrinsics.rejected.json'

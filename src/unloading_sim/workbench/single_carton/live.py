@@ -18,6 +18,7 @@ def connection_error(error):
         'ROBOT_ALREADY_OWNED':'机械臂已被其他工作台占用，请先按原会话流程结束操作',
         'SERIAL_IN_USE':'串口已被其他程序占用，请先结束原会话',
         'D435I_CAPTURE_FAILED':'相机已识别，但未取得有效 RGB-D；请检查采集配置、USB 链路及原始原因，然后重试相机',
+        'GEMINI335L_CAPTURE_FAILED':'Gemini 335L 已识别，但未取得有效 RGB-D；请检查采集配置、USB 链路及原始原因，然后重试相机',
         'PermissionError':'当前账户没有设备访问权限，请检查串口权限',
         'CONNECTION_FAILED':'无法建立控制器通信，请核对已保存地址、端口和网络',
         'NO_LIVE_UDP_FEEDBACK':'控制器通信已建立，但未收到有效 UDP 关节反馈',
@@ -267,6 +268,10 @@ class LiveVision:
         if hasattr(self.model,'close'):threading.Thread(target=self.model.close,daemon=True,name='detector-close').start()
 
 
+def camera_display_name(device):
+    return getattr(device,'DISPLAY_NAME','D435i')
+
+
 class SingleBackend(ControlledBackend):
     def __init__(self,*args):
         super().__init__(*args);self.manager=None;self.vision=None;self.pump=None
@@ -291,7 +296,7 @@ class SingleBackend(ControlledBackend):
             raise ValueError('任务正在运行、可能持箱或停止未确认；不得切换设备')
         if action=='connect':
             self.states[device]='连接中';self.device_errors[device]=''
-            self.endpoints[device]=':'.join(map(str,args)) or 'D435i 自动唯一设备'
+            self.endpoints[device]=':'.join(map(str,args)) or camera_display_name(self.workers['camera'].device)+' 自动唯一设备'
             if device=='camera':self.auto_camera=True
         return super().command(device,action,*args)
     def invalidate_device(self,device):
@@ -335,7 +340,7 @@ class SingleBackend(ControlledBackend):
                 self.states[name]='已连接' if action in {'connect','start'} else '已断开'
                 if name=='camera' and action=='connect' and self.auto_camera:
                     camera=self.workers[name].device
-                    self.endpoints[name]=(f"D435i {getattr(camera,'serial','') or self.endpoints[name]}"
+                    self.endpoints[name]=(f"{camera_display_name(camera)} {getattr(camera,'serial','') or self.endpoints[name]}"
                         f" · USB {getattr(camera,'usb_type','UNKNOWN')}")
                     if self.auto_profile not in value['value']:
                         p=self.auto_profile

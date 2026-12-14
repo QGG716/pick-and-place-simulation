@@ -1,3 +1,30 @@
+# December 14: one Orbbec Gemini 335L replaces the D435i (explicit switch; collision model camera body replaced)
+
+User request 2026-12-14 "把当前工程的相机由d435i换成奥比中光 gemini 335L", with the answers "一台，直接替换", "D435i 原位置" (the
+same pitch mount on the link_1 mast) and "848×480@30". Branch `feat/eco65-gemini335l-single-20261214` (from the eight-carton field
+line da9532a; the dual-camera branch stays unmerged, only its single-camera adapter is taken); no native change; the field tree and
+the active field configuration unchanged. Evidence `docs/evidence/20261214_gemini335l_single/README.md`.
+
+- `camera.model` D435I (absent, unchanged code path) | GEMINI_335L with `serial`, `width`, `height`, `fps`, `align` (SOFTWARE),
+  `undistort` (PINHOLE_REMAP | NONE) and `basis` (`single_carton/camera_model.py`; adapter `workbench/orbbec.py`, pyorbbecsdk2
+  2.1.3 from `requirements/eco65-orbbec.txt`). Both entries build the configured camera; panel names follow the device.
+- Extrinsics are bound to the camera: the calibration panel records the camera serial in each photo and the solved file
+  (`camera_serial`; a session mixing cameras is refused); with GEMINI_335L the configuration check refuses extrinsics whose
+  recorded serial differs from `camera.serial` (a D435i file never serves the Gemini: calibrate it with the panel).
+- Collision model: `eco65_camera_body_replace_v1` (`layout_installation.apply_camera_body_replace`, in
+  `tools/remount_eco65_field_mast.py`, config `configs/workcells/eco65_camera_body_gemini335l_v1.yaml`) replaces the 19 XD500
+  camera parts by one box: the Gemini 335L outer box (124 x 29 x 27 mm) on the old body's lateral centre, bottom and front planes,
+  united with the old body's envelope (where it sits on the mount is not measured), grown 10 mm on every side (implementer's
+  value, pending user review): 144 x 62 x 88 mm (old 83 x 42 x 68). Snapshot `outputs/eco65_native/gemini335l_body_20261214`
+  (`build_snapshot.sh`), execution config `configs/workbench/controlled.gemini335l_body_20261214.json`. Pitch mount, mast, model
+  optical frame, the robot-body/mast exemption and every threshold unchanged.
+- Variants (`make_variants.py`, from `_eight_single` of tree 20261214-8901493): `_20261214_eight_single_gemini335l` (field:
+  GEMINI_335L 848x480@30, serial and extrinsics empty - --check-config lists only these two -, the D435i extrinsics field
+  correction of 12-09 not carried over, pending the user) and `_20261214_eight_single_gemini_body_analysis` (offline: only the
+  snapshot changed). Replays at base -X 0.15 m with an intermediate box (144 x 49 x 88 mm): top 3/3, second layer 2/2 PLAN_READY;
+  bottom and the final box not run (field UI open). Detection and geometry thresholds stay the D435i ones (not evaluated on Gemini
+  frames). Physical acceptance NOT_RUN.
+
 # December 13 (night): one base position for the eight cartons - lift, side step into the emptied slot, pull (offline what-if)
 
 User request 2026-12-13: "最近的几个对话都在调试真机测试中的顶3、中2、下3这8箱的连续卸货问题，问题主要集中在"隔远了底层顶吸够不着"和

@@ -1,0 +1,15 @@
+schema: eco65_camera_body_replace_v1
+# User decisions 2026-12-14: "把当前工程的相机由d435i换成奥比中光 gemini 335L", "一台，直接替换",
+# "D435i 原位置" (the same pitch mount on the link_1 mast). The collision model's camera body (the
+# XD500 CAD parts) becomes one box of the Gemini 335L's outer size (124 x 29 x 27 mm: width along
+# the optical x, height along y, depth along the optical axis), grown by margin_m on every side for
+# the unknown position of its mounting screw on the saddle (implementer's value, pending user
+# review). The box holds both the old body's envelope and the Gemini box placed on the old body's lateral
+# centre, bottom plane and front plane (where it sits on the mount is not measured). Applied after
+# the field snapshot mast_pole_at_bar_end_20261125. Collision model only;
+# the field perception uses the extrinsics calibrated for this camera.
+model: GEMINI_335L
+size_m: [0.124, 0.029, 0.027]
+margin_m: 0.01
+basis: 'USER_DECISION_2026_12_14: 一台 Gemini 335L 直接替换 D435i，装在原位置（同一俯仰座）；碰撞模型相机体改为 Gemini 335L 外形 124x29x27 mm 的盒子，四周各加 10 mm（安装螺孔位置未知，实施者取值待用户确认），盒子同时包住原相机体包络和放在原相机体横向中心、底面、前面处的 Gemini 外形（新相机在俯仰座上的具体位置未测）；碰撞模型'
+enable_hardware: false

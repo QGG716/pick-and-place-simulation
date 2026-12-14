@@ -795,6 +795,9 @@ def issues(c):
     elif backend!='local':errors.append('detector.backend：local 或 remote_ssh')
     if not c.get('camera_extrinsics'):errors.append('camera_extrinsics：现场 link_1 外参路径')
     elif 'training_extrinsics.example' in str(c['camera_extrinsics']):errors.append('训练外参示例不能用于实机任务')
+    # camera.model (user 2026-12-14 Gemini 335L; absent = the D435i, no issue added).
+    from .camera_model import issues as camera_model_issues
+    errors.extend(camera_model_issues(c))
     mass=c.get('carton_mass_kg')
     if not isinstance(mass,(int,float)) or not math.isfinite(mass) or not 0<mass<=3.5:
         errors.append('carton_mass_kg：本次箱子质量，0 < kg ≤ 3.5')

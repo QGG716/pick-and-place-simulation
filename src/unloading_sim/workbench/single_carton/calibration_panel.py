@@ -215,6 +215,7 @@ class CalibrationPanel:
                     raise ValueError('帧之后没有新的关节读数，未保存')
                 evidence = dict(joint_before=j0.sample_id, joint_after=j1.sample_id, moved_deg=moved,
                                 frame=frame.observation_id, frame_received_ns=frame.stamp.received_monotonic_ns,
+                                camera_serial=getattr(frame, 'device_id', ''),
                                 joint_after_received_ns=j1.stamp.received_monotonic_ns, mapping=j1.mapping_id,
                                 rule=f'max |q_after - q_before| <= {tc.THRESHOLDS["stationary_deg"]} deg around a post-click frame')
                 then(frame, np.asarray(j1.q_rad, float), evidence)
