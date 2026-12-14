@@ -78,6 +78,34 @@ def pool_handback_wait(site):
     return float(timeout)
 
 
+# User decision 2026-12-14 "一次正常的'规划不出'之后保留常驻进程池" (field job 38a94eaa: job d47746a3 ended on a
+# plan that found no carton, its task closed the resident pool, and the next job's first plan started 13 native
+# workers again, 13.3 s of its 22.6 s). ``resident_pool_after_no_plan`` {mode: KEPT_FOR_THE_NEXT_TASK, basis}
+# (absent = unchanged: a task that publishes no plan closes the pool). Under it a task of the caller path that
+# ended with a planning result that is not a plan (a ValueError, e.g. NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN or
+# UNBOUNDED_INSTANCE_GEOMETRY, or PlanningBudgetExhausted) hands its pool back to the owner exactly as an isolated
+# preplan does: after its cleanup (every worker reset by end_task, retired ones replaced), only when the pool is
+# not closed, its main worker alive, no newer pool owned and the planner open; the owner's other pools (prepare,
+# record-only audit worker) stay. A cancelled / invalidated task, a closed planner and any other error close it as
+# before. Which errors count as "a normal no plan" is the implementer's reading.
+POOL_AFTER_NO_PLAN_MODE='KEPT_FOR_THE_NEXT_TASK'
+
+
+def pool_after_no_plan(site):
+    value=(site or {}).get('resident_pool_after_no_plan')
+    if value is None:return None
+    if (not isinstance(value,dict) or set(value)-{'mode','basis'} or value.get('mode')!=POOL_AFTER_NO_PLAN_MODE
+            or not str(value.get('basis','')).strip()):
+        raise ValueError(f'RESIDENT_POOL_AFTER_NO_PLAN_INVALID: {{mode: {POOL_AFTER_NO_PLAN_MODE}, basis}}')
+    return dict(mode=POOL_AFTER_NO_PLAN_MODE,basis=str(value['basis']))
+
+
+def no_plan_error(error):
+    """A planning result that is not a plan (resident_pool_after_no_plan), never a cancellation or a worker failure."""
+    from .planner import PlanningBudgetExhausted
+    return isinstance(error,(ValueError,PlanningBudgetExhausted))
+
+
 def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=False,options=None):
     """One planning task in its own copy of the planner. ``isolated`` (task
     2026-12-03 step 6a): the owner's permits are not revoked, its evidence
@@ -131,7 +159,8 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         # completed and this task was successfully adopted by the owner
         # (isolated: until the task's cleanup hands it back).
         handback_event=None
-        if isolated and owner.resident is not None:
+        keep_policy=None if isolated else pool_after_no_plan(getattr(owner,'site',None))
+        if (isolated or keep_policy is not None) and owner.resident is not None:
             handback_event=owner.resident_handback=threading.Event()
         owner.resident=None
         if isolated:previous_evidence=None
@@ -196,12 +225,21 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 if search is not None and search.is_alive():search.join()
                 for cleanup in task.cleanup_threads:cleanup.join()
                 kept=status['status'] in ('COMMITTED','PREPLANNED','PROMOTED')
+                # resident_pool_after_no_plan (user decision 2026-12-14): a normal "no plan" hands the pool back.
+                keep_pool=(not kept and not isolated and keep_policy is not None and task.resident is not None
+                           and no_plan_error(outcome.get('error')) and not owner.closed)
+                if keep_policy is not None and not kept and not isolated:
+                    status['resident_pool_after_no_plan']=dict(keep_policy,kept=bool(keep_pool),
+                                                               error_type=type(outcome.get('error')).__name__)
                 if task.resident is not None:
-                    if not kept and not isolated:
+                    if not kept and not isolated and not keep_pool:
                         with task.resident.lock:task.resident.closed=True
                     for worker in (task.resident.thread,task.resident.background):
                         if worker is not None:worker.join()
-                if isolated and task.resident is not None and not task.resident.closed:
+                if keep_pool and (task.resident.closed or task.resident.main is None or not task.resident.main.alive()):
+                    keep_pool=False;status['resident_pool_after_no_plan']['kept']=False
+                    status['resident_pool_after_no_plan']['reason']='POOL_CLOSED_OR_MAIN_WORKER_RETIRED'
+                if (isolated or keep_pool) and task.resident is not None and not task.resident.closed:
                     # The pool goes back to the owner as soon as this task is done
                     # (a newer pool started meanwhile wins; this one is closed).
                     pool=task.resident;task.resident=None
@@ -214,7 +252,15 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 if not kept and isolated:
                     writer=task.evidence;task.evidence=None
                     if writer is not None:writer.close();writer._thread.join()
-                if not kept and not isolated:
+                if keep_pool:
+                    # As an isolated task: only this task's own writer, client and per-task check workers
+                    # (task.pool, a fresh list of this task) end; the owner's pools stay.
+                    writer=task.evidence;task.evidence=None
+                    client,task.client=getattr(task,'client',None),None
+                    if client is not None:client.close()
+                    task.close_check_pool()
+                    if writer is not None:writer.close();writer._thread.join()
+                elif not kept and not isolated:
                     if task.resident is not None:
                         clients=task.resident.all()
                         with task.resident.lock:task.resident.closed=True

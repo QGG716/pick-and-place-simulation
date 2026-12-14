@@ -126,6 +126,10 @@ BATCH_END_REASONS = {
     'DROP_ENVELOPE_UNKNOWN': '上一箱落点包络未知，且无法等满清空时间后再规划',
     'TAKEN_CARTON_STILL_PRESENT': '已取的箱子仍在原处（复核帧里它的面没消失），不执行下一箱',
     'DIRECT_NEXT_NOT_TAKEN': '下一箱未能从释放位直接开始（已按原计划空载回观测起点）',
+    'CYCLE_NOT_CONFIRMED': '上一轮未确认完成（状态或释放未确认），不执行下一箱',
+    'START_OFFSET_HARD_CAP': '实测关节离下一箱起点超过硬上限',
+    'START_OFFSET_APPROACH_HAS_VIA': '实测关节偏离下一箱起点，且其接近段带途经点，不能只重规划接近段',
+    'START_NOT_SETTLED': '计划有效期内机械臂没有停稳，也没进入起点容差',
 }
 
 
@@ -153,6 +157,20 @@ TAKEN_PRESENCE_MODES = ('REQUIRE_GONE', 'OFF')
 # unchanged S flow, or the batch ends there). The batch's last carton returns as before.
 NEXT_START_MODES = ('RELEASE_POSE_DIRECT', 'OBSERVATION_START')
 DIRECT_RECHECK = 'NOT_RUN_CAMERA_NOT_AT_BATCH_HEAD_VIEW_USER_DECISION_2026_12_09'
+# User decision 2026-12-14 "取消箱间复核，我记得之前说过取消，但一直没取消掉" (field job 89ae9ad9: after the grip-failed
+# second-layer left carton the batch went on, the 6d recheck frame waited 4 s for the arm to settle within 0.02 deg -
+# the empty return had ended 0.17 deg off its goal, still converging - and the job ended OBSERVATION_TIMEOUT).
+# ``batch.between_carton_recheck`` {mode: OFF_START_FROM_LIVE_JOINTS, basis}; absent = the 6d recheck unchanged.
+# Under it a next carton of the batch that starts at the observation start (after a grip-failed round, or without
+# RELEASE_POSE_DIRECT) takes no recheck frame and no depth items (target unchanged, free space, taken space,
+# taken_gone). Kept: the cycle item (COMPLETE, release confirmed, a grip-failed carton kept in the plan), frame and
+# plan validity (6e unchanged) and the start item from the live joints: the job waits (no new threshold) until the
+# arm is within the start tolerance of the plan's start (start as planned) or at rest - the stationary rule (0.4 s
+# window, 0.5 deg/s) with a range within the start tolerance 0.02 deg - within the hard cap and without an approach via (the approach is
+# planned again from those joints, as 6d item 6); beyond the hard cap, an approach with a via, or not settled before
+# the plan validity ends, the batch ends. Reading of "取消箱间复核" as the whole recheck frame is the implementer's.
+RECHECK_OFF_MODE = 'OFF_START_FROM_LIVE_JOINTS'
+NO_RECHECK = 'NOT_RUN_USER_DECISION_2026_12_14'
 
 
 def _not_carried(r):
@@ -291,7 +309,18 @@ def settings(config):
             if (not isinstance(start, dict) or start.get('mode') not in NEXT_START_MODES or not str(start.get('basis', '')).strip()):
                 raise ValueError('CONTINUOUS_BATCH_NEXT_CARTON_START_INVALID: {mode: ' + '|'.join(NEXT_START_MODES) + ', basis}')
             start = None if start['mode'] == 'OBSERVATION_START' else dict(mode=start['mode'], basis=str(start['basis']))
+        # User decision 2026-12-14 "取消箱间复核": between_carton_recheck {mode: OFF_START_FROM_LIVE_JOINTS, basis}
+        # (absent = the 6d recheck unchanged).
+        no_recheck = batch.get('between_carton_recheck')
+        if no_recheck is not None:
+            if (not isinstance(no_recheck, dict) or set(no_recheck) - {'mode', 'basis'} or no_recheck.get('mode') != RECHECK_OFF_MODE
+                    or not str(no_recheck.get('basis', '')).strip()):
+                raise ValueError(f'CONTINUOUS_BATCH_BETWEEN_CARTON_RECHECK_INVALID: {{mode: {RECHECK_OFF_MODE}, basis}}')
+            if presence is not None and presence['mode'] == 'REQUIRE_GONE':
+                raise ValueError('CONTINUOUS_BATCH_BETWEEN_CARTON_RECHECK_INVALID: taken_presence REQUIRE_GONE needs the recheck frame')
+            no_recheck = dict(mode=RECHECK_OFF_MODE, basis=str(no_recheck['basis']))
         batch = None if batch['mode'] == 'OFF' else dict(mode=batch['mode'], basis=str(batch['basis']), frame_validity_s=float(limit),
+                                                        **({} if no_recheck is None else dict(between_carton_recheck=no_recheck)),
                                                         **({} if start is None else dict(next_carton_start=start)),
                                                         **({} if presence is None else dict(taken_presence=presence)),
                                                         **({} if deadline == 'NONE' else dict(preplan_deadline=deadline)),
@@ -1267,6 +1296,25 @@ class ContinuousJob:
             record.update(execution='REFUSED', reason='、'.join(blockers))
             self._event(kind='round_execution_refused', round=record['round'], task_id=m.task_id, blockers=blockers)
             raise JobEnded('EXECUTION_REFUSED', '、'.join(blockers))
+        from ..single_carton.perception import stationary_rule
+        if stationary_rule(self.config) is not None:
+            # stationary_rule (user decision 2026-12-14): with the relaxed stationary range a frame may be bound while
+            # the arm still converges; a start between the tolerance and the hard cap is replanned from the live
+            # joints (as 6d item 6) before the unchanged start check of the cycle.
+            remaining = m.plan_remaining_s() if hasattr(m, 'plan_remaining_s') else self.settings['plan_validity_s']
+            start = self._live_start(m.plan, self.clock() + max(0., float(remaining or 0.)))
+            self._event(kind='start_before_execute', round=record['round'], task_id=m.task_id,
+                        basis=stationary_rule(self.config)['basis'], **{k: v for k, v in start.items() if k != 'stationary'},
+                        stationary={k: start['stationary'].get(k) for k in ('stationary', 'range_deg', 'range_limit_deg', 'speed_deg_s', 'window_s')})
+            if start['action'] == 'REPLAN_FROM_ACTUAL_JOINTS':
+                started = self.clock()
+                try:
+                    m.replan_approach(start['q_actual'])
+                except Exception as e:
+                    self._event(kind='start_offset_replan_failed', round=record['round'], reason=str(e)[:500])
+                    raise JobEnded('START_REPLAN_FAILED', str(e)[:300]) from e
+                self._event(kind='start_offset_replanned', round=record['round'], target=m.plan['target']['id'],
+                            approach_replan_s=self.clock() - started, rule='BEFORE_EXECUTE_STATIONARY_RULE')
         self._set('EXECUTING', f'第 {self.batch_no} 批第 {record["batch_position"]} 箱：执行 {m.plan["target"]["id"]}')
         if gate is not None:
             m.cycle.transfer_gate = gate
@@ -1507,6 +1555,76 @@ class ContinuousJob:
                     rounds=[r['round'] for r in self.rounds if r.get('carton_still_present') and r.get('batch') == self.batch_no])
         return 'TAKEN_CARTON_STILL_PRESENT'
 
+    def _live_start(self, plan, deadline):
+        """The start item from the live joints (batch.between_carton_recheck, stationary_rule): waits (stop honoured)
+        until the joints are within the start tolerance of ``plan``'s start (action NONE), or at rest within the hard
+        cap and without an approach via (REPLAN_FROM_ACTUAL_JOINTS); else END with START_OFFSET_HARD_CAP /
+        START_OFFSET_APPROACH_HAS_VIA, or START_NOT_SETTLED at ``deadline`` (monotonic). "At rest" for a replan is the
+        stationary rule with the position range at most the start tolerance (0.02 deg, unchanged by stationary_rule):
+        the cycle's start check compares the live joints with the replanned start at that tolerance."""
+        from ..single_carton.config import start_joint_check
+        from ..controlled.start_policy import start_limits
+        from ..single_carton.perception import validate_robot, stationary_checks
+        m = self.manager
+        tolerance, hard_cap = start_limits(start_joint_check(self.config))
+        q_start = np.asarray(plan['q_start'], float)
+        via = (((plan['segments'][0].get('package') or {}).get('evidence') or {}).get('planner') or {}).get('approach_via')
+        started = self.clock()
+        history, last = [], None
+        while True:
+            self._check_stop()
+            sample = m.service.snapshot()
+            q = validate_robot(sample, time.monotonic())
+            offset = float(np.max(np.abs(q - q_start)))
+            if sample.get('sequence') != last:
+                history.append(dict(sample)); last = sample.get('sequence')
+            history = [h for h in history if sample['received_s'] - h['received_s'] <= .55]
+            rest = stationary_checks(history)
+            start = dict(q_actual=q.tolist(), q_plan_start=q_start.tolist(), offset_deg=float(np.rad2deg(offset)),
+                         tolerance_deg=float(np.rad2deg(tolerance)), hard_cap_deg=float(np.rad2deg(hard_cap)),
+                         stationary=rest, waited_s=self.clock() - started)
+            if offset <= tolerance:
+                start.update(action='NONE', status='PASS'); return start
+            settled = rest['stationary'] and rest['range_deg'] <= float(np.rad2deg(tolerance)) + 1e-9
+            if settled:
+                if offset <= hard_cap and not via:
+                    start.update(action='REPLAN_FROM_ACTUAL_JOINTS', status='PASS')
+                else:
+                    start.update(action='END', status='FAIL', reason='START_OFFSET_HARD_CAP' if offset > hard_cap else 'START_OFFSET_APPROACH_HAS_VIA')
+                return start
+            if self.clock() > deadline:
+                start.update(action='END', status='FAIL', reason='START_NOT_SETTLED'); return start
+            time.sleep(.01)
+
+    def _start_without_recheck(self, handle, cycle_status, captured, after=None):
+        """batch.between_carton_recheck OFF_START_FROM_LIVE_JOINTS (user decision 2026-12-14 "取消箱间复核"):
+        the cycle item and the start item of the 6d recheck, without its frame. Waits (stop honoured) until the
+        live joints are within the start tolerance of the plan's start, or at rest by the stationary rule
+        (_live_start); bounded by the plan validity. Recorded as event ``box_start_without_recheck``."""
+        plan = handle['preplan'].plan
+        kept = cycle_status.get('grip_failed_target_kept')
+        cycle = dict(ok=cycle_status.get('state') == 'COMPLETE' and bool(cycle_status.get('release_confirmed'))
+                     and (not cycle_status.get('grip_failed') or kept is not None),
+                     state=cycle_status.get('state'), release_confirmed=cycle_status.get('release_confirmed'),
+                     grip_failed=cycle_status.get('grip_failed'), **({} if kept is None else dict(grip_failed_target_kept=kept)))
+        rec = dict(mode=RECHECK_OFF_MODE, recheck=NO_RECHECK, basis=self.settings['batch']['between_carton_recheck']['basis'],
+                   batch=self.batch_no, next_target=plan['target']['id'], preplan_task_id=handle['task_id'],
+                   items=dict(cycle=cycle), waited_from_s=captured - (self.release_s or captured))
+        if after is not None:
+            rec['plan_source'] = after
+        if not cycle['ok']:
+            rec.update(result='FAIL', failed=['cycle'], end='CYCLE_NOT_CONFIRMED')
+            self._event(kind='box_start_without_recheck', **rec)
+            return rec
+        start = self._live_start(plan, handle['plan_ready_s'] + self.settings['plan_validity_s'])
+        rec['items']['start'] = start
+        if start['status'] == 'PASS':
+            rec.update(result='PASS', failed=[])
+        else:
+            rec.update(result='FAIL', failed=['start'], end=start['reason'])
+        self._event(kind='box_start_without_recheck', **rec)
+        return rec
+
     def _batch(self):
         m = self.manager
         batch = self.settings['batch']
@@ -1602,8 +1720,14 @@ class ContinuousJob:
                     plan, record, gate = outcome
                     continue
                 # 6d: local recheck frame, then the next plan
-                self._set('RECHECK', f'第 {self.batch_no} 批：箱间本地深度复核')
-                current = self._capture_rest_frame(m.cycle.release_s or self.clock())
+                no_recheck = batch.get('between_carton_recheck') is not None
+                if no_recheck:
+                    # User decision 2026-12-14 "取消箱间复核": no recheck frame (start from the live joints below).
+                    self._set('WAIT_NEXT_PLAN', f'第 {self.batch_no} 批：等下一箱计划（箱间复核已取消）')
+                    current = None
+                else:
+                    self._set('RECHECK', f'第 {self.batch_no} 批：箱间本地深度复核')
+                    current = self._capture_rest_frame(m.cycle.release_s or self.clock())
                 captured = self.clock()
                 while pre['thread'].is_alive():
                     self._check_stop()
@@ -1617,10 +1741,13 @@ class ContinuousJob:
                     self._event(kind='batch_next_not_planned', batch=self.batch_no, queue=pre['queue'], error=pre['error'])
                     end = 'DROP_ENVELOPE_UNKNOWN' if pre.get('drop_unknown_error') else 'NEXT_NOT_PLANNED'; break
                 next_plan = handle['preplan'].plan
-                rec = self._recheck_recorded(head, current, handle, taken, status, captured)
+                if no_recheck:
+                    rec = self._start_without_recheck(handle, status, captured)
+                else:
+                    rec = self._recheck_recorded(head, current, handle, taken, status, captured)
                 if rec['result'] != 'PASS':
                     self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
-                    end = self._recheck_failed(rec); break
+                    end = rec['end'] if no_recheck else self._recheck_failed(rec); break
                 frame_age = self.clock() - head['frame_s']
                 if frame_age > batch['frame_validity_s']:
                     self.manager.discard_preplan(handle, 'FRAME_EXPIRED'); pre['handle'] = None
@@ -1637,10 +1764,13 @@ class ContinuousJob:
                     handle = again['handle']; pre = again
                     # Round 2 (task 2026-12-05 section 2.2): the re-made plan has its own sweep;
                     # the same recheck frame checks it before it may be promoted.
-                    rec = self._recheck_recorded(head, current, handle, taken, status, captured, after=source)
+                    if no_recheck:
+                        rec = self._start_without_recheck(handle, status, captured, after=source)
+                    else:
+                        rec = self._recheck_recorded(head, current, handle, taken, status, captured, after=source)
                     if rec['result'] != 'PASS':
                         self.manager.discard_preplan(handle, 'RECHECK_FAILED'); pre['handle'] = None
-                        end = self._recheck_failed(rec); break
+                        end = rec['end'] if no_recheck else self._recheck_failed(rec); break
                 try:
                     plan = m.promote_preplan(handle); pre['handle'] = None
                 except Exception as e:
@@ -1650,7 +1780,7 @@ class ContinuousJob:
                     # 6d item 6: only the approach again, from the actual joints (goal, planner, scene unchanged).
                     started_replan = self.clock()
                     try:
-                        plan = m.replan_approach(current.q_start)
+                        plan = m.replan_approach(rec['items']['start']['q_actual'] if no_recheck else current.q_start)
                     except Exception as e:
                         self._event(kind='start_offset_replan_failed', batch=self.batch_no, reason=str(e)[:500])
                         end = 'START_REPLAN_FAILED'; break
@@ -1658,11 +1788,13 @@ class ContinuousJob:
                     self._event(kind='start_offset_replanned', batch=self.batch_no, target=plan['target']['id'],
                                 approach_replan_s=self.clock() - started_replan)
                 position = record['batch_position'] + 1
+                observation_id = head['observation'].frame.observation_id if no_recheck else current.frame.observation_id
                 record = self._new_round(batch=self.batch_no, batch_position=position, plan_source=source,
-                                         observation_id=current.frame.observation_id, task_id=m.task_id,
-                                         planning='PLAN_READY', target=plan['target']['id'], target_detection_index=plan['target']['detection_index'])
-                self._event(kind='round_observed', round=record['round'], observation_id=current.frame.observation_id,
-                            batch=self.batch_no, batch_position=position, recheck='PASS')
+                                         observation_id=observation_id, task_id=m.task_id,
+                                         planning='PLAN_READY', target=plan['target']['id'], target_detection_index=plan['target']['detection_index'],
+                                         **(dict(recheck=NO_RECHECK) if no_recheck else {}))
+                self._event(kind='round_observed', round=record['round'], observation_id=observation_id,
+                            batch=self.batch_no, batch_position=position, recheck=NO_RECHECK if no_recheck else 'PASS')
                 self._event(kind='round_plan_ready', round=record['round'], task_id=m.task_id, target=plan['target']['id'],
                             target_detection_index=plan['target']['detection_index'], plan_remaining_s=m.plan_remaining_s(),
                             batch=self.batch_no, batch_position=position, plan_source=source)

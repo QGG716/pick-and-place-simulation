@@ -1,3 +1,52 @@
+# December 14 (night): no between-carton recheck, resident pool kept after a normal no-plan, no-depth detections outside the workspace, relaxed stationary range (field variant)
+
+User decisions 2026-12-14 on field jobs 89ae9ad9 / d47746a3 / 38a94eaa of tree 20261214-fbe072a: "一是取消箱间复核，我记得之前说过
+取消，但一直没取消掉，二是第三层右箱规划慢，你应该要提前告诉我 ... 该箱的摆放该朝哪个方向调整 ... 而不是去做选项B（只是表象，不是根因），三是
+一次正常的'规划不出'之后保留常驻进程池，四是D按你的意见改", then "'关节在 0.55 s 内的变化不超过 0.02°'，这个阈值太严格了，要放宽". Branch
+`feat/eco65-eight-carton-20261213`; every item an explicit switch, default off; no native change (dev21). Evidence
+`docs/evidence/20261214_norecheck_pool_nodepth/README.md`.
+
+- `continuous_job.batch.between_carton_recheck {mode: OFF_START_FROM_LIVE_JOINTS, basis}` (absent = the 6d recheck unchanged;
+  refused with taken_presence REQUIRE_GONE): a next carton of a batch that starts at the observation start (after a grip-failed
+  round, or without RELEASE_POSE_DIRECT) takes no recheck frame and no depth items. Kept: the cycle item (COMPLETE, release
+  confirmed, a grip-failed carton kept), frame / plan validity (6e) and the start item on the live joints: within the start
+  tolerance (0.02 deg) the plan starts as planned; at rest within the hard cap (0.5 deg) and without an approach via the approach
+  is planned again from those joints (6d item 6); else the batch ends (START_OFFSET_HARD_CAP, START_OFFSET_APPROACH_HAS_VIA,
+  START_NOT_SETTLED at the plan validity, CYCLE_NOT_CONFIRMED). "At rest" for a replan = the stationary rule with the position
+  range within the start tolerance. Event `box_start_without_recheck`, round `recheck` NOT_RUN_USER_DECISION_2026_12_14.
+  The 12-07 "已取箱不再做复核" had been read as the taken_gone item only and the 12-09 direct switch skipped the recheck only for
+  direct next cartons, so it still ran after a grip failure (89ae9ad9: OBSERVATION_TIMEOUT after 4 s).
+- `resident_pool_after_no_plan {mode: KEPT_FOR_THE_NEXT_TASK, basis}` (top level; absent = unchanged): a non-isolated planning
+  task that ends with a ValueError (no complete plan, unbounded geometry, ...) or PlanningBudgetExhausted hands the resident
+  pool back to the planner as an isolated task does (workers reset as after every task; the task's own writer, client and
+  per-task check workers closed); a cancellation, a closed planner or a retired main worker still closes it. Recorded in
+  planning-task-lifecycle.json `resident_pool_after_no_plan`.
+- `geometry.no_depth_detection_policy {mode: RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE, ring_px 8, min_ring_points 20, basis}`
+  (absent = unchanged): a detection whose mask has no valid depth is REJECTED_OUTSIDE / OUTSIDE_WORKSPACE_IGNORED when at least
+  min_ring_points valid returns of the ring_px ring around its mask lie all outside `site.workspace_bounds_m` (the scene then
+  lists it in outside_workspace_ignored, not unmodeled). Frame 930c593e det 4 (4th layer, job 38a94eaa ended NO_COMPLETE_PLAN on
+  UNBOUNDED_INSTANCE_GEOMETRY): ring 48 returns from 1.77 m, none inside; 12 px reaches the stack. Values the implementer's.
+  Offline replay of that frame: the new variant plans its first 4th-layer carton (PLAN_READY 23.5 s with cold workers).
+- `stationary_rule {mode: RELAXED_POSITION_RANGE, range_deg, basis}` (top level; absent = 0.02 deg unchanged; 0.02 < range_deg
+  <= 0.2): the stationary position range of the frame capture (freeze, standing observation, recheck frame) becomes range_deg
+  for the UI process (TaskManager start); window 0.4 s, history 0.55 s, gap 0.1 s, speed 0.5 deg/s, frame age and pairing
+  unchanged. Field value 0.1 deg (implementer's). The execute start tolerance 0.02 deg and hard cap 0.5 deg are unchanged: under
+  this switch the continuous job judges the start on the live joints before each execute as above (event `start_before_execute`).
+  Supersedes, under this switch only, the stationary 0.02 deg range (2026-11-12 freeze rule). An arm that keeps hunting by more
+  than 0.02 deg still stops at the start check (START_NOT_SETTLED): relaxing the start tolerance is the user's decision.
+- Tests: `tests/test_recheck_off_pool_nodepth_stationary_20261214.py` 19 pass; 14 related files 319 pass, 3 fail as on HEAD
+  (a stale fake pool signature; two load-sensitive timing tests that also fail on HEAD under the same load).
+- Third-layer right carton (analysis, no change): in the frame of preplan 675eab0c (observation bf8a51ea) every sealing top-grip
+  placement fails the contact end at the same 1.25 mm (rigid insert part_002 / part_014 vs the target, 1.5 mm required) and the
+  rest lie beyond the top-grip reach (~0.53 m; near edge 0.507 m), each spending the 5 s approach budget. The cause is the
+  gripped top face's outer bound (MEASURED_TOP_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_NEVER_INSIDE_AN_ACCEPTED_TOP_SAMPLE): 5.45 mm
+  above the fitted plane there (a 4 mm cluster of ~20 samples at the top's back edge), 5.07 mm in the next look (b7f6a343,
+  planned in 6-9 s). Offline with the stack 3 / 5 / 7 cm nearer: that frame still plans nothing (contact ends all 1.25 mm,
+  72 -> 70 -> 38 -> 17 s), b7f6a343 plans at every distance (6.4 -> 16.5 s). Not the placement; options (top bound from a
+  percentile or only under the cups; the insert clearance) are criterion changes left to the user.
+- Variant `single_carton.field_obsR_20261214_eight_norecheck.json` (`make_variants.norecheck`) = `_eight_nostop` + the four
+  switches. Physical acceptance NOT_RUN.
+
 # December 13 (night): one base position for the eight cartons - lift, side step into the emptied slot, pull (offline what-if)
 
 User request 2026-12-13: "最近的几个对话都在调试真机测试中的顶3、中2、下3这8箱的连续卸货问题，问题主要集中在"隔远了底层顶吸够不着"和

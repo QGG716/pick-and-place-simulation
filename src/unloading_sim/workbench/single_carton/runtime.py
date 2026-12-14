@@ -182,6 +182,9 @@ class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
         self.model,self.calibration,self.config,self.notify=model,calibration,config,notify
+        # stationary_rule (user decision 2026-12-14): this process's stationary position range (absent: 0.02 deg).
+        from .perception import configure_stationary
+        configure_stationary(config)
         self.detector=None;self.cycle=None;self.observation=None;self.plan=None;self.boxes=[];self.result=None
         self.rejected=[]  # unresolved detections of the current observation (continuous job target order)
         self.scene=None;self.self_filter=None

@@ -585,6 +585,13 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
         inside=in_grid if fast else np.all((world_points>=lo)&(world_points<=hi),axis=-1)
         if selected.any() and not (selected&inside).any():
             outside_ignored.append(i);valid&=~np.asarray(mask,bool)
+    # no_depth_detection_policy (user decision 2026-12-14): a detection without mask depth that box recovery took as
+    # outside the workspace by the ring around it (its record carries the rule) is ignored here too.
+    from .perception import NO_DEPTH_RING_MODE
+    for item in unresolved_cartons:
+        if (item.get('reason')=='OUTSIDE_WORKSPACE_IGNORED' and (item.get('evidence') or {}).get('rule')==NO_DEPTH_RING_MODE
+                and item['detection_index'] not in outside_ignored):
+            outside_ignored.append(item['detection_index'])
     z=np.where(valid,depth,0.).astype(np.float32);square=np.ones((3,3),np.uint8)
     jump=(cv2.dilate(z,square)-cv2.erode(z,square))>FLYING_DEPTH_JUMP_M
     lap('points_and_depth_jumps')
