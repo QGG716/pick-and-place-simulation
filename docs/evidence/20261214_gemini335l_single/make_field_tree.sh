@@ -1,21 +1,24 @@
 #!/bin/bash
 # Build the field tree /home/jd/eco65-field/20261214-<COMMIT> for one Gemini 335L (user 2026-12-14 "相机碰撞盒照旧，
-# 标定要重新做，两台相机都没问题，改完后生成现场树，接入相机测试") from the field tree 20261214-fbe072a (read only there):
-# same symlinks, the same real outputs/workbench files (GPU connection files, the eight_nostop variant) and calibration
+# 标定要重新做，两台相机都没问题，改完后生成现场树，接入相机测试") from a D435i field tree REF (read only there; default
+# 20261214-491d4bb with its variant single_carton.field_obsR_20261214_eight_norecheck.json, the latest field state):
+# same symlinks, the same real outputs/workbench files (GPU connection files, the source variant) and calibration
 # folder, with the tree path rewritten (checked); the main tree's collision snapshots plus this worktree's Gemini 335L
-# snapshot (checked byte-identical). The field variant <eight_nostop>_gemini335l.json is generated here by this
-# commit's make_variants.py from the tree's eight_nostop and checked equal (paths aside) to the one generated in the
+# snapshot (checked byte-identical). The field variant <source>_gemini335l.json is generated here by this
+# commit's make_variants.py from the tree's source variant and checked equal (paths aside) to the one generated in the
 # worktree beside the offline replays. start-field.sh is the reference script with this tree and this variant (dev21,
 # ROS domain 42 kept) and a new header; it uses the newest "<variant>.calib-<session>.json" the calibration panel's
-# "写入配置" wrote, when there is one, and says which. Never touches a running field tree. Usage: make_field_tree.sh COMMIT
+# "写入配置" wrote, when there is one, and says which. Never touches a running field tree.
+# Usage: make_field_tree.sh COMMIT [REF_TREE SOURCE_VARIANT]
 set -eu
 COMMIT=$1
 MAIN="/home/jd/下载/code/eco65 pick and place"
 WT="$MAIN/outputs/gemini-single-20261214"
-REF=/home/jd/eco65-field/20261214-fbe072a
+REF=${2:-/home/jd/eco65-field/20261214-491d4bb}
+SRC=${3:-single_carton.field_obsR_20261214_eight_norecheck.json}
 TREE=/home/jd/eco65-field/20261214-$COMMIT
-SRC=single_carton.field_obsR_20261214_eight_nostop.json
-V=single_carton.field_obsR_20261214_eight_nostop_gemini335l.json
+V=${SRC%.json}_gemini335l.json
+[ -f "$REF/outputs/workbench/$SRC" ] || { echo "missing $REF/outputs/workbench/$SRC"; exit 1; }
 SNAP=outputs/eco65_native/gemini335l_body_20261214
 [ -e "$TREE" ] && { echo "exists: $TREE"; exit 1; }
 [ -d "$MAIN/install/moveit-dev21" ] || { echo "missing install/moveit-dev21"; exit 1; }
@@ -77,7 +80,7 @@ stem = variant[:-len('.json')]
 header = ['#!/bin/bash',
           f'# 2026-12-14 晚 现场树（Gemini 335L）：代码 = 提交 {commit}（分支 feat/eco65-gemini335l-single-20261214，未推送）；',
           '# 原生规划进程 install/moveit-dev21、ROS 域 42 未变。',
-          f'# 配置 {variant} = 上一棵树 20261214-fbe072a 的 {old} 只改相机（用户 2026-12-14',
+          f'# 配置 {variant} = 上一棵树 {ref.rsplit("/", 1)[-1]} 的 {old} 只改相机（用户 2026-12-14',
           '# "相机碰撞盒照旧，标定要重新做，两台相机都没问题，改完后生成现场树，接入相机测试"）：',
           '#   - 相机：一台奥比中光 Gemini 335L 装在 D435i 原位置，848×480@30，软件对齐、去畸变。序列号先空着：',
           '#     只接一台 Gemini 时界面自动连它（接两台会提示"多台 Gemini 335L，必须配置序列号"）。',
@@ -87,7 +90,7 @@ header = ['#!/bin/bash',
           '#     关掉界面重新启动，本脚本会自动改用最新的那份并在开头显示文件名。',
           '#   - D435i 的临时外参修正（沿相机朝向 15 mm、向上 42 mm）不再使用（重新标定代替它）。',
           '#   - 碰撞模型里的相机体换成 144×62×88 mm 的盒子（Gemini 外形 + 原相机体包络，四周再加 10 mm）。',
-          '#   换回 D435i：运行上一棵树 bash /home/jd/eco65-field/20261214-fbe072a/start-field.sh。',
+          f'#   换回 D435i：运行上一棵树 bash {ref}/start-field.sh。',
           '# 以下为上一棵树的说明（仍然有效）：'] + \
          [l for l in old_header if '启动：' not in l and '界面运行时' not in l and not l.startswith('#!/')] + \
          [f'# 启动：bash /home/jd/eco65-field/start.sh （或 bash {tree}/start-field.sh；先做只读检查，通过后才打开界面）。',
