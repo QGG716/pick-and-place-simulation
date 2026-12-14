@@ -36,6 +36,7 @@ from .adjacent_contact import ADJ_BAND_M
 
 MODE = 'IGNORE_OVERLAP_PAYLOAD_DETACH'
 RULE = 'UNRESOLVED_REST_OVERLAP_IGNORED_2026_11_26'
+NEIGHBOUR_PIECE_RULE = 'OTHER_CARTONS_ADJACENT_PIECE_OVER_THE_TARGET_KEPT_AS_NEIGHBOUR_2026_12_14'
 # Everything at the rest pose except measured cartons (their own adjacent
 # rule, 2026-11-26), fixed geometry and the workspace limits: possible
 # occupancy (shadows, unresolved volumes, other targets' supports) and
@@ -81,13 +82,20 @@ def _vertices(o):
     return corners@T[:3, :3].T+T[:3, 3]
 
 
-def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=(), front_setting=None):
+def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=(), front_setting=None, neighbour_pieces=False):
     """(world, records) for ``target``; the same world object when nothing applies.
 
     ``keep_ids``: objects the existing rules already accept as this target's
     supports / contacts (planner.detach_supports); they are left unchanged
     (field 9707b9cc: re-binding the target's own observed support split it into
-    side contacts and blocked the outward detach)."""
+    side contacts and blocked the outward detach).
+    ``neighbour_pieces`` (only with payload_neighbour_contact on, planner.target_world): a piece over the target's
+    top (no SUPPORT / ADJACENT_CONTACT plane of its own) cut from another carton's adjacent-contact piece keeps that
+    piece's category and binding (``adjacent_contact``, bound to the other carton) instead of falling back to its
+    original category: it is that touching neighbour's returns, a neighbouring carton of the 12-10 decision
+    "脱垛段允许被抓箱与其临箱接触" (field job 3e664f7c round 3: the right carton 8 mm taller than the left, its seam
+    returns over the left carton's top at the back were cut to category ``observed`` and blocked the left carton at
+    rest). Without the flag the piece is unchanged."""
     if setting is None:
         return world, []
     solid = box_solid(target['pose'], target['size_m'])
@@ -154,9 +162,17 @@ def target_world(world, target, setting, band_m=ADJ_BAND_M, keep_ids=(), front_s
             if kind is None:
                 # Above the target (or a steep face): it stays an obstacle for
                 # every body, the payload included (detach moves through it).
-                kept.append(dict(id=ident, pose=np.eye(4).tolist(), convex_mesh=shape,
-                                 category=o.get('original_category') or o.get('category'),
-                                 geometry_uncertain=True, original_id=o['id'], support_contact_qualified=False))
+                piece = dict(id=ident, pose=np.eye(4).tolist(), convex_mesh=shape,
+                             category=o.get('original_category') or o.get('category'),
+                             geometry_uncertain=True, original_id=o['id'], support_contact_qualified=False)
+                if neighbour_pieces and o.get('category') == 'adjacent_contact' and o.get('supports_target_id') not in (None, target['id']):
+                    # Another carton's touching returns (see the docstring): still an obstacle for the robot, the tool,
+                    # the cups and every later stage; payload_neighbour.neighbours names it in the detach only.
+                    piece.update(category='adjacent_contact', supports_target_id=o['supports_target_id'],
+                                 original_category=o.get('original_category'), neighbour_piece_rule=NEIGHBOUR_PIECE_RULE)
+                    if 'support_plane' in o:
+                        piece['support_plane'] = o['support_plane']
+                kept.append(piece)
                 continue
             plane = dict(normal_world=n.tolist(), offset_m=float(np.max(part@n)))
             kept.append(dict(id=ident, pose=np.eye(4).tolist(), convex_mesh=shape,

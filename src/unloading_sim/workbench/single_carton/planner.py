@@ -2516,8 +2516,11 @@ class SinglePlanner(EmptyPlanner):
             keep={s['id'] for s in self.detach_supports(world,box)}
             from .stack_support import support_front_policy
             front=support_front_policy((self.site or {}).get('geometry'))
-            world,overlap=(rest_overlap_world(world,box,setting,keep_ids=keep) if front is None else
-                           rest_overlap_world(world,box,setting,keep_ids=keep,front_setting=front))
+            # payload_neighbour_contact on: a piece over the target cut from another carton's adjacent-contact piece
+            # stays that neighbour (rest_overlap.target_world neighbour_pieces; field job 3e664f7c, 2026-12-14).
+            extra={} if self.payload_neighbour_setting() is None else dict(neighbour_pieces=True)
+            world,overlap=(rest_overlap_world(world,box,setting,keep_ids=keep,**extra) if front is None else
+                           rest_overlap_world(world,box,setting,keep_ids=keep,front_setting=front,**extra))
         if neighbour or lower or overlap:
             self.write_evidence(folder/(box['id']+'-target-world.json'),
                 dict(target=box['id'],basis='User decisions 2026-11-26 "按此扩展，现在实现" (measured touching neighbour), '
