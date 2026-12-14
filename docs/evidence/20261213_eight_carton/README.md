@@ -184,3 +184,52 @@ docs/evidence/20261213_eight_carton/view.sh single
     正落在看不到的前部，靠箱型补全。这是真机最没把握的一层。
   相机装在 link_1 上，观测姿态只能改相机的偏航，不能往下看。
 
+## 真机作业 3e664f7c 与临箱识别修复（2026-12-14 晚，用户"真机跑了一次，你去看看"、"修好左箱这个临箱识别缺口，然后再真机测一遍"）
+
+- 作业 3e664f7c（树 20261214-8901493）：箱堆是顶 1（大箱）、中 2、下一排，正面到 J1 轴约 0.51 m，推近到位。第 1、2 轮顶箱
+  规划成功，按真空泵未开整圈空跑（吸附超时，用户"没开真空泵，不用管"）。第 3 轮中层两箱都 NO_COMPLETE_PLAN：
+  - 左箱（carton-1，两箱一层先左）：脱垛段终态预检时箱子还在原位就碰到 `rgbd_observed_7_18_13_s0_adj0_rest_…carton-1_1`
+    （-1.0 mm，要求 1.5 mm）。这是右箱侧面在两箱接缝处的点云（adjacent_contact，绑在右箱），右箱比左箱高约 8 mm，后部有一段
+    高出左箱顶面；按左箱做静止重叠切块（rest_overlap）时，顶面以上那段没有自己的支撑 / 贴邻平面，退回原始类别 observed，
+    12-10 的"脱垛段允许被抓箱与其临箱接触"按类别挑临箱，就没认出它。
+  - 右箱（carton-0）：中心 y ≈ 0，直线外拉 0.24 m 把手腕拉到 J1 轴附近（J1/J5 锁死），原生 LIN 失败；横移要等左箱取走。
+- 修复（提交 1487ad1，只在 payload_neighbour_contact 打开时生效）：`rest_overlap.target_world(neighbour_pieces=True)`——
+  从另一只箱子的贴邻块（adjacent_contact，绑在别的箱子）切出、落在本箱顶面以上的那段，保留 adjacent_contact 和原绑定
+  （规则 OTHER_CARTONS_ADJACENT_PIECE_OVER_THE_TARGET_KEPT_AS_NEIGHBOUR_2026_12_14），于是只在脱垛段作为临箱放行；机械臂、
+  吸具、吸盘和其它阶段规则不变，开关关时结果与以前逐字节相同。测试 `tests/test_neighbour_piece_over_top_20261214.py`（3 个）
+  与相关 70 个通过。
+- 离线重放第 3 轮那一帧（84f73aef，界面关闭后，`field1214-fix/round3`，批量、--direct-next，不移箱堆）：
+  左箱 PLAN_READY 3.9 s（直线外拉 OUTWARD，脱垛放行的临箱只有 `…carton-1_1`，脱垛+转运 4.0 s）；左箱取走后右箱 PLAN_READY 5.3 s
+  （SIDE_OUTWARD：抬 3 cm，向 −Y 横移进左箱空位，再外拉；脱垛+转运 5.6 s）；两箱都放到纵带释放点 (-0.10, -0.30, 0.20)。
+  离线工具不跑计划后的只记录复查（PLAN_PROCESS_NOT_AVAILABLE），现场会跑。
+- 建树脚本 `make_field_tree.sh COMMIT [GPU_FROM]`：GPU 连接文件可从较新的树取（12-14 换到 westb:38887 的只在 8901493 和主目录），
+  含 1487ad1 的提交在启动脚本头部多一行说明。
+- 现场树 `/home/jd/eco65-field/20261214-25cf3fb`（`make_field_tree.sh 25cf3fb /home/jd/eco65-field/20261214-8901493`）：变体、
+  GPU 连接文件与 8901493 相同（只差树路径），启动脚本头部多一行修复说明；`--check-config` 两类问题为空，`--ui-smoke` 退出码 0、
+  无残留进程；`/home/jd/eco65-field/start.sh` 指向本树（旧入口 start.sh.bak-20261214-8901493），`start.sh --check` 通过
+  （westb:38887 密钥登录，数据盘剩余 1 GB）。真机验收 NOT_RUN。
+
+## 真机作业 f496bca5（树 20261214-25cf3fb，2026-12-14 18:00，真空泵未开）与"连续 3 轮吸附未确认不停"
+
+用户："顶层和第二层都卸下来了，可喜可贺；二是顶层那箱为什么要抬升，三是第三层为什么不行"，随后"目前都在没有开真空泵的
+条件下来测试运动规划，所以把'三轮吸附未确认而停止'的条件去掉"。
+
+- 三轮：顶层大箱（顶 0.516 m，吸正面）、第二层左箱、第二层右箱（顶约 0.40 m）都 PLAN_READY 并整圈执行；泵未开，四个气压
+  通道一直 -0.3 .. -2.3 kPa，每轮 GRIP_PRESSURE_TIMEOUT（等 4 s）后按 12-01 策略记录、继续。第 2 批右箱的批内预规划
+  （左箱按吸附失败留在原处，10.9 s）在箱间复核时发现左箱不在了（RECHECK_FAILED），重新观测后第 3 轮做右箱。
+- 底层没有被规划过：第 3 轮后连续 3 轮吸附未确认，作业按 MAX_CONSECUTIVE_GRIP_FAILURES = 3（实现者取值，12-11 用户保留）
+  结束 GRIP_FAILED_REPEATEDLY。第 3 轮观测里底层 3 箱都是 RESTING_UNDER_RESOLVED_UPPER（被第二层右箱压着），轮不到。
+- 顶层箱的抬升：它几乎正对 J1 轴（中心 y ≈ -0.03 m），直线外拉 OUTWARD 终点 TCP (-0.223, -0.027, 0.49)，手腕要经过 J1 轴
+  附近（12-13 查过的 J1/J5 锁死），原生 LIN 五档速度都失败；于是走备用 SIDE_OUTWARD：先竖直抬 3 cm（TCP z 0.48 -> 0.51，
+  让箱底在横移时高出下层箱顶的包络），再离开较近的右侧壁沿箱面横向（-Y 略偏 +X）横移约 14.0 cm，再沿面法向外拉约 0.30 m
+  到 (-0.211, -0.166, 0.52)（由抬升终点 (-0.521, -0.052, 0.51) 与两段方向算得），转角不停车。抬升是横移的一部分，不横移就拉不出来。
+- 修改（用户决定）：`continuous_job.grip_failed_streak {mode: NO_JOB_STOP_EVERY_COMPLETED_ROUND_COUNTS_TOWARD_THE_BOX_COUNT,
+  basis}`（job.py；不写 = 不变）：连续吸附未确认不再结束作业；为了作业仍按"开始作业"的箱数结束，打开时每个走完流程的轮次
+  （吸附确认与否）都计入箱数（实现者的理解）；记录里的 completed 仍只数吸附确认的箱。测试
+  `tests/test_grip_failed_streak_no_stop_20261214.py`（5 个）与连续作业相关的 133 个通过。变体
+  `single_carton.field_obsR_20261214_eight_nostop.json` = eight_single + 这个开关（`make_variants.nostop`；其它变体逐字节不变），
+  `--check-config` 两类问题为空；规划不受影响，不需要重放。
+- 现场树 `/home/jd/eco65-field/20261214-fbe072a`（`make_field_tree.sh fbe072a /home/jd/eco65-field/20261214-25cf3fb`，启动脚本用
+  eight_nostop 变体）：`--check-config` 两类问题为空，`--ui-smoke` 退出码 0、无残留进程；`/home/jd/eco65-field/start.sh` 指向本树
+  （旧入口 start.sh.bak-20261214-25cf3fb；这次用写新文件再换名的方式替换，终端里还开着的旧 bash 不受影响），`start.sh --check` 通过。
+

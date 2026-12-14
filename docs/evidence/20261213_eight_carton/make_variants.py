@@ -98,6 +98,23 @@ def single(top, step=0.14, lift=0.03):
     return c
 
 
+NOSTOP_NAME = 'single_carton.field_obsR_20261214_eight_nostop.json'
+
+
+def nostop(c):
+    """``single`` + continuous_job.grip_failed_streak (user 2026-12-14 "目前都在没有开真空泵的条件下来测试运动规划，所以把
+    '三轮吸附未确认而停止'的条件去掉"): consecutive grip-failed rounds no longer end the job; every completed round counts
+    toward the box count. Planning unchanged."""
+    c = json.loads(json.dumps(c))
+    c['continuous_job']['grip_failed_streak'] = dict(
+        mode='NO_JOB_STOP_EVERY_COMPLETED_ROUND_COUNTS_TOWARD_THE_BOX_COUNT',   # continuous.job.GRIP_FAILED_STREAK_MODE (test)
+        basis='User decision 2026-12-14 "目前都在没有开真空泵的条件下来测试运动规划，所以把\'三轮吸附未确认而停止\'的条件去掉" '
+              '(field job f496bca5: pump off, three rounds GRIP_PRESSURE_TIMEOUT ended the job GRIP_FAILED_REPEATEDLY before '
+              'the bottom layer); every completed round counts toward the box count so that the job still ends at the '
+              'operator\'s count (implementer\'s reading).')
+    return c
+
+
 def main():
     base = json.loads(BASE.read_text()); top = json.loads(TOP.read_text())
     out = {'pull_short': pull_short(base)}
@@ -112,6 +129,9 @@ def main():
             path.unlink()
         path.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n')
         print(path.relative_to(ROOT))
+    path = W / NOSTOP_NAME
+    path.write_text(json.dumps(nostop(out['single']), ensure_ascii=False, indent=2) + '\n')
+    print(path.relative_to(ROOT))
 
 
 if __name__ == '__main__':

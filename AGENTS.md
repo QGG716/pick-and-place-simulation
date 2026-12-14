@@ -67,6 +67,23 @@ unchanged. Evidence `docs/evidence/20261213_eight_carton/README.md`.
   the recorded observation start the nearer stack leaves the image - top layer 659 px wide for 640 (left carton's left edge
   ~33 px out), second layer fronts' lower ~25-33 px out, bottom layer fronts below the image and its top faces' front edge just
   out (estimate: measured boxes projected with the original camera pose, README).
+- Field job 3e664f7c (2026-12-14, pump off - grip failures ignored by the user) round 3: the left middle carton was refused at
+  rest by the right carton's seam returns (adjacent_contact bound to the right carton) whose part over the left carton's top
+  the rest-overlap split had put back to category observed, so the 12-10 detach neighbour permission missed it; the right
+  carton needs the side step into the emptied left slot. User "修好左箱这个临箱识别缺口，然后再真机测一遍": under
+  payload_neighbour_contact such a piece keeps adjacent_contact and its binding (`rest_overlap.target_world neighbour_pieces`,
+  1487ad1; implementer's construction of the existing rules, no new criterion; off = unchanged). Offline replay of that frame:
+  left PLAN_READY (OUTWARD), then right PLAN_READY (SIDE_OUTWARD into the emptied slot).
+  Field tree `/home/jd/eco65-field/20261214-25cf3fb` (same variant and GPU files as 8901493; start.sh points to it, old entry
+  start.sh.bak-20261214-8901493); --check-config clean, --ui-smoke rc 0, start.sh --check passed. Physical acceptance NOT_RUN.
+- Field job f496bca5 (tree 25cf3fb, pump off): top and second layer planned and run (top carton by SIDE_OUTWARD: centred on
+  the J1 axis its straight pull fails, so it is lifted 3 cm, stepped ~14 cm along -Y and pulled); the job ended
+  GRIP_FAILED_REPEATEDLY after 3 grip-failed rounds before the bottom layer. User decision 2026-12-14 "目前都在没有开真空泵的条件
+  下来测试运动规划，所以把'三轮吸附未确认而停止'的条件去掉": `continuous_job.grip_failed_streak {mode:
+  NO_JOB_STOP_EVERY_COMPLETED_ROUND_COUNTS_TOWARD_THE_BOX_COUNT, basis}` (absent = unchanged): no job end on consecutive grip
+  failures; every completed round counts toward max_cartons (implementer's reading, so the job still ends at the operator's
+  count; `completed` still counts confirmed cartons). Variant `single_carton.field_obsR_20261214_eight_nostop.json`. Field tree `/home/jd/eco65-field/20261214-fbe072a`
+  (start.sh points to it, old entry start.sh.bak-20261214-25cf3fb); checks passed. Physical acceptance NOT_RUN.
 
 # December 13 (later): shorter straight pull and early turn for the top-layer right carton (offline what-if)
 

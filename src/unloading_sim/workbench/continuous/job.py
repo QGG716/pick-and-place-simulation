@@ -130,6 +130,12 @@ BATCH_END_REASONS = {
 
 
 MAX_CONSECUTIVE_GRIP_FAILURES = 3
+# User decision 2026-12-14 "目前都在没有开真空泵的条件下来测试运动规划，所以把'三轮吸附未确认而停止'的条件去掉"
+# (field job f496bca5: pump off, three rounds GRIP_PRESSURE_TIMEOUT, the job ended before the bottom layer):
+# ``grip_failed_streak`` mode below - consecutive grip-failed rounds no longer end the job; so that the job still
+# ends at the operator's box count, every round that completed its flow counts toward max_cartons, grip confirmed
+# or not (implementer's reading; the record's ``completed`` still counts only confirmed cartons). Absent = unchanged.
+GRIP_FAILED_STREAK_MODE = 'NO_JOB_STOP_EVERY_COMPLETED_ROUND_COUNTS_TOWARD_THE_BOX_COUNT'
 # Batch recheck item taken_gone: written for "第 1 箱没真被拿走，第 2 箱照样执行" (2026-12-07 00:xx); the user then
 # decided 2026-12-07 15:2x "已取箱不再做复核" for the field, so it is an explicit switch, absent = OFF (user
 # decision 2026-12-08: merge it, field tree without it).
@@ -165,7 +171,8 @@ def settings(config):
     if not isinstance(value, dict):
         raise ValueError('CONTINUOUS_JOB_REQUIRED: 配置缺少 continuous_job（receiver_clearing 及依据为必填）')
     unknown = set(value) - {'max_cartons', 'receiver_clearing', 'plan_validity_s', 'plan_validity_basis', 'batch',
-                            'target_order', 'max_plan_expiries', 'observation_timeout_s', 'grip_failed_target'}
+                            'target_order', 'max_plan_expiries', 'observation_timeout_s', 'grip_failed_target',
+                            'grip_failed_streak'}
     if unknown:
         raise ValueError('CONTINUOUS_JOB_UNKNOWN_KEYS:' + ','.join(sorted(unknown)))
     count = value.get('max_cartons', 1)
@@ -233,6 +240,12 @@ def settings(config):
             raise ValueError('CONTINUOUS_GRIP_FAILED_TARGET_INVALID: grip_failed_target={mode: SKIP_REST_OF_JOB|'
                              'SEARCHED_AGAIN_NEXT_OBSERVATION, match_tolerance_m 0.01-0.1, basis}')
         failed_target = dict(mode=failed_target['mode'], match_tolerance_m=float(match), basis=str(failed_target['basis']))
+    streak = value.get('grip_failed_streak')
+    if streak is not None:
+        if (not isinstance(streak, dict) or set(streak) - {'mode', 'basis'} or streak.get('mode') != GRIP_FAILED_STREAK_MODE
+                or not str(streak.get('basis', '')).strip()):
+            raise ValueError(f'CONTINUOUS_GRIP_FAILED_STREAK_INVALID: grip_failed_streak={{mode: {GRIP_FAILED_STREAK_MODE}, basis}}')
+        streak = dict(mode=GRIP_FAILED_STREAK_MODE, basis=str(streak['basis']))
     # geometry.resting_lower_policy (user decision 2026-12-09): also the order's "carton resting on top" test (footprint).
     from ..single_carton.stack_support import resting_lower_policy
     footprint = resting_lower_policy((config or {}).get('geometry'))
@@ -306,7 +319,8 @@ def settings(config):
                                   **({} if two is None else dict(two_carton_layer=dict(order=two['order'], basis=str(two['basis'])))),
                                   **({} if footprint is None else dict(lone_face_footprint=footprint))),
                 max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)),
-                **({} if failed_target is None else dict(grip_failed_target=failed_target)))
+                **({} if failed_target is None else dict(grip_failed_target=failed_target)),
+                **({} if streak is None else dict(grip_failed_streak=streak)))
 
 
 def apply_to_config(config):
@@ -790,15 +804,12 @@ class ContinuousJob:
                 # user decision 2026-12-01) completes its flow but carries
                 # nothing: it is not a carton. Consecutive such rounds end the
                 # job (MAX_CONSECUTIVE_GRIP_FAILURES, implementer's value).
-                done = _carried(self.rounds)
+                done = self._count_toward_limit()
                 if done >= self.settings['max_cartons']:
-                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱')
-                streak = 0
-                for r in reversed(self.rounds):
-                    if not _not_carried(r):
-                        break
-                    streak += 1
-                if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
+                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱' if 'grip_failed_streak' not in self.settings
+                                   else f'{done} 轮（吸附确认 {_carried(self.rounds)} 箱）')
+                streak = self._grip_failed_streak()
+                if streak >= MAX_CONSECUTIVE_GRIP_FAILURES and 'grip_failed_streak' not in self.settings:
                     raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
                 if self.rounds:
                     self._between_rounds()
@@ -1015,6 +1026,13 @@ class ContinuousJob:
     def _done(self):
         return _carried(self.rounds)
 
+    def _count_toward_limit(self):
+        """Rounds counted against max_cartons: the confirmed cartons, or under grip_failed_streak (user decision
+        2026-12-14) every round that completed its flow."""
+        if 'grip_failed_streak' in self.settings:
+            return sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE')
+        return _carried(self.rounds)
+
     def _grip_failed_streak(self):
         # A carton seen still in place (taken_gone, only with taken_presence REQUIRE_GONE) counts like a failed grip.
         streak = 0
@@ -1182,15 +1200,12 @@ class ContinuousJob:
             self.batch_no = 0
             while True:
                 self._check_stop()
-                done = _carried(self.rounds)
+                done = self._count_toward_limit()
                 if done >= self.settings['max_cartons']:
-                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱')
-                streak = 0
-                for r in reversed(self.rounds):
-                    if not _not_carried(r):
-                        break
-                    streak += 1
-                if streak >= MAX_CONSECUTIVE_GRIP_FAILURES:
+                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱' if 'grip_failed_streak' not in self.settings
+                                   else f'{done} 轮（吸附确认 {_carried(self.rounds)} 箱）')
+                streak = self._grip_failed_streak()
+                if streak >= MAX_CONSECUTIVE_GRIP_FAILURES and 'grip_failed_streak' not in self.settings:
                     raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
                 if self.rounds:
                     self._between_rounds()
@@ -1544,7 +1559,7 @@ class ContinuousJob:
                 self._execute(record, gate)
                 self.arm_at_release = False
                 taken.append(current_box)
-                done = _carried(self.rounds) + 1
+                done = self._count_toward_limit() + 1
                 pre = None
                 if remaining and done < self.settings['max_cartons']:
                     pre = self._start_preplan(remaining, head, taken, plan, m.task_id, **({'direct': True} if direct else {}))
@@ -1564,8 +1579,9 @@ class ContinuousJob:
                     self._remember_grip_failed(record, current_box, head['boxes'])
                     if pre is not None:
                         self._drop_preplan(pre, 'GRIP_FAILED_TARGET_STILL_ON_STACK'); pre = None
-                    go_on = (bool(remaining) and self._done() < self.settings['max_cartons']
-                             and self._grip_failed_streak() < MAX_CONSECUTIVE_GRIP_FAILURES)
+                    go_on = (bool(remaining) and self._count_toward_limit() < self.settings['max_cartons']
+                             and ('grip_failed_streak' in self.settings
+                                  or self._grip_failed_streak() < MAX_CONSECUTIVE_GRIP_FAILURES))
                     if go_on:
                         pre = self._start_preplan(remaining, head, taken, plan, m.task_id)
                     self._event(kind='batch_after_grip_failure', batch=self.batch_no, failed_target=current_box['id'],
