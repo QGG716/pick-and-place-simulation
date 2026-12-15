@@ -16,6 +16,11 @@ returned beyond the 3 m validity cap, so the 12-14 ring rule (item D) could not 
 - Variants `single_carton.field_obsR_20261215_eight_far.json` / `_eight_far_gemini335l.json` = the `_eight_smooth` pair + this
   option (`docs/evidence/20261214_field_smooth/make_variant.py`, `far`); the field tree script uses them. Offline planning replay
   of the three frames waits for the field UI to close. Physical acceptance NOT_RUN.
+- Field tree 20261215-5ae519e (job 7bc31ae9) still failed the same way: dets 6 / 8 were outside, but det 9 ("box" 0.26) was a
+  second detection of the red bag (mask IoU 0.969 with det 8); box recovery skips such a duplicate (IoU >= 0.95,
+  `perception.DUPLICATE_MASK_IOU`) without any record, so the scene took it as an unmodeled detection. Bug fix, always on
+  (`site_scene.no_depth_outside_duplicates`): a skipped duplicate without valid depth of a detection judged outside by the
+  no-depth rule is outside as well (record `outside_workspace_duplicates`, present only when not empty). Nothing else changes.
 
 # December 15 (later): one field line - smooth cycle + top-face envelope + Gemini 335L, camera selectable at start (field tree)
 

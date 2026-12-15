@@ -549,6 +549,24 @@ def no_depth_ray_span(frame,mask,points,valid,extent_m,cell,policy):
     return record,samples
 
 
+def no_depth_outside_duplicates(masks,valid,boxes,unresolved_cartons,outside_ignored,no_depth_outside):
+    """[{detection_index, duplicate_of, mask_iou}]: masks box recovery skipped as duplicates (no box, no record) without
+    valid depth whose IoU with a detection judged outside by the no-depth rule reaches DUPLICATE_MASK_IOU."""
+    from .perception import DUPLICATE_MASK_IOU
+    out=[]
+    if not no_depth_outside:return out
+    accounted={b['detection_index'] for b in boxes}|{item['detection_index'] for item in unresolved_cartons}|set(outside_ignored)
+    for j,mask_j in enumerate(masks):
+        mask_j=np.asarray(mask_j,bool)
+        if j in accounted or (mask_j&valid).any():continue
+        for i in no_depth_outside:
+            mask_i=np.asarray(masks[i],bool)
+            iou=np.count_nonzero(mask_j&mask_i)/max(1,np.count_nonzero(mask_j|mask_i))
+            if iou>=DUPLICATE_MASK_IOU:
+                out.append(dict(detection_index=j,duplicate_of=i,mask_iou=float(iou)));break
+    return out
+
+
 def _valid_world_points(frame,W):
     depth=frame.depth.astype(float)*frame.depth_scale_m
     points=metric_points(frame);valid=np.isfinite(points).all(-1)&(depth>.1)&(depth<3.)
@@ -647,10 +665,17 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
     # no_depth_detection_policy (user decision 2026-12-14): a detection without mask depth that box recovery took as
     # outside the workspace by the ring around it (its record carries the rule) is ignored here too.
     from .perception import NO_DEPTH_RING_MODE
+    no_depth_outside=[]
     for item in unresolved_cartons:
         if (item.get('reason')=='OUTSIDE_WORKSPACE_IGNORED' and (item.get('evidence') or {}).get('rule')==NO_DEPTH_RING_MODE
                 and item['detection_index'] not in outside_ignored):
-            outside_ignored.append(item['detection_index'])
+            outside_ignored.append(item['detection_index']);no_depth_outside.append(item['detection_index'])
+    # Bug fix (field 2026-12-15, tree 20261215-5ae519e job 7bc31ae9): box recovery skips, without a record, a mask that
+    # overlaps an earlier one by DUPLICATE_MASK_IOU (the same object detected twice, e.g. "box" twice on one red bag).
+    # A skipped duplicate without valid depth of a detection judged outside by the no-depth rule is outside as well;
+    # before, it reached the unmodeled-detection rule as a whole-range camera-ray obstacle across the approach.
+    outside_duplicates=no_depth_outside_duplicates(result.masks,valid,boxes,unresolved_cartons,outside_ignored,no_depth_outside)
+    outside_ignored.extend(item['detection_index'] for item in outside_duplicates)
     z=np.where(valid,depth,0.).astype(np.float32);square=np.ones((3,3),np.uint8)
     jump=(cv2.dilate(z,square)-cv2.erode(z,square))>FLYING_DEPTH_JUMP_M
     lap('points_and_depth_jumps')
@@ -1145,6 +1170,7 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
         user_confirmed_clear_unknown_voxels=int((unknown&~shadow&~possible_union).sum()) if cleared_unknown else 0,
         unreconstructed_detections=unreconstructed,neighbor_shadow_voxels=int(shadow.sum()),
         outside_workspace_ignored=outside_ignored,unresolved_neighbor_extrusion=extrusion_records,
+        **({'outside_workspace_duplicates':outside_duplicates} if outside_duplicates else {}),
         neighbor_shadow_clipped_pieces=shadow_clipped_pieces,
         unresolved_carton_obstacles=unresolved_records,
         confirmed_stack_support=stack_evidence,

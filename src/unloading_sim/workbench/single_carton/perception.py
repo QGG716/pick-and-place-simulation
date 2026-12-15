@@ -412,6 +412,8 @@ def _recover_one_child(frame,world_camera,item,masks,i,geometry,policy,options=N
 # returns are the object's own measured surface, only used for this decision; 3 m stays the obstacle validity cap. Half
 # the mask is the implementer's value.
 NO_DEPTH_RING_MODE='RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE'
+# Box recovery skips a mask overlapping an earlier one by this IoU or more (same object, no record of its own).
+DUPLICATE_MASK_IOU=.95
 OWN_FAR_RETURNS_MODE='OWN_RETURNS_BEYOND_THE_VALID_RANGE_ALL_OUTSIDE'
 OWN_FAR_RETURNS_MIN_MASK_FRACTION=0.5
 
@@ -496,7 +498,7 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
     no_depth=no_depth_detection_policy(geometry)
     for i,(item,mask) in enumerate(zip(detections,masks)):
         # Also handle old saved observations produced before detector NMS.
-        if any(np.count_nonzero(mask&previous)/max(1,np.count_nonzero(mask|previous))>=.95 for previous in seen):continue
+        if any(np.count_nonzero(mask&previous)/max(1,np.count_nonzero(mask|previous))>=DUPLICATE_MASK_IOU for previous in seen):continue
         seen.append(mask)
         if workspace_bounds_m is not None:
             from .geometry import transform

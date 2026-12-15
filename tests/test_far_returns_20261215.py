@@ -90,3 +90,22 @@ def test_built_variants_carry_the_option_for_both_cameras(tmp_path):
     assert sorted(k for k in set(d) | set(g) if d.get(k) != g.get(k)) == [
         'camera', 'camera_extrinsics', 'camera_extrinsics_basis', 'camera_extrinsics_field_correction',
         'execution_config', 'field_variant_basis']
+
+
+def test_a_skipped_duplicate_of_a_no_depth_outside_detection_is_outside_too():
+    # field 2026-12-15 job 7bc31ae9: det 9 ("box" 0.26) = det 8 ("box" 0.30) on one red bag, mask IoU 0.969; box recovery
+    # skipped det 9 without a record and it became a whole-range camera-ray obstacle.
+    from unloading_sim.workbench.single_carton import site_scene as S
+    h = w = 80
+    valid = np.ones((h, w), bool)
+    far = np.zeros((h, w), bool); far[30:50, 30:50] = True; valid[far] = False
+    dup = far.copy(); dup[30:50, 49] = False                       # IoU 0.95
+    near = np.zeros((h, w), bool); near[0:10, 0:10] = True          # a detection with valid depth
+    other = np.zeros((h, w), bool); other[60:70, 60:70] = True; valid[other] = False   # no depth, overlaps nothing
+    masks = [near, far, dup, other]
+    rejected = [dict(detection_index=1, reason='OUTSIDE_WORKSPACE_IGNORED', evidence=dict(rule=P.NO_DEPTH_RING_MODE))]
+    out = S.no_depth_outside_duplicates(masks, valid, [], rejected, [1], [1])
+    assert [(o['detection_index'], o['duplicate_of']) for o in out] == [(2, 1)] and out[0]['mask_iou'] >= P.DUPLICATE_MASK_IOU
+    assert S.no_depth_outside_duplicates(masks, valid, [], rejected, [1], []) == []          # nothing outside: unchanged
+    dup2 = far.copy(); dup2[30:50, 45:50] = False                  # IoU 0.75: a different detection, kept
+    assert S.no_depth_outside_duplicates([near, far, dup2, other], valid, [], rejected, [1], [1]) == []
