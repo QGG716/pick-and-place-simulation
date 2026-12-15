@@ -796,6 +796,9 @@ def issues(c):
     elif backend!='local':errors.append('detector.backend：local 或 remote_ssh')
     if not c.get('camera_extrinsics'):errors.append('camera_extrinsics：现场 link_1 外参路径')
     elif 'training_extrinsics.example' in str(c['camera_extrinsics']):errors.append('训练外参示例不能用于实机任务')
+    # camera.model (user 2026-12-14 Gemini 335L; absent = the D435i, no issue added).
+    from .camera_model import issues as camera_model_issues
+    errors.extend(camera_model_issues(c))
     mass=c.get('carton_mass_kg')
     if not isinstance(mass,(int,float)) or not math.isfinite(mass) or not 0<mass<=3.5:
         errors.append('carton_mass_kg：本次箱子质量，0 < kg ≤ 3.5')
@@ -1036,7 +1039,12 @@ def load(path, code_defaults=True):
         c['execution']['port']=device.get('robot_port',c['execution']['port'])
         c['serial_port']=device.get('serial_port',c['serial_port'])
         c['robot_network']=device.get('robot_network',c.get('robot_network',{}))
-        c.setdefault('camera',{})['serial']=device.get('camera_serial',c.get('camera',{}).get('serial',''))
+        cam=c.setdefault('camera',{})
+        if cam.get('model')=='GEMINI_335L':
+            # The Gemini serial is bound to its extrinsics (camera_model.issues, user 2026-12-14): the device file
+            # (camera_serial '' in the field) only fills an empty one, never replaces the configured serial.
+            cam['serial']=cam.get('serial') or device.get('camera_serial','')
+        else:cam['serial']=device.get('camera_serial',cam.get('serial',''))
     # Remote GPU host/port/user/key live in a separate ignored local file, so
     # connection details never enter the repository or the robot device config.
     remote_file=c['detector'].get('remote_config')

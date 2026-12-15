@@ -17,7 +17,8 @@ from .live import SingleBackend, LiveVision, combined_overlay, latest_live_packe
 from .result_window import ResultWindow
 from ..controlled.service import ExecutionService
 from ..controlled.trajectory import Authority
-from ..devices import D435iObserver,StreamProfile
+from ..devices import StreamProfile
+from . import camera_model
 from ..coordinates import Extrinsics,CoordinateModel,Installation,apply_field_correction
 from ..ui import URDF,URDF_SHA
 from .config import load,issues,observation_mode
@@ -816,7 +817,8 @@ def main():
     if calibration:installation.check_camera(calibration)
     mapping=load_mapping(config['execution']['mapping']);authority=Authority('eco65_single_carton_segment_v1');planner=SinglePlanner(config,mapping,authority,model)
     service=ExecutionService(mapping,config['execution'],authority,planner.binding);vacuum=VacuumOwner(config['vacuum'])
-    backend=SingleBackend(D435iObserver(),NetworkedRobotView(service,mapping,config.get('robot_network',{})),VacuumView(vacuum),service)
+    # camera.model (user 2026-12-14: one Gemini 335L replaces the D435i; absent = the D435i, unchanged).
+    backend=SingleBackend(camera_model.make_observer(config),NetworkedRobotView(service,mapping,config.get('robot_network',{})),VacuumView(vacuum),service)
     root=tk.Tk();ui=SingleWorkbench(root,backend,planner,service,vacuum,config,model,calibration,auto_start=not args.ui_smoke)
     if args.ui_smoke:root.after(700,ui.close)
     root.mainloop()
