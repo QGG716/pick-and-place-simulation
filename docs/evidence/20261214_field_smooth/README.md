@@ -154,4 +154,7 @@
 - 修正（漏洞修正，始终生效）：`site_scene.no_depth_outside_duplicates`，无深度规则判为工作区外的检测，它被跳过的、同样没有
   有效深度的重复项也算工作区外，场景记录 `outside_workspace_duplicates`（为空时不写）。这一帧：9 号 → 8 号的重复，IoU 0.969。
 - 测试：`tests/test_far_returns_20261215.py`（重复项、重叠不足 0.95 的保留）、场景构建相关 286 项通过。
+- 现场树 `/home/jd/eco65-field/20261215-d833bd1`（start.sh 已改指向它，备份 start.sh.bak-20261215-5ae519e），GPU 连接文件
+  这次由建树脚本从主目录拷来（18766）。两份配置检查（D435i 无问题项，Gemini 只有未标定两项）、界面冒烟、选相机都通过。
+  四帧（eeaae8e 三帧 + 5ae519e 一帧）的完整规划重放要等现场界面关掉。
 
