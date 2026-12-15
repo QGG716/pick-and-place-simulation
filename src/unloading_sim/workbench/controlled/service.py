@@ -582,7 +582,21 @@ class ExecutionService:
                     self.cancel_epoch.value+=1;self.stop_event.set()
             else:self.stop_event.set()
     def disconnect(self):self._call('disconnect');self.authority.invalidate()
-    def close(self):
+    def close(self,force=False):
+        """``force`` (user 2026-12-15 "任何时候界面都应该能退出", operator-confirmed): when the execution process refuses to
+        close (a stop not yet confirmed, an engine still stopping) or does not answer, the stop signal is set again and
+        the process is ended (terminate, then kill); no command beyond the software stop is sent."""
         if self.process is not None:
-            self._call('close');self.process.join(2);self.process=None;self.authority.invalidate()
+            if not force:
+                self._call('close');self.process.join(2);self.process=None;self.authority.invalidate()
+            else:
+                try:self._call('close');self.process.join(2)
+                except Exception:
+                    try:self.request_stop()
+                    except Exception:pass
+                    self.process.join(2)
+                for end in (self.process.terminate,self.process.kill):
+                    if not self.process.is_alive():break
+                    end();self.process.join(2)
+                self.process=None;self.authority.invalidate()
         if self._package_writer is not None:self._package_writer.close();self._package_writer=None

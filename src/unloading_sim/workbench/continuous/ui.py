@@ -204,10 +204,29 @@ class ContinuousWorkbench(SingleWorkbench):
         self.manager.stop()
         self.backend.log(f'VOICE_STOP 语音停止：{text}')
 
-    def close(self):
+    def close_hazards(self):
+        out = list(super().close_hazards())
+        if self.job_running():
+            out.insert(0, '连续作业正在进行：退出前先停止作业')
+        return out
+
+    def close(self, force=False):
+        """Always able to exit (user 2026-12-15 "任何时候界面都应该能退出"): the hazards are confirmed here once, a
+        running job is stopped, then the single-carton close runs (forced when confirmed)."""
+        if getattr(self, 'closing_single', False):
+            return
+        if hasattr(self, 'manager') and not force:
+            hazards = self.close_hazards()
+            if hazards:
+                if not self.ask_close(hazards):
+                    return
+                force = True
+        if self.continuous_job is not None and self.continuous_job.running:
+            self.continuous_job.stop()
         if self.brain_panel is not None:
             self.brain_panel.close()
-        super().close()
+            self.brain_panel = None
+        super().close(force=force)
 
     # -- actions ----------------------------------------------------------------
     def job(self, kind, fn):

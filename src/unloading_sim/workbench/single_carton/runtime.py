@@ -178,6 +178,10 @@ def released_drop_object(plan,task_id):
     return None
 
 
+# Forced close (user 2026-12-15 "任何时候界面都应该能退出"): an active cycle gets this long to stop after the software stop.
+FORCED_CLOSE_STOP_WAIT_S=3.
+
+
 class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
@@ -1266,10 +1270,31 @@ class TaskManager:
             # Measurement only: this cycle's spans, written after it is terminal.
             timing.write_later(self.folder/'timing-execute.json','execute',dict(task_id=self.task_id,final_state=c.state),
                                since=getattr(self,'execute_entered',None))
-    def close(self):
+    def close_hazards(self):
+        """Why closing now ends the software supervision of a cycle or a held load (empty: nothing)."""
+        out=[]
+        if self.cycle and self.cycle.state=='STOP_UNCONFIRMED':out.append('机械臂停止未确认（控制器报警或没有实测停止反馈）')
+        elif self.cycle and self.cycle.active:out.append(f'本轮循环还在进行（{self.cycle.state}），退出前先发软件停止')
+        if self.vacuum.holding:out.append('吸具可能仍持箱：退出不会释放真空，阀门保持当前状态')
+        return out
+
+    def close(self,force=False):
+        """``force`` (user 2026-12-15 "任何时候界面都应该能退出"): the operator confirmed closing with close_hazards();
+        the software stop is still sent first, an active cycle gets up to FORCED_CLOSE_STOP_WAIT_S to stop, then the
+        process closes without releasing the vacuum, moving the arm or confirming the stop (recorded in the task)."""
+        hazards=self.close_hazards()
         self.stop()
-        if self.cycle and (self.cycle.active or self.cycle.state=='STOP_UNCONFIRMED'):raise ValueError('等待实测停止确认，连接暂时保留')
-        if self.vacuum.holding:raise ValueError('吸具可能仍持箱：保持真空，请现场确认后点“⟲ 真空复位（释放）”，窗口暂时保留')
+        if hazards and force:
+            deadline=time.monotonic()+FORCED_CLOSE_STOP_WAIT_S
+            while self.cycle and self.cycle.active and time.monotonic()<deadline:time.sleep(.05)
+            hazards=self.close_hazards()
+            try:
+                if self.journal:self.journal(kind='forced_close',hazards=hazards,cycle_state=self.cycle.state if self.cycle else None,
+                                             vacuum_holding=bool(self.vacuum.holding),valve_state_not_changed=True,
+                                             basis='用户 2026-12-15 "任何时候界面都应该能退出"; the operator confirmed closing')
+            except Exception:pass
+        elif self.cycle and (self.cycle.active or self.cycle.state=='STOP_UNCONFIRMED'):raise ValueError('等待实测停止确认，连接暂时保留')
+        elif self.vacuum.holding:raise ValueError('吸具可能仍持箱：保持真空，请现场确认后点“⟲ 真空复位（释放）”，窗口暂时保留')
         self.closing.set();self.thread.join(.3)
         if self.standing_observer is not None:self.standing_observer.close()
         if self.scene_pool is not None:self.scene_pool.close()
@@ -1279,4 +1304,6 @@ class TaskManager:
         if self.evidence is not None:self.evidence.close();self.evidence=None
         if getattr(self,'plan_process',None) is not None:self.plan_process.close()
         if getattr(self,'gc_recorder',None) is not None:self.gc_recorder.close()
-        self.planner.close();self.service.close()
+        self.planner.close()
+        if force:self.service.close(force=True)
+        else:self.service.close()

@@ -660,7 +660,10 @@ class SingleWorkbench(Workbench):
             elif kind=='vacuum_test':
                 self.details.set('真空实测：'+self.vacuum_test.message);self.notice.set(self.details.get())
             elif kind=='result':self.details.set(json.dumps(value,ensure_ascii=False));self.execute_button.configure(state='disabled')
-            elif kind=='close_error':self.details.set(value);self.closing_single=False
+            elif kind=='close_error':
+                self.details.set(value);self.closing_single=False
+                # user 2026-12-15 "任何时候界面都应该能退出": a refused or failed close can still be forced.
+                if self.ask_close(['关闭时出错：'+str(value)]):self.close(force=True)
             elif kind=='close_done':self._closed=True;self.root.destroy();return
         m=self.manager;state=m.cycle.state if m.cycle else m.phase
         stale=m.observation is not None and m.observation.generation!=self.backend.observation_generation
@@ -789,16 +792,60 @@ class SingleWorkbench(Workbench):
             self._observed_generation=self.backend.observation_generation
             self.original_detection_frame=None;self.original_detection_joint=None
             self._shown_detection=None
-    def close(self):
+    def close_hazards(self):
+        """Reasons closing now ends supervision (continuous UI adds a running job)."""
+        return self.manager.close_hazards()
+
+    def ask_close(self,hazards):
+        """The operator's confirmation for a close despite hazards (True: close anyway)."""
+        from tkinter import messagebox
+        text=('现在退出：\n- '+'\n- '.join(hazards)+'\n\n退出后不会释放真空、不会移动机械臂、不会回原点；软件对机械臂和真空的监视随之结束。'
+              '如有危险请立即按现场急停。\n仍然退出？')
+        return bool(messagebox.askokcancel('确认退出',text,icon='warning',parent=self.root))
+
+    def close(self,force=False):
+        """Always able to exit (user 2026-12-15 "任何时候界面都应该能退出"): with a cycle stopping or a stop not confirmed
+        or a load possibly held, the operator confirms and the close is forced (software stop first, nothing released);
+        a close not finished after CLOSE_WATCHDOG_S ends the process."""
         if self.closing_single:return
         if not hasattr(self,'manager'):return super().close()
+        if not force:
+            hazards=self.close_hazards()
+            if hazards:
+                if not self.ask_close(hazards):return
+                force=True
         self.manager.stop();self.closing_single=True
         def finish():
             try:
-                self.manager.close();self.live_vision.close();self.backend.close()
+                self.manager.close(force=force);self.live_vision.close();self.backend.close()
                 self.jobs.put(('close_done',None))
             except Exception as e:self.jobs.put(('close_error',str(e)))
         threading.Thread(target=finish,daemon=True,name='single-carton-close').start()
+        try:self.root.after(int(CLOSE_WATCHDOG_S*1000),self._close_watchdog)
+        except Exception:pass
+
+    def _close_watchdog(self):
+        if getattr(self,'_closed',False) or not self.closing_single:return
+        force_exit(f'界面关闭 {CLOSE_WATCHDOG_S:.0f} s 内没有完成：结束本进程（未释放真空、未移动机械臂）')
+
+
+# user 2026-12-15 "任何时候界面都应该能退出": a close still running after this long ends the process.
+CLOSE_WATCHDOG_S=20.
+
+
+def force_exit(reason):
+    """End this UI process now: its child processes (execution, planning, scene pools) are ended first, no device
+    command is sent here (the software stop was requested by the close)."""
+    import multiprocessing,os,sys
+    print('FORCED_EXIT '+reason,flush=True)
+    for child in multiprocessing.active_children():
+        try:
+            child.terminate();child.join(1)
+            if child.is_alive():child.kill()
+        except Exception:pass
+    try:sys.stdout.flush();sys.stderr.flush()
+    except Exception:pass
+    os._exit(0)
 
 
 def main():

@@ -1,3 +1,22 @@
+# December 15 (night): the UI can always be closed (operator-confirmed forced close)
+
+User decision 2026-12-15 "重启后机械臂抱闸已恢复，但界面无法退出，任何时候界面都应该能退出" (tree 20261215-d833bd1, job a1f487b1:
+the controller stopped the approach with error 4109 while the J1 brake dragged; the cycle latched STOP_UNCONFIRMED and
+TaskManager.close / the execution process refused every close: "等待实测停止确认，连接暂时保留"). Supersedes, for closing the
+window only, the refusal to close with a stop not confirmed or a load possibly held; STOP_UNCONFIRMED stays latched inside a
+running UI (no reconnect, resume or retry), and closing still never releases the vacuum, moves the arm or returns home.
+Branch `feat/eco65-field-20261215`; always on (no switch: the user's rule for every state).
+
+- Closing with `TaskManager.close_hazards()` (stop not confirmed, a cycle still active, a load possibly held; the continuous UI
+  adds a running job) asks the operator once, naming each hazard and what is not done; cancel keeps the window. Confirmed:
+  the software stop is sent, a running job is stopped, an active cycle gets up to `FORCED_CLOSE_STOP_WAIT_S` (3 s) to stop,
+  the task journal records `forced_close` (hazards, cycle state, vacuum holding, valve not changed), and
+  `ExecutionService.close(force=True)` ends an execution process that refuses or does not answer (stop signal again, then
+  terminate, then kill). A close that fails for any other reason offers the same forced close.
+- A close not finished after `CLOSE_WATCHDOG_S` (20 s) ends the UI process (`single_carton.ui.force_exit`: child processes
+  terminated, then `os._exit(0)`); no device command is sent there. 3 s and 20 s are the implementer's values.
+- Tests `tests/test_close_always_20261215.py`. Physical acceptance NOT_RUN.
+
 # December 15 (evening): far objects with returns only beyond 3 m are outside the workspace (field variant)
 
 User report 2026-12-15 "真机跑了一次，两轮规划都失败" (tree 20261215-eeaae8e, jobs aabf23f0 / c92c1a3e / a6fdda0f, each one round,
