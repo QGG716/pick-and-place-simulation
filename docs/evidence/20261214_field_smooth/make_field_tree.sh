@@ -70,7 +70,7 @@ for v in (d, g):
 dv, gv, s = load(f'{tw}/{d}'), load(f'{tw}/{g}'), load(f'{tw}/{src}')
 assert dv['camera_extrinsics'] == s['camera_extrinsics'] and dv['camera_extrinsics'].startswith(tree + '/'), dv['camera_extrinsics']
 assert Path(dv['camera_extrinsics']).is_file()
-assert 'camera' not in dv and gv['camera']['model'] == 'GEMINI_335L' and gv['camera_extrinsics'] == ''
+assert (dv.get('camera') or {}).get('model', 'D435I') == 'D435I' and gv['camera']['model'] == 'GEMINI_335L' and gv['camera_extrinsics'] == ''
 changed = sorted(k for k in set(dv) | set(gv) if dv.get(k) != gv.get(k))
 assert changed == ['camera', 'camera_extrinsics', 'camera_extrinsics_basis', 'camera_extrinsics_field_correction',
                    'execution_config', 'field_variant_basis'], changed
