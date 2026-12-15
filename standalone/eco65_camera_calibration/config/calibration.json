@@ -1,0 +1,16 @@
+{
+  "robot": {"host": "192.168.1.19", "port": 8080},
+  "camera": {
+    "model": "D435I",
+    "serial": "",
+    "profiles": {"D435I": [640, 480, 30], "GEMINI_335L": [848, 480, 30]},
+    "gemini": {"align": "SOFTWARE", "undistort": "PINHOLE_REMAP"}
+  },
+  "auto_connect": false,
+  "joint_mapping": "joint_mapping.json",
+  "installation": "installation.json",
+  "camera_extrinsics": "reference_extrinsics.json",
+  "board_files": ["boards/field_aprilgrid_5x5_80mm_gap24mm.json"],
+  "record_root": "../outputs",
+  "field_config": null
+}

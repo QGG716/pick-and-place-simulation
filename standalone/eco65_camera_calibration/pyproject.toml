@@ -1,0 +1,21 @@
+[project]
+name = "eco65-camera-calibration"
+version = "0.1.0"
+description = "ECO65 link_1 camera recalibration (TCP touch / board on tool), standalone Tk tool (Linux and Windows); read-only devices (D435i or Gemini 335L)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "opencv-python>=4.8",
+  "pillow>=9",
+]
+
+[project.optional-dependencies]
+devices = ["pyrealsense2>=2.54", "pyorbbecsdk2>=2.0.18", "Robotic_Arm>=1.1.7"]
+test = ["pytest"]
+
+[project.scripts]
+eco65-calibration = "eco65_calib.app:main"
+
+[tool.setuptools]
+packages = ["eco65_calib"]
