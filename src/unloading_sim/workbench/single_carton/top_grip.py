@@ -21,8 +21,12 @@ between the new and the old envelope top stay out of the scene, as returns in fr
 ``rebind_to_front_face`` is the same rebinding the other way (offline what-if, user 2026-12-12 "最底层的3箱…试试这3箱的顶吸和
 正吸"): a carton that box recovery bound to its top (local X = its measured front's normal, the side facing the robot at base
 +X) is bound to its measured front face with the same axis permutation (it is its own inverse) and the gripped front face's
-rule; the top-face record is dropped (front grips only). Applied on request (replay --front-grip)."""
+rule; the top-face record is dropped (front grips only). Applied on request (replay --front-grip).
+
+``grip_face_policy.rebound_face_envelope`` (2026-12-15, see envelope_settings) changes only which samples may raise the
+rebound face's envelope above plane + allowance: not those in the mask's edge band, not isolated groups."""
 import numpy as np
+from scipy import ndimage
 
 from .geometry import corners, rigid, transform
 from .measured_envelope import DEPTH_NOISE_ALLOWANCE_M
@@ -89,17 +93,68 @@ def top_plane(box):
     return measured_plane(box, FACE_DIRECTION['top'])
 
 
-def rebind_to_top_face(box, world_points, valid, mask):
-    """(rebound box, record); (None, record with reason) when the carton cannot be bound to a measured top."""
-    return _rebind(box, world_points, valid, mask, 'top')
+def rebind_to_top_face(box, world_points, valid, mask, envelope=None):
+    """(rebound box, record); (None, record with reason) when the carton cannot be bound to a measured top. ``envelope``:
+    envelope_settings' result, or None (every accepted sample may raise the envelope, as before)."""
+    return _rebind(box, world_points, valid, mask, 'top', envelope)
 
 
-def rebind_to_front_face(box, world_points, valid, mask):
+def rebind_to_front_face(box, world_points, valid, mask, envelope=None):
     """(rebound box, record); (None, record with reason) when a top-bound carton cannot be bound to its measured front."""
-    return _rebind(box, world_points, valid, mask, 'front')
+    return _rebind(box, world_points, valid, mask, 'front', envelope)
 
 
-def _rebind(box, world_points, valid, mask, w):
+ENVELOPE_MODE = 'EDGE_BAND_AND_ISOLATED_SAMPLES_DO_NOT_RAISE'
+
+
+def envelope_settings(value):
+    """grip_face_policy.rebound_face_envelope (2026-12-15, user on the third-layer right carton of job 38a94eaa, frame
+    bf8a51ea: "一是“第三层右箱的箱顶后边缘有十几个点高出顶面约 4 mm，整个顶面的包络跟着抬高到平面上方 5.45 mm”，这个处理明显是因小
+    失大，不合理，要改";
+    absent = every accepted sample may raise it, unchanged): {mode: EDGE_BAND_AND_ISOLATED_SAMPLES_DO_NOT_RAISE,
+    edge_band_px 1-20, coherent_pixels 1-1000, basis}. The rebound face's envelope stays plane (on the box centre line) +
+    depth-noise allowance; an accepted sample above that raises it only when it lies more than edge_band_px from the
+    target mask's border and belongs to an 8-connected group of such samples of at least coherent_pixels pixels. Samples in
+    the edge band are where the face meets what lies behind it in the image (the camera sees a lower top at a grazing
+    angle, the depth there mixes both); a smaller group is depth noise. Both are recorded, never used. Implementer's
+    reading and values (7 px and 30 px, the 2026-12-11 recheck tolerance's band and group size)."""
+    keys = {'mode', 'edge_band_px', 'coherent_pixels', 'basis'}
+    band = value.get('edge_band_px') if isinstance(value, dict) else None
+    group = value.get('coherent_pixels') if isinstance(value, dict) else None
+    if (not isinstance(value, dict) or value.get('mode') != ENVELOPE_MODE or set(value) != keys
+            or not str(value.get('basis', '')).strip() or type(band) is not int or not 1 <= band <= 20
+            or type(group) is not int or not 1 <= group <= 1000):
+        raise ValueError('GRIP_FACE_POLICY_REBOUND_FACE_ENVELOPE_INVALID')
+    return dict(value)
+
+
+def _envelope_face_bound(heights, rows, cols, mask, floor, setting):
+    """(bound, record) under envelope_settings: heights of the accepted samples along the face normal (same origin as
+    floor = plane + allowance), their image rows / cols, the target mask."""
+    mask = np.asarray(mask, bool)
+    dist = ndimage.distance_transform_edt(mask)[rows, cols]
+    band = dist <= setting['edge_band_px']
+    above = heights > floor
+    inner = above & ~band
+    image = np.zeros(mask.shape, bool); image[rows[inner], cols[inner]] = True
+    labels, _ = ndimage.label(image, structure=np.ones((3, 3), bool))
+    lab = labels[rows[inner], cols[inner]]; sizes = np.bincount(lab)
+    coherent = sizes[lab] >= setting['coherent_pixels']
+    h = heights[inner]
+    bound = max(floor, float(h[coherent].max())) if coherent.any() else floor
+    top = lambda v: float(v.max()-floor) if len(v) else None
+    groups = lambda keep: int(len(np.unique(lab[keep]))) if keep.any() else 0
+    record = dict(mode=setting['mode'], edge_band_px=setting['edge_band_px'], coherent_pixels=setting['coherent_pixels'],
+                  samples=int(len(heights)), samples_above_plane_plus_allowance=int(above.sum()),
+                  edge_band_samples_above=int((above & band).sum()), edge_band_max_above_allowance_m=top(heights[above & band]),
+                  isolated_groups=groups(~coherent), isolated_samples=int((~coherent).sum()),
+                  isolated_max_above_allowance_m=top(h[~coherent]), coherent_groups=groups(coherent),
+                  coherent_samples=int(coherent.sum()), coherent_max_above_allowance_m=top(h[coherent]),
+                  bound_above_allowance_m=float(bound-floor), basis=setting['basis'])
+    return bound, record
+
+
+def _rebind(box, world_points, valid, mask, w, envelope=None):
     W = w.upper(); other = dict(top='front', front='top')[w]
     record = dict(box_id=box['id'], rule=f'MEASURED_CARTON_REBOUND_TO_ITS_MEASURED_{W}_FACE',
                   permutation=dict(new_x='old_z', new_y='-old_y', new_z='old_x'))
@@ -112,11 +167,11 @@ def _rebind(box, world_points, valid, mask, w):
     if T[:3, 0] @ top['normal'] < np.cos(np.deg2rad(MAX_TOP_TILT_DEG)):
         return None, dict(record, reason=f'MEASURED_BOX_X_IS_NOT_THE_{W}_NORMAL', box_x=T[:3, 0].tolist())
     sel = np.asarray(mask, bool) & np.asarray(valid, bool)
-    p = np.asarray(world_points)[sel]
+    p = np.asarray(world_points)[sel]; rows, cols = np.nonzero(sel)
     local = (p-T[:3, 3])@T[:3, :3]
     near = abs((p-top['center'])@top['normal']) <= TOP_BAND_M
     inside = (abs(local[:, 1]) <= h[1]+FOOTPRINT_MARGIN_M) & (abs(local[:, 2]) <= h[2]+FOOTPRINT_MARGIN_M)
-    samples = p[near & inside]
+    samples = p[near & inside]; rows, cols = rows[near & inside], cols[near & inside]
     if len(samples) < MIN_TOP_SAMPLES:
         return None, dict(record, reason=f'TOO_FEW_{W}_SAMPLES', samples=int(len(samples)), minimum=MIN_TOP_SAMPLES)
     R = _pose(T)[:3, :3]; c = T[:3, 3]; hn = np.asarray(_size(m['size_m']))/2
@@ -127,7 +182,11 @@ def _rebind(box, world_points, valid, mask, w):
     heights = (samples-c)@R[:, 2]
     mlo = -hn.copy(); mhi = hn.copy(); mhi[2] = t
     elo, ehi = (np.asarray(v, float) for v in _lo_hi(u['lower_m'], u['upper_m']))
-    previous_top = float(ehi[2]); ehi[2] = max(t+DEPTH_NOISE_ALLOWANCE_M, float(heights.max()))
+    previous_top = float(ehi[2]); every_sample_top = max(t+DEPTH_NOISE_ALLOWANCE_M, float(heights.max()))
+    if envelope is None: ehi[2] = every_sample_top; envelope_record = None
+    else:
+        ehi[2], envelope_record = _envelope_face_bound(heights, rows, cols, mask, t+DEPTH_NOISE_ALLOWANCE_M, envelope)
+        envelope_record['every_accepted_sample_above_face_m'] = float(every_sample_top-t)
     if (elo > mlo+1e-12).any() or (ehi < mhi-1e-12).any():
         return None, dict(record, reason='MEASURED_BOX_NOT_INSIDE_THE_ENVELOPE')
     shift = (mlo+mhi)/2; cn = c+R@shift; size = mhi-mlo; h2 = size/2
@@ -160,8 +219,11 @@ def _rebind(box, world_points, valid, mask, w):
             item.update(measured_m=float(h2[2]), outer_m=float(ehi[2]), interval_m=[float(h2[2]), float(ehi[2])],
                         method=f'GRIPPED_{W}_FACE_PLANE_BOUND', gripped_face_rule=dict(
                             previous_outer_m=float(previous_top-shift[2]), previous_method=item.get('method'),
-                            rule=f'MEASURED_{W}_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_NEVER_INSIDE_AN_ACCEPTED_{W}_SAMPLE',
-                            basis=f'the gripped front face rule of 2026-11-21 applied to the gripped {w} face'))
+                            rule=f'MEASURED_{W}_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_NEVER_INSIDE_AN_ACCEPTED_{W}_SAMPLE'
+                                 if envelope is None else f'MEASURED_{W}_PLANE_PLUS_DEPTH_NOISE_ALLOWANCE_'
+                                 f'NEVER_INSIDE_A_COHERENT_GROUP_OF_{W}_SAMPLES_OUTSIDE_THE_MASK_EDGE_BAND',
+                            basis=f'the gripped front face rule of 2026-11-21 applied to the gripped {w} face'
+                                  if envelope is None else envelope['basis']))
         intervals.append(item)
     nu = dict(u, lower_m=elo.tolist(), upper_m=ehi.tolist(), intervals=intervals, frame=f'MEASURED_BOX_REBOUND_TO_{W}')
     check = u.get('thickness_check')
@@ -189,13 +251,15 @@ def _rebind(box, world_points, valid, mask, w):
         face_size_m=face['size_m'], band_m=TOP_BAND_M, footprint_margin_m=FOOTPRINT_MARGIN_M,
         **{f'{w}_moved_to_the_plane_m': float(t-hn[2]), f'envelope_{w}_above_face_m': float(ehi[2]-h2[2]),
            f'previous_envelope_{w}_above_face_m': float(previous_top-shift[2]-h2[2])},
+        **({} if envelope_record is None else {'rebound_face_envelope': envelope_record}),
         note=f'The seal face is the measured {w} plane on the box centre line; envelope {w} = plane + depth-noise allowance '
              f'(never inside an accepted {w} sample). {other.capitalize()}-face record dropped: {w} grips only for this carton.')
     out['quality'] = q
     return out, dict(record, **{f'{w}_samples': int(len(samples))}, face_size_m=face['size_m'],
                      samples_above_face_median_m=float(np.median(offset)), **{f'{w}_moved_to_the_plane_m': float(t-hn[2]),
                      f'envelope_{w}_above_face_m': float(ehi[2]-h2[2]),
-                     f'previous_envelope_{w}_above_face_m': float(previous_top-shift[2]-h2[2])})
+                     f'previous_envelope_{w}_above_face_m': float(previous_top-shift[2]-h2[2]),
+                     **({} if envelope_record is None else {'rebound_face_envelope': envelope_record})})
 
 
 GRIP_FACE_MODE = 'TOP_FACE_AT_OR_BELOW_HEIGHT_ELSE_FRONT'
@@ -213,10 +277,12 @@ def grip_face_settings(value):
     gripped on its front, the lower layers (0.29 / 0.12 m) on their tops (2026-12-13 kinematics)."""
     top = value.get('max_top_z_m') if isinstance(value, dict) else None
     if (not isinstance(value, dict) or value.get('mode') != GRIP_FACE_MODE
-            or not set(value) <= {'mode', 'max_top_z_m', 'basis', 'other_face', 'rotated_front_top_deg', 'other_face_basis'}
+            or not set(value) <= {'mode', 'max_top_z_m', 'basis', 'other_face', 'rotated_front_top_deg', 'other_face_basis',
+                                    'rebound_face_envelope'}
             or not str(value.get('basis', '')).strip() or type(top) not in (float, int) or not np.isfinite(top) or not 0. <= top <= 1.):
         raise ValueError('GRIP_FACE_POLICY_INVALID')
     out = dict(value, max_top_z_m=float(top))
+    if 'rebound_face_envelope' in value: out['rebound_face_envelope'] = envelope_settings(value['rebound_face_envelope'])
     if 'other_face' in value or 'rotated_front_top_deg' in value:
         # User decision 2026-12-14 "一是1-5都改" (item 4): other_face SEARCHED_AFTER_THE_PREFERRED - the other face's
         # binding is searched for the same carton after the preferred one failed (contact_search.top_contact and the
@@ -281,7 +347,7 @@ def apply_grip_face_policy(boxes, setting, world_points, valid, masks):
         if want == kind:
             chosen = box; records.append(dict(record, result='KEPT_BOUND_FACE'))
         else:
-            rebound, rec = _rebind(box, world_points, valid, masks[index], want)
+            rebound, rec = _rebind(box, world_points, valid, masks[index], want, setting.get('rebound_face_envelope'))
             if rebound is None:
                 chosen = box; records.append(dict(record, result='REBINDING_REFUSED_BOUND_FACE_KEPT', rebinding=rec))
             else:
@@ -295,7 +361,7 @@ def apply_grip_face_policy(boxes, setting, world_points, valid, masks):
             if second == kind:
                 alternate, rec = box, dict(rule='ORIGINAL_BINDING')
             else:
-                alternate, rec = _rebind(box, world_points, valid, masks[index], second)
+                alternate, rec = _rebind(box, world_points, valid, masks[index], second, setting.get('rebound_face_envelope'))
             records[-1] = dict(records[-1], other_face=second, other_face_result='READY' if alternate is not None else 'REBINDING_REFUSED',
                                **({} if alternate is not None else dict(other_face_rebinding=rec)))
             if alternate is not None:
