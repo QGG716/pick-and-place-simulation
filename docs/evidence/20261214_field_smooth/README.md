@@ -101,3 +101,15 @@
   - 批量、顶吸、八箱、不复核。
 
 建树：`make_field_tree.sh COMMIT [REF]`，参考树默认 `20261214-a54b14b`（start.sh 原来指向的 Gemini 树）。
+
+现场树 `/home/jd/eco65-field/20261215-cb60b0e`（`make_field_tree.sh cb60b0e`，参考树 20261214-a54b14b）：
+- 代码 = 提交 cb60b0e；原生 `install/moveit-dev21`、ROS 域 42 不变；软链接、GPU 连接文件、标定目录照参考树，路径改写后核对过；Gemini 相机体快照与 Gemini 工作树逐文件哈希一致。
+- 两个变体在树里由同一脚本重新生成，与工作树的一致（外参路径除外）；两者只差相机相关的 6 个键。
+- 树里做过的检查（都不连设备、不动机械臂和阀门）：
+  - `start-field.sh --check-only`：USB 上只有 D435i，自动选 D435i，配置检查通过；
+  - `--camera gemini --check-only`：所有现场树都还没有 Gemini 标定，用未标定变体，配置检查通过（界面照开，规划被拦住）；
+  - 两种配置的界面冒烟（`--ui-smoke`，xvfb）都通过；
+  - `/home/jd/eco65-field/start.sh --check` 与 `--check --camera gemini` 结果同上。
+- `/home/jd/eco65-field/start.sh` 已指向这棵树；旧入口备份 `start.sh.bak-20261215-a54b14b`（`cp -n`）。
+- 离线重放，合并后代码、D435i 变体，走生产入口 `--plan-cycle-entry`：第三层右箱 bf8a51ea（任务 c6da7e59）PLAN_READY，25.1 s，重绑定后顶面包络 3.00 mm（不开修正时 5.45 mm）。
+- 12-15 17:4x 时 GPU 服务器端口 38887 拒绝连接（AutoDL 没开机或换了端口），检测分割暂时不可用；界面照样能开。
