@@ -5,12 +5,17 @@ the D435i one and the Gemini 335L one. ``--camera`` d435i | gemini335l chooses; 
 camera type found on USB (Intel RealSense D435/D435i 8086:0b07/0b3a, any Orbbec 2bc5:*) and refuses when it finds
 none or both (then say ``--camera``).
 
-Gemini 335L: the newest "<gemini variant>.calib-<session>.json" the calibration panel's "写入配置" wrote in this tree
-is used. Without one, the newest Gemini calibration written in another field tree beside this one is carried over:
-its solved extrinsics file is copied into this tree (outputs/single_carton/calibration/carried/) and this tree's
-Gemini variant gets it through the panel's own ``field_config_with`` (extrinsics status PASS, serial from the
-solved photos), written as "<gemini variant>.calib-<session>.json". Nothing else of that tree is used. Without any
-calibration the uncalibrated variant is used (the UI and the panel run, planning is refused until calibrated).
+Gemini 335L: the newest calibration is used, by its calibration time, among the "<gemini variant>.calib-<session>.json"
+the calibration panel's "写入配置" wrote in this tree and the Gemini calibrations written in the other field trees beside
+this one; when the USB serial of the connected Gemini 335L can be read (sysfs) and some calibrations are bound to that
+serial, only those are considered (a calibration of another camera would keep the UI from connecting this one; whether
+the USB iSerial equals the SDK serial is not verified yet, so a serial matching none only warns). A calibration of
+another tree is carried over: its solved extrinsics file is copied into this tree
+(outputs/single_carton/calibration/carried/) and this tree's Gemini variant gets it through the panel's own
+``field_config_with`` (extrinsics status PASS, serial from the solved photos), written as
+"<gemini variant>.calib-<session>.json" with the source's time. Nothing else of that tree is used. Without any
+calibration, or with ``--uncalibrated`` (a camera not calibrated yet), the uncalibrated variant is used (the UI and the
+panel run, planning is refused until calibrated). User 2026-12-15 via the session "相机切换为双 Gemini 335L".
 
 Prints messages on stderr and ``CFG=<path>`` / ``CAMERA=<d435i|gemini335l>`` on stdout. Reads USB ids from sysfs only;
 never opens a camera. Run before the UI starts (it may write the carried calibration into the tree).
@@ -65,24 +70,46 @@ def calib_session(name):
     return name[:-len('.json')].rsplit('.calib-', 1)[1]
 
 
-def own_calibration(gemini):
+def orbbec_serials(root='/sys/bus/usb/devices'):
+    """USB serials (sysfs 'serial') of the Orbbec devices found, sorted; empty when none can be read."""
+    out = set()
+    for dev in Path(root).glob('*'):
+        try:
+            if (dev / 'idVendor').read_text().strip().lower() != ORBBEC_VENDOR:
+                continue
+            serial = (dev / 'serial').read_text().strip()
+        except OSError:
+            continue
+        if serial:
+            out.add(serial)
+    return sorted(out)
+
+
+def own_calibrations(gemini):
     gemini = Path(gemini)
-    found = sorted(gemini.parent.glob(f'{gemini.stem}.calib-*.json'), key=lambda p: p.stat().st_mtime, reverse=True)
-    return found[0] if found else None
+    return list(gemini.parent.glob(f'{gemini.stem}.calib-*.json'))
 
 
 def other_calibrations(tree):
-    """Gemini calibrations written in the other field trees beside ``tree``, newest first."""
+    """Gemini calibrations written in the other field trees beside ``tree``."""
     tree = Path(tree).resolve(); out = []
     for p in tree.parent.glob('*/outputs/workbench/*gemini335l*.calib-*.json'):
         if tree in p.resolve().parents:
             continue
         out.append(p)
-    return sorted(out, key=lambda p: p.stat().st_mtime, reverse=True)
+    return out
+
+
+def config_serial(path):
+    try:
+        return str((json.loads(Path(path).read_text(encoding='utf-8-sig')).get('camera') or {}).get('serial') or '').strip()
+    except (OSError, ValueError):
+        return ''
 
 
 def carry_over(tree, gemini, source):
-    """Write this tree's '<gemini>.calib-<session>.json' from another tree's calibrated config ``source``."""
+    """Write this tree's '<gemini>.calib-<session>.json' from another tree's calibrated config ``source`` (with its time)."""
+    import os
     from unloading_sim.workbench.single_carton import tcp_calibration as tc
     raw = json.loads(Path(source).read_text(encoding='utf-8-sig'))
     ext = Path(str(raw.get('camera_extrinsics') or ''))
@@ -101,31 +128,50 @@ def carry_over(tree, gemini, source):
     raw_out = json.loads(out.read_text(encoding='utf-8'))
     raw_out['camera_extrinsics_basis'] += f'; carried over at field start from {source} (tools/field_camera.py, user 2026-12-15)'
     out.write_text(json.dumps(raw_out, ensure_ascii=False, indent=1))
+    st = Path(source).stat(); os.utime(out, (st.st_atime, st.st_mtime))   # the calibration's time, not the carry's
     return out
 
 
-def gemini_config(tree, gemini):
-    own = own_calibration(gemini)
-    if own is not None:
-        say(f'Gemini 335L：使用本树标定后生成的配置 {own.name}')
-        return own
-    for source in other_calibrations(tree):
+def gemini_config(tree, gemini, usb_serials=(), uncalibrated=False):
+    gemini = Path(gemini)
+    if uncalibrated:
+        say('Gemini 335L：按 --uncalibrated 用未标定的配置（界面、相机、机械臂能用，可以在"坐标与标定"页标定；标定前规划会被拦住）')
+        return gemini
+    own = own_calibrations(gemini); others = other_calibrations(tree)
+    found = [(p, True) for p in own] + [(p, False) for p in others]
+    if not found:
+        say('Gemini 335L：还没有标定配置（本树和其它现场树都没有）：界面、相机、机械臂能用，可以在"坐标与标定"页标定；标定前规划会被拦住')
+        return gemini
+    if usb_serials:
+        matching = [(p, o) for p, o in found if config_serial(p) in usb_serials]
+        if matching:
+            found = matching
+        else:
+            say(f'  注意：USB 上这台 Gemini 的序列号 {", ".join(usb_serials)} 和所有标定配置里的序列号 '
+                f'{", ".join(sorted({config_serial(p) for p, _ in found} - {""})) or "（无）"} 都对不上。'
+                '如果换了另一台 Gemini，界面会连不上它：请用 --uncalibrated 启动，给这台重新标定')
+    found.sort(key=lambda t: (t[0].stat().st_mtime, t[1]), reverse=True)   # newest calibration; a tie: this tree's
+    for path, mine in found:
+        if mine:
+            say(f'Gemini 335L：使用本树的标定配置 {path.name}（相机序列号 {config_serial(path) or "?"}）')
+            return path
         try:
-            out = carry_over(tree, gemini, source)
+            out = carry_over(tree, gemini, path)
         except Exception as exc:
-            say(f'Gemini 335L：{source} 的标定沿用不了（{exc}），试下一份')
+            say(f'Gemini 335L：{path} 的标定沿用不了（{exc}），试下一份')
             continue
-        say(f'Gemini 335L：本树还没标定，沿用 {source.parent.parent.parent.name} 树的标定 {source.name}，'
-            f'写成 {out.name}（外参文件拷进本树 outputs/single_carton/calibration/carried/）')
+        say(f'Gemini 335L：沿用 {path.parent.parent.parent.name} 树的标定 {path.name}（相机序列号 {config_serial(out) or "?"}），'
+            f'写成本树的 {out.name}（外参文件拷进本树 outputs/single_carton/calibration/carried/）')
         return out
-    say('Gemini 335L：还没有标定配置（本树和其它现场树都没有）：界面、相机、机械臂能用，可以在"坐标与标定"页标定；标定前规划会被拦住')
-    return Path(gemini)
+    say('Gemini 335L：找到的标定都用不了，用未标定的配置；标定前规划会被拦住')
+    return gemini
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--tree', required=True)
     ap.add_argument('--camera', default='auto')
+    ap.add_argument('--uncalibrated', action='store_true', help='Gemini 335L: use the uncalibrated variant (a camera not calibrated yet)')
     ap.add_argument('--d435i-config', required=True)
     ap.add_argument('--gemini-config', required=True)
     ap.add_argument('--usb-root', default='/sys/bus/usb/devices')
@@ -137,11 +183,13 @@ def main(argv=None):
         say(str(exc)); return 2
     say(f'相机：{"D435i" if camera == "d435i" else "Gemini 335L"}（{reason}；USB 上找到：{", ".join(found) or "无"}）')
     if camera not in found:
-        say(f'  注意：USB 上没看到这台相机，界面会照常打开，相机连不上时请检查线缆')
+        say('  注意：USB 上没看到这台相机，界面会照常打开，相机连不上时请检查线缆')
     if camera == 'd435i':
+        if a.uncalibrated:
+            say('  --uncalibrated 只对 Gemini 335L 有效，D435i 用现场外参')
         cfg = Path(a.d435i_config)
     else:
-        cfg = gemini_config(a.tree, a.gemini_config)
+        cfg = gemini_config(a.tree, a.gemini_config, orbbec_serials(a.usb_root), a.uncalibrated)
     print(f'CAMERA={camera}')
     print(f'CFG={cfg}')
     return 0

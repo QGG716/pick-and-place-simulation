@@ -77,3 +77,43 @@ def test_main_prints_the_chosen_config(tmp_path, capsys):
     assert capsys.readouterr().out.splitlines()[-1] == f'CFG={g}'
     assert fc.main(['--tree', str(tree), '--d435i-config', str(d), '--gemini-config', str(g),
                     '--usb-root', usb(tmp_path / 'm')]) == 2
+
+
+def calibrated_tree(root, name, session, serial, mtime):
+    import os
+    tree = root / name
+    ext = solved(tree / f'outputs/single_carton/calibration/{session}/extrinsics.json', serial)
+    src = tree / f'outputs/workbench/v_gemini335l.calib-{session}.json'
+    tc.field_config_with(gemini_variant(tree / 'outputs/workbench/v_gemini335l.json'), ext, src)
+    os.utime(src, (mtime, mtime))
+    return src
+
+
+def test_serial_on_usb_newest_calibration_time_and_uncalibrated(tmp_path, capsys):
+    """Session "相机切换为双 Gemini 335L" 2026-12-15: a calibration of another Gemini must not be taken for this one."""
+    import os
+    a = calibrated_tree(tmp_path, 'tA', 'sA', 'CP2AA63000NG', 1000)
+    b = calibrated_tree(tmp_path, 'tB', 'sB', 'CP2AA630010R', 2000)
+    mine = gemini_variant(tmp_path / 'new/outputs/workbench/mine_gemini335l.json')
+    # USB serial matching the older calibration: that one, not the newest.
+    out = fc.gemini_config(tmp_path / 'new', mine, ['CP2AA63000NG'])
+    assert out.name == 'mine_gemini335l.calib-sA.json' and json.loads(out.read_text())['camera']['serial'] == 'CP2AA63000NG'
+    assert out.stat().st_mtime == 1000   # carried with the calibration's time
+    # A serial matching none: newest calibration, with a warning to start --uncalibrated.
+    capsys.readouterr()
+    out2 = fc.gemini_config(tmp_path / 'new', mine, ['OTHER'])
+    assert out2.name == 'mine_gemini335l.calib-sB.json' and '--uncalibrated' in capsys.readouterr().err
+    # No serial readable: the newest calibration time wins; a later calibration in another tree is carried over.
+    os.utime(a, (3000, 3000))
+    assert fc.gemini_config(tmp_path / 'new', mine).name == 'mine_gemini335l.calib-sA.json'
+    # A calibration made in this tree afterwards wins.
+    own = calibrated_tree(tmp_path, 'new', 'sN', 'CP2AA63000NG', 4000)
+    own_mine = own.with_name('mine_gemini335l.calib-sN.json'); own.rename(own_mine)
+    assert fc.gemini_config(tmp_path / 'new', mine) == own_mine
+    assert fc.gemini_config(tmp_path / 'new', mine, uncalibrated=True) == mine
+    # sysfs serial of the Orbbec device only.
+    root = tmp_path / 'usb'
+    for name, v, p, serial in (('4-1', '2bc5', '0804', 'CP2AA630010R'), ('4-3', '8086', '0b3a', '254343065914')):
+        d = root / name; d.mkdir(parents=True)
+        (d / 'idVendor').write_text(v); (d / 'idProduct').write_text(p); (d / 'serial').write_text(serial + '\n')
+    assert fc.orbbec_serials(str(root)) == ['CP2AA630010R']

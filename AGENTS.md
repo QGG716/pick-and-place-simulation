@@ -11,9 +11,12 @@ Evidence `docs/evidence/20261214_field_smooth/README.md`.
   `..._eight_smooth_gemini335l.json` = the same through the Gemini 335L variant maker (camera, extrinsics, camera body only).
 - `tools/field_camera.py`, called by the tree's start-field.sh (implementer's reading of "可选", pending user review):
   `--camera d435i | gemini`, else the one camera type found on USB (sysfs ids 8086:0b3a/0b07, 2bc5:*); none or both found:
-  refused until `--camera` is given. Gemini 335L: the newest calibrated config of this tree; without one the newest Gemini
-  calibration of another field tree is carried over (its solved extrinsics file copied into this tree, the panel's
-  field_config_with on this tree's variant); without any, the uncalibrated variant (UI runs, planning refused).
+  refused until `--camera` is given. Gemini 335L: the calibration with the newest calibration time among this tree's and
+  the other field trees' (one of another tree carried over: its solved extrinsics file copied into this tree, the panel's
+  field_config_with on this tree's variant, the source's time kept); when the connected Gemini's USB serial (sysfs) matches
+  some calibrations, only those (a serial matching none only warns: USB iSerial = SDK serial not verified yet);
+  `--uncalibrated` or no calibration: the uncalibrated variant (UI runs, planning refused) - gap found by the session
+  "相机切换为双 Gemini 335L" (another Gemini would keep the UI from connecting it).
   `--check-only` stops after the config check. Physical acceptance NOT_RUN.
 
 # December 15: a rebound top face is raised only by a coherent group of samples outside the mask edge band (field variant)
