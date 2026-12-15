@@ -1,3 +1,22 @@
+# December 15 (evening): far objects with returns only beyond 3 m are outside the workspace (field variant)
+
+User report 2026-12-15 "真机跑了一次，两轮规划都失败" (tree 20261215-eeaae8e, jobs aabf23f0 / c92c1a3e / a6fdda0f, each one round,
+NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: approach end tool part_027 vs rgbd_neighbor_shadow_15_20_15 / _15_22_15). A small carton
+and a red bag on the floor 3.3-4.4 m away (base x -3.1 .. -4.5 m) were detected (0.27-0.38); every mask pixel and every ring pixel
+returned beyond the 3 m validity cap, so the 12-14 ring rule (item D) could not judge them and the 12-14 unmodeled-detection rule
+(item 5) made their camera rays over the whole 0.1-3 m range a static obstacle, crossing the space in front of the stack. Branch
+`feat/eco65-field-20261215`; no native change (dev21).
+
+- `geometry.no_depth_detection_policy.own_far_returns {mode: OWN_RETURNS_BEYOND_THE_VALID_RANGE_ALL_OUTSIDE, basis}` (absent =
+  unchanged): before the ring, a detection without returns in 0.1-3 m whose own returns beyond 3 m (finite, z >= 3 m) number at
+  least min_ring_points and cover at least half its mask, every one outside the workspace bounds, is OUTSIDE_WORKSPACE_IGNORED
+  (same rule and record as the ring, evidence `own_far_returns`; no obstacle). 3 m stays the obstacle validity cap; pixels without
+  any return and near detections keep the 12-14 rules. Implementer's bug fix of the 12-14 items D / 5; half the mask is the
+  implementer's value. On the three frames all 8 far detections become outside (returns 3.2-4.6 m).
+- Variants `single_carton.field_obsR_20261215_eight_far.json` / `_eight_far_gemini335l.json` = the `_eight_smooth` pair + this
+  option (`docs/evidence/20261214_field_smooth/make_variant.py`, `far`); the field tree script uses them. Offline planning replay
+  of the three frames waits for the field UI to close. Physical acceptance NOT_RUN.
+
 # December 15 (later): one field line - smooth cycle + top-face envelope + Gemini 335L, camera selectable at start (field tree)
 
 User request 2026-12-15 "把"连续作业 6"的改进都合进来，相机做成d435和gemini可选，改完后生成现场树". Branch

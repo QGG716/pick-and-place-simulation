@@ -122,3 +122,21 @@
 - 一份都对不上时只提示（USB 的 iSerial 是否等于 SDK 序列号还没核实，要等 Gemini 接上），仍用最新那份。
 - 新参数 `--uncalibrated`：`bash start.sh --camera gemini --uncalibrated`，用未标定配置启动，在界面里给新相机标定。
 - 测试 4 项通过：覆盖序列号匹配、对不上时的提示、按标定时间、本树新标定优先、`--uncalibrated`。
+
+## 九、12-15 晚：远处地上的物体挡住了接近段（现场树 20261215-eeaae8e 三次作业都规划不出）
+
+用户 2026-12-15 "真机跑了一次，两轮规划都失败"。现场树 20261215-eeaae8e 的作业 aabf23f0 / c92c1a3e / a6fdda0f 各只有一轮，
+都是 NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN：接近段终点吸具 part_027 碰到 rgbd_neighbor_shadow_15_20_15（第三次是 _15_22_15），
+位置在底座 (-0.38, 0.02 / 0.10, 0.47) m，正好在相机和箱堆之间。
+
+- 来源：箱堆右后方地上 3.3-4.4 m 外的一个小纸箱和一个红色袋子被检测成箱子（第 5/7、6/7/8 号，分数 0.27-0.38）。掩码里
+  每个像素都有深度，但都超过 3 m 的有效上限，掩码外 8 像素一圈也一样，所以 12-14 的 D 项（看外圈）判不了；12-14 第 5 项
+  就把它们沿相机射线从 0.1 m 到 3 m 整段做成障碍，射线锥从箱堆前方穿过。
+- 修正：`geometry.no_depth_detection_policy.own_far_returns`（不写 = 不变）。0.1-3 m 内没有深度、但自身 3 m 外的回波
+  ≥ 20 个且占掩码一半以上、全部落在工作区外的检测，算工作区外（和外圈规则同一条记录，证据 `own_far_returns`），不做障碍。
+  3 m 仍是障碍的有效上限；完全没有回波的像素、近处的检测照旧。
+- 三帧直接核对（`perception.no_depth_ring_outside`）：8 个远处检测全部判为工作区外，回波 3.2-4.6 m，底座 x -3.1 .. -4.5 m
+  （工作区 x 下限 -1.0 m）；旧规则一个也判不了。
+- 变体 `single_carton.field_obsR_20261215_eight_far.json` / `_eight_far_gemini335l.json` = `_eight_smooth` 两份 + 这个选项，
+  其它键完全相同。测试 `tests/test_far_returns_20261215.py`。
+- 没做：三帧的离线规划重放（现场界面开着，不跑重放）。真机 NOT_RUN。

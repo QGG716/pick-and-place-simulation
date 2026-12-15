@@ -17,8 +17,8 @@ WT="$MAIN/outputs/field-smooth-20261214"
 GWT="$MAIN/outputs/gemini-single-20261214"
 REF=${2:-/home/jd/eco65-field/20261214-a54b14b}
 SRC=single_carton.field_obsR_20261214_eight_norecheck.json
-D=single_carton.field_obsR_20261215_eight_smooth.json
-G=single_carton.field_obsR_20261215_eight_smooth_gemini335l.json
+D=single_carton.field_obsR_20261215_eight_far.json
+G=single_carton.field_obsR_20261215_eight_far_gemini335l.json
 TREE=/home/jd/eco65-field/20261215-$COMMIT
 SNAP=outputs/eco65_native/gemini335l_body_20261214
 [ -f "$REF/outputs/workbench/$SRC" ] || { echo "missing $REF/outputs/workbench/$SRC"; exit 1; }
@@ -103,6 +103,8 @@ header = ['#!/bin/bash',
           '#     段末不再等"离终点 0.5°、持续 0.4 s"，最后一帧发出且跟踪正常即算完成（释放位、回程守卫用 3° 跟踪上限）；',
           '#     轨迹包改由界面进程后台写；首选吸面规划不出就搜同一箱的另一面，正面转过 45° 的箱优先顶吸；',
           '#     恢复不出、没有深度的检测沿相机射线做成障碍，不再整帧作废；吸盘压力两个达标读数间隔 ≥0.9 s 即判（原 1.0 s）。',
+          '#   - 12-15 "真机跑了一次，两轮规划都失败"：检测自身的深度全在 3 m 有效上限以外、且都落在工作区外（地上 3.3-4.4 m 外的',
+          '#     小纸箱、红袋子）时，算工作区外的物体忽略，不再沿相机射线 0.1-3 m 整段做成障碍（上一棵树 eeaae8e 接近段被它挡住）。',
           f'# 以下为上一棵树 {ref.rsplit("/", 1)[-1]} 的说明（相机部分以上面为准，其余仍然有效）：'] + \
          old_header + \
          [f'# 启动：bash /home/jd/eco65-field/start.sh （或 bash {tree}/start-field.sh；先做只读检查，通过后才打开界面）。',

@@ -403,7 +403,17 @@ def _recover_one_child(frame,world_camera,item,masks,i,geometry,policy,options=N
 # by the implementer as option D and chosen by the user; ring_px 8 and min_ring_points 20 are the implementer's
 # values (133 field observations of 2026-12-07..14: this is the only detection without mask depth; a 12 px ring
 # reaches 16 returns 0.68 m away). It assumes a detected object without returns stands as far as what surrounds it.
+# Its option ``own_far_returns`` {mode: OWN_RETURNS_BEYOND_THE_VALID_RANGE_ALL_OUTSIDE, basis} (absent = unchanged; field
+# 2026-12-15, tree 20261215-eeaae8e, jobs aabf23f0 / c92c1a3e / a6fdda0f: a small carton and a red bag on the floor
+# 3.3-4.4 m away were detected with every mask pixel returning beyond the 3 m validity cap and so did their rings; they
+# became whole-range camera-ray obstacles through the approach): before the ring, a mask whose own returns beyond the
+# validity range (finite, z >= 3 m) number at least min_ring_points and cover at least half its pixels, every one outside
+# the workspace bounds, is wholly outside the workspace too (same rule and record, ``own_far_returns`` evidence). The
+# returns are the object's own measured surface, only used for this decision; 3 m stays the obstacle validity cap. Half
+# the mask is the implementer's value.
 NO_DEPTH_RING_MODE='RING_DEPTH_OUTSIDE_WORKSPACE_IS_OUTSIDE'
+OWN_FAR_RETURNS_MODE='OWN_RETURNS_BEYOND_THE_VALID_RANGE_ALL_OUTSIDE'
+OWN_FAR_RETURNS_MIN_MASK_FRACTION=0.5
 
 
 def no_depth_detection_policy(geometry):
@@ -411,10 +421,16 @@ def no_depth_detection_policy(geometry):
     if value is None:return None
     ring=value.get('ring_px',8) if isinstance(value,dict) else None
     count=value.get('min_ring_points',20) if isinstance(value,dict) else None
-    if (not isinstance(value,dict) or set(value)-{'mode','ring_px','min_ring_points','basis'} or value.get('mode')!=NO_DEPTH_RING_MODE
-            or type(ring) is not int or not 2<=ring<=20 or type(count) is not int or not 5<=count<=500 or not str(value.get('basis','')).strip()):
-        raise ValueError(f'NO_DEPTH_DETECTION_POLICY_INVALID: {{mode: {NO_DEPTH_RING_MODE}, ring_px 2-20, min_ring_points 5-500, basis}}')
-    return dict(mode=NO_DEPTH_RING_MODE,ring_px=ring,min_ring_points=count,basis=str(value['basis']))
+    far=value.get('own_far_returns') if isinstance(value,dict) else None
+    if (not isinstance(value,dict) or set(value)-{'mode','ring_px','min_ring_points','basis','own_far_returns'} or value.get('mode')!=NO_DEPTH_RING_MODE
+            or type(ring) is not int or not 2<=ring<=20 or type(count) is not int or not 5<=count<=500 or not str(value.get('basis','')).strip()
+            or ('own_far_returns' in value and (not isinstance(far,dict) or set(far)!={'mode','basis'}
+                                                or far.get('mode')!=OWN_FAR_RETURNS_MODE or not str(far.get('basis','')).strip()))):
+        raise ValueError(f'NO_DEPTH_DETECTION_POLICY_INVALID: {{mode: {NO_DEPTH_RING_MODE}, ring_px 2-20, min_ring_points 5-500, basis, '
+                         f'own_far_returns (optional) {{mode: {OWN_FAR_RETURNS_MODE}, basis}}}}')
+    out=dict(mode=NO_DEPTH_RING_MODE,ring_px=ring,min_ring_points=count,basis=str(value['basis']))
+    if far is not None:out['own_far_returns']=dict(mode=OWN_FAR_RETURNS_MODE,basis=str(far['basis']))
+    return out
 
 
 def no_depth_ring_outside(points,world_camera,mask,workspace_bounds_m,policy):
@@ -423,11 +439,25 @@ def no_depth_ring_outside(points,world_camera,mask,workspace_bounds_m,policy):
     import cv2
     from .geometry import transform
     r=policy['ring_px']
+    mask=np.asarray(mask,bool);lo,hi=np.asarray(workspace_bounds_m)
+    far=policy.get('own_far_returns')
+    if far is not None:
+        own=mask&np.isfinite(points).all(-1)&(points[...,2]>=3.)
+        surface=transform(world_camera,points[own])
+        inside=int(np.count_nonzero(np.all((surface>=lo)&(surface<=hi),axis=1))) if len(surface) else 0
+        if (len(surface)>=policy['min_ring_points'] and len(surface)>=OWN_FAR_RETURNS_MIN_MASK_FRACTION*int(mask.sum())
+                and inside==0):
+            z=points[own][:,2]
+            return dict(rule=NO_DEPTH_RING_MODE,basis=policy['basis'],valid_depth_points=0,
+                        own_far_returns=dict(mode=far['mode'],basis=far['basis'],returns=int(len(surface)),mask_pixels=int(mask.sum()),
+                                             min_mask_fraction=OWN_FAR_RETURNS_MIN_MASK_FRACTION,returns_inside_workspace=0,
+                                             depth_m=[float(z.min()),float(z.max())],
+                                             base_x_m=[float(surface[:,0].min()),float(surface[:,0].max())]),
+                        workspace_bounds_m=workspace_bounds_m,obstacle_generated=False)
     kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))
-    mask=np.asarray(mask,bool)
     ring=cv2.dilate(mask.astype(np.uint8),kernel).astype(bool)&~mask
     valid=ring&np.isfinite(points).all(-1)&(points[...,2]>.1)&(points[...,2]<3.)
-    around=transform(world_camera,points[valid]);lo,hi=np.asarray(workspace_bounds_m)
+    around=transform(world_camera,points[valid])
     inside=int(np.count_nonzero(np.all((around>=lo)&(around<=hi),axis=1))) if len(around) else 0
     evidence=dict(rule=NO_DEPTH_RING_MODE,basis=policy['basis'],valid_depth_points=0,ring_px=r,ring_pixels=int(ring.sum()),
                   ring_valid_points=int(len(around)),ring_points_inside_workspace=inside,min_ring_points=policy['min_ring_points'],
