@@ -1,3 +1,34 @@
+# December 15: a rebound top face is raised only by a coherent group of samples outside the mask edge band (field variant)
+
+User decision 2026-12-15 on the third-layer right carton of job 38a94eaa (frame bf8a51ea): "一是“第三层右箱的箱顶后边缘有十几个点高出
+顶面约 4 mm，整个顶面的包络跟着抬高到平面上方 5.45 mm”，这个处理明显是因小失大，不合理，要改", and the question "二是第三层右箱的近边离 J1 轴
+0.507 m，而这个高度顶吸最远约 0.53 m，是否意味着把箱子拉得再近一点能有利于顶吸，但不利于正吸？" (analysis only). Branch
+`feat/eco65-eight-carton-20261213`; explicit switch, default off; no native change (dev21). Evidence
+`docs/evidence/20261215_top_envelope/README.md`.
+
+- `grip_face_policy.rebound_face_envelope {mode: EDGE_BAND_AND_ISOLATED_SAMPLES_DO_NOT_RAISE, edge_band_px, coherent_pixels, basis}`
+  (top_grip.envelope_settings; absent = every accepted sample may raise it, unchanged): the envelope of a face the grip face policy
+  rebound to (front -> top, top -> front) stays plane (on the box centre line) + the 3 mm depth-noise allowance; an accepted sample
+  above that raises it only when it lies more than edge_band_px from the target mask's border and belongs to an 8-connected group
+  of such samples of at least coherent_pixels pixels; the others are recorded (`rebound_face_envelope` in the rebinding record and
+  quality), never used. Supersedes, under this switch and for rebound faces only, "never inside an accepted sample" (12-11, from
+  the 11-21 front-face rule). Faces bound by box recovery are unchanged (their bound stayed at the allowance in every field record
+  of 12-14). Values 7 px / 30 px are the implementer's (the 12-11 recheck tolerance's band and group size).
+- Finding: in all four rebound frames of 12-14 the bound was 5.07-5.45 mm above the face (threshold about 5.2 mm for the rigid cup
+  insert's 1.5 mm): the samples above plane + allowance lay 1-7 px from the mask border along the back edge (the camera at z 0.556 m
+  sees the 0.29 m top at a grazing angle, the depth there mixes the top and what lies behind it; the front edge drops the same
+  way), plus the measured top tilted 0.6-0.9 deg against the box axes (kept: true geometry in the box frame). With the switch:
+  bf8a51ea / 0476046d 3.00 mm, 9d6a3ffb 4.30 mm, 182f91af 4.04 mm (a coherent group of the tilted back part).
+- Offline replays (`--targets 0`, `replay.sh`): bf8a51ea (field preplan ~119 s, no plan) PLAN_READY 11.9 s on the first searched
+  candidate (old rule: no plan, 71.8 s); 0476046d the same plan; 182f91af PLAN_READY 10.7 s; 9d6a3ffb no plan either way (the carton
+  is still pressed by a second-layer carton, forced target).
+- Answer to the question (analysis only): nearer helps the top grip's contact (5-6 -> 8-9 sealing cups at 3-7 cm) but a top-gripped
+  carton is first pulled out horizontally toward the robot (extent + 6 cm, ~0.29 m): at 7 cm nearer that pull ends with the carried
+  carton against link_2 (1.49-1.50 mm of 1.5, then penetration) on every candidate of bf8a51ea (no plan, 74 s); the front grip gets
+  worse as the stack comes nearer (12-11 sweep). Placement of the third-layer right carton needs no change.
+- Variant `single_carton.field_obsR_20261215_eight_topenv.json` = `_eight_norecheck` + this switch (make_variants.py). No field tree
+  (the field tree is the Gemini tree 20261214-a54b14b of another branch).
+
 # December 14 (night): no between-carton recheck, resident pool kept after a normal no-plan, no-depth detections outside the workspace, relaxed stationary range (field variant)
 
 User decisions 2026-12-14 on field jobs 89ae9ad9 / d47746a3 / 38a94eaa of tree 20261214-fbe072a: "一是取消箱间复核，我记得之前说过

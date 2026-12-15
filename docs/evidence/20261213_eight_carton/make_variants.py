@@ -153,6 +153,27 @@ def norecheck(c):
     return c
 
 
+TOPENV_NAME = 'single_carton.field_obsR_20261215_eight_topenv.json'
+USER_1215 = ('用户 2026-12-15 "一是\u201c第三层右箱的箱顶后边缘有十几个点高出顶面约 4 mm，整个顶面的包络跟着抬高到平面上方 5.45 mm\u201d，'
+             '这个处理明显是因小失大，不合理，要改"')
+
+
+def topenv(c):
+    """``norecheck`` + grip_face_policy.rebound_face_envelope (2026-12-15): the rebound face's envelope is raised above plane
+    + allowance only by a coherent group of samples outside the mask's edge band."""
+    c = json.loads(json.dumps(c))
+    c['grip_face_policy']['rebound_face_envelope'] = dict(
+        mode='EDGE_BAND_AND_ISOLATED_SAMPLES_DO_NOT_RAISE',   # single_carton.top_grip.ENVELOPE_MODE (test)
+        edge_band_px=7, coherent_pixels=30,
+        basis=f'{USER_1215}: the rebound face (a carton rebound from its front to its top) stays plane + 3 mm depth-noise '
+              'allowance; an accepted sample above it raises it only when it lies more than 7 px from the target mask\'s '
+              'border and belongs to an 8-connected group of at least 30 such pixels. Frame bf8a51ea: every sample above it '
+              '(368) lay 1-7 px from the mask border along the back edge, where the camera sees the top at a grazing angle and '
+              'the depth mixes the top with what lies behind it; 5.45 -> 3.00 mm, the rigid cup insert 1.25 -> 3.7 mm of the '
+              'required 1.5 mm. Values are the 2026-12-11 recheck tolerance\'s band and group size (implementer\'s values).')
+    return c
+
+
 def main():
     base = json.loads(BASE.read_text()); top = json.loads(TOP.read_text())
     out = {'pull_short': pull_short(base)}
@@ -172,6 +193,9 @@ def main():
     print(path.relative_to(ROOT))
     path = W / NORECHECK_NAME
     path.write_text(json.dumps(norecheck(nostop(out['single'])), ensure_ascii=False, indent=2) + '\n')
+    print(path.relative_to(ROOT))
+    path = W / TOPENV_NAME
+    path.write_text(json.dumps(topenv(norecheck(nostop(out['single']))), ensure_ascii=False, indent=2) + '\n')
     print(path.relative_to(ROOT))
 
 
