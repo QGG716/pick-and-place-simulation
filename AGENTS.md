@@ -1,3 +1,21 @@
+# December 15 (later): one field line - smooth cycle + top-face envelope + Gemini 335L, camera selectable at start (field tree)
+
+User request 2026-12-15 "把"连续作业 6"的改进都合进来，相机做成d435和gemini可选，改完后生成现场树". Branch
+`feat/eco65-field-20261215` = 6c37d74 (the December 14 night later section) + `feat/eco65-gemini335l-single-20261214`
+(904ddfd: Gemini 335L as `camera.model`, D435i default) + c098d55 (`grip_face_policy.rebound_face_envelope`); in top_grip.py
+both rebindings (preferred face and other face) take the envelope rule. No threshold changed, no native change (dev21).
+Evidence `docs/evidence/20261214_field_smooth/README.md`.
+
+- Variants (`docs/evidence/20261214_field_smooth/make_variant.py`): `single_carton.field_obsR_20261215_eight_smooth.json`
+  (D435i) = `_eight_norecheck` + rebound_face_envelope + the December 14 night later switches;
+  `..._eight_smooth_gemini335l.json` = the same through the Gemini 335L variant maker (camera, extrinsics, camera body only).
+- `tools/field_camera.py`, called by the tree's start-field.sh (implementer's reading of "可选", pending user review):
+  `--camera d435i | gemini`, else the one camera type found on USB (sysfs ids 8086:0b3a/0b07, 2bc5:*); none or both found:
+  refused until `--camera` is given. Gemini 335L: the newest calibrated config of this tree; without one the newest Gemini
+  calibration of another field tree is carried over (its solved extrinsics file copied into this tree, the panel's
+  field_config_with on this tree's variant); without any, the uncalibrated variant (UI runs, planning refused).
+  `--check-only` stops after the config check. Physical acceptance NOT_RUN.
+
 # December 15: a rebound top face is raised only by a coherent group of samples outside the mask edge band (field variant)
 
 User decision 2026-12-15 on the third-layer right carton of job 38a94eaa (frame bf8a51ea): "一是“第三层右箱的箱顶后边缘有十几个点高出

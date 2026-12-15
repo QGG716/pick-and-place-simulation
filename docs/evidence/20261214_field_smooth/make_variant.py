@@ -1,14 +1,32 @@
-"""single_carton.field_obsR_20261214_eight_smooth.json = _eight_norecheck + the switches of the user decision 2026-12-14
-"一是1-5都改，二是到位规则'0.5°、持续 0.4 s'取消，三是吸盘压力读快一点，四是所有改动和'连续作业6'通个气"."""
+"""Field variants of 2026-12-15 (user "把"连续作业 6"的改进都合进来，相机做成d435和gemini可选，改完后生成现场树"):
+
+- single_carton.field_obsR_20261215_eight_smooth.json (D435i) = SOURCE (eight_norecheck of field tree 20261214-491d4bb)
+  + grip_face_policy.rebound_face_envelope of 连续作业 6 (c098d55, ``topenv`` of 20261213_eight_carton/make_variants.py)
+  + the switches of the user decision 2026-12-14 "一是1-5都改，二是到位规则"0.5°、持续 0.4 s"取消，三是吸盘压力读快一点" (``smooth``);
+- single_carton.field_obsR_20261215_eight_smooth_gemini335l.json (Gemini 335L) = the D435i one through the Gemini 335L
+  variant maker (20261214_gemini335l_single/make_variants.py: camera, extrinsics, camera body only), plus its offline
+  ``_gemini_body_analysis`` variant.
+Usage: python make_variant.py [SOURCE_VARIANT [OUTPUT_DIR]] (default outputs/workbench/…_eight_norecheck.json, outputs/workbench).
+"""
+import importlib.util
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+EVIDENCE = ROOT / 'docs' / 'evidence'
 W = ROOT / 'outputs' / 'workbench'
 BASE = W / 'single_carton.field_obsR_20261214_eight_norecheck.json'
-NAME = 'single_carton.field_obsR_20261214_eight_smooth.json'
+NAME = 'single_carton.field_obsR_20261215_eight_smooth.json'
 USER = ('User decision 2026-12-14 "一是1-5都改，二是到位规则"0.5°、持续 0.4 s"取消，三是吸盘压力读快一点" (on the analysis of the field '
         'jobs of tree 20261214-fbe072a / 12-11: per carton ~9 s at rest, grip-failure path 10-133 s, plan failures)')
+USER_1215 = '用户 2026-12-15 "把"连续作业 6"的改进都合进来，相机做成d435和gemini可选，改完后生成现场树"'
+
+
+def _module(rel, name):
+    spec = importlib.util.spec_from_file_location(name, EVIDENCE / rel)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
 
 
 def smooth(c):
@@ -56,13 +74,25 @@ def smooth(c):
     return c
 
 
-def main():
-    path = W / NAME
+def build(source=BASE, out=W):
+    """{name: path} of the D435i variant, the Gemini 335L variant and its offline analysis variant."""
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    topenv = _module('20261213_eight_carton/make_variants.py', 'eight_variants').topenv
+    gemini = _module('20261214_gemini335l_single/make_variants.py', 'gemini_variants')
+    c = smooth(topenv(json.loads(Path(source).read_text(encoding='utf-8'))))
+    c['field_variant_basis'] = (f'{USER_1215}: {Path(source).name} + grip_face_policy.rebound_face_envelope (连续作业 6, c098d55) + '
+                                'the switches of the user decision 2026-12-14 (smooth field cycle); camera D435i '
+                                '(the Gemini 335L twin is <this stem>_gemini335l.json; the field tree picks one at start, tools/field_camera.py).')
+    path = out / NAME
     if path.is_symlink():
         path.unlink()
-    path.write_text(json.dumps(smooth(json.loads(BASE.read_text())), ensure_ascii=False, indent=2) + '\n')
-    print(path)
+    path.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    gemini.main(str(path), str(out))
+    stem = path.stem
+    return {NAME: path, f'{stem}_gemini335l.json': out / f'{stem}_gemini335l.json',
+            f'{stem}_gemini_body_analysis.json': out / f'{stem}_gemini_body_analysis.json'}
 
 
 if __name__ == '__main__':
-    main()
+    for name, p in build(*sys.argv[1:3]).items():
+        print(p)

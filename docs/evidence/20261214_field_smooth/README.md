@@ -4,7 +4,7 @@
 
 - 分支：`feat/eco65-field-smooth-20261214`，从"连续作业 6"的 491d4bb（不复核、保留常驻池、无深度外圈规则、停稳 0.1°）拉出。
 - 每项都是开关，默认关；没有原生改动（dev21）。
-- 现场变体：`single_carton.field_obsR_20261214_eight_smooth.json` = `_eight_norecheck` + 下面全部开关，生成脚本 `make_variant.py`。
+- 现场变体：12-14 时是 `single_carton.field_obsR_20261214_eight_smooth.json` = `_eight_norecheck` + 下面全部开关；12-15 合并后改为下面第八节的两个变体，生成脚本 `make_variant.py`。
 - 新测试：`tests/test_field_smooth_20261214.py`，14 个全部通过，假设备，含执行进程端到端成对提交。
 - 已有测试：执行、循环、连续作业、批量、顶吸、八箱、不复核，共 220 个通过。
   - 另有 3 个失败（`test_eco65_batch_task.py`），在离线仿真模块 `eco65/coupled_task` 里，本分支没碰，原本就失败。
@@ -60,3 +60,44 @@
 - 成对提交在执行进程里连续发出，间隔不超过一个周期，共享的那一帧只发一次；
 - 两段各自记录，接触段的 `accepted` 是 CHAINED_AFTER_THE_PREVIOUS_SEGMENT_LAST_COMMAND；
 - 停止会丢弃排队段，并把它记为 CANCELLED / NOT_STARTED。
+
+## 八、12-15 合并"连续作业 6"的改进和 Gemini 335L，相机可选
+
+用户 2026-12-15："把"连续作业 6"的改进都合进来，相机做成d435和gemini可选，改完后生成现场树"。
+
+分支 `feat/eco65-field-20261215`（工作树 `outputs/field-smooth-20261214`），在 6c37d74 上：
+- 合入 Gemini 335L 分支 `feat/eco65-gemini335l-single-20261214`（904ddfd，含 491d4bb）：c1bfcf2，没有冲突；
+- 合入"连续作业 6"的 c098d55（顶面包络：箱顶后边缘一小撮点不再把整个顶面抬高）：206729f。
+  - 冲突 3 处，按约定处理：
+    - top_grip.py 的吸面设置：两边的键都保留；
+    - top_grip.py 的吸面应用：首选面、另一面两处重绑定都带上他的包络参数；
+    - AGENTS.md：两节都保留。
+
+两个现场变体（`make_variant.py`，一次生成）：
+
+| 相机 | 变体 | 内容 |
+|---|---|---|
+| D435i | `single_carton.field_obsR_20261215_eight_smooth.json` | `_eight_norecheck` + 顶面包络开关（c098d55）+ 本文第一节的全部开关 |
+| Gemini 335L | `single_carton.field_obsR_20261215_eight_smooth_gemini335l.json` | 上一行经 Gemini 变体脚本：只换相机、外参（空着待标定）和碰撞模型里的相机体 |
+
+配置检查：D435i 版零条；Gemini 版标定前只有"外参路径、序列号"两条，`--check-config` 仍返回 0，界面照开，规划被拦住（和 Gemini 树一样）。
+
+相机可选：现场树的 `start-field.sh` 先调 `tools/field_camera.py` 选配置。
+- `--camera d435i` / `--camera gemini`：指定。
+- 不写：看 USB 上接的是哪一种相机（只读 sysfs 里的设备编号：D435i 8086:0b3a、D435 8086:0b07、奥比中光 2bc5:*），只有一种就用它；一种都没有、或两种都接着，就不开界面，提示加 `--camera`。
+- Gemini 的外参：
+  - 本树标定面板"写入配置"生成的最新一份优先；
+  - 本树还没有时，自动沿用旁边其它现场树里最新的 Gemini 标定：把那份外参文件拷进本树 `outputs/single_carton/calibration/carried/`，用标定面板同一个函数（外参状态必须通过、序列号取自标定照片）写一份本树的 `<Gemini 变体>.calib-<会话>.json`；
+  - 都没有：用未标定的变体，界面照开，先标定。
+- `--check-only`：只做配置检查，不开界面。
+- 这是我对"可选"的理解：启动时选，不是界面里运行中切换。两台相机的碰撞模型、外参不同，运行中换相机要重建场景和执行配置。
+
+测试：
+- 新增 `tests/test_field_camera_select_20261215.py` 3 项，覆盖 USB 识别、指定 / 自动 / 拒绝、跨树沿用标定、本树标定优先、无标定。
+- 合并后相关测试 293 项通过、1 项跳过（xvfb），覆盖：
+  - 三方新测试；
+  - 执行、循环、连续作业、连续界面；
+  - 单箱界面三组、live、TCP 标定；
+  - 批量、顶吸、八箱、不复核。
+
+建树：`make_field_tree.sh COMMIT [REF]`，参考树默认 `20261214-a54b14b`（start.sh 原来指向的 Gemini 树）。
