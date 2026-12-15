@@ -140,3 +140,9 @@
 - 变体 `single_carton.field_obsR_20261215_eight_far.json` / `_eight_far_gemini335l.json` = `_eight_smooth` 两份 + 这个选项，
   其它键完全相同。测试 `tests/test_far_returns_20261215.py`。
 - 没做：三帧的离线规划重放（现场界面开着，不跑重放）。真机 NOT_RUN。
+- 现场树 `/home/jd/eco65-field/20261215-5ae519e`（start.sh 已改指向它，备份 start.sh.bak-20261215-eeaae8e）。建树时从
+  20261214-a54b14b 拷来的 GPU 连接文件还是旧端口 38887，已手动改为 18766；建树脚本以后从主目录拷这两个文件。
+  核对：选相机（自动 → D435i，`--camera gemini` → 未标定 Gemini 配置）、两份配置 `--check-config`（D435i 无问题项，Gemini
+  只有未标定的两项）、两份 `--ui-smoke` 都通过，GPU 密钥登录正常。start.sh / start-field.sh 的 `--check` 在已有界面运行时
+  按设计直接退出 1（"已有工作台窗口在运行"），所以这次没走它们。
+

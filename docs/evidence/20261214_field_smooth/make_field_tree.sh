@@ -38,6 +38,10 @@ for f in "$REF"/outputs/workbench/*; do
   case "$b" in *.calib-*) continue ;; esac   # Gemini calibrations: carried over at start (tools/field_camera.py)
   [ -e "$TREE/outputs/workbench/$b" ] || cp -a "$f" "$TREE/outputs/workbench/$b"
 done
+# GPU connection files: the main checkout's (start.sh "ssh -p P root@H" keeps them current there), not REF's older address.
+for b in remote_detector.local.json remote_vlm.local.json; do
+  [ -f "$MAIN/outputs/workbench/$b" ] && cp -a "$MAIN/outputs/workbench/$b" "$TREE/outputs/workbench/$b"
+done
 cp -a "$REF/outputs/single_carton/calibration" "$TREE/outputs/single_carton/"
 cp -an "$MAIN/outputs/eco65_native/." "$TREE/outputs/eco65_native/"
 rm -rf "$TREE/$SNAP"; cp -rL "$REF/$SNAP" "$TREE/$SNAP"
