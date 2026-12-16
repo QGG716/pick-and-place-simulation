@@ -64,6 +64,8 @@
   - 剩下的 19 个失败在未改动的 22f6579 上一模一样（`test_eco65_batch_task`、`test_layout_single_carton`、`test_single_carton_offline_replay`、
     `test_single_carton_pre_execute`、`test_single_carton_safety_start`）。
   - `test_base_shift_y_belt_tool_yz_20261213` 缺一份本机没拷过来的旧配置，没有跑成。
+  - `test_software_gap_round2_20261205` 里一个靠 0.6 s 定时的测试（`test_without_the_wait_...`）在机器忙时失败过一次，单独重跑三次都通过。
+- 没跑：用最终变体走一遍假设备的完整连续作业。
 - 没有连接任何设备，没有运动，没有写阀门。
 
 ## 现场要知道的
@@ -84,3 +86,6 @@ bash docs/evidence/20261216_fast_cycle/seed_history.sh <现场树> <临时目录
 ```
 
 第二条用上面五帧的离线重放填好新树的历史（7 条规划、25 个释放点），第一次真机作业就能用；条目名以 `offline-seed-` 开头。
+
+现场树：`/home/jd/eco65-field/20261216-b5ad026`，历史已填好，两种相机的启动检查都通过。它不含剪叉升降（`feat/eco65-lift-field-20261216`，
+树 20261216-ce0cc43，`start.sh` 指向它）；两条分支试合并有 4 处冲突：`AGENTS.md` 1 处、`vacuum.py` 3 处。
