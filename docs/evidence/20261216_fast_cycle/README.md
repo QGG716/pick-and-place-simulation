@@ -108,4 +108,9 @@ bash docs/evidence/20261216_fast_cycle/seed_history.sh <现场树> <临时目录
 
 **还没验证：** 至今没有一帧 Gemini 拍的箱堆，检测和箱体恢复的阈值仍是 D435i 的；Gemini 配置没有 D435i 的"多压 15 mm、上移 42 mm"临时修正。
 
-现场树由 `make_field_tree.sh` 生成，标定整份拷进树里；用它时升降要停在整体 300 mm。`start.sh` 没有改。
+现场树：`/home/jd/eco65-field/20261216-ce5c610`（取代上午的 20261216-b5ad026），由 `make_field_tree.sh` 生成，标定整份拷进树里，历史已填好；
+用它时升降要停在整体 300 mm。`start.sh` 没有改（仍指向升降那棵树 20261216-ce0cc43）。
+
+- 用新树的 D435i 配置重放五帧两遍，14 次全部 PLAN_READY；两种相机的选择和配置检查都通过。
+- `start-field.sh --check-only` 没有跑完：当时升降那棵树的界面开着，被它的保护拦住，上面两项是单独跑的。
+- 没跑：用标定后的 Gemini 配置做离线规划（界面开着，不跑重活）。
