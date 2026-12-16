@@ -3,7 +3,7 @@
 The collision model keeps the camera body at the old place (user 2026-12-14 "相机碰撞盒照旧"), 12 cm above the
 calibrated optical centre. This measures, for saved plans, the smallest distance between everything that moves
 relative to link_1 (links 2-6, the tool, the carried carton) and the real housing, taken as a box around the
-calibrated optical frame: 124 x 29 x 27 mm, the lens anywhere within +/-30 mm of the middle of its width, 5 mm in
+calibrated optical frame: 124 x 29 x 27 mm, the lens anywhere within +/-47.5 mm of the middle of its width (not measured), 5 mm in
 front, 5.5 mm above / below and 5 mm behind added. Surfaces are sampled (about 4 mm), so a distance is good to a few mm.
 
 Usage: PYTHONPATH=src python real_camera_distance.py EXTRINSICS.json PLAN_FOLDER...
@@ -23,7 +23,7 @@ from unloading_sim.workbench.ui import URDF, URDF_SHA
 ROOT = Path(__file__).resolve().parents[3]
 EX = json.loads((ROOT / 'configs/workbench/controlled.gemini335l_body_20261214.json').read_text())
 SNAP = json.loads((ROOT / EX['snapshot']).read_text())
-LO, HI = np.array([-.092, -.020, -.032]), np.array([.092, .020, .005])
+LO, HI = np.array([-.1095, -.020, -.032]), np.array([.1095, .020, .005])
 
 
 def rpy(v):
