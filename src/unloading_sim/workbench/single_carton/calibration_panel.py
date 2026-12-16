@@ -21,6 +21,34 @@ from PIL import Image, ImageTk
 
 from . import tcp_calibration as tc
 
+CORNER_MAP_NOTE = ('标签下方的橙色数字 = 标签号；每个标签四角的 c0–c3 = 触点角点名里的 _c0–_c3（tag12_c2 即 12 号标签的 c2 角）。\n'
+                   '这是从印刷面看的样子。板在相机画面里时，左侧预览会用红圈标出所选角点，以画面为准。')
+
+
+def corner_map_image(board, name='', dpi=48):
+    """RGB map of ``board`` seen from its printed face: tag numbers, c0-c3 at each
+    tag's corners (board file order, which is what tagN_cK names), ``name`` in red."""
+    img = cv2.cvtColor(board.printable(dpi), cv2.COLOR_GRAY2RGB)
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    for tag, C in board.corners.items():
+        P = np.array([board.print_px(c, dpi) for c in C]); centre = P.mean(0)
+        label = str(tag); (w, h), _ = cv2.getTextSize(label, font, .8, 2)
+        org = tuple(np.round([centre[0]-w/2, P[:, 1].max()+h+6]).astype(int))  # under the tag, pattern stays visible
+        cv2.rectangle(img, (org[0]-3, org[1]-h-3), (org[0]+w+3, org[1]+4), (255, 255, 255), -1)
+        cv2.putText(img, label, org, font, .8, (230, 120, 0), 2, cv2.LINE_AA)
+        for j, p in enumerate(P):
+            q = p+(centre-p)*.17; text = f'c{j}'
+            (w, h), _ = cv2.getTextSize(text, font, .42, 1)
+            o = tuple(np.round(q+[-w/2, h/2]).astype(int))
+            cv2.rectangle(img, (o[0]-2, o[1]-h-2), (o[0]+w+2, o[1]+3), (255, 255, 255), -1)
+            cv2.putText(img, text, o, font, .42, (0, 90, 200), 1, cv2.LINE_AA)
+            cv2.circle(img, tuple(np.round(p).astype(int)), 3, (0, 90, 200), -1)
+    if name:
+        p = board.print_px(board.corner(name), dpi)
+        cv2.circle(img, tuple(np.round(p).astype(int)), 11, (220, 20, 20), 3)
+        cv2.putText(img, name, tuple(np.round(p+[12, -12]).astype(int)), font, .6, (220, 20, 20), 2, cv2.LINE_AA)
+    return img
+
 # Field 2026-11-27: the camera looks ~90 deg away from the arm plane and turns
 # with J1, so it never sees the tool: the touch method is the default.
 MODE_LABELS = {'TIP_TOUCH': '标定板固定在场地 + TCP 尖端触点（推荐）', 'BOARD_ON_TOOL': '标定板固定在吸具上（仅当相机能看到吸具）'}
@@ -30,6 +58,9 @@ GENERATED_BOARDS = {
     'A4 打印板 4×3 · AprilTag 36h11 · 45 mm': dict(rows=3, cols=4, marker_m=.045, gap_m=.01, border_bits=1),
 }
 STATIONARY_WAIT_MS = 400
+# Then up to JOINT_POLL_COUNT x JOINT_POLL_MS for a joint reading received after that frame
+# (joints arrive about every 67 ms, frames every 33 ms: usually the newest frame is the newer one).
+JOINT_POLL_MS, JOINT_POLL_COUNT = 20, 50
 GUIDE = {
     'TIP_TOUCH': (
         '步骤（本界面只读图像和关节角，不发任何运动或阀门指令；机械臂用示教器点动，触碰时慢速）：\n'
@@ -203,20 +234,25 @@ class CalibrationPanel:
             raise ValueError('没有机械臂关节读数（机械臂未连接？）')
         clicked = time.monotonic_ns(); self.busy = True
 
-        def check():
+        def check(frame=None, left=JOINT_POLL_COUNT):
             self.busy = False
-            j1 = self.backend.joint; frame = self.backend.frame
+            j1 = self.backend.joint
             try:
-                if j1 is None or j1.sample_id == j0.sample_id:
-                    raise ValueError('关节读数没有更新，未保存')
-                if frame is None or (f0 is not None and frame.observation_id == f0.observation_id) \
-                        or frame.stamp.received_monotonic_ns <= clicked:
-                    raise ValueError('没有点击之后的新相机帧，未保存')
+                if frame is None:
+                    frame = self.backend.frame              # kept while waiting for the joint reading after it
+                    if frame is None or (f0 is not None and frame.observation_id == f0.observation_id) \
+                            or frame.stamp.received_monotonic_ns <= clicked:
+                        raise ValueError('没有点击之后的新相机帧，未保存')
+                if j1 is None:
+                    raise ValueError('机械臂关节读数中断，未保存（请重新连接机械臂）')
+                if j1.sample_id == j0.sample_id or j1.stamp.received_monotonic_ns <= frame.stamp.received_monotonic_ns:
+                    if left > 0:
+                        self.busy = True
+                        self.root.after(JOINT_POLL_MS, lambda: check(frame, left-1)); return
+                    raise ValueError('帧之后 1 s 内没有新的关节读数，未保存（机械臂网络可能断了）')
                 moved = float(np.degrees(np.max(np.abs(np.asarray(j1.q_rad)-np.asarray(j0.q_rad)))))
                 if moved > tc.THRESHOLDS['stationary_deg']:
                     raise ValueError(f'机械臂仍在运动（{moved:.3f}° > {tc.THRESHOLDS["stationary_deg"]}°），停稳后再采集')
-                if j1.stamp.received_monotonic_ns <= frame.stamp.received_monotonic_ns:
-                    raise ValueError('帧之后没有新的关节读数，未保存')
                 evidence = dict(joint_before=j0.sample_id, joint_after=j1.sample_id, moved_deg=moved,
                                 frame=frame.observation_id, frame_received_ns=frame.stamp.received_monotonic_ns,
                                 camera_serial=getattr(frame, 'device_id', ''),
@@ -312,21 +348,14 @@ class CalibrationPanel:
             cv2.putText(img, name, (centre[0]+10, centre[1]-10), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 40, 40), 2)
 
     def corner_map(self):
-        """The board seen from its printed face, the selected corner in red."""
+        """The board seen from its printed face, c0-c3 of every tag, the selected corner in red."""
         board = self.board(); name = self.corner.get()
-        img = cv2.cvtColor(board.printable(40), cv2.COLOR_GRAY2RGB)
-        for tag, C in board.corners.items():
-            centre = board.print_px(C.mean(0), 40)
-            cv2.putText(img, str(tag), tuple(np.round(centre+[-8, 5]).astype(int)), cv2.FONT_HERSHEY_SIMPLEX, .5, (230, 120, 0), 2)
-        if name:
-            p = board.print_px(board.corner(name), 40)
-            cv2.circle(img, tuple(np.round(p).astype(int)), 10, (220, 20, 20), 3)
-            cv2.putText(img, name, tuple(np.round(p+[12, -12]).astype(int)), cv2.FONT_HERSHEY_SIMPLEX, .6, (220, 20, 20), 2)
+        img = corner_map_image(board, name)
         top = tk.Toplevel(self.root); top.title(f'角点示意图 · {board.name}（从印刷面看）')
         self._map_image = ImageTk.PhotoImage(Image.fromarray(img))
         tk.Label(top, image=self._map_image).pack()
-        tk.Label(top, text=f'红圈 = {name}。板在相机画面里时，左侧预览也会用红圈标出同一个角点，以画面为准。',
-                 fg='#202020').pack(pady=4)
+        tk.Label(top, text=CORNER_MAP_NOTE+(f'\n红圈 = {name}。' if name else ''), fg='#202020',
+                 justify='left').pack(pady=4)
 
     def drop_last(self):
         self._require_session()
