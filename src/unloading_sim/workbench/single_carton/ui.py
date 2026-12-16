@@ -25,6 +25,7 @@ from .config import load,issues,observation_mode
 from .planner import SinglePlanner
 from .vacuum import VacuumOwner,VacuumView
 from .vacuum_test import VacuumBenchTest
+from .lift import settings as lift_settings
 from .runtime import TaskManager
 from .geometry import transform
 from .size_policy import size_policy_notice
@@ -94,6 +95,11 @@ class SingleWorkbench(Workbench):
         self.vacuum_test=VacuumBenchTest(self.manager,config['record_root'])
         self.vacuum_window=None
         self.button(row,'真空实测…',self.open_vacuum_test)
+        # Scissor lift on the same board (lift_control, user 2026-12-16): its own window; absent = no button.
+        self.lift_panel=None
+        if self.manager.lift is not None:
+            from .lift_panel import LiftPanel
+            self.lift_panel=LiftPanel(self);self.button(row,'剪叉升降…',self.lift_panel.open)
         row=ttk.Frame(tab);row.pack(fill='x',pady=10)
         self.standing_mode=observation_mode(config)['mode']=='CONTINUOUS_STANDING'
         self.observe_button=self.button(row,'立即重新观测' if self.standing_mode else '准备观测 / 锁定起始点',self.observe_clicked)
@@ -338,7 +344,7 @@ class SingleWorkbench(Workbench):
         # Robot pose follows the live joints while the view is shown (never during a drag).
         v=self.scene3d
         if v is None or self.closing_single or not self.scene_shown:return
-        try:v.refresh()
+        try:v.follow_lift();v.refresh()
         except Exception as e:self.preview_label.set(f'三维仿真环境显示错误：{e}')
         self.root.after(200,self._scene_tick)
     def toggle_preview_view(self):
@@ -441,6 +447,8 @@ class SingleWorkbench(Workbench):
             text=('⚠\u00a0停止未确认：未收到机械臂实测停止反馈。软件停止不是硬件急停，如有危险请立即按现场急停。'
                   '系统不会自动释放、回原点或重试；连接保持，请现场确认机械臂状态并处置。')
             if m.vacuum.holding:text+='\n吸具可能仍持箱，阀门保持当前状态。'
+        elif m.lift is not None and m.lift.unknown is not None:
+            text=('⚠\u00a0升降可能仍在运动：'+m.lift.unknown+'。请看现场，必要时按急停；收到停住的状态后自动解除。')
         elif m.vacuum.holding and self.vacuum_test.owns():
             text=('⚠\u00a0真空实测：吸具处于吸附状态（或未确认释放），阀门保持当前状态。'
                   '其它任务与观测暂停；在“真空实测”窗口做释放测试。')
@@ -565,7 +573,8 @@ class SingleWorkbench(Workbench):
             self.original_detection_frame=segmentation.frame;self.original_detection_joint=segmentation.joint
             self.backend.detections=segmentation.result
         labels={'camera':'相机','robot':'机械臂','vacuum':'真空'}
-        self.device_summary.set(' | '.join(labels[k]+'：'+self.backend.device_state(k) for k in labels))
+        self.device_summary.set(' | '.join(labels[k]+'：'+self.backend.device_state(k) for k in labels)+
+                                ('' if self.manager.lift is None else ' | 升降：'+self.manager.lift.summary()))
         network=getattr(self.backend.workers['robot'].device,'network',None)
         self.device_details.set('\n'.join(labels[k]+' · '+self.backend.endpoints[k]+' · '+
             ('通信已连接' if self.backend.workers[k].device.connected else '通信未连接')+' · '+self.backend.device_state(k)+' · '+
@@ -703,6 +712,9 @@ class SingleWorkbench(Workbench):
         from .cycle import dry_run_policy
         dry_run=dry_run_policy(self.config_single)
         if dry_run is None and self.backend.device_state('vacuum')!='数据有效':blockers.append('真空数据无效')
+        if m.lift is not None:
+            blockers+=m.lift.readiness()[:1]
+            if m.lift.height is not None and not m.lift.height.calibrated:blockers.append('升降高度未标定（“剪叉升降…”）')
         if self.config_single.get('execution_lock',{}).get('locked'):blockers.append('执行已锁定（2026-11-14 事故后待修复，需在配置中显式解锁并重启）')
         if not payload_ok:blockers.append('控制器负载未核对一致（点“刷新控制器负载（只读）”）')
         if m.phase!='PLAN_READY' or m.observation is None or stale:blockers.append('无有效计划')
@@ -863,7 +875,7 @@ def main():
     calibration=apply_field_correction(calibration,config.get('camera_extrinsics_field_correction'))
     if calibration:installation.check_camera(calibration)
     mapping=load_mapping(config['execution']['mapping']);authority=Authority('eco65_single_carton_segment_v1');planner=SinglePlanner(config,mapping,authority,model)
-    service=ExecutionService(mapping,config['execution'],authority,planner.binding);vacuum=VacuumOwner(config['vacuum'])
+    service=ExecutionService(mapping,config['execution'],authority,planner.binding);vacuum=VacuumOwner(config['vacuum'],lift=lift_settings(config))
     # camera.model (user 2026-12-14: one Gemini 335L replaces the D435i; absent = the D435i, unchanged).
     backend=SingleBackend(camera_model.make_observer(config),NetworkedRobotView(service,mapping,config.get('robot_network',{})),VacuumView(vacuum),service)
     root=tk.Tk();ui=SingleWorkbench(root,backend,planner,service,vacuum,config,model,calibration,auto_start=not args.ui_smoke)

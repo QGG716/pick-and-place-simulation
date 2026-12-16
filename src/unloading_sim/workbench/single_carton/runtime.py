@@ -220,6 +220,14 @@ class TaskManager:
             # plan made here (batch head) run in the planning process; this process only sends them.
             from .planner import record_audit_runner
             if record_audit_runner(config or {})=='PLAN_PROCESS':planner.remote_record_audits=self.plan_process.record_audits
+        # Scissor lift on the vacuum board's link (lift_control, user 2026-12-16; absent = unchanged): the board's
+        # height, its relation to the site model and the interlocks with every task operation.
+        self.lift=getattr(vacuum,'lift',None)
+        if self.lift is not None:
+            from .lift_height import LiftHeight,sensor_source
+            self.lift.record_root=(config or {}).get('record_root')
+            if sensor_source(config):self.lift.height=LiftHeight(config,Path(__file__).resolve().parents[4])
+            self.lift.manager=self;self.lift.on_settled=self._prebuild_lift_layer
         # memory_guard (user decision 2026-12-09; absent = unchanged): start gate, preplan yield, OOM order.
         from .memory_guard import policy as memory_guard_policy,Guard as MemoryGuard
         guard_setting=memory_guard_policy(config or {})
@@ -247,13 +255,72 @@ class TaskManager:
     def _layout_prebuild(self):
         def run():
             from .site_layout import prebuild
+            from .lift_height import reference_config
             started=time.monotonic()
-            try:self.layout_prebuild=dict(status='READY',**prebuild(self.config,Path(__file__).resolve().parents[4]))
+            try:self.layout_prebuild=dict(status='READY',**prebuild(reference_config(self.config),Path(__file__).resolve().parents[4]))
             except Exception as e:self.layout_prebuild=dict(status='FAILED',error=f'{type(e).__name__}: {e}')
             self.layout_prebuild['elapsed_s']=time.monotonic()-started
         threading.Thread(target=run,daemon=True,name='site-layout-prebuild').start()
     @property
     def active(self):return self.busy or (self.cycle is not None and self.cycle.active)
+    # -- scissor lift (lift_control, user 2026-12-16) ---------------------------
+    def lift_for_frame(self,frame_ns):
+        """(lift state, evidence, missing) for a frame received at ``frame_ns``. The plan's static layer stands at
+        this height; a lift that is moving, unread, not calibrated or just moved gives no observation."""
+        lift=getattr(self,'lift',None)
+        if lift is None or lift.height is None:return None,None,None
+        reasons=lift.readiness()
+        if reasons:return None,None,'等待升降停稳：'+reasons[0]
+        with lift.changed:reports,settled=list(lift.samples),lift.settled_mm
+        try:state,evidence=lift.height.for_frame(reports,settled,frame_ns)
+        except ValueError as e:
+            from .lift_height import reason_text
+            return None,None,'等待升降高度：'+reason_text(e)
+        return state,evidence,None
+    def lift_height_changed(self,observation):
+        """Why ``observation`` no longer fits the lift (None: it does, or nothing new is known)."""
+        lift=getattr(self,'lift',None);state=getattr(observation,'lift_state',None)
+        if lift is None or state is None:return None
+        if lift.blocking_reason():return lift.blocking_reason()
+        settled=lift.settled_mm
+        if settled is None or round(state['reading_m']*1000)==settled:return None
+        return f"升降高度已从 {state['reading_m']*1000:.0f} mm 变为 {settled} mm，重新观测"
+    def _prebuild_lift_layer(self,board_mm):
+        """A new standing height: build its static layer in the background (~2 s), so the next observation finds it."""
+        if self.lift.height is None or not self.lift.height.calibrated:return
+        try:state=self.lift.height.canonical(board_mm)
+        except ValueError:return   # named by lift_for_frame
+        def build():
+            from .site_layout import prebuild
+            try:prebuild(self.config,Path(__file__).resolve().parents[4],state)
+            except Exception as e:self.layout_prebuild=dict(status='FAILED',error=f'{type(e).__name__}: {e}',lift_board_mm=board_mm)
+        threading.Thread(target=build,daemon=True,name='lift-layer-prebuild').start()
+    def lift_display_state(self):
+        """The settled height as a scene state for the 3D view (None: no lift, moving, unread or not calibrated)."""
+        lift=getattr(self,'lift',None)
+        if lift is None or lift.height is None or not lift.height.calibrated or lift.settled_mm is None:return None
+        try:return lift.height.canonical(lift.settled_mm)
+        except ValueError:return None
+    def lift_changed(self,reason):
+        """Before a lift command: the observation, plan and reset path stand on a scene that ends now."""
+        with self.lock:
+            self.planner.authority.invalidate();self.plan=None;self.cycle=None;self.reset=None
+            self.standing=None;self.observation=None;self.result=None;self.boxes=[];self.rejected=[];self.scene=None
+            self.phase='IDLE';self.reason=reason
+        self.notify_changed()
+    def _lift_gate(self):
+        """No cycle starts unless the board confirms now that the lift stands at the plan's frozen height."""
+        lift=getattr(self,'lift',None)
+        if lift is None or lift.height is None:return
+        state=getattr(self.observation,'lift_state',None)
+        if state is None:raise ValueError('LIFT_HEIGHT_NOT_IN_THE_OBSERVATION: 请重新观测规划')
+        from .lift import LiftNotReady
+        try:settled,report=lift.confirmed_height()
+        except LiftNotReady as e:
+            self.journal(kind='execution_refused',reason=str(e));raise
+        self.journal(kind='lift_gate',plan_reading_mm=state['reading_m']*1000,settled_mm=settled,board=report.text(),raw_hex=report.raw_hex)
+        if settled is None or round(state['reading_m']*1000)!=settled:
+            raise ValueError(f"LIFT_HEIGHT_CHANGED_REPLAN: 计划按升降 {state['reading_m']*1000:.0f} mm，现在 {settled} mm；未发送任何运动指令")
     # -- standing observation (observation_mode=CONTINUOUS_STANDING) ------------
     def vision(self):return getattr(self.backend,'vision',None)
     def start_standing(self):
@@ -270,6 +337,7 @@ class TaskManager:
         if self.standing_hold:return self.standing_hold
         if self.closing.is_set():return '正在关闭'
         if self.busy:return '任务操作进行中'
+        if getattr(self,'lift',None) is not None and self.lift.blocking_reason():return self.lift.blocking_reason()
         if self.vacuum.holding:return '吸具可能持箱'
         if self.reset is not None:return '复位计划待确认'
         c=self.cycle
@@ -290,6 +358,7 @@ class TaskManager:
         with self.lock:
             if self.standing_pause_reason(force=forced) is not None:return False
             if standing.observation.generation!=self.backend.observation_generation:return False
+            if self.lift_height_changed(standing.observation):return False   # the lift moved while this was built
             old=self.journal
             self.planner.authority.invalidate();self.plan=None;self.cycle=None;self.result=None
             self.journal=None;self.folder=None;self.task_id=None
@@ -375,6 +444,8 @@ class TaskManager:
         try:
             if s is None or self.observation is not s.observation:raise ValueError('STANDING_OBSERVATION_NOT_READY: 常驻观测尚未就绪')
             if s.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
+            moved=self.lift_height_changed(s.observation)
+            if moved:raise ValueError('LIFT_HEIGHT_CHANGED: '+moved)
             from .perception import validate_robot
             from .standing import joint_offset_deg
             q=validate_robot(self.service.snapshot(),time.monotonic());offset=joint_offset_deg(q,s.observation.q_start)
@@ -432,6 +503,7 @@ class TaskManager:
     def _enter(self):
         with self.lock:
             if self.active or self.vacuum.holding or (self.cycle and self.cycle.state=='STOP_UNCONFIRMED'):raise ValueError('TASK_ACTIVE_OR_HELD_LOAD')
+            if getattr(self,'lift',None) is not None and self.lift.blocking_reason():raise ValueError('LIFT_NOT_STANDING: '+self.lift.blocking_reason())
             self.busy=True
     def save_observation(self,observation,name):
         timing.write_json(self.folder/(name+'.json'),observation.metadata(),name+'.json',indent=2)
@@ -821,6 +893,7 @@ class TaskManager:
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             flush_task_records(self)
             self._memory_gate()
+            self._lift_gate()
             # ui_gc COLLECT_FREEZE_BEFORE_CYCLE (round 3 task 3.2): the arm is at rest (PLAN_READY);
             # one collection, then everything alive is frozen out of the collected generations.
             recorder=getattr(self,'gc_recorder',None)
@@ -842,7 +915,8 @@ class TaskManager:
                 with timing.span('execute.cycle_start'):self.cycle.start()
                 self.phase=self.cycle.state
         except Exception as e:
-            if isinstance(e,MemoryAvailableLow):raise   # nothing started; the plan stays valid for a retry
+            from .lift import LiftNotReady
+            if isinstance(e,(MemoryAvailableLow,LiftNotReady)):raise   # nothing started; the plan stays valid for a retry
             self.planner.authority.invalidate()
             if self.cycle and self.cycle.active:self.cycle.stop(str(e))
             else:self.reject(e)
@@ -1222,6 +1296,8 @@ class TaskManager:
         self.stop_event.set()
         if self.cycle:self.cycle.stop_requested.set()
         self.service.request_stop();self.planner.authority.invalidate();self.vacuum.inhibit()
+        # A lift that may be moving is stopped by its own thread (0x82); never blocks here.
+        if getattr(self,'lift',None) is not None:self.lift.request_stop()
         # A Cycle tick may currently hold its lock across an IPC read. Signal
         # immediately; the independent supervisor performs the locked transition.
         # Tk must not wait for either this lock or inference completion.
@@ -1276,6 +1352,8 @@ class TaskManager:
         if self.cycle and self.cycle.state=='STOP_UNCONFIRMED':out.append('机械臂停止未确认（控制器报警或没有实测停止反馈）')
         elif self.cycle and self.cycle.active:out.append(f'本轮循环还在进行（{self.cycle.state}），退出前先发软件停止')
         if self.vacuum.holding:out.append('吸具可能仍持箱：退出不会释放真空，阀门保持当前状态')
+        if getattr(self,'lift',None) is not None and self.lift.blocking_reason():
+            out.append(self.lift.blocking_reason()+'：退出前先发停止升降；停住前请看现场')
         return out
 
     def close(self,force=False):
@@ -1286,7 +1364,8 @@ class TaskManager:
         self.stop()
         if hazards and force:
             deadline=time.monotonic()+FORCED_CLOSE_STOP_WAIT_S
-            while self.cycle and self.cycle.active and time.monotonic()<deadline:time.sleep(.05)
+            lift=getattr(self,'lift',None)
+            while ((self.cycle and self.cycle.active) or (lift is not None and lift.blocking_reason())) and time.monotonic()<deadline:time.sleep(.05)
             hazards=self.close_hazards()
             try:
                 if self.journal:self.journal(kind='forced_close',hazards=hazards,cycle_state=self.cycle.state if self.cycle else None,
@@ -1295,7 +1374,9 @@ class TaskManager:
             except Exception:pass
         elif self.cycle and (self.cycle.active or self.cycle.state=='STOP_UNCONFIRMED'):raise ValueError('等待实测停止确认，连接暂时保留')
         elif self.vacuum.holding:raise ValueError('吸具可能仍持箱：保持真空，请现场确认后点“⟲ 真空复位（释放）”，窗口暂时保留')
+        elif getattr(self,'lift',None) is not None and self.lift.blocking_reason():raise ValueError(self.lift.blocking_reason()+'：已发停止升降，等它停住再关闭')
         self.closing.set();self.thread.join(.3)
+        if getattr(self,'lift',None) is not None:self.lift.close()
         if self.standing_observer is not None:self.standing_observer.close()
         if self.scene_pool is not None:self.scene_pool.close()
         if getattr(self,'contact_pool',None) is not None:self.contact_pool.close()

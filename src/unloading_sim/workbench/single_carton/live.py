@@ -282,6 +282,10 @@ class SingleBackend(ControlledBackend):
         self.auto_profile=StreamProfile(640,480,30);self.auto_camera=False
         self.pump_errors=0
         self.logs.clear();self.log('实机单箱：自动观测；运动与阀门仅由执行按钮启动')
+    def lift_for_frame(self,frame_ns):
+        """(lift state, evidence, what is still missing) of a frame; all None without a lift on the link."""
+        manager=self.manager
+        return (None,None,None) if manager is None else manager.lift_for_frame(frame_ns)
     def start_observation(self,vision):
         self.vision=vision;vision.invalidate(self.observation_generation);vision.start()
         self.pump=threading.Thread(target=self._pump,daemon=True,name='live-device-handoff');self.pump.start()
@@ -294,6 +298,9 @@ class SingleBackend(ControlledBackend):
         if self.manager and not relink and (self.manager.active or self.manager.vacuum.holding or
                 (self.manager.cycle and self.manager.cycle.state=='STOP_UNCONFIRMED')):
             raise ValueError('任务正在运行、可能持箱或停止未确认；不得切换设备')
+        lift=getattr(getattr(self.manager,'vacuum',None),'lift',None)
+        if device=='vacuum' and not relink and lift is not None and lift.blocking_reason():
+            raise ValueError(lift.blocking_reason()+'；不得断开主控板')
         if action=='connect':
             self.states[device]='连接中';self.device_errors[device]=''
             self.endpoints[device]=':'.join(map(str,args)) or camera_display_name(self.workers['camera'].device)+' 自动唯一设备'

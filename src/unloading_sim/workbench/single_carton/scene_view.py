@@ -56,19 +56,28 @@ SCENE_COLOURS = dict(observed='#4f6d7a', confirmed_stack_support='#8a6d3b', obse
                      neighbor_shadow='#5c4b6b', unresolved_carton_volume='#7a4b4b', adjacent_contact='#6b5b3b')
 
 
-def load_display_layout(config):
+def load_display_layout(config, lift_state=None):
     """(layout dict or None, note): the STEP layer exactly as planning loads it
-    (process cache), plus the parts pruned outside the workspace, for display."""
+    (process cache), plus the parts pruned outside the workspace, for display.
+    ``lift_state``: the board's settled lift height; without one a measured lift is drawn at its reference height."""
     try:
         from .site_layout import load_layout
+        from .lift_height import reference_config, sensor_source
+        measured = sensor_source(config)
+        if measured and lift_state is None: config = reference_config(config)
+        frozen = lift_state if measured else None
         spec = config.get('site_layout')
         cfg = dict(config) if spec is not None else dict(config, site_layout=DISPLAY_FALLBACK_LAYOUT)
         site = cfg.get('site') if isinstance(cfg.get('site'), dict) else {}
-        full = load_layout(dict(cfg, site={}), ROOT)
-        kept = load_layout(cfg, ROOT) if site.get('workspace_bounds_m') is not None else full
+        full = load_layout(dict(cfg, site={}), ROOT, frozen)
+        kept = load_layout(cfg, ROOT, frozen) if site.get('workspace_bounds_m') is not None else full
         kept_ids = {o['id'] for o in kept['world']}
         layout = dict(kept=kept['world'], pruned=[o for o in full['world'] if o['id'] not in kept_ids],
                       bounds=site.get('workspace_bounds_m'), source_sha256=kept['identity']['source_sha256'])
+        if measured:
+            overall = kept['identity']['mechanism']['lift']['h_m'] + kept['identity']['mechanism']['summary']['overall_height_cad_m']
+            return layout, (f'STEP 静态层：与规划相同 · 升降整体高度 {1000 * overall:.0f} mm' +
+                            ('（板子读数）' if frozen is not None else '（参考高度，还没有可用的板子读数）'))
         return layout, ('STEP 静态层：与规划相同（当前配置）' if spec is not None else
                         'STEP 静态层：当前配置未启用，按 11-27 布局（layout 20261127，h 300 mm、CAD 设计变换）仅显示，不进入规划')
     except Exception as e:
@@ -256,7 +265,27 @@ def _shade(colour, factor):
     return _shade_q(colour, int(round(min(1.2, max(0., float(factor))) * 50)))
 
 
-class SceneView3D(ttk.Frame):
+class FollowsLift:
+    """Both 3D views: the STEP layer is drawn at the lift height the board reports (lift_control, user 2026-12-16)."""
+
+    def _lift_state(self):
+        """The settled lift height this view is drawn at (None: no measured lift or no reading yet)."""
+        get = getattr(self.manager, 'lift_display_state', None); state = get() if callable(get) else None
+        self.lift_h_m = None if state is None else state['h_m']
+        return state
+
+    def follow_lift(self):
+        """Rebuild the STEP layer after the lift has come to rest at another height."""
+        get = getattr(self.manager, 'lift_display_state', None); state = get() if callable(get) else None
+        if state is None or self._loading or state['h_m'] == getattr(self, 'lift_h_m', None): return
+        self._discard_display()
+        self.load()
+
+    def _discard_display(self):
+        """The GPU view drops its built model and render context before a rebuild."""
+
+
+class SceneView3D(FollowsLift, ttk.Frame):
     """Canvas with orbit (left drag), pan (right drag), zoom (wheel), reset (double click)."""
 
     def __init__(self, parent, *, config, planner, model, manager, backend, log=lambda *_: None, standalone=False):
@@ -352,7 +381,7 @@ class SceneView3D(ttk.Frame):
         self._loading = True
 
         def run():
-            self.layout, self.layout_note = load_display_layout(self.config)
+            self.layout, self.layout_note = load_display_layout(self.config, self._lift_state())
             try:
                 if not getattr(self.planner, 'ready', False): self.planner.build()
                 self.robot = RobotGeometry(self.planner.init['parameters']['robot_description'], self.model)

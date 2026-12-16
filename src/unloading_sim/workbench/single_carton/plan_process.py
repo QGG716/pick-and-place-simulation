@@ -119,9 +119,10 @@ class StaticObservation:
     """A picklable observation for offline checks (tools/check_plan_process.py): the planner
     reads q_start, world_tcp_start, frame.stamp/observation_id, robot_sample and metadata()."""
 
-    def __init__(self, q_start, world_tcp_start, frame, robot_sample, meta, world_camera=None):
+    def __init__(self, q_start, world_tcp_start, frame, robot_sample, meta, world_camera=None, lift_state=None):
         self.q_start, self.world_tcp_start, self.frame = tuple(q_start), world_tcp_start, frame
         self.robot_sample, self.meta, self.world_camera = robot_sample, meta, world_camera
+        self.lift_state = lift_state
 
     def metadata(self):
         return dict(self.meta)
@@ -158,7 +159,8 @@ def serve(conn):
             planner.prewarm()
         if config.get('site_layout') is not None:
             from .site_layout import prebuild
-            prebuild(config, Path(__file__).resolve().parents[4])
+            from .lift_height import reference_config
+            prebuild(reference_config(config), Path(__file__).resolve().parents[4])
         conn.send(('ready', dict(pid=os.getpid(), nice=os.nice(0), build_s=time.monotonic() - started, source=__file__,
                                  digest_method=authority.digest_method)))
     except BaseException as e:

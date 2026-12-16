@@ -316,7 +316,9 @@ def issues(c):
     from .site_layout import registration_limits,load_layout
     try:
         registration_limits(c)
-        if c.get('site_layout') is not None:load_layout(c,ROOT)
+        from .lift_height import reference_config,issues as lift_issues
+        if c.get('site_layout') is not None:load_layout(reference_config(c),ROOT)
+        errors+=lift_issues(c)
     except (ValueError,KeyError,OSError) as e:errors.append('site_layout: '+str(e))
     age=c.get('scene_max_age_s',300.)
     if type(age) not in (int,float) or not math.isfinite(age) or not 0<age<=300:
@@ -1084,4 +1086,8 @@ def load(path, code_defaults=True):
     from .pointcloud_artifacts import load_manifest
     artifacts=load_manifest(c['site'])
     if artifacts:c['loaded_file_sha256'][artifacts['path']]=artifacts['sha256']
+    # The operator's lift calibration (lift_height, user 2026-12-16): a local file, bound like the others when present.
+    from .lift_height import load_calibration
+    calibration=load_calibration(c,ROOT)
+    if calibration:c['loaded_file_sha256'][calibration]=hashlib.sha256(Path(calibration).read_bytes()).hexdigest()
     return c

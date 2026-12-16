@@ -1488,8 +1488,8 @@ class SinglePlanner(EmptyPlanner):
         # Site STEP layer: the robot base on its mounting plate (native layout_fixed_mounts_v1).
         self.clearance.pop('layout_fixed_mounts',None)
         if self.site.get('site_layout') is not None:
-            from .site_layout import load_layout
-            layout=load_layout(self.site,ROOT)
+            from .lift_height import reference_layout
+            layout=reference_layout(self.site,ROOT)   # the mounts do not depend on the lift height
             if layout['fixed_mount_pairs']:
                 self.clearance['layout_fixed_mounts']=dict(pairs=layout['fixed_mount_pairs'],basis=layout['fixed_mount_basis'])
         self.wrist_limits=wrist_branch_limits(self.site)
@@ -4408,6 +4408,10 @@ class SinglePlanner(EmptyPlanner):
             # user decision 2026-12-09): back to the observation arm with the batch head's J1.
             q=q.copy();q[0]=float(j1)
         return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
+    def belt_at_lift(self,receiver):
+        """A transverse belt with its recorded top at this plan's lift height (no measured lift: unchanged)."""
+        offset=getattr(self,'belt_lift_offset_m',0.)
+        return receiver if not offset else dict(receiver,top_z_m=receiver['top_z_m']+offset)
     def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None,receiver=None,note=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 
@@ -4447,7 +4451,7 @@ class SinglePlanner(EmptyPlanner):
             carton=box.get('measured_box') or box
             T_rel=np.linalg.inv(C)@rigid(carton['pose']);fits=[]
             for angle in turns:
-                f=rp.footprint_on_belt(goal if angle is None else rp.turned(goal,angle),T_rel,carton['size_m'],receiver)
+                f=rp.footprint_on_belt(goal if angle is None else rp.turned(goal,angle),T_rel,carton['size_m'],self.belt_at_lift(receiver))
                 fits.append(dict(f,turn_deg=None if angle is None else float(np.degrees(angle)),
                                  carton='MEASURED_BOX' if box.get('measured_box') else 'PLANNING_BOX'))
             if note is not None:note['footprint']=fits
@@ -4485,7 +4489,7 @@ class SinglePlanner(EmptyPlanner):
         T_rel=np.linalg.inv(C)@rigid(carton['pose'])
         goal,evidence=rp.tool_yz_goal(point,C,T_rel,carton['size_m'],float(self.release_policy['start_height_m'])-float(drop),
                                       rp.belt_tool_yz(self.release_policy).get('carton_bottom_z_m'))
-        f=rp.footprint_on_belt(goal,T_rel,carton['size_m'],receiver)
+        f=rp.footprint_on_belt(goal,T_rel,carton['size_m'],self.belt_at_lift(receiver))
         if note is not None:
             note['footprint']=[dict(f,turn_deg=None,carton='MEASURED_BOX' if box.get('measured_box') else 'PLANNING_BOX')]
             note['tool_orientation']=evidence
@@ -6062,11 +6066,15 @@ class SinglePlanner(EmptyPlanner):
         if scene and scene['observation_id']!=observation.frame.observation_id:raise ValueError('REAL_SCENE_CAPTURE_MISMATCH')
         if self.site.get('site_layout') or any(o.get('category')=='site_layout_cad' for o in world):
             from .site_layout import load_layout
-            layout=load_layout(self.site,ROOT);registration=(scene or {}).get('layout_registration') or {}
+            # With a measured lift the layer of this observation's frozen height (None: the configured fixed one).
+            layout=load_layout(self.site,ROOT,getattr(observation,'lift_state',None));registration=(scene or {}).get('layout_registration') or {}
             if (layout is None or not registration.get('valid') or registration.get('identity')!=layout['identity']
                     or [o for o in world if o.get('category')=='site_layout_cad']!=layout['world']):
                 raise ValueError('LAYOUT_REGISTRATION_MISMATCH')
             for path in layout['inputs']:self.track(path)
+        # The transverse belts ride on the lift: their configured top is at the reference height (record only).
+        lift_state=getattr(observation,'lift_state',None)
+        self.belt_lift_offset_m=0. if lift_state is None else float(lift_state['h_m'])-float(self.site['site_layout']['lift']['reference_h_m'])
         lap('layout_check_and_track')
         world += [dict(id=b['id'],size=b['size_m'],pose=b['pose'],category='carton') for b in boxes]
         # User decision 2026-11-24 debug mode (default absent: unchanged).
@@ -6519,8 +6527,8 @@ class SinglePlanner(EmptyPlanner):
         even the first plan's track() finds reusable entries. Entries follow the track()/current_file_hashes rule
         (unchanged during hashing, not racy); an existing entry is never replaced. Returns the number added."""
         if not (self.enabled('binding_hash_cache') and binding_track_reuse(self.site) and self.site.get('site_layout')):return 0
-        from .site_layout import load_layout
-        layout=load_layout(self.site,ROOT)
+        from .lift_height import reference_layout
+        layout=reference_layout(self.site,ROOT)
         if layout is None:return 0
         fresh={}
         for p in layout['inputs']:

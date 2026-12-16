@@ -119,6 +119,10 @@ def main():
     # Replay logs belong to this diagnostic, never the live task record root.
     config['record_root'] = str(out/'workers')
     obs = json.loads((record/'observation.json').read_text())
+    # Scissor lift on the main board (lift_control, 2026-12-16): the record's frozen height, or the reference height for
+    # a record taken before the lift was connected (marked in the state). None without a measured lift in the configuration.
+    from unloading_sim.workbench.single_carton.lift_height import offline_state
+    config, lift_state = offline_state(config, ROOT, obs.get('lift_state'))
     if args.stack_closer_m is not None or args.stack_shift_y_m is not None:
         # Offline what-if only: a rigid shift of the measured scene along base +X (towards the robot at the base origin)
         # and/or base +Y. The image, masks, q_capture and q_start are the record's; world = base (identity) for ECO65.
@@ -212,7 +216,7 @@ def main():
             # Static STEP layer, as the workbench runtime uses it (built once, cached).
             from unloading_sim.workbench.single_carton.site_layout import load_layout, replaced_volumes
             with timing.span('observe.site_layout_cached'):
-                layout = load_layout(config, ROOT)
+                layout = load_layout(config, ROOT, lift_state)
             volumes = replaced_volumes(layout, config['site_layout'])
             if volumes: site = dict(site, layout_replaced_volumes=volumes)
         if config.get('scene_build_implementation'):
@@ -226,7 +230,7 @@ def main():
         if config.get('site_layout') is not None:
             from unloading_sim.workbench.single_carton.site_layout import merge_registered_layout
             scene = merge_registered_layout(scene, SimpleNamespace(frame=frame, world_camera=obs['T_world_camera'],
-                q_capture=obs['q_capture']), SimpleNamespace(masks=masks), config, planner, self_filter,
+                q_capture=obs['q_capture'], lift_state=lift_state), SimpleNamespace(masks=masks), config, planner, self_filter,
                 lambda name, value: timing.write_json(out/name, value, name, indent=2, ensure_ascii=False, default=str), ROOT)
         mark_incomplete_scene(scene,config.get('geometry'),rejected)
     top_grip_records = None
@@ -270,6 +274,8 @@ def main():
         timing.write_json(out/'front-grip-rebinding.json', dict(requested=args.front_grip, records=front_grip_records,
             scope='OFFLINE_WHAT_IF_NOT_A_FIELD_RULE'), 'front-grip-rebinding.json', indent=2, ensure_ascii=False)
     timing.write_json(out/'geometry.json', dict(boxes=boxes, rejected=rejected, detections=detections), 'geometry.json', indent=2)
+    if lift_state is not None:
+        scene['observation_lift_state'] = lift_state   # read by plan_cycle_entry and tools/check_plan_process.py
     timing.write_json(out/'site-scene.json', scene, 'site-scene.json')
     report = dict(scope='OFFLINE_REPLAY_OF_SAVED_RECORD_NOT_EXECUTABLE', record=str(record), task_id=record.name,
                   hardware_execution='NOT_RUN', physical_result='NOT_RUN', permits_issued=0,
@@ -308,6 +314,8 @@ def main():
     report['loaded_file_sha256'] = config.get('loaded_file_sha256', {})
     report['replay_tool_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     report['source_commit'] = getattr(planner, 'commit', None)
+    if lift_state is not None:
+        report['lift_state'] = lift_state
     print(json.dumps(dict(boxes=report['boxes'], rejected=[dict(detection_index=r['detection_index'],reason=r['reason'],
         visibility_bounds=(r.get('evidence') or {}).get('visibility_bounds')) for r in rejected],
         scene_objects=report['scene_objects']), ensure_ascii=False))
@@ -477,7 +485,7 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
     q = np.asarray(obs['q_start'], float)
     observation = SimpleNamespace(q_start=tuple(q), world_tcp_start=model.tcp(q).tolist(),
         frame=SimpleNamespace(stamp=Stamp.receive(), observation_id=scene['observation_id']),
-        robot_sample={'source': 'LIVE'},
+        robot_sample={'source': 'LIVE'}, lift_state=(scene.get('observation_lift_state')),
         metadata=lambda: dict(observation_id=scene['observation_id'], source='OFFLINE_REPLAY_SYNTHETIC_IN_PROCESS_LIVE_STAMP',
                               q_start=list(q), q_capture=obs.get('q_capture')))
     marks = {}
