@@ -61,6 +61,9 @@ GENERATED_BOARDS = {
     'A4 打印板 4×3 · AprilTag 36h11 · 45 mm': dict(rows=3, cols=4, marker_m=.045, gap_m=.01, border_bits=1),
 }
 STATIONARY_WAIT_MS = 400
+# Then up to JOINT_POLL_COUNT x JOINT_POLL_MS for a joint reading received after that frame
+# (joints arrive about every 67 ms, frames every 33 ms: usually the newest frame is the newer one).
+JOINT_POLL_MS, JOINT_POLL_COUNT = 20, 50
 GUIDE = {
     'TIP_TOUCH': (
         '步骤（本界面只读图像和关节角，不发任何运动或阀门指令；机械臂用示教器点动，触碰时慢速）：\n'
@@ -236,20 +239,25 @@ class CalibrationPanel:
             raise ValueError('没有机械臂关节读数（机械臂未连接？）')
         clicked = time.monotonic_ns(); self.busy = True
 
-        def check():
+        def check(frame=None, left=JOINT_POLL_COUNT):
             self.busy = False
-            j1 = self.backend.joint; frame = self.backend.frame
+            j1 = self.backend.joint
             try:
-                if j1 is None or j1.sample_id == j0.sample_id:
-                    raise ValueError('关节读数没有更新，未保存')
-                if frame is None or (f0 is not None and frame.observation_id == f0.observation_id) \
-                        or frame.stamp.received_monotonic_ns <= clicked:
-                    raise ValueError('没有点击之后的新相机帧，未保存')
+                if frame is None:
+                    frame = self.backend.frame              # kept while waiting for the joint reading after it
+                    if frame is None or (f0 is not None and frame.observation_id == f0.observation_id) \
+                            or frame.stamp.received_monotonic_ns <= clicked:
+                        raise ValueError('没有点击之后的新相机帧，未保存')
+                if j1 is None:
+                    raise ValueError('机械臂关节读数中断，未保存（请重新连接机械臂）')
+                if j1.sample_id == j0.sample_id or j1.stamp.received_monotonic_ns <= frame.stamp.received_monotonic_ns:
+                    if left > 0:
+                        self.busy = True
+                        self.root.after(JOINT_POLL_MS, lambda: check(frame, left-1)); return
+                    raise ValueError('帧之后 1 s 内没有新的关节读数，未保存（机械臂网络可能断了）')
                 moved = float(np.degrees(np.max(np.abs(np.asarray(j1.q_rad)-np.asarray(j0.q_rad)))))
                 if moved > tc.THRESHOLDS['stationary_deg']:
                     raise ValueError(f'机械臂仍在运动（{moved:.3f}° > {tc.THRESHOLDS["stationary_deg"]}°），停稳后再采集')
-                if j1.stamp.received_monotonic_ns <= frame.stamp.received_monotonic_ns:
-                    raise ValueError('帧之后没有新的关节读数，未保存')
                 evidence = dict(joint_before=j0.sample_id, joint_after=j1.sample_id, moved_deg=moved,
                                 frame=frame.observation_id, frame_received_ns=frame.stamp.received_monotonic_ns,
                                 camera_serial=getattr(frame, 'serial', ''), camera_model=getattr(frame, 'camera_model', ''),
