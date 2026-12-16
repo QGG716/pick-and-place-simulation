@@ -356,7 +356,10 @@ class SingleBackend(ControlledBackend):
             if previous[name] and not connected:
                 self.invalidate_device(name)
                 self.states[name]='已断开'
-                if name=='vacuum':self.device_errors[name]=connection_error(w.device.owner.last_error)
+                # No error text: the operator's own disconnect, shown as 已断开 (was 连接失败 without a reason).
+                if name=='vacuum':
+                    lost=w.device.owner.last_error
+                    self.device_errors[name]=connection_error(lost) if lost else ''
             previous[name]=connected
         frame=self.frame
         if self.vision and frame is not None and frame is not state['last_frame']:

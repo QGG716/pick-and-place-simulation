@@ -5,6 +5,7 @@ threshold writes and independent cup commands are intentionally absent.
 """
 import threading
 from time import monotonic
+from ..backend import DeviceRequestRejected
 from ..devices import VacuumObserver
 from ..reference.vacuum_receive import HEADER,DEVICE,BAUD
 
@@ -90,7 +91,7 @@ class VacuumOwner:
         self.connected=False;self.task_id=None;self.holding=False;self.inhibited=True
         self.stop_event=threading.Event();self.lock=threading.RLock();self.thread=None
         self.record=lambda **kw:None;self.on_fault=lambda reason:None;self.monitor_holding=False
-        self.last_error='';self.sequence=0;self.min_received_s=0.
+        self.last_error='';self.sequence=0;self.min_received_s=0.;self.path=None
     def connect(self,path):
         with self.lock:
             if self.connected:raise RuntimeError('VACUUM_ALREADY_CONNECTED')
@@ -101,6 +102,7 @@ class VacuumOwner:
             # writes stay inhibited until an operator release click re-arms them.
             reclaimed=self.task_id
             self.observer.connect(path);self.connected=True;self.inhibited=True;self.stop_event.clear()
+            self.path=str(path);self.last_error=''   # an earlier loss is not this connection's
             if reclaimed is not None:
                 try:self.record(kind='vacuum_reconnected_while_claimed',task_id=reclaimed,holding=self.holding,
                                 valve_commands='NONE',writes='INHIBITED_UNTIL_OPERATOR_RELEASE_CLICK')
@@ -183,7 +185,16 @@ class VacuumView:
     def alarms(self):return self.owner.observer.alarms
     @property
     def bad_frames(self):return self.owner.observer.bad_frames
-    def connect(self,path):return self.owner.connect(path)
+    def connect(self,path):
+        # User report 2026-12-16 ("点了“结束作业”后，就再也点不了“开始作业”"): a click on 连接真空板 while the board was
+        # connected raised VACUUM_ALREADY_CONNECTED, the device worker took that for a broken transport and closed the
+        # working link. As for the robot: the same port again is a no-op, another port is a refused request.
+        owner=self.owner
+        if owner.connected:
+            if owner.path is not None and str(path)!=owner.path:
+                raise DeviceRequestRejected(f'真空板仍连接 {owner.path}；切换串口前请先断开。')
+            return dict(already_connected=True)
+        return owner.connect(path)
     def disconnect(self):return self.owner.disconnect()
     def read(self):return []
     def gauges(self):return self.owner.observer.gauges()

@@ -33,6 +33,10 @@ from .job import ContinuousJob, config_issues, settings as job_settings, END_REA
 # path (a job plans and executes by itself) or to the job's own activity.
 MANUAL_ONLY_BLOCKERS = ('无有效计划', '未查看完整轨迹预览', '操作进行中')
 
+# What the operator can do about a start blocker, shown next to it (display only; the blockers are unchanged).
+START_HINTS = {'真空数据无效': '点本页“重试真空板”', '机械臂数据无效': '点本页“重试机械臂”',
+               '机械臂未使能': '在控制器上恢复使能', '控制器报警': '在控制器上查看并清除报警'}
+
 # Box-count choice in the merged entry (1 = one single-carton cycle); the
 # configured max_cartons is the default (implementer's upper bound pending review).
 JOB_COUNT_MAX = 20
@@ -278,6 +282,23 @@ class ContinuousWorkbench(SingleWorkbench):
             self.continuous_job.stop()
         super().stop_cycle()
 
+    # -- start conditions ---------------------------------------------------------
+    def start_blockers(self):
+        """Every reason the start button is grey while no job runs, in the operator's words (the conditions are unchanged)."""
+        m = self.manager
+        why = []
+        if getattr(self, 'job_pending', False) or m.active:
+            why.append('上一个操作还没结束')
+        if m.vacuum.holding:
+            why.append('可能还持着箱子（先现场处理，再点“真空复位（释放）”）')
+        if m.cycle and m.cycle.state == 'STOP_UNCONFIRMED':
+            why.append('机械臂停止未确认，请现场检查')
+        return why + list(self.job_gate_blockers) + list(config_issues(self.config_single))
+
+    @staticmethod
+    def start_reason(why):
+        return '、'.join(w + (f'（{START_HINTS[w]}）' if w in START_HINTS else '') for w in why)
+
     # -- refresh ----------------------------------------------------------------
     def _update_task_once(self):
         super()._update_task_once()
@@ -293,9 +314,8 @@ class ContinuousWorkbench(SingleWorkbench):
                 if button is not None:
                     button.configure(state='disabled')
         m = self.manager
-        startable = (not running and not getattr(self, 'job_pending', False) and not m.active and not m.vacuum.holding
-                     and not (m.cycle and m.cycle.state == 'STOP_UNCONFIRMED') and not self.job_gate_blockers
-                     and not config_issues(self.config_single))
+        why = self.start_blockers()
+        startable = not running and not why
         self.job_start_button.configure(state='normal' if startable else 'disabled')
         self.job_stop_button.configure(state='normal' if running else 'disabled')
         self._brain_context = self._brain_snapshot(running)
@@ -306,8 +326,7 @@ class ContinuousWorkbench(SingleWorkbench):
             if startable:
                 self.job_text.set('作业未开始 · 可以开始：设好箱数，点“▶ 开始作业” · 实机执行 NOT_RUN')
             elif not running:
-                why = self.job_gate_blockers or config_issues(self.config_single)
-                self.job_text.set('作业未开始' + (' · 尚不能开始：' + '、'.join(why) if why else '') + ' · 实机执行 NOT_RUN')
+                self.job_text.set('作业未开始 · 尚不能开始：' + self.start_reason(why) + ' · 实机执行 NOT_RUN')
             return
         status = job.status()
         if job.settings['receiver_clearing']['mode'] == 'OPERATOR_CONFIRM_EACH':
@@ -320,7 +339,9 @@ class ContinuousWorkbench(SingleWorkbench):
             head += f' · 第 {status["batch"]} 批第 {status.get("batch_position") or 1} 箱 · 下一视角：同一视角（视角表未提供）'
         if status['end']:
             head += f' · 结束原因：{status["end"]["label"]}'
-        self.job_text.set(head + '\n' + (status['detail'] or '') + f' · 记录 {status["folder"]}')
+        # After a job the button can be grey too: say why first (user report 2026-12-16; it was shown before the first job only).
+        again = '' if running else ('可以开始下一次作业\n' if startable else '尚不能开始下一次作业：' + self.start_reason(why) + '\n')
+        self.job_text.set(again + head + '\n' + (status['detail'] or '') + f' · 记录 {status["folder"]}')
         rows = [(str(r['round']), str(r.get('target_detection_index', '—')),
                  ('顺序 ' + '→'.join(map(str, (r.get('target_order') or {}).get('order', []))) + ' · '
                   if (r.get('target_order') or {}).get('order') else '') + self._round_result(r)) for r in status['rounds']]

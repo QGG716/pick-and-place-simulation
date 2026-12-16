@@ -41,7 +41,7 @@ def test_startup_reason_is_replaced_once_the_gate_clears(ui):
     def base_refresh(self): self.execute_blockers = list(state['blockers'])
     monkeypatch.setattr(SingleWorkbench, '_update_task_once', base_refresh)
     workbench._update_task_once()
-    assert '尚不能开始：机械臂未使能、机械臂数据无效' in workbench.job_text.get()
+    assert '尚不能开始：机械臂未使能（' in workbench.job_text.get() and '、机械臂数据无效（' in workbench.job_text.get()
     assert str(workbench.job_start_button.cget('state')) == 'disabled'
     state['blockers'] = ['无有效计划']  # planning is part of each round, not a start blocker
     workbench._update_task_once()
