@@ -25,6 +25,9 @@ User decision 2026-12-16 on field job 252594fe (tree 20261215-90b7300, 5 cartons
   mounted with c0-c3, capture waits up to 1 s for the joint reading); no acceptance threshold changed. The field tree carries calibration session
   20261216-144109-5bf5f7 (Gemini CP2AA630010R, SOLVED_REQUIRES_VALIDATION). Not merged: the scissor lift (user), transverse-sync, dual Gemini,
   loading, fix/eco65-tasks-20261202. User "相机的位置和d435是一致的": the collision model's camera box stays (2026-12-14 "相机碰撞盒照旧").
+- Evening, user "点了“结束作业”后，就再也点不了“开始作业”" (bug fix, always on, f94e773): a repeated click on 连接真空板 keeps the working link (it
+  closed it), the operator's own disconnect shows 已断开, and the job text always names why the start button is grey. Start conditions unchanged; in
+  no field tree yet. Open: the lift's lowest overall height is ~420 mm (tape 423 mm), every variant still models the 2026-11-27 fixed 300 mm.
 
 # December 15 (night): the UI can always be closed (operator-confirmed forced close)
 
