@@ -746,11 +746,14 @@ class ContinuousJob:
             raise ValueError('吸具可能仍持箱：不能开始连续作业，请现场处置')
         if m.cycle is not None and m.cycle.state == 'STOP_UNCONFIRMED':
             raise ValueError('停止未确认：不能开始连续作业')
+        # The operator's click starts a new job: an earlier stop must not cancel its planning (2026-12-16).
+        clear = getattr(m, 'clear_stop_request', None)
+        earlier_stop = bool(clear()) if clear is not None else False
         self.folder.mkdir(parents=True, exist_ok=False)
         self.generation = m.backend.observation_generation
         self.started_utc_ns = time.time_ns()
         self._event(kind='job_started', settings=self.settings, generation=self.generation,
-                    physical_result='NOT_RUN')
+                    physical_result='NOT_RUN', **(dict(earlier_stop_cleared=True) if earlier_stop else {}))
         self._set('STARTING', '连续作业已开始')
         # 5d (user decision P): pure-function native replies reused inside this job only.
         planner = getattr(m, 'planner', None)

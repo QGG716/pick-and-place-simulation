@@ -255,6 +255,8 @@ class SingleWorkbench(Workbench):
         self.previewed=False;self.execute_button.configure(state='disabled')
         # UI reservation happens before thread startup to reject double-clicks.
         if getattr(self,'job_pending',False):raise ValueError('操作尚未完成')
+        # An accepted plan click is a new operator start: an earlier stop must not cancel it (2026-12-16).
+        if kind=='plan_done':self.manager.clear_stop_request()
         self.job_pending=True;self.job_started=time.monotonic();self.job_serial+=1;serial=self.job_serial
         self.job_label={'observe_done':'准备观测 / 锁定起始点','plan_done':'完整路径规划',
                         'execute_done':'执行前复核','payload':'读取控制器负载','reset_ready':'复位规划','reset_done':'复位 / 移动执行','move_ready':'移到观测起点规划','vacuum_reset_done':'真空复位（释放）'}.get(kind,kind)

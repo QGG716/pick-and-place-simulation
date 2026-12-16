@@ -1292,6 +1292,15 @@ class TaskManager:
                     self.rejection_record_thread.start()
             else:path.write_text(json.dumps(record,indent=2))
         self.notify('error',self.reason)
+    def clear_stop_request(self):
+        """The operator starts something new (job start, plan click): an earlier stop no longer cancels it.
+        In CONTINUOUS_STANDING mode no observe step clears the flag, so every job after a stop ended
+        NO_COMPLETE_PLAN: CANCELLED (field jobs 14347a97, 162ea07a, 2026-12-16). Called only at that click,
+        never inside a round: a stop pressed from then on stays set. Returns whether a stop was pending."""
+        with self.lock:
+            if self.active or self.vacuum.holding or (self.cycle and self.cycle.state=='STOP_UNCONFIRMED'):raise ValueError('TASK_ACTIVE_OR_HELD_LOAD')
+            pending=self.stop_event.is_set();self.stop_event.clear()
+            return pending
     def stop(self):
         self.stop_event.set()
         if self.cycle:self.cycle.stop_requested.set()
