@@ -13,6 +13,8 @@ RealMan SDK 只开放建立连接、读当前状态、断开这三个调用。�
 ./run.sh
 ```
 
+也可以用 `./start-calibration.sh`：先检查机械臂网络（网线信号、网络配置、端口）并说明结果，再打开同一个工具；`--check` 只检查不打开。
+
 - 解释器：默认用主工程的 `../../.venv-workbench/bin/python`。复制到别处后，可以用 `PY=/path/to/python ./run.sh` 指定，
   也可以 `pip install -e .[devices]` 安装依赖：numpy、scipy、opencv-python（需要 ≥4.8，带 aruco/AprilTag）、pillow、
   pyrealsense2、pyorbbecsdk2、Robotic_Arm 1.1.7。
