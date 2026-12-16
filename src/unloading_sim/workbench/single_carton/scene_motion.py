@@ -30,12 +30,12 @@ STAGE_COLOURS = {'approach': '#ffbf69', 'contact': '#66dce6', 'detach': '#9be564
                  'detach_transfer': '#ff7080', 'withdraw': '#c39bff', 'return_empty': '#f5f5a0'}
 LOADED_STAGES = ('detach', 'return', 'transfer', 'detach_transfer')
 # Cycle state -> stage of the plan being executed (single_carton.cycle).
-MOVEMENT_STAGE = {'APPROACH': 'approach', 'CONTACT': 'contact', 'ESTABLISH_VACUUM': 'contact', 'ATTACHMENT_CONFIRMED': 'detach',
+MOVEMENT_STAGE = {'APPROACH': 'approach', 'CONTACT': 'contact', 'ESTABLISH_VACUUM': 'contact', 'ATTACHMENT_CONFIRMED': 'detach', 'ATTACHMENT_ASSUMED': 'detach',
                   'DETACH': 'detach', 'RETURN_LOADED': 'return', 'TRANSFER_LOADED': 'transfer', 'WITHDRAW_EMPTY': 'withdraw',
                   'RETURN_EMPTY': 'return_empty', 'DETACH_TRANSFER_LOADED': 'detach_transfer'}
-CARRY_STATES = ('ATTACHMENT_CONFIRMED', 'DETACH', 'RETURN_LOADED', 'TRANSFER_LOADED', 'DETACH_TRANSFER_LOADED', 'RELEASE',
+CARRY_STATES = ('ATTACHMENT_CONFIRMED', 'ATTACHMENT_ASSUMED', 'DETACH', 'RETURN_LOADED', 'TRANSFER_LOADED', 'DETACH_TRANSFER_LOADED', 'RELEASE',
                 'WAIT_RECEIVER_CLEAR')
-STATE_NAMES = {'APPROACH': '接近', 'CONTACT': '接触', 'ESTABLISH_VACUUM': '建立真空', 'ATTACHMENT_CONFIRMED': '吸附已确认', 'DETACH': '脱离',
+STATE_NAMES = {'APPROACH': '接近', 'CONTACT': '接触', 'ESTABLISH_VACUUM': '建立真空', 'ATTACHMENT_CONFIRMED': '吸附已确认', 'ATTACHMENT_ASSUMED': '已开阀吸取', 'DETACH': '脱离',
                'RETURN_LOADED': '带载返回', 'TRANSFER_LOADED': '带载转运', 'DETACH_TRANSFER_LOADED': '脱垛并带载转运', 'RELEASE': '释放', 'WITHDRAW_EMPTY': '空载退离',
                'RETURN_EMPTY': '空载返回', 'COMPLETE': '完成', 'STOPPING': '正在停止', 'FAILED': '失败', 'CANCELLED': '已取消',
                'STOP_UNCONFIRMED': '停止未确认', 'PLAN_READY': '计划就绪', 'WAIT_RECEIVER_CLEAR': '等待落箱位清空',
@@ -362,7 +362,7 @@ class MotionDisplay:
                 feedback = getattr(cycle, 'last_feedback', None) or {}
                 text = f"● 真机同步 · {STATE_NAMES.get(cycle.state, cycle.state)}"
                 total = feedback.get('total_points') or 0
-                if cycle.state in MOVEMENT_STAGE and total and cycle.state not in ('ESTABLISH_VACUUM', 'ATTACHMENT_CONFIRMED'):
+                if cycle.state in MOVEMENT_STAGE and total and cycle.state not in ('ESTABLISH_VACUUM', 'ATTACHMENT_CONFIRMED', 'ATTACHMENT_ASSUMED'):
                     progress = min(1., (feedback.get('sent_points') or 0) / total)
                     text += f" · 已发送 {100 * progress:.0f}%"
                 error = feedback.get('tracking_error_rad')

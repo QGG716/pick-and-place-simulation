@@ -56,8 +56,36 @@ def pressure_gate(owner,config,phase,sent_s,clock=monotonic,poll_s=.02,sleep=Non
         sleep(poll_s)
 
 
+# User decision 2026-12-16 ("现场树要把“每箱等压力的 6–7 s”给省掉，确认成功、判压力和判释放都要做得很快，不用担心箱子没吸住、
+# 没释放的问题" and "本轮吸附的任何问题，都不能影响下一轮的计划"): vacuum.pressure_record_only {mode: RECORD_ONLY_SHORT_DWELL,
+# grip_dwell_s, release_dwell_s, basis}. The valve commands are sent as before; after the valve frames the arm waits at
+# rest for at most {grip,release}_dwell_s (a fresh heartbeat that meets the reviewed threshold ends the wait earlier) and goes
+# on whatever the pressure says: no grip failure, no holding-loss stop, no release timeout. Every reading is recorded and
+# the cycle's result never claims a pressure-confirmed carton. Absent = the reviewed pressure gate.
+# Still a stop (implementer's reading: the board, not the suction): serial link lost, no checked heartbeat within
+# max_age_s, a failed valve write, a motor alarm. A pressure-gauge alarm is recorded only.
+PRESSURE_RECORD_ONLY_MODE='RECORD_ONLY_SHORT_DWELL'
+PRESSURE_RECORD_ONLY_MIN_DWELL_S,PRESSURE_RECORD_ONLY_MAX_DWELL_S=.2,2.
+GAUGE_ALARMS=frozenset({0xF2,0x22})
+
+
+def pressure_record_only(config):
+    """The validated ``vacuum.pressure_record_only`` of a vacuum block, or None (absent: the reviewed gate)."""
+    value=(config or {}).get('pressure_record_only')
+    if value is None:return None
+    dwells=[value.get(k) for k in ('grip_dwell_s','release_dwell_s')] if isinstance(value,dict) else []
+    if (not isinstance(value,dict) or set(value)-{'mode','grip_dwell_s','release_dwell_s','basis'} or value.get('mode')!=PRESSURE_RECORD_ONLY_MODE
+            or any(type(d) not in (int,float) or not PRESSURE_RECORD_ONLY_MIN_DWELL_S<=d<=PRESSURE_RECORD_ONLY_MAX_DWELL_S for d in dwells)
+            or not str(value.get('basis','')).strip()):
+        raise ValueError(f'PRESSURE_RECORD_ONLY_INVALID: {{mode: {PRESSURE_RECORD_ONLY_MODE}, grip_dwell_s, release_dwell_s '
+                         f'{PRESSURE_RECORD_ONLY_MIN_DWELL_S:g}-{PRESSURE_RECORD_ONLY_MAX_DWELL_S:g}, basis}}')
+    return dict(mode=PRESSURE_RECORD_ONLY_MODE,grip_dwell_s=float(value['grip_dwell_s']),release_dwell_s=float(value['release_dwell_s']),
+                basis=str(value['basis']))
+
+
 class VacuumOwner:
     def __init__(self,config,open_port=opener,clock=monotonic):
+        self.record_only=pressure_record_only(config)
         self.config=config;self.clock=clock;self.observer=VacuumObserver(open_port)
         self.connected=False;self.task_id=None;self.holding=False;self.inhibited=True
         self.stop_event=threading.Event();self.lock=threading.RLock();self.thread=None
@@ -88,7 +116,10 @@ class VacuumOwner:
                         self.record(kind='pressure',channel=sample.channel,kpa=sample.kpa,
                             received_s=sample.stamp.received_monotonic_ns/1e9,integrity=sample.integrity,
                             raw_hex=sample.raw_hex,sequence=self.sequence)
-                    if kind=='alarm':self.on_fault('VACUUM_BOARD_ALARM:'+sample['name'])
+                    if kind=='alarm':
+                        if self.record_only is not None and not self._stopping_alarms():
+                            self.record(kind='vacuum_gauge_alarm_recorded',name=sample['name'],parameters=sample['parameters'],rule=self.record_only['mode'])
+                        else:self.on_fault('VACUUM_BOARD_ALARM:'+sample['name'])
                 if self.monitor_holding:
                     try:
                         p=self.pressure()
@@ -97,13 +128,16 @@ class VacuumOwner:
         except Exception as e:
             self.last_error=str(e);self.connected=False;self.on_fault('VACUUM_CONNECTION_LOST:'+str(e))
         finally:self.observer.disconnect();self.connected=False
+    def _stopping_alarms(self):
+        """The latched board alarms that stop; with pressure_record_only a pressure-gauge alarm does not."""
+        return set(self.observer.alarms)-(GAUGE_ALARMS if self.record_only is not None else frozenset())
     def pressure(self):
         sample=self.observer.gauges().get(1)
         if not self.connected or sample is None or sample.integrity!='CHECKED_BINARY':raise ValueError('FRESH_CHECKED_GRIPPER_PRESSURE_REQUIRED')
         received=sample.stamp.received_monotonic_ns/1e9
         if received<self.min_received_s:raise ValueError('GRIPPER_PRESSURE_FROM_PREVIOUS_SESSION')
         if not 0<=self.clock()-received<=self.config['max_age_s']:raise ValueError('GRIPPER_PRESSURE_STALE')
-        if self.observer.alarms:raise ValueError('VACUUM_BOARD_ALARM')
+        if self._stopping_alarms():raise ValueError('VACUUM_BOARD_ALARM')
         return dict(kpa=sample.kpa,received_s=received,source='LIVE',integrity=sample.integrity,channel='gripper')
     def claim(self,task_id,record,on_fault):
         with self.lock:

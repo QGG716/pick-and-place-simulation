@@ -8,6 +8,7 @@ from ..controlled.trajectory import digest
 from ..controlled.start_policy import start_limits
 from .perception import validate_robot
 from . import cycle_structure
+from .vacuum import pressure_record_only
 from .. import timing
 
 TERMINAL={'COMPLETE','FAILED','CANCELLED','STOP_UNCONFIRMED'}
@@ -56,6 +57,10 @@ GRIP_FAILURE_MODE='RECORD_RELEASE_AND_CONTINUE_EMPTY'
 GATED_MOVEMENTS={'TRANSFER_LOADED','DETACH_TRANSFER_LOADED'}
 WAIT_RECEIVER='WAIT_RECEIVER_CLEAR'
 GRIP_FAILED_RESULT='CYCLE_COMPLETE_GRIP_NOT_CONFIRMED_NOTHING_CARRIED'
+# vacuum.pressure_record_only (user decision 2026-12-16, see vacuum.py): the valve dwell replaces the pressure gate.
+# The attachment is assumed, never confirmed; the round completes with this result, never PHYSICAL_CYCLE_COMPLETE.
+ASSUMED_STATE='ATTACHMENT_ASSUMED'
+RECORD_ONLY_RESULT='CYCLE_COMPLETE_PRESSURE_RECORDED_NOT_GATED'
 # User decision 2026-12-09 ("先解决问题一，前箱释放完，直接去下一箱", after field job 86949658):
 # with an ``after_release`` decider (set by the continuous job, batch.next_carton_start
 # RELEASE_POSE_DIRECT) the arm waits empty at rest at the release pose after the release
@@ -122,9 +127,46 @@ class Cycle:
         # segment_chain APPROACH_THEN_CONTACT_QUEUED (user decision 2026-12-14 item 2): the approach and the contact are
         # submitted together, the contact queued behind the approach in the execution process (engine.CHAIN_MODE).
         self.chain=(config or {}).get('segment_chain');self.chained_id=None
+        self.record_only=pressure_record_only(config);self.pressure_seen={}
     def _dwell(self,prefix):
         """The pressure rule's span: the reviewed {grip,release}_dwell_s, or pressure_heartbeat_rule.min_span_s."""
         return self.config[prefix+'_dwell_s'] if self.dwell_override is None else self.dwell_override
+    def _see_pressure(self,pressure,phase):
+        """pressure_record_only evidence: the fresh readings of one phase (grip / hold / release), never a decision."""
+        seen=self.pressure_seen.setdefault(phase,dict(readings=0,min_kpa=None,max_kpa=None,last_kpa=None,last_received_s=None))
+        if pressure is None or pressure['received_s']<=self.vacuum_after_s or pressure['received_s']==seen['last_received_s']:return
+        kpa=float(pressure['kpa']);seen['readings']+=1;seen['last_kpa'],seen['last_received_s']=kpa,pressure['received_s']
+        seen['min_kpa']=kpa if seen['min_kpa'] is None else min(seen['min_kpa'],kpa)
+        seen['max_kpa']=kpa if seen['max_kpa'] is None else max(seen['max_kpa'],kpa)
+    def pressure_evidence(self):
+        """What the recorded readings say afterwards (pressure_record_only), or None with the reviewed gate.
+
+        held: a reading at or below grip_below_kpa after the grip valve and none above hold_below_kpa while carrying;
+        released: the last reading after the release valve at or above release_above_kpa. None: no heartbeat in the phase."""
+        if self.record_only is None:return None
+        grip,hold=self.pressure_seen.get('grip') or {},self.pressure_seen.get('hold') or {}
+        lows=[x['min_kpa'] for x in (grip,hold) if x.get('readings')]
+        held=None if not lows else (min(lows)<=self.config['grip_below_kpa'] and not (hold.get('readings') and hold['max_kpa']>self.config['hold_below_kpa']))
+        out=self.pressure_seen.get('release') or {}
+        released=None if not out.get('readings') else out['last_kpa']>=self.config['release_above_kpa']
+        return dict(rule=self.record_only['mode'],held=held,released=released,grip_below_kpa=self.config['grip_below_kpa'],hold_below_kpa=self.config['hold_below_kpa'],
+                    release_above_kpa=self.config['release_above_kpa'],**{k:dict(v) for k,v in self.pressure_seen.items()})
+    def _record_only_dwell(self,q,pressure,now,gripping):
+        """Valve dwell without a pressure gate: True when the arm may go on."""
+        phase='grip' if gripping else 'release';self._see_pressure(pressure,phase)
+        fresh=pressure if pressure['received_s']>self.vacuum_after_s else None
+        met=fresh is not None and (fresh['kpa']<=self.config['grip_below_kpa'] if gripping else fresh['kpa']>=self.config['release_above_kpa'])
+        waited=now-self.vacuum_after_s
+        if not met and waited<self.record_only[phase+'_dwell_s']:return False
+        self.record(kind='pressure_not_gated',phase=phase,cycle_task_id=self.task_id,threshold_met=bool(met),waited_after_valve_s=waited,
+                    pressure=fresh,rule=self.record_only,q_actual=q.tolist())
+        return True
+    def _complete(self,**details):
+        """A round that carried (or is taken to have carried) its carton."""
+        if self.record_only is not None:
+            self.transition('COMPLETE',result=RECORD_ONLY_RESULT,pressure_evidence=self.pressure_evidence(),**details);return
+        self.physical_complete=self.physical_io
+        self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',**details)
     @property
     def active(self):return self.state not in TERMINAL|{'IDLE','PLAN_READY'}
     def transition(self,state,**details):
@@ -299,6 +341,24 @@ class Cycle:
         if not timing.ENABLED:return call()
         self._tick_rpcs=getattr(self,'_tick_rpcs',0)+1
         with timing.aggregated('cycle.rpc',name):return call()
+    def _released(self,q,pressure):
+        """After the release rule (the reviewed pressure rule, or the pressure_record_only dwell)."""
+        assumed=self.record_only is not None
+        if self.q_release is not None:
+            # Separate cycle: the carton is released at q_release;
+            # withdraw and return empty before the round completes.
+            self.vacuum.unclaim(released=True);self.release_confirmed=True;self.release_s=self.clock()
+            self.record(kind='release_assumed_at_release_pose' if assumed else 'release_confirmed_at_release_pose',cycle_task_id=self.task_id,
+                        release_pressure=pressure,q_actual=q.tolist())
+            if self.after_release is not None:
+                # 2026-12-09: empty at rest here until the job decides (direct to the next carton or the return).
+                self.transition(WAIT_NEXT,next_segment=self.release_segment+1,grip_failed=self.grip_failed);return
+            self._motion(self.release_segment+1)
+        else:
+            self.vacuum.unclaim(released=True);self.release_s=self.clock()
+            if self.grip_failed:
+                self.transition('COMPLETE',result=GRIP_FAILED_RESULT,release_pressure=pressure,grip_failure=self.grip_failure_evidence);return
+            self._complete(release_pressure=pressure)
     def tick(self):
         if not timing.ENABLED:return self._tick()
         # Fixed-size aggregates only: a 50 Hz tick must not grow retained state.
@@ -333,7 +393,10 @@ class Cycle:
             if self.stop_requested.is_set():return
             if status['state'] in {'FAILED','CANCELLED','STOP_UNCONFIRMED'}:raise ValueError('ROBOT_'+status['state']+':'+str(status.get('reason')))
             if self.rest_samples is not None and self.release_s is not None:self.rest_samples.append(dict(sample))
-            if (pressure is not None and (self.state in LOADED_MOVEMENTS or (self.state==WAIT_RECEIVER and self.vacuum.monitor_holding))
+            if self.record_only is not None:
+                if self.state in LOADED_MOVEMENTS or self.state==WAIT_RECEIVER:self._see_pressure(pressure,'hold')
+                elif self.release_sent and self.state!='RELEASE':self._see_pressure(pressure,'release')
+            elif (pressure is not None and (self.state in LOADED_MOVEMENTS or (self.state==WAIT_RECEIVER and self.vacuum.monitor_holding))
                     and pressure['kpa']>self.config['hold_below_kpa'] and not self.grip_failed):raise ValueError('GRIPPER_PRESSURE_LOST')
             if self.state in ALL_MOVEMENTS:
                 if self.state=='APPROACH' and self.chained_id is not None and status.get('task_id')==self.chained_id:
@@ -359,9 +422,7 @@ class Cycle:
                     if self.dry_run:self.transition('COMPLETE',result=DRY_RUN_RESULT,q_returned=q.tolist());return
                     if self.grip_failed:
                         self.transition('COMPLETE',result=GRIP_FAILED_RESULT,q_returned=q.tolist(),grip_failure=self.grip_failure_evidence);return
-                    self.physical_complete=self.physical_io
-                    self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',
-                                    q_returned=q.tolist())
+                    self._complete(q_returned=q.tolist())
                 else:
                     if np.max(abs(q-self.release_q()))>self.at_end_rad:
                         raise ValueError('RETURN_START_NOT_CONFIRMED' if self.q_release is None else 'RELEASE_POSE_NOT_CONFIRMED')
@@ -396,9 +457,7 @@ class Cycle:
                 self.next_decision=dict(decision,waited_s=now-self.entered,q_actual=q.tolist())
                 if action=='DIRECT':
                     self.ended_at=DIRECT_END;self.q_end=q.copy()
-                    self.physical_complete=self.physical_io
-                    self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',
-                                    ended_at=DIRECT_END,q_ended=q.tolist(),next_carton=self.next_decision)
+                    self._complete(ended_at=DIRECT_END,q_ended=q.tolist(),next_carton=self.next_decision)
                     return
                 self.record(kind='next_carton_start_decision',cycle_task_id=self.task_id,**self.next_decision)
                 self._motion(self.release_segment+1)
@@ -422,6 +481,11 @@ class Cycle:
                 gripping=self.state=='ESTABLISH_VACUUM';prefix='grip' if gripping else 'release'
                 if gripping:self.contact_check(q,self.plan)
                 elif np.max(abs(q-self.release_q()))>self.at_end_rad:raise ValueError('ROBOT_MOVED_DURING_RELEASE')
+                if self.record_only is not None:
+                    if not self._record_only_dwell(q,pressure,now,gripping):return
+                    if gripping:self.transition(ASSUMED_STATE,pressure=pressure,rule=self.record_only['mode']);self._advance(2)
+                    else:self._released(q,pressure)
+                    return
                 if now-self.entered>self.config[prefix+'_timeout_s']:
                     if gripping and self.grip_failure is not None:
                         last=pressure if pressure['received_s']>self.vacuum_after_s else None
@@ -448,21 +512,7 @@ class Cycle:
                     if gripping:
                         self.transition('ATTACHMENT_CONFIRMED',pressure=pressure)
                         self.vacuum.monitor_holding=True;self._advance(2)
-                    elif self.q_release is not None:
-                        # Separate cycle: the carton is released at q_release;
-                        # withdraw and return empty before the round completes.
-                        self.vacuum.unclaim(released=True);self.release_confirmed=True;self.release_s=self.clock()
-                        self.record(kind='release_confirmed_at_release_pose',cycle_task_id=self.task_id,release_pressure=pressure,q_actual=q.tolist())
-                        if self.after_release is not None:
-                            # 2026-12-09: empty at rest here until the job decides (direct to the next carton or the return).
-                            self.transition(WAIT_NEXT,next_segment=self.release_segment+1,grip_failed=self.grip_failed);return
-                        self._motion(self.release_segment+1)
-                    else:
-                        self.vacuum.unclaim(released=True);self.release_s=self.clock()
-                        if self.grip_failed:
-                            self.transition('COMPLETE',result=GRIP_FAILED_RESULT,release_pressure=pressure,grip_failure=self.grip_failure_evidence);return
-                        self.physical_complete=self.physical_io
-                        self.transition('COMPLETE',result='PHYSICAL_CYCLE_COMPLETE' if self.physical_io else 'FAKE_DEVICE_CYCLE_COMPLETE',release_pressure=pressure)
+                    else:self._released(q,pressure)
         except Exception as e:
             if self.state=='STOPPING':
                 if now-self.entered>2.:self.transition('STOP_UNCONFIRMED',reason=str(e),stop_confirmed=False)
@@ -474,6 +524,7 @@ class Cycle:
                     hardware_motion=self.hardware_motion,cycle_release_command_attempted=self.release_attempted,
                     cycle_structure=((self.plan or {}).get('cycle_structure') or {}).get('mode'),
                     release_confirmed=self.release_confirmed,release_confirmed_monotonic_s=self.release_s,
+                    **({} if self.record_only is None else dict(pressure_evidence=self.pressure_evidence())),
                     receiver_gate_remaining_s=self.gate_remaining_s(),
                     **({} if self.after_release is None and self.ended_at is None else
                        dict(ended_at=self.ended_at,next_carton=self.next_decision)),

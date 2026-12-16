@@ -313,7 +313,8 @@ class ContinuousWorkbench(SingleWorkbench):
         if job.settings['receiver_clearing']['mode'] == 'OPERATOR_CONFIRM_EACH':
             self.job_clear_button.configure(state='normal' if status['state'] == 'WAIT_OPERATOR_CLEAR' else 'disabled')
         head = (f'作业 {status["job_id"][:8]} · {JOB_STATES.get(status["state"], status["state"])} · '
-                f'已完成 {status["completed"]}/{status["max_cartons"]} 箱')
+                + (f'已完成 {status["completed"]}/{status["max_cartons"]} 箱' if not status.get('pressure_record_only') else
+                 f'已走完 {status["flow_completed"]}/{status["max_cartons"]} 箱（压力显示吸住 {status["completed"]} 箱）'))
         if status.get('batch'):
             # Batch pick (6h): batch and position; one view until the user's view table (6f).
             head += f' · 第 {status["batch"]} 批第 {status.get("batch_position") or 1} 箱 · 下一视角：同一视角（视角表未提供）'

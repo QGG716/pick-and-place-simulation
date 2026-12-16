@@ -283,6 +283,10 @@ def build(args, folder):
                                     if args.batch else {}),
                                  **(dict(grip_failed_target=dict(mode=args.grip_failed_target, basis='user decision 2026-12-07 (fake-io)'))
                                     if args.grip_failed_target else {})))
+    if args.pressure_record_only:
+        grip, release = (float(x) for x in args.pressure_record_only.split(','))
+        c['vacuum']['pressure_record_only'] = dict(mode='RECORD_ONLY_SHORT_DWELL', grip_dwell_s=grip, release_dwell_s=release,
+                                                   basis='user decision 2026-12-16 (fake-io)')
     if args.grip_fail_at:
         c['grip_failure_policy'] = dict(mode='RECORD_RELEASE_AND_CONTINUE_EMPTY', basis='user decision 2026-12-01 (fake-io)')
     if args.live_pause:
@@ -443,6 +447,8 @@ def main():
     ap.add_argument('--taken-presence', choices=('REQUIRE_GONE', 'OFF'), default=None,
                     help='continuous_job.batch.taken_presence mode (absent = not configured = OFF)')
     ap.add_argument('--grip-fail-at', default=None, help='comma list: these grips (1-based, in job order) build no vacuum')
+    ap.add_argument('--pressure-record-only', default=None, metavar='GRIP_S,RELEASE_S',
+                    help='vacuum.pressure_record_only with these valve dwells (user decision 2026-12-16)')
     ap.add_argument('--grip-failed-target', default=None, choices=['SKIP_REST_OF_JOB'])
     ap.add_argument('--direct-next', action='store_true',
                     help='continuous_job.batch.next_carton_start RELEASE_POSE_DIRECT (user decision 2026-12-09)')

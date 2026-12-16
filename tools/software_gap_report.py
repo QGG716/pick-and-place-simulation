@@ -62,7 +62,7 @@ def task_times(root, task_id):
             t.setdefault('stage_' + str(e.get('state')), e['host_monotonic_s'])
         elif k == 'motion_task' and int(e.get('segment', -1)) == 0:
             t.setdefault('first_submit', e['host_monotonic_s'])
-        elif k in ('release_confirmed_at_release_pose',):
+        elif k in ('release_confirmed_at_release_pose', 'release_assumed_at_release_pose'):
             t.setdefault('release_confirmed', e['host_monotonic_s'])
         elif k == 'standing_observation':
             t.setdefault('standing', dict(receipt_age_at_bind_s=e.get('receipt_age_at_bind_s'), build_s=e.get('build_s')))

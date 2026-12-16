@@ -181,7 +181,14 @@ def _not_carried(r):
 
 
 def _carried(rounds):
-    return sum(1 for r in rounds if r.get('cycle_state') == 'COMPLETE' and not _not_carried(r))
+    """Rounds whose carton left as far as the records say: with vacuum.pressure_record_only (2026-12-16) only those whose
+    recorded readings show the hold (pressure_evidence.held), although every round counts for the flow."""
+    return sum(1 for r in rounds if r.get('cycle_state') == 'COMPLETE' and not _not_carried(r)
+               and (r.get('pressure_evidence') is None or r['pressure_evidence'].get('held') is True))
+
+
+def _flow_completed(rounds):
+    return sum(1 for r in rounds if r.get('cycle_state') == 'COMPLETE')
 
 
 def settings(config):
@@ -795,6 +802,7 @@ class ContinuousJob:
             return dict(job_id=self.job_id, state=self.state, detail=self.detail, batch=getattr(self, 'batch_no', None),
                         batch_position=(self.rounds[-1].get('batch_position') if self.rounds else None),
                         completed=_carried(self.rounds),
+                        **({} if not self._pressure_record_only() else dict(flow_completed=_flow_completed(self.rounds), pressure_record_only=True)),
                         grip_failed_rounds=sum(1 for r in self.rounds if r.get('grip_failed')),
                         carton_still_present_rounds=sum(1 for r in self.rounds if r.get('carton_still_present')),
                         **({} if 'grip_failed_target' not in self.settings else
@@ -854,8 +862,7 @@ class ContinuousJob:
                 # job (MAX_CONSECUTIVE_GRIP_FAILURES, implementer's value).
                 done = self._count_toward_limit()
                 if done >= self.settings['max_cartons']:
-                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱' if 'grip_failed_streak' not in self.settings
-                                   else f'{done} 轮（吸附确认 {_carried(self.rounds)} 箱）')
+                    raise JobEnded('CARTON_COUNT_REACHED', self._count_text(done))
                 streak = self._grip_failed_streak()
                 if streak >= MAX_CONSECUTIVE_GRIP_FAILURES and 'grip_failed_streak' not in self.settings:
                     raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
@@ -1077,9 +1084,19 @@ class ContinuousJob:
     def _count_toward_limit(self):
         """Rounds counted against max_cartons: the confirmed cartons, or under grip_failed_streak (user decision
         2026-12-14) every round that completed its flow."""
-        if 'grip_failed_streak' in self.settings:
-            return sum(1 for r in self.rounds if r.get('cycle_state') == 'COMPLETE')
+        if 'grip_failed_streak' in self.settings or self._pressure_record_only():
+            return _flow_completed(self.rounds)
         return _carried(self.rounds)
+
+    def _pressure_record_only(self):
+        """vacuum.pressure_record_only (user decision 2026-12-16): no round's suction result changes the job's flow."""
+        from ..single_carton.vacuum import pressure_record_only
+        return pressure_record_only((self.config or {}).get('vacuum')) is not None
+
+    def _count_text(self, done):
+        if self._pressure_record_only():
+            return f'{done} 轮（压力显示吸住 {_carried(self.rounds)} 箱；压力只记录，不影响流程）'
+        return f'{done} 箱' if 'grip_failed_streak' not in self.settings else f'{done} 轮（吸附确认 {_carried(self.rounds)} 箱）'
 
     def _grip_failed_streak(self):
         # A carton seen still in place (taken_gone, only with taken_presence REQUIRE_GONE) counts like a failed grip.
@@ -1225,7 +1242,8 @@ class ContinuousJob:
             self._sleep()
         status = c.status()
         round_record.update(cycle_state=c.state, cycle_reason=c.reason, physical_result=status.get('physical_result'),
-                            release_confirmed=status.get('release_confirmed'), grip_failed=bool(status.get('grip_failed')))
+                            release_confirmed=status.get('release_confirmed'), grip_failed=bool(status.get('grip_failed')),
+                            **({} if status.get('pressure_evidence') is None else dict(pressure_evidence=status['pressure_evidence'])))
         self.release_s = self.clock()
         self._event(kind='round_cycle_terminal', round=round_record['round'], task_id=m.task_id, cycle=status)
         # ui_gc (round 3 task 3.2): this process's collections since the previous round, into the job record.
@@ -1250,8 +1268,7 @@ class ContinuousJob:
                 self._check_stop()
                 done = self._count_toward_limit()
                 if done >= self.settings['max_cartons']:
-                    raise JobEnded('CARTON_COUNT_REACHED', f'{done} 箱' if 'grip_failed_streak' not in self.settings
-                                   else f'{done} 轮（吸附确认 {_carried(self.rounds)} 箱）')
+                    raise JobEnded('CARTON_COUNT_REACHED', self._count_text(done))
                 streak = self._grip_failed_streak()
                 if streak >= MAX_CONSECUTIVE_GRIP_FAILURES and 'grip_failed_streak' not in self.settings:
                     raise JobEnded('GRIP_FAILED_REPEATEDLY', f'连续 {streak} 轮')
