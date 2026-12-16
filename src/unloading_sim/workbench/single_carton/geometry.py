@@ -1053,7 +1053,8 @@ def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_po
         poses=[]
         for x,y in offsets:
             T=T0.copy();T[:3,3]+=fu*x+fv*y;poses.append(T)
-        many=valid_cups_many(poses,face,rings,normal,margin_m,support_tree=tree,batch=batch)
+        # candidate_generation_implementation kd_workers (2026-12-16): the same queries on that many threads, same answers.
+        many=valid_cups_many(poses,face,rings,normal,margin_m,support_tree=tree,batch=batch,workers=(CANDIDATE_GENERATION.get() or {}).get('kd_workers',1))
         best={}
         for (x,y),T,ok in zip(offsets,poses,many):
             count=sum(ok.values())

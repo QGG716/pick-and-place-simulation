@@ -926,6 +926,9 @@ def issues(c):
     # Candidate strategy switches (user decisions 2026-11-25), PYTHON flow only; absent keeps the current behaviour.
     from .candidate_strategy import config_issues as strategy_issues
     errors+=strategy_issues(c)
+    # release_side_cache (user decision 2026-12-16; absent = off).
+    from .release_side import config_issues as release_side_issues
+    errors+=release_side_issues(c)
     twins=c.get('ik_winding_twins')
     if twins is not None:
         # User decision 2026-11-25 ("先去重分支"): IK solutions equal modulo 2*pi on every joint

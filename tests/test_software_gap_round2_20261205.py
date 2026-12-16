@@ -757,11 +757,11 @@ class _SyncPool:
     def __init__(self, points):
         self.points, self.calls = points, []
 
-    def submit(self, frame, world_camera, item, masks, index, geometry, policy):
+    def submit(self, frame, world_camera, item, masks, index, geometry, policy, options=None):
         from concurrent.futures import Future
         from unloading_sim.workbench.single_carton import perception as P
         self.calls.append(index)
-        out = Future(); out.set_result(P._recover_one(frame, self.points, world_camera, item, masks, index, geometry, policy))
+        out = Future(); out.set_result(P._recover_one(frame, self.points, world_camera, item, masks, index, geometry, policy, options))
         return out
 
 

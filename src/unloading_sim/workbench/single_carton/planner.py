@@ -38,7 +38,8 @@ IK_RANDOM_SEEDS=64
 # (field 7fc259a5: the only J5-same-sign branch was the fourth).
 IK_BRANCHES_CHECKED=4
 from .candidate_strategy import (family_policy,screen_policy,inheritance_policy,family_key,family_label,interleave_families,
-                                 family_first,load as inherit_load,record as inherit_record)
+                                 family_first,load as inherit_load,record as inherit_record,
+                                 by_grip_pose,match_grip_pose,inherited_release_points)
 # ik_winding_twins (user decision 2026-11-25): two IK solutions whose joints
 # all agree modulo 2*pi within this tolerance are the same arm configuration
 # (field 4ab96638: J6 90 / -270 deg twins took two of the four branch slots).
@@ -955,7 +956,8 @@ class SinglePlanner(EmptyPlanner):
         # Step 4 mechanisms, each off unless enabled in the config (契约 A).
         self.resident=None;self.task_start=None;self.evidence=None;self.build_lock=threading.RLock()
         self.hash_cache={};self.binding_evidence=None
-        self.inherited=[];self.inheritance_evidence=None
+        self.inherited=[];self.inheritance_evidence=None;self.inheritance_pool=[]
+        self.release_side_caches={};self.release_side_folder=None    # shared by every task copy of this planner
         self.debug_obstacles=None;self.task_world=None;self.scene_world=None;self.scene_fingerprint=None;self.scene_handles={};self.scene_lock=threading.Lock()
         # Receiver gate (user decision L 2026-12-03): the previous carton's drop
         # envelope stays an obstacle of the segments that may run before the
@@ -1711,7 +1713,8 @@ class SinglePlanner(EmptyPlanner):
             inheritance=inheritance_policy(self.site)
             if (inheritance and inheritance['mode']=='IK_SEEDS_AND_FAMILY_FIRST' and self.inherited
                     and name.startswith('approach-endpoint-ik')):
-                solutions,first=family_first(solutions,self.inherited,inheritance['family_tolerance_rad'])
+                solutions,first=family_first(solutions,self.inherited,inheritance['family_tolerance_rad'],
+                                             **(dict(keep_wrist_side=True) if by_grip_pose(inheritance) else {}))
                 record['inherited_family_first']=dict(moved_first=first,tolerance_rad=inheritance['family_tolerance_rad'],
                                                       tasks=[e.get('task_id') for e in self.inherited])
             twins=self.site.get('ik_winding_twins')
@@ -4459,7 +4462,7 @@ class SinglePlanner(EmptyPlanner):
         for k,angle in enumerate(turns):
             g=goal if angle is None else rp.turned(goal,angle);t0=T0 if angle is None else rp.turned(T0,angle)
             name='release-region-ik-'+tag+('' if angle is None else f'-edge{k}')
-            solutions,_=self.endpoint_ik(g,[list(map(float,x)) for x in seeds],sub,name,cancelled,list(map(float,qe)),client=client)
+            solutions=self.release_side_ik(g,seeds,sub,name,cancelled,qe,client)
             for sol in solutions:
                 sol=np.asarray(sol,float);T=self.coordinate_model.tcp(sol);c=rp.check(t0,T,drop)
                 if angle is not None:
@@ -4469,6 +4472,32 @@ class SinglePlanner(EmptyPlanner):
                 if c['valid'] and (best is None or np.abs(sol-qe).sum()<np.abs(best[0]-qe).sum()):best=(sol,g,c)
             if best is not None:break
         return best
+    def release_side(self):
+        """release_side_cache (user decision 2026-12-16): the store shared with the other planning process, or None."""
+        from . import release_side
+        site=getattr(self,'site',None);setting=release_side.policy(site) if isinstance(site,dict) else None
+        folder=getattr(self,'release_side_folder',None)
+        if setting is None or folder is None:return None
+        holder=getattr(self,'release_side_caches',None)
+        if holder is None:holder=self.release_side_caches={}
+        key=(str(folder),self.config_digest())
+        if key not in holder:holder[key]=release_side.ReleaseSideCache(Path(folder)/setting['store'],setting,release_side.static_digest(site))
+        return holder[key]
+    def release_side_ik(self,goal,seeds,sub,name,cancelled,qe,client):
+        """The native IK solutions of a tool-down release pose; with release_side_cache solved once per release point
+        (all branches, with the fixed spread seeds) and turned about J6 for every later carton, each checked by FK."""
+        seeds=[list(map(float,x)) for x in seeds];reference=list(map(float,qe));cache=self.release_side()
+        if cache is None:return self.endpoint_ik(goal,seeds,sub,name,cancelled,reference,client=client)[0]
+        lower,upper,_,_=self.limits.arrays();solutions=cache.solutions(goal,self.coordinate_model.tcp,lower,upper)
+        if not solutions:
+            solutions=self.endpoint_ik(goal,seeds+self.spread_seeds(),sub,name,cancelled,reference,client=client)[0]
+            cache.store(goal,solutions);return solutions
+        # endpoint_ik's own handling of the solutions (winding nearest the reference, posture order, wrist limits).
+        if ik_winding_nearest(self.site):solutions,_=nearest_windings(solutions,np.asarray(reference,float),lower,upper)
+        solutions=posture.order(self.posture_policy,solutions,np.asarray(reference,float))
+        if self.wrist_limits and self.wrist_reference is not None:
+            solutions=[x for x in solutions if not wrist_branch_violation(self.wrist_limits,self.wrist_reference,[x])]
+        return solutions
     def belt_release_tool_yz(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled,client,box,receiver,note):
         """release_pose transverse_belts tool_orientation TOOL_FACE_PARALLEL_TO_BASE_YZ (user 2026-12-13 "改为脱垛后以吸具
         平行于yz平面的姿态释放到横带上"): (q_release, goal_tcp, check) of one belt point, or None.
@@ -4546,6 +4575,9 @@ class SinglePlanner(EmptyPlanner):
             key=(round(float(warm[0]),6),round(float(warm[1]),6))
             if key in [(round(x[0],6),round(x[1],6)) for x in points]:
                 points=[warm]+[x for x in points if (round(x[0],6),round(x[1],6))!=key]
+        # cross_cycle_inheritance release_point INHERITED_FIRST (user decision 2026-12-16): the release points of the plans
+        # matched to this grip first, the others in the unchanged order behind them.
+        points,inherited_points=inherited_release_points(inheritance_policy(getattr(self,'site',None) or {}),getattr(self,'inherited',None),points)
         done={tuple(t['point']) for t in tried if t.get('profile')==name}
         drop=float((self.release_evidence or {}).get('lowered_by_m',0.) or 0.)
         seeds=[list(self.q_release)]+[o['q'] for o in (self.release_evidence or {}).get('branch_options') or []]
@@ -4592,6 +4624,8 @@ class SinglePlanner(EmptyPlanner):
             states,_=transfer_path(qR)
             return line_states(qe,qR) if states is None else states
         workers=[c for c in (clients or [primary])] or [primary]
+        # release_side_cache (2026-12-16); a withdraw changes where the return starts: not used with one.
+        release_side=None if cycle_structure.withdraws(self.cycle_policy) else self.release_side() if hasattr(self,'release_side') else None
         rows=[];fallback=None;started=time.monotonic()
         def reject(row,reason):
             row.update(result='REJECTED',reason=str(reason)[:400])
@@ -4668,6 +4702,11 @@ class SinglePlanner(EmptyPlanner):
                     rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
                 if wrong:reject(row,'RETURN_J1:'+json.dumps(wrong));return row
+                if release_side is not None and not r.get('return_line_reused') and release_side.return_line_passed(qw,q):
+                    # release_side_cache: this return line passed before; the planned return and its full audit decide.
+                    row['screen']['return_line']='PASSED_BEFORE_RELEASE_SIDE_CACHE_FULL_AUDIT_DECIDES'
+                    row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY',return_line_reused=True)
+                    return row
                 back=self.joint_line_check(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q,sub,'release-region-return-line-'+tag,cancelled,client)
                 row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
                 if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
@@ -4910,6 +4949,8 @@ class SinglePlanner(EmptyPlanner):
                         reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_MINIMUM_ONLY_FALLBACK_ALREADY_KEPT')
                         tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
                     k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'])
+                    # Tried once per target: after a later rejection every return line is checked again.
+                    if found.get('return_line_reused'):r['return_line_reused']=True
                     detach_failed()
                     try:
                         if cycle_structure.merged_loaded(self.cycle_policy):
@@ -4955,6 +4996,7 @@ class SinglePlanner(EmptyPlanner):
         region=dict(policy=self.release_policy.get('position_region'),configured_point=list(self.release_policy['position_xy_m']),
                     height_m=self.release_policy['start_height_m'],lowered_by_m=drop,profile=name,points=len(points),screened=rows,
                     workers=len(workers),wall_s=time.monotonic()-started,basis=(self.release_policy.get('position_region') or {}).get('basis'))
+        if inherited_points:region['inherited_points_first']=inherited_points
         if receivers:
             # release_pose transverse_belts (2026-12-11): the belts and, per belt, the screened points' outcomes.
             region['transverse_belts']=rp.belts(self.release_policy)
@@ -5850,6 +5892,7 @@ class SinglePlanner(EmptyPlanner):
             # (all candidates of one target share it; in-face shifts only).
             try:self.derive_tool_down_release(q,folder,cancelled,rigid(candidates[0]['tcp_pose']))
             except ValueError as e:failures.append(dict(target=box['id'],reason=str(e)));return None
+        self.select_inherited(box,candidates,folder)
         considered=[i for i in range(len(candidates)) if candidate_filter is None or i in candidate_filter]
         viable=[]
         from .holding_capacity import evaluate,enforced
@@ -6002,12 +6045,26 @@ class SinglePlanner(EmptyPlanner):
             self.cleanup_threads.append(thread);thread.start()
     def cycle_mode(self):
         return (self.cycle_policy or {}).get('mode','FOUR_SEGMENT')
+    def select_inherited(self,box,candidates,folder):
+        """cross_cycle_inheritance match GRIP_POSE: this target's entries (candidate_strategy.match_grip_pose); else unchanged."""
+        policy=inheritance_policy(self.site)
+        if not by_grip_pose(policy):return
+        self.inherited,rows=match_grip_pose(policy,self.inheritance_pool,[c['tcp_pose'] for c in candidates])
+        evidence=dict(target=box['id'],available=len(self.inheritance_pool),matched=rows,
+                      status='USED' if rows else 'NO_MATCHING_ENTRY',scope='SEEDS_AND_ORDER_ONLY_EVERY_CHECK_ON_THE_CURRENT_TASK')
+        if self.inheritance_evidence is not None:self.inheritance_evidence.setdefault('targets',[]).append(evidence)
+        self.write_evidence(folder/(box['id']+'-inherited.json'),evidence,'inherited.json')
     def record_inheritance(self,policy,folder,q,index,candidate,segments):
         """Store this PLAN_READY plan's approach/contact configurations for later tasks."""
         last={s['stage']:s['package']['prepared']['points'][-1]['q'] for s in segments if s['stage'] in ('approach','contact')}
         entry=dict(task_id=folder.name,q_start=list(map(float,q)),approach_q=list(map(float,last['approach'])),
                    contact_q=list(map(float,last['contact'])),candidate_index=int(index),active_ids=list(candidate['active_ids']),
                    lift_along_face_m=(candidate.get('contact_search') or {}).get('lift_along_face_m'),cycle_mode=self.cycle_mode())
+        if by_grip_pose(policy):
+            entry['contact_tcp']=np.asarray(candidate['tcp_pose'],float).tolist()
+            region=(getattr(self,'release_evidence',None) or {}).get('release_region') or {};chosen=region.get('chosen')
+            if chosen:entry['release']=dict(point=[float(x) for x in chosen['point']],receiver=chosen.get('receiver'),
+                                            q_release=list(map(float,chosen['q_release'])),profile=region.get('profile'))
         try:return dict(status='RECORDED',store=str(inherit_record(policy,folder,entry)),entry=entry)
         except OSError as error:return dict(status='STORE_WRITE_FAILED',error=str(error)[:200])
     def plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None):
@@ -6081,10 +6138,15 @@ class SinglePlanner(EmptyPlanner):
         if self.return_j1_rad is not None and not cycle_structure.returns_to_observation(self.cycle_policy):
             raise ValueError('RETURN_J1_NEEDS_RETURN_TO_OBSERVATION_START')
         # cross_cycle_inheritance (user decision 2026-11-25, default absent: none).
-        self.inherited=[];self.inheritance_evidence=None
+        self.inherited=[];self.inheritance_evidence=None;self.inheritance_pool=[]
+        self.release_side_folder=folder.parent
+        if self.release_side() is not None:self.release_side().refresh()
         inheritance=inheritance_policy(self.site)
         if inheritance is not None:
             self.inherited,self.inheritance_evidence=inherit_load(inheritance,folder,q,self.cycle_mode())
+            if by_grip_pose(inheritance):
+                # match GRIP_POSE (user decision 2026-12-16): chosen per target once its contact candidates exist.
+                self.inheritance_pool,self.inherited=self.inherited,[]
             timing.write_json(folder/'cross-cycle-inheritance-input.json',self.inheritance_evidence,'cross-cycle-inheritance-input.json',ensure_ascii=False)
         lap('inheritance')
         # Unified deadline for every native request of this plan (None: unchanged).
@@ -6259,6 +6321,11 @@ class SinglePlanner(EmptyPlanner):
                     plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
                         stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in PRE_GATE_STAGES],
                         gate='TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME',basis=self.drop_obstacle.get('basis'))
+                if self.release_side() is not None:
+                    side=self.release_side();back=next((s for s in segments if s['stage']=='return_empty'),None)
+                    if back is not None and not cycle_structure.withdraws(self.cycle_policy):
+                        side.store_return_line(self.q_release,back['package']['prepared']['points'][-1]['q'])
+                    plan['release_side_cache']=dict(side.setting,store=str(side.path),counts=dict(side.counts),save_error=side.save())
                 if inheritance is not None:
                     plan['cross_cycle_inheritance']=dict(input=self.inheritance_evidence,recorded=self.record_inheritance(inheritance,folder,q,i,candidate,segments))
                 if self.task_start is not None:plan['resident_task_start']=self.task_start

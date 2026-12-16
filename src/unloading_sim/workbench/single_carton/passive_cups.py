@@ -109,8 +109,8 @@ def facing(candidate, world, box, p):
         base = local @ T[:3, :3].T + T[:3, 3]
         samples = (base[None, :, :] + steps[:, None, None] * axis).reshape(-1, 3)
         hits = []
+        lo = samples.min(0); hi = samples.max(0)
         for o in others:
-            lo = samples.min(0); hi = samples.max(0)
             c = np.asarray(o.get('pose', np.eye(4).tolist()), float)[:3, 3]
             # Cheap reject: an object whose centre is far beyond any extent.
             reach = np.linalg.norm(np.asarray(o.get('size', [1., 1., 1.]), float)) if 'size' in o else np.inf

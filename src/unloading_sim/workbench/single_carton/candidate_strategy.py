@@ -22,6 +22,15 @@ plan still passes every planning check and the mandatory final audit.
    task records. A new task uses them as extra IK seeds and (optionally) tries
    IK branches of the same configuration family first. Paths, scenes and
    observations are never reused; every check runs on the current task.
+   ``match: GRIP_POSE`` (user decision 2026-12-16 "一是"跨轮继承"要生效"; absent =
+   Q_START, unchanged): in the field every round starts somewhere else (a rough
+   manual start, or the previous carton's release pose), so the frozen q_start
+   never matched and nothing was inherited. An entry is used when one of this
+   target's contact candidates lies near the entry's contact TCP pose
+   (``match_position_m``, ``match_angle_deg``), the nearest entries first.
+   ``release_point: INHERITED_FIRST``: the release points those plans used are
+   screened before the others. Order and seeds only: no check, threshold or
+   candidate is removed, and the full search follows when they do not pass.
 """
 import json
 import math
@@ -36,6 +45,10 @@ SCREEN_MODES = ('ENDPOINTS_ONLY', 'APPROACH_JOINT_LINE')
 INHERITANCE_MODES = ('IK_SEEDS', 'IK_SEEDS_AND_FAMILY_FIRST')
 INHERITANCE_DEFAULTS = dict(max_entries=3, family_tolerance_rad=.5, max_q_start_deviation_deg=1.,
                             store='cross-cycle-inheritance.json')
+INHERITANCE_MATCHES = ('Q_START', 'GRIP_POSE')
+INHERITANCE_RELEASE_POINTS = ('CONFIGURED_ORDER', 'INHERITED_FIRST')
+# match GRIP_POSE: implementer's values. They only decide whose seeds and release points are tried first.
+GRIP_MATCH_DEFAULTS = dict(match_position_m=.10, match_angle_deg=20., keep_entries=60)
 STORE_SCHEMA = 'eco65_cross_cycle_inheritance_v1'
 
 
@@ -71,7 +84,29 @@ def inheritance_policy(config):
     store = out['store']
     if not isinstance(store, str) or not store.endswith('.json') or '/' in store or '\\' in store or store.startswith('.'):
         raise ValueError('CROSS_CYCLE_INHERITANCE_STORE_INVALID')
+    if out.get('match', 'Q_START') not in INHERITANCE_MATCHES:
+        raise ValueError('CROSS_CYCLE_INHERITANCE_MATCH_INVALID')
+    if out.get('release_point', 'CONFIGURED_ORDER') not in INHERITANCE_RELEASE_POINTS:
+        raise ValueError('CROSS_CYCLE_INHERITANCE_RELEASE_POINT_INVALID')
+    if by_grip_pose(out):
+        for key, low, high in (('match_position_m', .02, .2), ('match_angle_deg', 5., 45.)):
+            out.setdefault(key, GRIP_MATCH_DEFAULTS[key])
+            if type(out[key]) not in (int, float) or not math.isfinite(out[key]) or not low <= out[key] <= high:
+                raise ValueError(f'CROSS_CYCLE_INHERITANCE_{key.upper()}_INVALID')
+        out.setdefault('keep_entries', GRIP_MATCH_DEFAULTS['keep_entries'])
+        if type(out['keep_entries']) is not int or not 20 <= out['keep_entries'] <= 200:
+            raise ValueError('CROSS_CYCLE_INHERITANCE_KEEP_ENTRIES_INVALID')
+    elif out.get('release_point') == 'INHERITED_FIRST' or set(out) & set(GRIP_MATCH_DEFAULTS):
+        raise ValueError('CROSS_CYCLE_INHERITANCE_NEEDS_MATCH_GRIP_POSE')
     return out
+
+
+def by_grip_pose(policy):
+    return bool(policy) and policy.get('match') == 'GRIP_POSE'
+
+
+def release_point_first(policy):
+    return by_grip_pose(policy) and policy.get('release_point') == 'INHERITED_FIRST'
 
 
 def config_issues(config):
@@ -84,7 +119,9 @@ def config_issues(config):
              '{mode: ENDPOINTS_ONLY（缺省行为）或 APPROACH_JOINT_LINE（预检时检查 q_start 到接近构型的关节直线，通过的分支和候选优先）, basis: 依据}'),
             ('cross_cycle_inheritance', inheritance_policy,
              '{mode: IK_SEEDS 或 IK_SEEDS_AND_FAMILY_FIRST, basis: 依据, max_entries: 1-10（缺省 3）, '
-             'family_tolerance_rad: 0.05-1.5（缺省 0.5）, max_q_start_deviation_deg: 0-5（缺省 1）, store: 文件名（缺省 cross-cycle-inheritance.json）}')):
+             'family_tolerance_rad: 0.05-1.5（缺省 0.5）, max_q_start_deviation_deg: 0-5（缺省 1）, store: 文件名（缺省 cross-cycle-inheritance.json）, '
+             'match: Q_START（缺省）或 GRIP_POSE（按抓取位姿匹配：match_position_m 0.02-0.2、match_angle_deg 5-45、keep_entries 20-200）, '
+             'release_point: CONFIGURED_ORDER（缺省）或 INHERITED_FIRST（需 match GRIP_POSE）}')):
         try:
             check(config)
         except ValueError:
@@ -173,6 +210,13 @@ def load(policy, folder, q_start, cycle_mode):
         if entry.get('cycle_mode') != cycle_mode:
             evidence['rejected'].append(dict(task_id=entry.get('task_id'), reason='CYCLE_STRUCTURE_DIFFERS'))
             continue
+        if by_grip_pose(policy):
+            # Matched per target against its contact candidates (match_grip_pose), not here.
+            if not _pose_ok(entry.get('contact_tcp')):
+                evidence['rejected'].append(dict(task_id=entry.get('task_id'), reason='NO_GRIP_POSE_RECORDED'))
+            else:
+                usable.append(entry)
+            continue
         deviation = float(np.max(np.abs(q0 - np.asarray(q_start, float))))
         if deviation > limit:
             evidence['rejected'].append(dict(task_id=entry.get('task_id'), reason='Q_START_DIFFERS',
@@ -181,14 +225,80 @@ def load(policy, folder, q_start, cycle_mode):
         usable.append(entry)
         if len(usable) >= policy['max_entries']:
             break
+    if by_grip_pose(policy):
+        evidence['status'] = 'AVAILABLE_MATCHED_PER_TARGET' if usable else 'NO_MATCHING_ENTRY'
+        evidence['available'] = len(usable)
+        return usable, evidence
     evidence['entries'] = [dict(task_id=e.get('task_id'), approach_q=e['approach_q'], contact_q=e['contact_q'],
                                 candidate_index=e.get('candidate_index')) for e in usable]
     evidence['status'] = 'USED' if usable else 'NO_MATCHING_ENTRY'
     return usable, evidence
 
 
+def _pose_ok(value):
+    try:
+        T = np.asarray(value, float)
+    except (TypeError, ValueError):
+        return False
+    return T.shape == (4, 4) and bool(np.all(np.isfinite(T)))
+
+
+def match_grip_pose(policy, entries, tcp_poses):
+    """match GRIP_POSE: the entries whose contact TCP pose lies near one of this target's contact candidates.
+
+    ``entries`` newest first (load). Distance = the nearest candidate's TCP position within match_position_m whose
+    orientation lies within match_angle_deg; nearest entry first, the newer one of equals. One entry per contact
+    configuration and release point is kept (repeated jobs on one stack store the same plan many times). Returns
+    (entries, evidence rows); an empty list leaves the search exactly as without inheritance."""
+    poses = np.asarray([np.asarray(T, float) for T in tcp_poses], float).reshape(-1, 4, 4)
+    if not len(poses) or not entries:
+        return [], []
+    limit = math.cos(math.radians(policy['match_angle_deg']))
+    rows = []
+    for age, entry in enumerate(entries):
+        T = np.asarray(entry['contact_tcp'], float)
+        distance = np.linalg.norm(poses[:, :3, 3] - T[:3, 3], axis=1)
+        cosine = (np.einsum('nij,ij->n', poses[:, :3, :3], T[:3, :3]) - 1.) / 2.
+        ok = np.flatnonzero((distance <= policy['match_position_m']) & (cosine >= limit))
+        if not len(ok):
+            continue
+        k = int(ok[np.argmin(distance[ok])])
+        rows.append((round(float(distance[k]), 4), age, k, float(np.degrees(np.arccos(np.clip(cosine[k], -1., 1.)))), entry))
+    rows.sort(key=lambda r: r[:2])
+    kept, evidence = [], []
+    for distance, age, k, angle, entry in rows:
+        point = (entry.get('release') or {}).get('point')
+        if any((e.get('release') or {}).get('point') == point and same_family(entry['contact_q'], e['contact_q'], .05) for e in kept):
+            continue
+        kept.append(entry)
+        evidence.append(dict(task_id=entry.get('task_id'), distance_m=distance, angle_deg=angle, nearest_candidate=k,
+                             approach_q=entry['approach_q'], contact_q=entry['contact_q'], release=entry.get('release'),
+                             candidate_index=entry.get('candidate_index')))
+        if len(kept) >= policy['max_entries']:
+            break
+    return kept, evidence
+
+
+def inherited_release_points(policy, entries, points):
+    """release_point INHERITED_FIRST: ``points`` with the matched plans' release points first (same points, no removal)."""
+    if not release_point_first(policy) or not entries:
+        return list(points), []
+    known = {(round(float(p[0]), 6), round(float(p[1]), 6)): p for p in points}
+    first = []
+    for entry in entries:
+        point = (entry.get('release') or {}).get('point')
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            continue
+        key = (round(float(point[0]), 6), round(float(point[1]), 6))
+        if key in known and key not in first:
+            first.append(key)
+    return ([known[k] for k in first] + [p for k, p in ((((round(float(p[0]), 6), round(float(p[1]), 6))), p) for p in points) if k not in first],
+            [list(k) for k in first])
+
+
 def record(policy, folder, entry, keep=20):
     """Append one PLAN_READY entry (atomic replace; the newest ``keep`` entries are retained)."""
+    keep = policy.get('keep_entries', keep)
     path = store_path(folder, policy)
     entries = []
     if path.is_file():
@@ -205,10 +315,15 @@ def record(policy, folder, entry, keep=20):
     return path
 
 
-def family_first(solutions, inherited, tolerance):
-    """Stable partition: solutions in the configuration family of an inherited approach first."""
-    if not inherited:
+def family_first(solutions, inherited, tolerance, keep_wrist_side=False):
+    """Stable partition: solutions in the configuration family of an inherited approach first.
+
+    ``keep_wrist_side`` (match GRIP_POSE): only solutions with the J5 sign of the first-ranked solution are moved.
+    An earlier plan may have been a wrist flip that was forced by that scene; it must not put the flip first again
+    where the unchanged order starts with a branch that does not flip."""
+    if not inherited or not solutions:
         return list(solutions), []
-    first = [q for q in solutions if any(same_family(q, e['approach_q'], tolerance) for e in inherited)]
+    first = [q for q in solutions if any(same_family(q, e['approach_q'], tolerance) for e in inherited)
+             and (not keep_wrist_side or (q[4] >= 0) == (solutions[0][4] >= 0))]
     rest = [q for q in solutions if not any(q is f for f in first)]
     return first + rest, first
