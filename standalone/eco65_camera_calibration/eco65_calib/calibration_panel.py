@@ -24,6 +24,34 @@ from . import tcp_calibration as tc
 
 MONO = ('Consolas', 9) if sys.platform == 'win32' else ('DejaVu Sans Mono', 9)
 
+CORNER_MAP_NOTE = ('标签下方的橙色数字 = 标签号；每个标签四角的 c0–c3 = 触点角点名里的 _c0–_c3（tag12_c2 即 12 号标签的 c2 角）。\n'
+                   '这是从印刷面看的样子。板在相机画面里时，左侧预览会用红圈标出所选角点，以画面为准。')
+
+
+def corner_map_image(board, name='', dpi=48):
+    """RGB map of ``board`` seen from its printed face: tag numbers, c0-c3 at each
+    tag's corners (board file order, which is what tagN_cK names), ``name`` in red."""
+    img = cv2.cvtColor(board.printable(dpi), cv2.COLOR_GRAY2RGB)
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    for tag, C in board.corners.items():
+        P = np.array([board.print_px(c, dpi) for c in C]); centre = P.mean(0)
+        label = str(tag); (w, h), _ = cv2.getTextSize(label, font, .8, 2)
+        org = tuple(np.round([centre[0]-w/2, P[:, 1].max()+h+6]).astype(int))  # under the tag, pattern stays visible
+        cv2.rectangle(img, (org[0]-3, org[1]-h-3), (org[0]+w+3, org[1]+4), (255, 255, 255), -1)
+        cv2.putText(img, label, org, font, .8, (230, 120, 0), 2, cv2.LINE_AA)
+        for j, p in enumerate(P):
+            q = p+(centre-p)*.17; text = f'c{j}'
+            (w, h), _ = cv2.getTextSize(text, font, .42, 1)
+            o = tuple(np.round(q+[-w/2, h/2]).astype(int))
+            cv2.rectangle(img, (o[0]-2, o[1]-h-2), (o[0]+w+2, o[1]+3), (255, 255, 255), -1)
+            cv2.putText(img, text, o, font, .42, (0, 90, 200), 1, cv2.LINE_AA)
+            cv2.circle(img, tuple(np.round(p).astype(int)), 3, (0, 90, 200), -1)
+    if name:
+        p = board.print_px(board.corner(name), dpi)
+        cv2.circle(img, tuple(np.round(p).astype(int)), 11, (220, 20, 20), 3)
+        cv2.putText(img, name, tuple(np.round(p+[12, -12]).astype(int)), font, .6, (220, 20, 20), 2, cv2.LINE_AA)
+    return img
+
 # Field 2026-11-27: the camera looks ~90 deg away from the arm plane and turns
 # with J1, so it never sees the tool: the touch method is the default.
 MODE_LABELS = {'TIP_TOUCH': '标定板固定在场地 + TCP 尖端触点（推荐）', 'BOARD_ON_TOOL': '标定板固定在吸具上（仅当相机能看到吸具）'}
@@ -317,21 +345,14 @@ class CalibrationPanel:
             cv2.putText(img, name, (centre[0]+10, centre[1]-10), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 40, 40), 2)
 
     def corner_map(self):
-        """The board seen from its printed face, the selected corner in red."""
+        """The board seen from its printed face, c0-c3 of every tag, the selected corner in red."""
         board = self.board(); name = self.corner.get()
-        img = cv2.cvtColor(board.printable(40), cv2.COLOR_GRAY2RGB)
-        for tag, C in board.corners.items():
-            centre = board.print_px(C.mean(0), 40)
-            cv2.putText(img, str(tag), tuple(np.round(centre+[-8, 5]).astype(int)), cv2.FONT_HERSHEY_SIMPLEX, .5, (230, 120, 0), 2)
-        if name:
-            p = board.print_px(board.corner(name), 40)
-            cv2.circle(img, tuple(np.round(p).astype(int)), 10, (220, 20, 20), 3)
-            cv2.putText(img, name, tuple(np.round(p+[12, -12]).astype(int)), cv2.FONT_HERSHEY_SIMPLEX, .6, (220, 20, 20), 2)
+        img = corner_map_image(board, name)
         top = tk.Toplevel(self.root); top.title(f'角点示意图 · {board.name}（从印刷面看）')
         self._map_image = ImageTk.PhotoImage(Image.fromarray(img))
         tk.Label(top, image=self._map_image).pack()
-        tk.Label(top, text=f'红圈 = {name}。板在相机画面里时，左侧预览也会用红圈标出同一个角点，以画面为准。',
-                 fg='#202020').pack(pady=4)
+        tk.Label(top, text=CORNER_MAP_NOTE+(f'\n红圈 = {name}。' if name else ''), fg='#202020',
+                 justify='left').pack(pady=4)
 
     def drop_last(self):
         self._require_session()

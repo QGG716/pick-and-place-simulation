@@ -251,11 +251,16 @@ class Board:
         return img
 
     def print_px(self, p, dpi=300, margin_m=.02):
-        """Pixel of board point p on ``printable`` (seen from the printed face:
-        x to the right for +z boards, mirrored for -z boards)."""
+        """Pixel of board point p on ``printable``, seen from the printed face:
+        +z boards x right / y up; -z boards x right / y down (the camera-style
+        frame, z into the board). For the field AprilGrid (-z) this is the board
+        as mounted: tag 0 bottom left, tag 20 top left, c0 of each tag at its
+        bottom right (Gemini 335L frame of 2026-12-16; before, the map was
+        drawn turned 180 deg)."""
         ppm = dpi/.0254; lo, hi = self.extent()
-        x = (p[0]-lo[0]+margin_m) if self.front_z > 0 else (hi[0]-p[0]+margin_m)
-        return np.array([x*ppm, (hi[1]-p[1]+margin_m)*ppm])
+        x = p[0]-lo[0]+margin_m
+        y = (hi[1]-p[1]+margin_m) if self.front_z > 0 else (p[1]-lo[1]+margin_m)
+        return np.array([x*ppm, y*ppm])
 
     def _paint(self, img, tag, dst):
         """Warp the marker so that its image corner k lands on dst[k] (pixel-centre convention)."""
