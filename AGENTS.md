@@ -20,6 +20,11 @@ User decision 2026-12-16 on field job 252594fe (tree 20261215-90b7300, 5 cartons
   third-layer right carton of frame d6f64edc has its top and takes the top grip. Band and pixels are the implementer's values.
 - The variants drop `batch_recheck_sweep`: nothing reads it since the between-carton recheck is off (2026-12-14); ~4 s per in-batch plan.
 - Variants `single_carton.field_obsR_20261216_fast_cycle.json` / `_gemini335l.json`. Physical acceptance NOT_RUN.
+- Later the same day, user "Gemini 标定已经完成，详询“标定模块提取”，除剪叉升降外，其余改动都合并进现场树": the standalone calibration branch
+  (through b4c1b1e) is merged and its three fixes ported to the workbench panel (corners refined from the whole-board prediction, corner map as
+  mounted with c0-c3, capture waits up to 1 s for the joint reading); no acceptance threshold changed. The field tree carries calibration session
+  20261216-144109-5bf5f7 (Gemini CP2AA630010R, SOLVED_REQUIRES_VALIDATION). Not merged: the scissor lift (user), transverse-sync, dual Gemini,
+  loading, fix/eco65-tasks-20261202. User "相机的位置和d435是一致的": the collision model's camera box stays (2026-12-14 "相机碰撞盒照旧").
 
 # December 15 (night): the UI can always be closed (operator-confirmed forced close)
 
