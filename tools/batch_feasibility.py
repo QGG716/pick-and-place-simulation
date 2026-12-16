@@ -19,6 +19,7 @@ Usage: python tools/batch_feasibility.py RECORD --config CFG --output DIR [--sta
 """
 import argparse
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -47,6 +48,12 @@ def observation(q, model, scene, obs, return_j1_rad=None):
                            robot_sample={'source': 'LIVE'}, world_camera=obs['T_world_camera'],
                            metadata=lambda: dict(observation_id=scene['observation_id'], source='OFFLINE_BATCH_FEASIBILITY_NOT_EXECUTABLE',
                                                  q_start=list(map(float, q))))
+
+
+def copy_stores(source, target):
+    for name in ('cross-cycle-inheritance.json', 'release-side-cache.json'):
+        if (source / name).is_file():
+            shutil.copy2(source / name, target / name)
 
 
 def motion_summary(plan, model):
@@ -90,9 +97,15 @@ def main():
     ap.add_argument('--repeat-last', type=int, default=0,
                     help='round 2 2.4 pseudo batch: after the queue, plan the last carton again N times on the same predicted scene '
                          '(scheduling measurement only: pool and record-audit waits; not a batch of distinct cartons)')
+    ap.add_argument('--stores', help='2026-12-16: folder whose cross-cycle-inheritance.json / release-side-cache.json the planner starts '
+                                     'from and which is updated afterwards (several frames replayed as one job)')
     a = ap.parse_args()
     record = Path(a.record).resolve(); out = Path(a.output).resolve(); out.mkdir(parents=True, exist_ok=False)
     config = load(Path(a.config)); config['record_root'] = str(out / 'workers')
+    stores = None if a.stores is None else Path(a.stores).resolve()
+    if stores is not None:
+        stores.mkdir(parents=True, exist_ok=True)
+        copy_stores(stores, out)          # beside the carton folders, as the record root is beside the task folders
     if a.fast:
         config['fast_planning'] = dict(mode='FAST_THEN_FULL', per_target_budget_s=2.0, basis='decision N 2026-12-03 (offline 0f)')
     if a.job_cache:
@@ -210,6 +223,8 @@ def main():
         if cache is not None:
             report['job_cache'] = dict(cache, **planner.job_cache_end('OFFLINE_FRAME_DONE'))
         planner.authority.invalidate(); planner.close()
+        if stores is not None:
+            copy_stores(out, stores)
     report.update(cartons=rows, batch_size=len([r for r in rows if r['outcome'] == 'PLAN_READY' and 'pseudo_repeat' not in r]),
                   stop=stop, detach_end_precheck=a.detach_end_precheck, overlap=a.overlap, record_worker=a.record_worker,
                   pseudo_repeats=repeats)

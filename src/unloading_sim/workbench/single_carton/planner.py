@@ -4462,7 +4462,7 @@ class SinglePlanner(EmptyPlanner):
         for k,angle in enumerate(turns):
             g=goal if angle is None else rp.turned(goal,angle);t0=T0 if angle is None else rp.turned(T0,angle)
             name='release-region-ik-'+tag+('' if angle is None else f'-edge{k}')
-            solutions=self.release_side_ik(g,seeds,sub,name,cancelled,qe,client)
+            solutions=SinglePlanner.release_side_ik(self,g,seeds,sub,name,cancelled,qe,client)   # through the class: test doubles
             for sol in solutions:
                 sol=np.asarray(sol,float);T=self.coordinate_model.tcp(sol);c=rp.check(t0,T,drop)
                 if angle is not None:
@@ -4486,7 +4486,7 @@ class SinglePlanner(EmptyPlanner):
     def release_side_ik(self,goal,seeds,sub,name,cancelled,qe,client):
         """The native IK solutions of a tool-down release pose; with release_side_cache solved once per release point
         (all branches, with the fixed spread seeds) and turned about J6 for every later carton, each checked by FK."""
-        seeds=[list(map(float,x)) for x in seeds];reference=list(map(float,qe));cache=self.release_side()
+        seeds=[list(map(float,x)) for x in seeds];reference=list(map(float,qe));cache=self.release_side() if hasattr(self,'release_side') else None
         if cache is None:return self.endpoint_ik(goal,seeds,sub,name,cancelled,reference,client=client)[0]
         lower,upper,_,_=self.limits.arrays();solutions=cache.solutions(goal,self.coordinate_model.tcp,lower,upper)
         if not solutions:
