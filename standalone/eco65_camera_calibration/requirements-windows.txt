@@ -1,0 +1,10 @@
+# Windows 10/11 x64, Python 3.10 (same minor version as the field PC's .venv-workbench).
+# Versions as on the field PC where a Windows wheel exists; pyorbbecsdk2's newest Windows wheel is 2.0.18.
+numpy==2.2.6
+scipy==1.15.3
+opencv-python==5.0.0.93
+pillow==12.3.0
+pyrealsense2==2.59.2.11152
+pyorbbecsdk2==2.0.18
+Robotic_Arm==1.1.7
+pytest
