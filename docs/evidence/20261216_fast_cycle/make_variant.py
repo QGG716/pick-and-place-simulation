@@ -44,6 +44,10 @@ def fast(c):
     c['candidate_generation_implementation'] = dict(
         mode='PYTHON_BATCHED', kd_workers=4,
         basis=f'{USER} "以提升真机实时规划的效率": nearest-neighbour queries of the contact placements on 4 threads, identical candidates.')
+    # The swept volume of every in-batch plan (batch_recheck_sweep, ~3-4 s in the planning process) is read only by the
+    # between-carton recheck, which the user took out on 2026-12-14 (between_carton_recheck OFF_START_FROM_LIVE_JOINTS).
+    assert c['continuous_job']['batch']['between_carton_recheck']['mode'] == 'OFF_START_FROM_LIVE_JOINTS'
+    c.pop('batch_recheck_sweep', None)
     return c
 
 
@@ -54,7 +58,7 @@ def build(source=BASE, out=W):
     c = fast(json.loads(Path(source).read_text(encoding='utf-8')))
     c['field_variant_basis'] = (f'{USER}: {Path(source).name} + cross_cycle_inheritance (grip pose, earlier release point first), '
                                 'release_side_cache, vacuum.pressure_record_only, geometry.adjacent_face_edge_policy, '
-                                'candidate_generation_implementation; camera D435i (the Gemini 335L twin is <this stem>_gemini335l.json).')
+                                'candidate_generation_implementation, without batch_recheck_sweep (nothing reads it since the recheck is off); camera D435i (the Gemini 335L twin is <this stem>_gemini335l.json).')
     path = out / NAME
     path.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     gemini.main(str(path), str(out))

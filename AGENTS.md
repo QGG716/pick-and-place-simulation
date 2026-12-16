@@ -1,3 +1,26 @@
+# December 16: suction pressure recorded only, earlier plans reused, rounded top edge (current active override)
+
+User decision 2026-12-16 on field job 252594fe (tree 20261215-90b7300, 5 cartons, vacuum pump off): "一是"跨轮继承"要生效，二是释放侧和当前
+画面无关的计算（释放区逆解、回程线）每次作业只算一次，三是现场树要把“每箱等压力的 6–7 s”给省掉，确认成功、判压力和判释放都要做得很快，不用担心
+箱子没吸住、没释放的问题。四是第三层右箱用顶吸，你去解决"相邻面公共棱"的问题，五是本轮吸附的任何问题，都不能影响下一轮的计划". Branch
+`feat/eco65-fast-cycle-20261216` (from 22f6579); explicit switches, default off; no native change (dev21). Evidence
+`docs/evidence/20261216_fast_cycle/README.md`.
+
+- `vacuum.pressure_record_only {mode: RECORD_ONLY_SHORT_DWELL, grip_dwell_s 0.7, release_dwell_s 0.6, basis}`: the valve dwell replaces the
+  pressure gate; pressure is recorded, never judged. Supersedes, under this switch, the grip / holding-loss / release pressure rules and
+  timeouts of every earlier section; no grip-failed round exists, so no in-batch plan is dropped for one. Serial loss, no heartbeat for 3 s,
+  a failed valve write and a motor alarm still stop. Result label CYCLE_COMPLETE_PRESSURE_RECORDED_NOT_GATED, never a confirmed cycle.
+- `cross_cycle_inheritance.match: GRIP_POSE` (10 cm, 20 deg, 60 entries) and `release_point: INHERITED_FIRST`: earlier plans are found by the grip
+  pose instead of the start joints; their release point is screened first. Seeds and order only. Supersedes, for seeds and order, November 16
+  section 6 "no ... IK seed ... carried from one cycle to the next".
+- `release_side_cache {mode: ONCE_PER_JOB}`: release IK per region point (J6 turned per carton, FK-checked) and passed empty-return lines, stored in
+  `<record_root>/release-side-cache.json`; the planned empty return and its full audit run for every carton.
+- `geometry.adjacent_face_edge_policy {mode: ROUNDED_EDGE_WIDER_BAND, band_m 0.008, min_plane_pixels 900}`: the common edge of front and top is looked
+  for within 8 mm when 4 mm finds too short a run (convex edge only; same 20 mm run; a carton refused with it is recovered as before). The
+  third-layer right carton of frame d6f64edc has its top and takes the top grip. Band and pixels are the implementer's values.
+- The variants drop `batch_recheck_sweep`: nothing reads it since the between-carton recheck is off (2026-12-14); ~4 s per in-batch plan.
+- Variants `single_carton.field_obsR_20261216_fast_cycle.json` / `_gemini335l.json`. Physical acceptance NOT_RUN.
+
 # December 15 (night): the UI can always be closed (operator-confirmed forced close)
 
 User decision 2026-12-15 "重启后机械臂抱闸已恢复，但界面无法退出，任何时候界面都应该能退出" (tree 20261215-d833bd1, job a1f487b1:
