@@ -4034,4 +4034,5 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 - 变体 `single_carton.field_obsR_20261216_eight_lift.json` / `_gemini335l.json`。离线回放：参考高度 300 mm 下轨迹与 `_eight_far` 逐点相同。
 - 没做：没接真板子；没测升降实际速度；抓放过程中的自动升降不在范围内。
 
+现场树 `/home/jd/eco65-field/20261216-ce0cc43`（start.sh 指向它；`--no-lift` 用 12-15 的配置）。
 证据 `docs/evidence/20261216_lift_field/README.md`。物理验收 NOT_RUN。
