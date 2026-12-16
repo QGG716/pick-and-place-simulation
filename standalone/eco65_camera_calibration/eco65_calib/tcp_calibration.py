@@ -319,7 +319,52 @@ def detect(rgb, board):
     for c, i in zip(corners or (), (ids.ravel() if ids is not None else ())):
         if int(i) in board.corners and int(i) not in found:
             found[int(i)] = np.asarray(c, float).reshape(4, 2)
-    return found
+    return refine_on_board(gray, found, board)
+
+
+REFINE_MIN_TAGS = 4          # whole-board prediction needs several tags
+REFINE_MAX_SHIFT_PX = 2.0    # a refined corner farther from its prediction is not that corner
+
+
+def refine_on_board(gray, found, board):
+    """Corners refined from where the whole board predicts them (user field session 2026-12-16).
+
+    The AprilGrid has small black squares touching the tag corners: the detector's own
+    corners are then off by about 2 px and its sub-pixel step (started there) stays on an
+    edge. The errors turn round each tag, so a homography over all tags averages them out;
+    the sub-pixel step started at its prediction reaches the true corner. The result is the
+    image corner, not the prediction. A tag with a corner that does not converge near its
+    prediction is dropped. Fewer than REFINE_MIN_TAGS tags: the detector's corners as they are."""
+    import cv2
+    if len(found) < REFINE_MIN_TAGS:
+        return found
+    tags = sorted(found)
+    best = None
+    for s, rev in CORNER_ORDERS:
+        order = [(s+(-k if rev else k)) % 4 for k in range(4)]
+        obj = np.asarray([[board.corners[t][j][:2] for j in order] for t in tags], float)
+        H, _ = cv2.findHomography(obj.reshape(-1, 2), np.concatenate([found[t] for t in tags]))
+        if H is None:
+            continue
+        pred = cv2.perspectiveTransform(obj.reshape(-1, 1, 2), H).reshape(-1, 4, 2)
+        err = float(np.mean(np.sum((pred-np.asarray([found[t] for t in tags]))**2, 2)))
+        if best is None or err < best[0]:
+            best = (err, obj, pred)
+    if best is None:
+        return found
+    _, obj, pred = best
+    criteria = (cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER, 50, .005)
+    for _ in range(2):                          # second pass: prediction from the refined corners
+        sub = cv2.cornerSubPix(gray, pred.reshape(-1, 1, 2).astype(np.float32).copy(), (3, 3), (-1, -1),
+                               criteria).reshape(-1, 4, 2).astype(float)
+        ok = np.all(np.linalg.norm(sub-pred, axis=2) <= REFINE_MAX_SHIFT_PX, axis=1)
+        if ok.sum() < REFINE_MIN_TAGS:
+            return found
+        H, _ = cv2.findHomography(obj[ok].reshape(-1, 2), sub[ok].reshape(-1, 2))
+        if H is None:
+            return found
+        pred = cv2.perspectiveTransform(obj.reshape(-1, 1, 2), H).reshape(-1, 4, 2)
+    return {t: sub[k] for k, t in enumerate(tags) if ok[k]}
 
 
 def correspondences(found, board, order=(0, False)):
