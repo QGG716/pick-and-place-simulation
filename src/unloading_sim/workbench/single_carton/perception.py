@@ -306,9 +306,17 @@ def _recover_one(f,points,world_camera,item,masks,i,geometry,policy,options=None
     ``options`` (round 3 5.2/5.3, box_recovery_options.options): early reject, implementation."""
     options=options or {};implementation=options.get('implementation','PYTHON')
     from .measured_envelope import IMPLEMENTATION
-    token=IMPLEMENTATION.set(implementation)
-    try:return _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
-    finally:IMPLEMENTATION.reset(token)
+    from .geometry import ADJACENT_FACE_EDGE,adjacent_face_edge_policy
+    token=IMPLEMENTATION.set(implementation);edge=adjacent_face_edge_policy(geometry)
+    state=None if edge is None else dict(policy=edge,used=False);edge_token=ADJACENT_FACE_EDGE.set(state)
+    try:
+        out=_recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
+        if out[0]=='REJECTED' and state is not None and state['used']:
+            # adjacent_face_edge_policy never costs a carton: refused with the wider band, recovered as before.
+            ADJACENT_FACE_EDGE.set(None)
+            out=_recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
+        return out
+    finally:ADJACENT_FACE_EDGE.reset(edge_token);IMPLEMENTATION.reset(token)
 
 
 def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation):

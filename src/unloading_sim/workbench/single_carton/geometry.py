@@ -40,18 +40,61 @@ ADJACENT_EDGE_MIN_POINTS = 20
 COPLANAR_EDGE_MIN_FRACTION = .70
 
 
+# geometry.adjacent_face_edge_policy (user decision 2026-12-16 "第三层右箱用顶吸，你去解决"相邻面公共棱"的问题"; absent =
+# the 4 mm band only, unchanged). Field frame d6f64edc: the third-layer right carton's top and front meet at 89.5 deg,
+# but the depth image rounds the edge, so the nearest samples of both faces stay 2-6 mm away from it all along; within 4 mm they
+# touched only in patches (longest 14 mm of the 20 mm required), the top was dropped and the carton became a lone
+# front face that cannot be gripped from the top. With {mode: ROUNDED_EDGE_WIDER_BAND, band_m, min_plane_pixels, basis}
+# a plane that fails only for lack of near-edge samples is looked at once more within ``band_m``; the same run is
+# required there and the second face must also be convex to the first (each face behind the other's plane: the faces of
+# one cuboid, never a lower carton's top in front of it) and have ``min_plane_pixels`` samples of its own. When a
+# carton accepted only this way cannot be bounded, it is recovered again without it (perception._recover_one).
+# Band and pixel count are the implementer's, from 245 saved frames (docs/evidence/20261216_fast_cycle).
+ADJACENT_FACE_EDGE_MODE = 'ROUNDED_EDGE_WIDER_BAND'
+import contextvars as _edge_contextvars
+ADJACENT_FACE_EDGE = _edge_contextvars.ContextVar('adjacent_face_edge_policy', default=None)
+
+
+def adjacent_face_edge_policy(geometry=None):
+    value = (geometry or {}).get('adjacent_face_edge_policy')
+    if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'): return None
+    if (not isinstance(value, dict) or value.get('mode') != ADJACENT_FACE_EDGE_MODE or set(value)-{'mode', 'band_m', 'min_plane_pixels', 'basis'}
+            or not isinstance(value.get('basis'), str) or not value['basis'].strip()):
+        raise ValueError('ADJACENT_FACE_EDGE_POLICY_INVALID: {mode: '+ADJACENT_FACE_EDGE_MODE+', band_m, min_plane_pixels, basis}')
+    band, pixels = value.get('band_m', .008), value.get('min_plane_pixels', 900)
+    if type(band) not in (int, float) or not ADJACENT_EDGE_BAND_M < band <= .010: raise ValueError('ADJACENT_FACE_EDGE_BAND_INVALID: 0.004-0.010 m')
+    if type(pixels) is not int or not SECOND_PLANE_MIN_SUPPORT_PIXELS <= pixels <= 5000: raise ValueError('ADJACENT_FACE_EDGE_MIN_PLANE_PIXELS_INVALID')
+    return dict(value, band_m=float(band), min_plane_pixels=pixels)
+
+
 def adjacent_face_evidence(main, plane):
     """Is ``plane`` a face meeting ``main`` along a supported common edge?
 
     Both planes need support within ADJACENT_EDGE_BAND_M of their intersection
     line, overlapping along it in a continuous run (2 mm bins, one-bin gaps).
     A lower carton's recessed top or a background wall never reaches it.
+    adjacent_face_edge_policy: see above.
     """
+    record = _common_edge_run(main, plane, ADJACENT_EDGE_BAND_M)
+    state = ADJACENT_FACE_EDGE.get()
+    if state is None or record['adjacent'] or record['reason'] == 'NOT_TRANSVERSE': return record
+    policy = state['policy']; n1, n2 = main['normal'], plane['normal']
+    convex = float((plane['center']-main['center'])@n1) < 0 and float((main['center']-plane['center'])@n2) < 0
+    wide = dict(band_m=policy['band_m'], convex=bool(convex), plane_pixels=len(plane['support']))
+    if not convex: return dict(record, wider_band=dict(wide, adjacent=False, reason='NOT_A_CONVEX_EDGE'))
+    if len(plane['support']) < policy['min_plane_pixels']: return dict(record, wider_band=dict(wide, adjacent=False, reason='INSUFFICIENT_PLANE_PIXELS'))
+    again = _common_edge_run(main, plane, policy['band_m'])
+    if not again['adjacent']: return dict(record, wider_band=dict(wide, **again))
+    state['used'] = True
+    return dict(again, band_m=policy['band_m'], rule=ADJACENT_FACE_EDGE_MODE, within_default_band=record)
+
+
+def _common_edge_run(main, plane, band):
     n1, n2 = main['normal'], plane['normal']; d = np.cross(n1, n2); length = np.linalg.norm(d)
     if length < np.sin(np.deg2rad(45)): return dict(adjacent=False, reason='NOT_TRANSVERSE')
     d /= length
-    near_plane = plane['support'][abs((plane['support']-main['center'])@n1) <= ADJACENT_EDGE_BAND_M]
-    near_main = main['support'][abs((main['support']-plane['center'])@n2) <= ADJACENT_EDGE_BAND_M]
+    near_plane = plane['support'][abs((plane['support']-main['center'])@n1) <= band]
+    near_main = main['support'][abs((main['support']-plane['center'])@n2) <= band]
     record = dict(edge_points_on_plane=len(near_plane), edge_points_on_main=len(near_main))
     if min(len(near_plane), len(near_main)) < ADJACENT_EDGE_MIN_POINTS:
         return dict(record, adjacent=False, reason='NO_SUPPORTED_COMMON_EDGE', run_m=0.)
