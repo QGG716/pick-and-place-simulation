@@ -1041,6 +1041,28 @@ def placement_cap_spots(top_rows,status,spot,most):
     return None
 
 
+PREPLAN_EARLY_END_MODE='NO_NEW_WORK_ONCE_THE_OMPL_FALLBACK_CANNOT_START'
+PREPLAN_NOT_STARTED='PREPLAN_NOT_STARTED_OMPL_FALLBACK_CANNOT_START'
+
+
+def preplan_early_end(site):
+    """continuous_job.batch.preplan_early_end (scheduled 2026-12-18 on the user's 2026-12-17 "开始改…2、3、5", item 3
+    "批内预规划预算不够时没有提前放弃，机械臂空等"; absent = unchanged).
+
+    {mode: NO_NEW_WORK_ONCE_THE_OMPL_FALLBACK_CANNOT_START, basis}: in an in-batch preplan (plan_cycle_isolated), once
+    the native time left before the unified deadline is below the OMPL fallback budget (the deadline_ompl_fallback
+    NOT_STARTED_WHEN_SHORT rule then refuses every fallback), no new work starts: no further target or other grip face,
+    no screening of a target, no candidate chain not yet started (recorded unsearched, never infeasible, as a fallback
+    not started). Chains already started finish; every check is unchanged. The plan then ends as budget exhaustion
+    sooner, so the arm waiting at the release pose returns sooner. Needs deadline_ompl_fallback NOT_STARTED_WHEN_SHORT."""
+    value=(((site or {}).get('continuous_job') or {}).get('batch') or {}).get('preplan_early_end')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=PREPLAN_EARLY_END_MODE or set(value)-{'mode','basis'}
+            or not str(value.get('basis','')).strip()):
+        raise ValueError(f'CONTINUOUS_BATCH_PREPLAN_EARLY_END_INVALID: {{mode: {PREPLAN_EARLY_END_MODE}, basis}}')
+    return value
+
+
 class SegmentRejected(ValueError):
     def __init__(self,stage,message,result=None):
         super().__init__(message);self.stage=stage;self.native_result=result
@@ -1443,6 +1465,42 @@ class SinglePlanner(EmptyPlanner):
     def native_left(self):
         """Seconds of native work left before the reply reserve; None without a deadline."""
         return None if self.deadline is None else self.deadline-DEADLINE_REPLY_RESERVE_S-time.monotonic()
+    def preplan_work_closed(self):
+        """preplan_early_end: None while new work may start, else dict(left_s, ompl_budget_s) (an in-batch preplan whose
+        native time left is below the OMPL fallback budget)."""
+        if not getattr(self,'in_batch_preplan',False) or preplan_early_end(self.site) is None:return None
+        left=self.native_left()
+        budget=float(self.site.get('native_ompl_budget_s',self.site.get('native_solver_budget_s',0.)))
+        if left is None or left>=budget:return None
+        return dict(left_s=round(left,3),ompl_budget_s=budget)
+    def preplan_not_started(self,what,detail,folder=None):
+        """Record one piece of work preplan_early_end did not start (preplan-early-end.json of the task folder)."""
+        closed=self.preplan_work_closed()
+        if closed is None:return None
+        entry=dict(what=what,detail=detail,**closed,monotonic_s=time.monotonic(),rule=PREPLAN_EARLY_END_MODE,
+                   status='NOT_STARTED_UNSEARCHED_NOT_INFEASIBLE')
+        with self.pool_lock:
+            record=getattr(self,'preplan_early_end_record',None)
+            if record is None:record=self.preplan_early_end_record=[]
+            record.append(entry);snapshot=list(record)
+        target=getattr(self,'preplan_folder',None) or folder
+        if target is not None:
+            self.write_evidence(Path(target)/'preplan-early-end.json',dict(entries=snapshot,basis=preplan_early_end(self.site)['basis']),
+                                'preplan-early-end.json')
+        return entry
+    def preplan_stop_new_work(self,what,detail):
+        """preplan_early_end: raise budget exhaustion instead of starting this target / screening."""
+        entry=self.preplan_not_started(what,detail)
+        if entry is not None:raise PlanningBudgetExhausted(PREPLAN_NOT_STARTED,f"{what} {detail} (left {entry['left_s']:.2f} s < "
+                                                                             f"OMPL fallback {entry['ompl_budget_s']:g} s)")
+    def preplan_candidate_not_started(self,box,i,sub):
+        """preplan_early_end: the failure to report instead of starting candidate ``i``'s chain, else None. The candidate
+        counts as a fallback not started (unsearched, budget.snapshot)."""
+        entry=self.preplan_not_started('CANDIDATE_CHAIN',f"{box['id']} candidate {i}",sub.parent)
+        if entry is None:return None
+        with self.pool_lock:self.fallback_not_started.setdefault(sub.name,[]).append(dict(stage='chain',record=PREPLAN_NOT_STARTED,
+                                                                                        remaining_native_s=entry['left_s']))
+        return ValueError(f'chain:NATIVE_REJECTED:{FALLBACK_NOT_STARTED}:{PREPLAN_NOT_STARTED}')
     def deadline_fields(self,request,budget):
         """The worker's request budget and absolute deadline, both derived from the unified deadline."""
         left=self.native_left()
@@ -5963,6 +6021,8 @@ class SinglePlanner(EmptyPlanner):
                     if lane_cancelled():break
                 if lane_cancelled():results[rank].put(('STOPPED',None));continue
                 i,candidate,sub,screened=order[rank]
+                late=self.preplan_candidate_not_started(box,i,sub)
+                if late is not None:results[rank].put(('FAILED',late));continue
                 say=lambda text,i=i,rank=rank:progress(f'规划候选 {i+1}（{rank+1}/{len(order)}，进程 {index}）：{text}')
                 reuse=None
                 while True:
@@ -6052,6 +6112,8 @@ class SinglePlanner(EmptyPlanner):
         def lane(k):
             for i in rows[k::len(clients)]:
                 if lane_cancelled():results[i]=('STOPPED',None,None);continue
+                # preplan_early_end: no screen starts once no OMPL fallback could (no chain could follow it).
+                if self.preplan_work_closed() is not None:results[i]=('LATE',None,None);continue
                 results[i]=one(i)
         threads=[threading.Thread(target=lane,args=(k,),daemon=True,name=f'screen-lane-{k}') for k in range(min(len(clients),len(rows)))]
         for thread in threads:thread.start()
@@ -6064,6 +6126,8 @@ class SinglePlanner(EmptyPlanner):
         for i in rows:
             kind,sub,value=results[i]
             if kind in ('ERROR','STOPPED'):raise value if value is not None else RuntimeError('SCREEN_STOPPED_WITHOUT_BLOCK')
+        late=[i for i in rows if results[i][0]=='LATE']
+        if late:self.preplan_stop_new_work('SCREENING_REST',f"{box['id']} {len(late)} of {len(rows)} candidates not screened")
         for i in rows:
             kind,sub,value=results[i]
             if kind=='OK':screened.append((i,candidates[i],sub,value))
@@ -6119,6 +6183,8 @@ class SinglePlanner(EmptyPlanner):
                 with lock:
                     if stop.is_set() or cancelled():results[i]=('STOPPED',None,None);continue
                     if not needed(i):results[i]=('NOT_STARTED',None,None);continue
+                    # preplan_early_end: no screen starts once no OMPL fallback could (no chain could follow it).
+                    if self.preplan_work_closed() is not None:results[i]=('LATE',None,None);continue
                     running.add(i)
                 result=one(i)
                 with lock:
@@ -6139,6 +6205,8 @@ class SinglePlanner(EmptyPlanner):
         for i in rows:
             kind,sub,value=results[i]
             if kind in ('ERROR','STOPPED'):raise value if value is not None else RuntimeError('SCREEN_STOPPED_WITHOUT_BLOCK')
+        late=[i for i in rows if results[i][0]=='LATE']
+        if late:self.preplan_stop_new_work('SCREENING_REST',f"{box['id']} {len(late)} of {len(rows)} candidates not screened")
         screened=[]
         for i in rows:
             kind,sub,value=results[i]
@@ -6285,6 +6353,8 @@ class SinglePlanner(EmptyPlanner):
         if not viable:
             self.search_counts[box['id']]['phase']='DONE'
             return None
+        # preplan_early_end: this target's candidates are not screened once no OMPL fallback could start.
+        self.preplan_stop_new_work('SCREENING',box['id'])
         screened=[];solutions=[]
         try:
             # planning_module NATIVE: one composite screens every candidate; the
@@ -6391,6 +6461,8 @@ class SinglePlanner(EmptyPlanner):
                         return self.parallel_candidates(q,world,box,order,progress,cancelled,failures)
             for rank,(i,candidate,sub,screened_candidate) in enumerate(order):
                 if cancelled():raise ValueError('CANCELLED')
+                late=self.preplan_candidate_not_started(box,i,sub)
+                if late is not None:failures.append(dict(target=box['id'],candidate=i,reason=str(late)));continue
                 say=lambda text,i=i,rank=rank:progress(f'规划候选 {i+1}（{rank+1}/{len(order)}）：{text}')
                 try:
                     with timing.span('search.sequential_plan_candidate',rank=rank,candidate=i):
@@ -6462,8 +6534,10 @@ class SinglePlanner(EmptyPlanner):
         """Task 2026-12-03 step 6a: the same planning task in its own context while
         another plan may execute; returns a lifecycle.PrePlan (promote/discard)."""
         from .lifecycle import run_task
+        # in_batch_preplan: plan_cycle_isolated plans only in-batch cartons (runtime.preplan, plan_process); read by
+        # preplan_early_end.
         return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=True,
-                        options=dict(fast_only=bool(fast_only)))
+                        options=dict(fast_only=bool(fast_only),in_batch_preplan=True,preplan_folder=folder))
     def _plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None):
         """Full search and permit registration; ``deadline`` is the optional absolute
         time.monotonic() planning deadline (None keeps the original behaviour)."""
@@ -6567,6 +6641,8 @@ class SinglePlanner(EmptyPlanner):
                     progress('快速档整帧无解：同一帧改走完整规划链（慢档）')
                 # Measured touching neighbours (user decision 2026-11-26): this
                 # target's own world, the neighbour clipped to its contact plane.
+                # preplan_early_end: no new target or other grip face once no OMPL fallback could start.
+                owner.preplan_stop_new_work('TARGET' if box.get('grip_face_order')!=2 else 'OTHER_GRIP_FACE',box['id'])
                 world=owner.target_world(shared_world,box,boxes,scene,base)
                 # The full-chain fallback searches the same targets again: its records go to their own folder.
                 search_folder=base

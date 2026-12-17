@@ -415,6 +415,16 @@ def issues(c):
             if c.get('parallel_screening') is not True or not python_flow:
                 errors.append('top_grip_screening: NEEDS_PARALLEL_SCREENING_AND_PLANNING_MODULE_PYTHON')
     except ValueError as e:errors.append('top_grip_screening / configured_release_point_screen / top_grip_upper_arm_gate: '+str(e))
+    # continuous_job.batch.preplan_early_end (2026-12-18, user 2026-12-17 "开始改…2、3、5" item 3); absent = unchanged.
+    try:
+        from .planner import preplan_early_end
+        if preplan_early_end(c) is not None:
+            if c.get('deadline_ompl_fallback','CAPPED_BY_DEADLINE')!='NOT_STARTED_WHEN_SHORT':
+                errors.append('continuous_job.batch.preplan_early_end: NEEDS_DEADLINE_OMPL_FALLBACK_NOT_STARTED_WHEN_SHORT'
+                              '（否则后备规划会被截短而不是不启动，"后备启动不了"的时刻不成立）')
+            if c.get('planning_module','PYTHON')!='PYTHON':
+                errors.append('continuous_job.batch.preplan_early_end: NEEDS_PLANNING_MODULE_PYTHON')
+    except ValueError as e:errors.append('continuous_job.batch.preplan_early_end: '+str(e))
     geometry=c.get('geometry',{})
     from .stack_support import policy as stack_policy
     try:stack_policy(geometry)

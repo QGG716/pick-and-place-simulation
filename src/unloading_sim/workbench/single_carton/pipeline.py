@@ -432,6 +432,10 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
             if lane_cancelled():
                 results[rank].put(('STOPPED', None)); continue
             i, candidate, sub, screened = order[rank]
+            # continuous_job.batch.preplan_early_end: a chain not started yet is not started once no OMPL fallback could.
+            late = planner.preplan_candidate_not_started(box, i, sub) if hasattr(planner, 'preplan_candidate_not_started') else None
+            if late is not None:
+                results[rank].put(('FAILED', late)); continue
             say_lane = lambda text, i=i, rank=rank: progress(f'规划候选 {i+1}（{rank+1}/{len(order)}，车道 {index}）：{text}')
             reuse = None
             while True:
