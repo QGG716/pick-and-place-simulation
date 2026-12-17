@@ -4048,3 +4048,10 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 - 离线重放同一画面：左箱 79.6 s → 22.8 s，右箱单独 29.4 s，都出计划；12-14 / 12-15 的第三层左箱 17.0 / 12.6 s。
 
 证据 `docs/evidence/20261216_third_layer/README.md`。没有建现场树。物理验收 NOT_RUN。
+
+## 2026-12-17 晚 剪叉升降合到最新现场线
+
+用户 "当前工程有一个接入剪叉升降，放横带的分支，我准备真机实测" → "合到最新建新树"。分支 `feat/eco65-lift-latest-20261217`
+= af5a089 + 剪叉升降 + 停止标志修复 + 第三层修复；配置 `single_carton.field_obsR_20261217_lift_latest*.json`；现场树
+`/home/jd/eco65-field/20261217-d9ae20c`（`--no-lift` 用 layout_lip）。升降高度只在板子读数 35 mm 附近可信（固件 1.5 倍待改）。
+证据 `docs/evidence/20261217_lift_latest/README.md`。没跑离线重放；物理验收 NOT_RUN。

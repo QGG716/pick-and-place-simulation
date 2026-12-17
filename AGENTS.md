@@ -1,3 +1,16 @@
+# December 17 (night, later): scissor lift merged into the latest field line (field tree)
+
+User 2026-12-17 "当前工程有一个接入剪叉升降，放横带的分支，我准备真机实测" -> "合到最新建新树". Branch
+`feat/eco65-lift-latest-20261217` = af5a089 + `feat/eco65-lift-field-20261216` (scissor lift ce0cc43, stop-flag fix f03c7c1,
+third layer 96a2025). Every section below stays in force; nothing new was decided.
+
+- Vacuum owner: pressure record-only (12-16) and the lift on the shared serial link together; lift motor alarms still stop.
+- Variants `single_carton.field_obsR_20261217_lift_latest*.json` = layout_lip + the 12-16 lift settings + the 12-16 evening
+  third-layer settings (`docs/evidence/20261217_lift_latest/make_variant.py`, checked). Field tree
+  `/home/jd/eco65-field/20261217-d9ae20c` (dev22, ROS domain 42; lift calibration of 20261216-f03c7c1, one point 1:1 while the
+  board reports 1.5 x the real height: work near board reading 35 mm only; `--no-lift` = layout_lip at 300 mm). start.sh unchanged.
+  No offline replay (field UI open). Physical acceptance NOT_RUN.
+
 # December 17 (night): order fix, cup lips vs layout parts record only (current active override)
 
 User decisions 2026-12-17 "第 1 项（修排序）直接做，第 2 项选 a" after field job 7d6819a1 (fifth layer: the middle carton
