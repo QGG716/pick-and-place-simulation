@@ -332,6 +332,9 @@ def issues(c):
     except ValueError as e:errors.append('pre_execute_visual_recheck：'+str(e))
     try:start_joint_check(c)
     except ValueError as e:errors.append('start_joint_check：'+str(e))
+    from .stacked_mask_split import policy as stacked_split_policy
+    try:stacked_split_policy(c.get('geometry'))
+    except ValueError as e:errors.append('geometry.stacked_mask_split：'+str(e))
     for name,check in (('plan_validity',plan_validity),('observation_start',observation_start),('observation_mode',observation_mode),('scene_build',scene_build),('execution_lock',execution_lock),('tool_robot_clearance',tool_robot_clearance),('pair_clearance',pair_clearance),('absent_tool_parts',absent_tool_parts),('wrist_branch_limits',wrist_branch_limits)):
         try:check(c)
         except ValueError as e:errors.append(name+'：'+str(e))

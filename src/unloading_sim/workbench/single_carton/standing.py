@@ -179,6 +179,7 @@ class StandingObserver:
             self.status = '常驻观测：恢复箱体与现场碰撞场景'
             rejected = m.perceive(observation, result, target, records.json, records.npz, records.track,
                                   cancelled, lambda _: None, precomputed)
+            result = getattr(target, 'result', result)   # stacked_mask_split (2026-12-17): the cut masks
             phase, reason = m.classify(target.boxes, rejected, target.scene)
         except Exception as error:
             if cancelled(): self.status = '常驻观测：本次构建已作废（%s）' % error; return

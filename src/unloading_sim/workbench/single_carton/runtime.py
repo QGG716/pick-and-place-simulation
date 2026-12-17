@@ -531,6 +531,14 @@ class TaskManager:
         except Exception as error:progress(f'箱体恢复子进程不可用，改在本线程串行计算：{error}')
         from .box_recovery_options import options as box_options
         recovery_options=box_options(self.config)   # round 3 5.2/5.3 (absent: unchanged)
+        from .stacked_mask_split import split_result
+        # stacked_mask_split (user decision 2026-12-17 "方案 1：按接缝切开"): a mask over two stacked cartons is cut at
+        # their seam before the recovery; the cut result is this observation's result from here on (target.result).
+        with timing.span('observe.stacked_mask_split'):
+            split,split_records=split_result(result,observation,self.config.get('geometry'))
+        if split is not result:
+            result=split;target.result=split
+        if split_records:record('stacked-mask-split.json',dict(observation_id=observation.frame.observation_id,splits=split_records))
         with timing.span('observe.reconstruct',parallel=pool is not None):
             try:
                 target.boxes,rejected=reconstruct(observation,result,self.config.get('geometry'),

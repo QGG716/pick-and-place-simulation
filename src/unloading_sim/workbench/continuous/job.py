@@ -91,6 +91,9 @@ END_REASONS = {
     'NO_TARGET_DETECTED': '未检测到箱子（不代表现场已空）',
     'NO_PLANNABLE_TARGET': '检测到箱子，但没有可完整测量的待抓箱',
     'NO_ELIGIBLE_TARGET': '可测箱都被上方箱子压住，不能先抓',
+    # 2026-12-17 (job 6c9672cc): the layer's first carton in the middle-left-right order could not be measured, so the
+    # batch stopped before it; was reported as NO_ELIGIBLE_TARGET with an empty list (record and label only).
+    'LAYER_STOPPED_AT_UNMEASURED_CARTON': '本层按顺序排第一的箱子测不出，不能跳过它先抓后面的箱子',
     'NO_COMPLETE_PLAN': '所有候选箱都没有完整计划',
     'PLAN_EXPIRED_REPEATEDLY': '计划多次在运动前过期',
     'CYCLE_NOT_COMPLETE': '本轮循环未完成',
@@ -113,7 +116,8 @@ END_REASONS = {
 # A job that ends at a round's observation, before that round has a task record of its own, writes the frame of
 # that observation as a record for the 3D viewer (user 2026-12-11 "把作业停下的原因，做到三维查看器里"; job 4d2f25f8
 # ended NO_ELIGIBLE_TARGET and its frame was only in memory). Record only: never a decision, never a plan.
-STOP_FRAME_REASONS = ('NO_TARGET_DETECTED', 'NO_PLANNABLE_TARGET', 'NO_ELIGIBLE_TARGET', 'ONLY_GRIP_FAILED_TARGETS_LEFT')
+STOP_FRAME_REASONS = ('NO_TARGET_DETECTED', 'NO_PLANNABLE_TARGET', 'NO_ELIGIBLE_TARGET', 'ONLY_GRIP_FAILED_TARGETS_LEFT',
+                      'LAYER_STOPPED_AT_UNMEASURED_CARTON')
 STOP_FRAME_BASIS = 'User request 2026-12-11 "把作业停下的原因，做到三维查看器里" - record only, for tools/view_field_failures_in_sim.py'
 BATCH_END_REASONS = {
     'LAST_CARTON_OF_BATCH': '本批箱子已取完',
@@ -1698,6 +1702,11 @@ class ContinuousJob:
         self._event(kind='round_observed', round=record['round'], observation_id=record['observation_id'], detections=record['detections'],
                     target_order=order, batch=self.batch_no, batch_position=1, batch_queue=queue, batch_membership=membership)
         if not queue:
+            stop = membership.get('stopped_at_unresolved')
+            if stop is not None:
+                why = next((r.get('reason') for r in m.rejected or () if r.get('detection_index') == stop), None)
+                raise JobEnded('LAYER_STOPPED_AT_UNMEASURED_CARTON', json.dumps(dict(
+                    detection_index=stop, reason=why, layer_top_m=membership.get('layer_top_m')), ensure_ascii=False))
             raise self._no_target(order)
         self._set('PLANNING', f'第 {self.batch_no} 批：批首规划，顺序 {queue}')
         gate = self._receiver_gate(record)

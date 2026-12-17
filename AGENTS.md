@@ -1,3 +1,15 @@
+# December 17 (later): a mask over two stacked cartons is cut at their seam (current active override)
+
+User decision 2026-12-17 "方案 1：按接缝切开" after field job 6c9672cc (tree 20261217-cc22e66: the fourth layer's middle
+carton shared one mask with the carton below, front 0.291 m high, refused; the layer stopped with an empty queue).
+`geometry.stacked_mask_split {mode: SPLIT_AT_HORIZONTAL_SEAM_WHEN_FRONT_TALLER_THAN_A_CARTON, basis}` (absent = unchanged):
+before the box recovery a front toward the robot higher than max_carton_extent_m + 12 mm with a horizontal RGB seam is
+cut there; the upper part keeps the detection, the lower part is a new detection; every later geometry rule unchanged.
+Thresholds (20 deg, 3 x median, 0.10 / 0.03 m, 300 px) are the implementer's. An empty batch queue stopped at an
+unmeasured carton ends LAYER_STOPPED_AT_UNMEASURED_CARTON (label only). Variant
+`single_carton.field_obsR_20261217_stack_split*.json` (= no_start_check + the switch); evidence
+`docs/evidence/20261217_stacked_mask_split/`. Physical acceptance NOT_RUN.
+
 # December 17: start check taken out (current active override)
 
 User decision 2026-12-17 "去掉“起点检查”" after field job 8fc154b3 (tree 20261217-86fb39c: the second-layer carton was

@@ -192,6 +192,16 @@ def main():
         np.savez_compressed(out/'segmentation.npz', **{f'mask_{i}': m for i, m in enumerate(masks)})
         timing.write_json(out/'inference.json', detection_report, 'inference.json', indent=2)
     started = time.monotonic()
+    if not args.frozen_scene:
+        from unloading_sim.workbench.single_carton.stacked_mask_split import split_lists
+        n = len(masks)
+        detections, masks, split_records = split_lists(frame, obs['T_world_camera'], detections, masks, config.get('geometry'))
+        masks = tuple(masks)
+        if split_records:
+            print(json.dumps(dict(stacked_mask_split=split_records), ensure_ascii=False, default=str), flush=True)
+            (out/'stacked-mask-split.json').write_text(json.dumps(split_records, indent=2, ensure_ascii=False, default=str))
+        if len(masks) != n:
+            np.savez_compressed(out/'segmentation.npz', **{f'mask_{i}': m for i, m in enumerate(masks)})
     with timing.span('observe.reconstruct'):
         if args.frozen_scene:boxes,rejected=old['boxes'],old.get('rejected',[])
         else:
