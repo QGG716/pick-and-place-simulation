@@ -6020,12 +6020,27 @@ class SinglePlanner(EmptyPlanner):
         from .holding_capacity import evaluate,enforced
         holding_enforced=enforced(self.site)
         passive_policy=passive_cup_policy(self.site)
-        for i in considered:
+        def ranking_inputs(i):
             try:capacity=evaluate(box,candidates[i],self.source['tool'],self.site)
             except ValueError as e:capacity=dict(valid=False,status='HOLDING_CAPACITY_INSUFFICIENT',invalid_evidence=str(e))
             candidates[i]['holding_capacity']=capacity
             if passive_policy is not None:
-                candidates[i]['passive_cup_neighbour']=passive_cups_facing(candidates[i],world,box,passive_policy)
+                with timing.span('search.passive_cup_neighbour',candidate=i):
+                    candidates[i]['passive_cup_neighbour']=passive_cups_facing(candidates[i],world,box,passive_policy)
+            return capacity
+        # Ranking inputs after the screen (user 2026-12-17 "按方案改", on "承载能力评估和被动吸盘邻箱判断对 28–36 个候选
+        # 全都算一遍" being unreasonable): with holding_capacity RECORD_ONLY neither value removes a candidate; both only
+        # order the screened CLEAR candidates, and top_placement_cap keeps placements by generation order and CLEAR alone.
+        # So they are computed for the candidates that reach path planning only; kept set and order are unchanged. With
+        # ENFORCED (a holding failure removes the candidate before the screen) or the NATIVE flow (its composite reads them)
+        # every considered candidate is evaluated first, as before.
+        deferred=not holding_enforced and not self.native_planning()
+        for i in considered:
+            if deferred:
+                candidates[i]['holding_capacity']=dict(status='DEFERRED_UNTIL_AFTER_SCREEN',
+                    note='只记录模式：只对通过预检并进入完整规划的候选计算，见 ranking-inputs')
+                viable.append(i);continue
+            with timing.span('search.ranking_inputs',candidate=i):capacity=ranking_inputs(i)
             if capacity['valid'] or not holding_enforced:viable.append(i)
             else:failures.append(dict(target=box['id'],candidate=i,reason='HOLDING_CAPACITY_INSUFFICIENT',evidence=capacity))
         self.write_evidence(folder/(box['id']+'-candidates.json'),[
@@ -6084,8 +6099,23 @@ class SinglePlanner(EmptyPlanner):
                 # fewer passive cups facing a neighbouring object rank first.
                 if passive_policy is not None:key=(key[0],row[1]['passive_cup_neighbour']['count'] if clear else 0)+key[1:]
                 return key
-            order=sorted(screened,key=candidate_priority);ranks=None
-            order=self.top_placement_cap(box,order,folder)
+            if deferred:
+                # Same kept set as sort-then-cap (the cap ignores the ranking key), and a stable sort of the kept
+                # subset gives the same relative order as filtering the fully sorted list.
+                order=self.top_placement_cap(box,sorted(screened,key=lambda r:r[0]),folder)
+                with timing.span('search.ranking_inputs',candidates=len(order)):
+                    for row in order:ranking_inputs(row[0])
+                self.write_evidence(folder/(box['id']+'-ranking-inputs.json'),dict(
+                    scope='RECORD_ONLY_HOLDING_EVALUATED_FOR_CANDIDATES_REACHING_PATH_PLANNING_ONLY',
+                    screened=[r[0] for r in screened],evaluated=[r[0] for r in order],
+                    not_evaluated=[i for i in considered if i not in {r[0] for r in order}],
+                    candidates=[dict(index=r[0],holding_capacity=r[1]['holding_capacity'],
+                        **({'passive_cup_neighbour':r[1]['passive_cup_neighbour']} if 'passive_cup_neighbour' in r[1] else {}))
+                        for r in order]),'ranking-inputs.json',ensure_ascii=False)
+                order=sorted(order,key=candidate_priority);ranks=None
+            else:
+                order=sorted(screened,key=candidate_priority);ranks=None
+                order=self.top_placement_cap(box,order,folder)
             if families:
                 # candidate_family_order: near-duplicate lift siblings are interleaved
                 # inside each (screen, path, holding tier) class; nothing is removed.

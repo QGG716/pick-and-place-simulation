@@ -1,0 +1,17 @@
+   probe-path files 6
+d480b523 old cand 1 new cand 1 same: {'status': True, 'cand': True, 'order': True, 'pri': True, 'release': True, 'segs': True, 'npy': True}
+   预检开始 3.6 -> 2.8 s | 预检完成 23.5 -> 26.8 s | 规划总计 32.75 -> 32.67 s
+   probe-path files 6
+a3d790dc old cand 7 new cand 7 same: {'status': True, 'cand': True, 'order': True, 'pri': True, 'release': True, 'segs': True, 'npy': True}
+   预检开始 5.3 -> 1.4 s | 预检完成 18.6 -> 12.1 s | 规划总计 32.11 -> 24.67 s
+   probe-path files 8
+1d1bddc7 old cand 1 new cand 1 same: {'status': True, 'cand': True, 'order': True, 'pri': True, 'release': True, 'segs': True, 'npy': True}
+   预检开始 10.2 -> 3.9 s | 预检完成 24.8 -> 30.7 s | 规划总计 44.93 -> 64.35 s
+   probe-path files 6
+470c5790 old cand 33 new cand 33 same: {'status': True, 'cand': True, 'order': True, 'pri': True, 'release': True, 'segs': True, 'npy': True}
+   预检开始 6.6 -> 1.9 s | 预检完成 10.5 -> 6.0 s | 规划总计 16.12 -> 11.68 s
+   probe-path files 6
+cf821db5 old cand 13 new cand 13 same: {'status': True, 'cand': True, 'order': True, 'pri': True, 'release': True, 'segs': True, 'npy': True}
+   预检开始 4.9 -> 1.7 s | 预检完成 14.4 -> 11.2 s | 规划总计 20.74 -> 18.11 s
+old2-1d1bddc7 45.61 1 [    5.2s] 并行预检 [   17.5s] 预检完成 
+new2-1d1bddc7 26.83 1 [    1.4s] 并行预检 [   11.8s] 预检完成 

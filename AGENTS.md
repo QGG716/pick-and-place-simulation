@@ -1,3 +1,14 @@
+# December 17 (night): holding capacity and passive-cup neighbour check only for candidates reaching path planning
+
+User 2026-12-17, on "承载能力评估和被动吸盘邻箱判断对 28–36 个候选全都算一遍": "我觉得不合理", then "按方案改". With
+`holding_capacity.check_mode` not ENFORCED and the PYTHON flow, `search_box` screens first, applies `top_placement_cap`, then
+evaluates holding capacity and `passive_cup_neighbour` only for the kept candidates and sorts them by the unchanged key (both
+values only order CLEAR candidates; the cap ignores them, so kept set and order are unchanged). ENFORCED or NATIVE: every
+candidate first, as before. Records: deferred entries `DEFERRED_UNTIL_AFTER_SCREEN` in `<target>-candidates.json`,
+`<target>-ranking-inputs.json`; the final holding check on the sent path unchanged. No threshold, criterion or native change.
+Offline replays of 5 field top grips (old vs new search_box): identical candidate, order, release and sent paths; screening
+starts 0.8-6.3 s earlier. Evidence `docs/evidence/20261217_ranking_after_screen/`. No field tree; physical acceptance NOT_RUN.
+
 # December 17: fixed-camera recovery for yellow frame 2 (offline plan; physical test pending)
 
 User clarified the fifth-layer right carton is yellow frame 2, with no carton above it. The camera cannot be moved. In clean Gemini observation `dbfe6e96` from the gate80 field tree it maps to detection 1. Its top mask is cut by the image bottom; a connected front plane is measured (3264 pixels, RMS 0.86 mm), but the old surface-consistency check rejects 1797 pixels outside the top-face rectangle before the conservative envelope can include that side. Optional `geometry.clipped_side_consistency` mode `ACCEPT_CONNECTED_SIDE_SUPPORT_BEFORE_UNION` counts only pixels already accepted on that connected side, within the measured thickness, when the mask is bottom-clipped and the main plane is upward. On the clean frame consistency rose 0.848 to 0.987 (1638 own-side pixels) and the right box recovered with measured 0.2025 x 0.1350 x 0.1175 m, conservative envelope 0.2441 x 0.1705 x 0.1665 m. The left detection remains `HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD`. No support was inferred above the right box. Offline native replay for this detection found a complete audited plan (candidate 1, no failures), non-executable. The option is absent by default; field variant and tree are in `docs/evidence/20261217_clipped_right/`. Physical acceptance NOT_RUN.
