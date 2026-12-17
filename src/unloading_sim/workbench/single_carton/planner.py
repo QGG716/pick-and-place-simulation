@@ -2569,6 +2569,13 @@ class SinglePlanner(EmptyPlanner):
         adjacent=(scene or {}).get('adjacent_contact') or {}
         planes=adjacent.get('planes') if adjacent.get('policy') else None
         world=shared;neighbour=[];lower=[]
+        # grip_face_policy other_face (bug fix 2026-12-17, job 0869155c): the other face's rebinding is a different
+        # envelope of the same carton (front-bound 0.168 x 0.158 x 0.219 m vs top-bound 0.232 x 0.158 x 0.168 m); this
+        # target's world carries that envelope in place of the preferred one (the native worker requires the target
+        # object to equal the request's target; it refused SINGLE_CARTON_TARGET_WORLD_MISMATCH and the task ended).
+        mine=[o for o in world if o.get('id')==box['id']]
+        if mine and (mine[0].get('pose')!=box['pose'] or mine[0].get('size')!=box['size_m']):
+            world=[dict(o,pose=box['pose'],size=box['size_m']) if o.get('id')==box['id'] else o for o in world]
         if planes:
             from .adjacent_contact import measured_neighbour_world
             world,neighbour=measured_neighbour_world(world,box,boxes,planes,adjacent['policy'])
@@ -5921,6 +5928,27 @@ class SinglePlanner(EmptyPlanner):
         from .native_flow import NativeFlow
         considered=[i for i in range(len(candidates)) if candidate_filter is None or i in candidate_filter]
         return NativeFlow(self).screen(q,world,box,candidates,considered,folder,cancelled)
+    def top_placement_cap(self,box,order,folder):
+        """contact_search.top_contact.placement.max_placements (user 2026-12-17 "第 1 项照改", then "按这两条改" on job 0869155c:
+        the placement with the most sealing cups was farther than the upper-arm gate allows): of the screened candidates
+        (``order``: rows (index, candidate, sub, screen)), only those at the first max_placements TCP positions in
+        generation order (most sealing cups first) go on to path planning, taken among the CLEAR ones (every endpoint
+        passed) when any, else among all screened. Absent, a front grip or no top candidate = ``order`` unchanged."""
+        place=((((self.site or {}).get('contact_search') or {}).get('top_contact') or {}).get('placement') or {})
+        most=place.get('max_placements')
+        tops=[r for r in order if ((r[1].get('contact_search') or {}).get('top_contact') or {}).get('grip')=='TOP_FACE']
+        if most is None or not tops:return order
+        spot=lambda r:tuple(np.round(np.asarray(r[1]['tcp_pose'],float)[:3,3],6))
+        clear=[r for r in tops if r[3]['screen']['conclusion']=='CLEAR']
+        spots=[]
+        for r in sorted(clear or tops,key=lambda r:r[0]):
+            if spot(r) not in spots and len(spots)<most:spots.append(spot(r))
+        kept=[r for r in order if r not in tops or spot(r) in spots]
+        self.write_evidence(folder/(box['id']+'-top-placement-cap.json'),dict(
+            max_placements=most,basis=place.get('max_placements_basis'),chosen_from='CLEAR' if clear else 'ALL_SCREENED',
+            screened=[r[0] for r in order],clear=[r[0] for r in clear],kept=[r[0] for r in kept],
+            kept_tcp_m=[list(s) for s in spots]),'top-placement-cap.json',ensure_ascii=False)
+        return kept
     def search_box(self,q,world,box,folder,progress=lambda _:None,cancelled=lambda:False,failures=None,candidate_filter=None):
         """Two-phase search for one target; returns the first complete plan.
 
@@ -6041,6 +6069,7 @@ class SinglePlanner(EmptyPlanner):
                 if passive_policy is not None:key=(key[0],row[1]['passive_cup_neighbour']['count'] if clear else 0)+key[1:]
                 return key
             order=sorted(screened,key=candidate_priority);ranks=None
+            order=self.top_placement_cap(box,order,folder)
             if families:
                 # candidate_family_order: near-duplicate lift siblings are interleaved
                 # inside each (screen, path, holding tier) class; nothing is removed.
@@ -6267,9 +6296,19 @@ class SinglePlanner(EmptyPlanner):
                     search_folder=search_folder/('other-face-'+str(box.get('grip_face')));search_folder.mkdir(exist_ok=True)
                     progress(f"{box['id']}：首选吸面无解，改搜{dict(top='顶面',front='正面').get(box.get('grip_face'),'另一面')}")
                 with timing.span('plan_cycle.search_box',target=box['id'],tier=tier):
-                    if tier=='FAST':found=owner.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
-                    elif owner.deadline is None:found=owner.search_box(q,world,box,search_folder,progress,cancelled,failures)
-                    else:found=owner.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
+                    try:
+                        if tier=='FAST':found=owner.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
+                        elif owner.deadline is None:found=owner.search_box(q,world,box,search_folder,progress,cancelled,failures)
+                        else:found=owner.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
+                    except RuntimeError as error:
+                        # User 2026-12-17 "按这两条改" (job 0869155c): a native refusal of this target's request content
+                        # (SINGLE_CARTON_*) is this target's failure; the next target is searched. Every other error
+                        # (worker failure, cancellation, budget) still ends the task as before.
+                        if ':SINGLE_CARTON_' not in str(error):raise
+                        progress(f"{box['id']}：原生程序拒绝本目标的请求，跳过此目标：{str(error)[:160]}")
+                        failures.append(dict(target=box['id'],reason='TARGET_REQUEST_REFUSED_BY_NATIVE: '+str(error)[:500],
+                                             grip_face=box.get('grip_face'),grip_face_order=box.get('grip_face_order')))
+                        found=None
                 if box['id'] in owner.search_counts:
                     owner.search_counts[box['id']].update(phase='DONE' if found is None else 'SEARCH_SUCCEEDED',
                                                         accepted=None if found is None else found['index'])

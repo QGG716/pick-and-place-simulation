@@ -1,3 +1,21 @@
+# December 17 (after job 0869155c): upper-arm gate 60 deg, top placement chosen after the screen, other-face world fix (current active override)
+
+User decision 2026-12-17 "按这两条改，大臂门可适当放宽，改完直接切换上真机" after field job 0869155c (tree 20261217-18a9abd).
+Evidence `docs/evidence/20261217_gate60_other_face/`. Branch `feat/eco65-fast-cycle-20261216`.
+
+- `posture_preference.upper_arm_max_from_vertical_deg` 60 in the variant (was the code default 45, 2026-11-25 "偏竖直 >45°
+  不尝试"; implementer's value): the 10-12-cup top placements of the fifth-layer middle carton need 50.3-52.7 deg.
+- `contact_search.top_contact.placement.max_placements` now acts after the endpoint screen (`planner.top_placement_cap`):
+  among the screened top-grip candidates that passed every endpoint (CLEAR; else all screened), the first N TCP positions
+  in generation order (most sealing cups first), every direction there. Supersedes the late-night "only the first N of
+  the ordered list" (it kept a placement the gate removed).
+- Bug fixes, always on: a target whose envelope differs from the shared world's object of the same id (grip_face_policy
+  other_face) is searched in a world carrying its own envelope (was SINGLE_CARTON_TARGET_WORLD_MISMATCH, task ended); a
+  native `SINGLE_CARTON_*` refusal of one target's request is that target's failure (TARGET_REQUEST_REFUSED_BY_NATIVE),
+  the next target is searched; worker failure, cancellation and budget still end the task.
+- Variants `single_carton.field_obsR_20261217_gate60*.json` = `top_one*` + the gate. Native dev23 unchanged. No offline
+  replay (user). Physical acceptance NOT_RUN.
+
 # December 17 (late night): one top-grip placement, approach search 1 mm farther from the layout (current active override)
 
 User decisions 2026-12-17 "第 1 项照改，选 a" after field job 9803857e (tree 20261217-af5a089, fifth layer: the middle carton

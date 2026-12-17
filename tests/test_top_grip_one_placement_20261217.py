@@ -1,5 +1,7 @@
 """User 2026-12-17 "第 1 项照改，选 a" on job 9803857e: top grip keeps the placement with the most sealing cups only (both J6
 orientations), and the approach search keeps 1 mm more from the site STEP layout (the sent-path audit unchanged)."""
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -22,16 +24,46 @@ def test_max_placements_validation():
             top_placement_settings(bad)
 
 
-def test_one_placement_keeps_the_first_spot_with_every_direction_there():
+def test_generation_keeps_every_placement_the_planner_caps_after_the_screen():
     out = rebound()
     every = contact_candidates(out, tool(), topology(), touch_search())
-    one = contact_candidates(out, tool(), topology(), touch_search(**ONE))
-    first = spot(every[0])
-    assert one == [c for c in every if spot(c) == first][:len(one)] and len(one) >= 1
-    assert {spot(c) for c in one} == {first}
-    assert len(every) > len(one)
-    two = contact_candidates(out, tool(), topology(), touch_search(max_placements=2, max_placements_basis='x'))
-    assert len({spot(c) for c in two}) == 2 and two[:len(one)] == one
+    capped = contact_candidates(out, tool(), topology(), touch_search(**ONE))
+    assert [c['tcp_pose'] for c in capped] == [c['tcp_pose'] for c in every]
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    p = SinglePlanner.__new__(SinglePlanner)
+    p.site = dict(contact_search=dict(top_contact=dict(placement=dict(PLACE, **ONE))))
+    written = {}
+    p.write_evidence = lambda path, value, name, **k: written.update(value)
+    def row(i, conclusion):
+        return (i, every[i], None, dict(screen=dict(conclusion=conclusion)))
+    first, second = spot(every[0]), next(spot(c) for c in every if spot(c) != spot(every[0]))
+    same = [i for i, c in enumerate(every) if spot(c) == second]
+    # The first spot is not clear (e.g. the upper-arm gate removed its IK): the first clear spot is kept, all its directions.
+    rows = [row(i, 'NOT_CONCLUSIVE' if spot(every[i]) == first else 'CLEAR') for i in range(len(every))]
+    kept = p.top_placement_cap(dict(id='b'), rows[::-1], Path('/nonexistent'))
+    assert sorted(r[0] for r in kept) == same and written['chosen_from'] == 'CLEAR'
+    # Nothing clear: the first spot of all screened.
+    rows = [row(i, 'NOT_CONCLUSIVE') for i in range(len(every))]
+    assert {spot(r[1]) for r in p.top_placement_cap(dict(id='b'), rows, Path('/nonexistent'))} == {first}
+    # Absent: unchanged.
+    p.site = dict(contact_search=dict(top_contact=dict(placement=PLACE)))
+    assert p.top_placement_cap(dict(id='b'), rows, Path('/nonexistent')) == rows
+
+
+def test_other_face_world_carries_the_alternate_envelope():
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    p = SinglePlanner.__new__(SinglePlanner)
+    p.site = {}; p.enabled = lambda name: False
+    shared = [dict(id='c1', pose=[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], size=[.232, .158, .168], category='carton'),
+              dict(id='w', pose=[[1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], size=[.1, .1, .1], category='site_layout_cad')]
+    alt = dict(id='c1', pose=[[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1]], size_m=[.168, .158, .219], faces=[])
+    p.detach_supports = lambda world, box: []
+    world = p.target_world(shared, alt, [alt], None, Path('/nonexistent'))
+    assert world is not shared and world[0]['pose'] == alt['pose'] and world[0]['size'] == alt['size_m'] and world[1] is shared[1]
+    assert shared[0]['size'] == [.232, .158, .168]
+    same = dict(alt, pose=shared[0]['pose'], size_m=shared[0]['size'])
+    assert p.target_world(shared, same, [same], None, Path('/nonexistent')) is shared
 
 
 def test_search_reserve_setting():

@@ -708,9 +708,11 @@ def top_placement_settings(value):
     step=value.get('grid_step_m') if isinstance(value,dict) else None
     least=value.get('min_sealing_cups') if isinstance(value,dict) else None
     # max_placements (user 2026-12-17 "第 1 项照改", on job 9803857e: 15 placements x 2 J6 = 30 top-grip candidates
-    # with the same approach; 2026-11-25 "吸盘就只要一种选项"): only the first max_placements TCP positions of the
-    # ordered list (most sealing cups first), each with every long-side direction found there (+X / -X: the two J6
-    # orientations); absent = all, unchanged. Needs max_placements_basis.
+    # with the same approach; 2026-11-25 "吸盘就只要一种选项"; then "按这两条改": the placement chosen after the endpoint
+    # screen): every placement is generated as before; the planner keeps for path planning only the first
+    # max_placements TCP positions (in this order: most sealing cups first) among the candidates that passed the
+    # endpoint screen (IK, upper-arm gate), each with every long-side direction there (+X / -X: the two J6
+    # orientations) - planner.top_placement_cap. Absent = all, unchanged. Needs max_placements_basis.
     most=value.get('max_placements') if isinstance(value,dict) else None
     if (not isinstance(value,dict) or value.get('mode')!=TOP_PLACEMENT_MODE
             or not set(value)<={'mode','grid_step_m','min_sealing_cups','basis','max_placements','max_placements_basis'}
@@ -1127,16 +1129,7 @@ def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_po
                          f'阵列长边沿所列基座轴、在顶面内平移，没有至少 {place["min_sealing_cups"]} 个吸盘落在顶面上的吸取位姿：')
                          +json.dumps(skipped,ensure_ascii=False)[:300])
     if place is None:return [c for *_,c in found]
-    ordered=[c for *_,c in sorted(found,key=lambda x:x[:4])]
-    if place.get('max_placements') is None:return ordered
-    kept=[];spots=[]
-    for c in ordered:
-        spot=tuple(np.round(np.asarray(c['tcp_pose'],float)[:3,3],6))
-        if spot not in spots:
-            if len(spots)>=place['max_placements']:continue
-            spots.append(spot)
-        kept.append(c)
-    return kept
+    return [c for *_,c in sorted(found,key=lambda x:x[:4])]
 
 
 def top_face_candidate(T,R,face,n,physical,long_physical,long_world,toward,sealing,passive,rings,ids,ring_lists,
