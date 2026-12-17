@@ -1,3 +1,14 @@
+# December 17: start check taken out (current active override)
+
+User decision 2026-12-17 "去掉“起点检查”" after field job 8fc154b3 (tree 20261217-86fb39c: the second-layer carton was
+planned; the arm still settling after the return drifted from 0.015 deg at the job's start check to beyond 0.02 deg at
+the execution process's, which refused START_CHANGED_REPLAN_REQUIRED). `start_joint_check: DISABLED_BY_USER` with
+`start_joint_check_basis` is accepted by the continuous job (supersedes November 16 section 6 "the start-joint check is
+ENABLED" under this setting); job, cycle and execution process skip the 0.02 deg tolerance; the 0.5 deg hard cap and
+fresh / enabled / alarm-free / stationary-by-velocity feedback stay (implementer's reading of "起点检查" as the 0.02 deg
+check). Variant `single_carton.field_obsR_20261217_no_start_check*.json`; evidence
+`docs/evidence/20261217_no_start_check/`. Physical acceptance NOT_RUN.
+
 # December 16: suction pressure recorded only, earlier plans reused, rounded top edge (current active override)
 
 User decision 2026-12-16 on field job 252594fe (tree 20261215-90b7300, 5 cartons, vacuum pump off): "一是"跨轮继承"要生效，二是释放侧和当前

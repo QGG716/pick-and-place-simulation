@@ -174,6 +174,15 @@ RECHECK_OFF_MODE = 'OFF_START_FROM_LIVE_JOINTS'
 NO_RECHECK = 'NOT_RUN_USER_DECISION_2026_12_14'
 
 
+def start_pass_limit(policy, tolerance, hard_cap):
+    """The offset (rad) up to which the job starts a plan as planned. start_joint_check DISABLED_BY_USER (user decision
+    2026-12-17 "去掉“起点检查”", after job 8fc154b3: the arm still settling after the return drifted 0.015 -> >0.02 deg
+    between the job's start check and the execution process's, which refused START_CHANGED_REPLAN_REQUIRED): the
+    0.02 deg tolerance is not applied, a start within the hard cap (0.5 deg, kept: the cycle and the execution process
+    keep it too) is taken as planned, without waiting or replanning. Else the tolerance, unchanged."""
+    return hard_cap if (policy or {}).get('status') == 'START_JOINT_CHECK_DISABLED_BY_USER' else tolerance
+
+
 def _not_carried(r):
     """A round whose carton did not leave: grip not confirmed, or (batch recheck item taken_gone,
     user decision 2026-12-07) the carton was seen still in place afterwards."""
@@ -399,8 +408,11 @@ def config_issues(config):
     if job is not None and ((job.get('batch') or {}).get('next_carton_start') or {}).get('mode') == 'RELEASE_POSE_DIRECT':
         errors += direct_next_issues(config)
     from ..single_carton.config import start_joint_check
-    if (config or {}).get('start_joint_check') == 'DISABLED_BY_USER':
-        errors.append('START_JOINT_CHECK_MUST_BE_ENABLED: 连续作业要求起点关节核对 ENABLED（AGENTS 11-16 第 6 节）')
+    if (config or {}).get('start_joint_check') == 'DISABLED_BY_USER' and not str((config or {}).get('start_joint_check_basis') or '').strip():
+        # User decision 2026-12-17 "去掉“起点检查”" supersedes AGENTS 11-16 section 6 ("a continuous job requires the
+        # start-joint check ENABLED") only with a recorded basis; the 0.5 deg hard cap stays (start_pass_limit).
+        errors.append('START_JOINT_CHECK_MUST_BE_ENABLED: 连续作业要求起点关节核对 ENABLED（AGENTS 11-16 第 6 节），'
+                      '或 DISABLED_BY_USER 并记录用户要求的依据 start_joint_check_basis')
     else:
         try:
             start_joint_check(config)
@@ -1474,7 +1486,9 @@ class ContinuousJob:
         if plan_age > self.settings['plan_validity_s']:
             return dict(action='RETURN', reason='PLAN_EXPIRED', plan_age_s=plan_age)
         plan = handle['preplan'].plan
-        tolerance, hard_cap = start_limits(start_joint_check(self.config))
+        policy = start_joint_check(self.config)
+        tolerance, hard_cap = start_limits(policy)
+        tolerance = start_pass_limit(policy, tolerance, hard_cap)
         offset = float(np.max(np.abs(np.asarray(q, float) - np.asarray(plan['q_start'], float))))
         out = dict(next_target=plan['target']['id'], preplan_task_id=handle['task_id'], frame_age_s=frame_age, plan_age_s=plan_age,
                    start_offset_deg=float(np.rad2deg(offset)), start_limit_deg=float(np.rad2deg(tolerance)),
@@ -1544,7 +1558,9 @@ class ContinuousJob:
         removed = [b for b in head['boxes'] if b['id'] in {t['id'] for t in taken}]
         remaining = [b for b in head['boxes'] if b['id'] not in {r['id'] for r in removed}]
         world += [dict(id=b['id'], pose=b['pose'], size=b['size_m']) for b in remaining]
-        tolerance, hard_cap = start_limits(start_joint_check(self.config))
+        policy = start_joint_check(self.config)
+        tolerance, hard_cap = start_limits(policy)
+        tolerance = start_pass_limit(policy, tolerance, hard_cap)
         # grip_failed_target (user decision 2026-12-07): a grip-failed round passes only when the job kept its
         # carton in the next plan's scene (not taken); the round must still be COMPLETE with the release confirmed.
         kept = cycle_status.get('grip_failed_target_kept')
@@ -1608,7 +1624,9 @@ class ContinuousJob:
         from ..controlled.start_policy import start_limits
         from ..single_carton.perception import validate_robot, stationary_checks
         m = self.manager
-        tolerance, hard_cap = start_limits(start_joint_check(self.config))
+        policy = start_joint_check(self.config)
+        tolerance, hard_cap = start_limits(policy)
+        tolerance = start_pass_limit(policy, tolerance, hard_cap)
         q_start = np.asarray(plan['q_start'], float)
         via = (((plan['segments'][0].get('package') or {}).get('evidence') or {}).get('planner') or {}).get('approach_via')
         started = self.clock()
