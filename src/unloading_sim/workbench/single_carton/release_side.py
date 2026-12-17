@@ -171,6 +171,12 @@ class ReleaseSideCache:
         goal = np.asarray(goal, float)
         with self.lock:
             rows = [list(r) for r in self.ik.get(self._key(goal), [])]
+        return self._turned(rows, goal, tcp, lower, upper, self.counts)
+
+    @staticmethod
+    def _turned(rows, goal, tcp, lower, upper, counts):
+        """``solutions`` on given stored rows, counting into ``counts``."""
+        goal = np.asarray(goal, float)
         out = []
         for row in rows:
             q = np.asarray(row[:6], float)
@@ -186,9 +192,9 @@ class ReleaseSideCache:
             if position <= POSITION_TOLERANCE_M and angle <= ORIENTATION_TOLERANCE_RAD:
                 out.append(q.tolist())
             else:
-                self.counts['ik_fk_mismatch'] += 1
+                counts['ik_fk_mismatch'] += 1
         if out:
-            self.counts['ik_reused'] += 1
+            counts['ik_reused'] += 1
         return out
 
     def store(self, goal, solutions):
@@ -223,3 +229,45 @@ class ReleaseSideCache:
         with self.lock:
             if not any(self._same_line(row, x, math.radians(1.), math.radians(.1)) for x in self.lines):
                 self.lines = (self.lines + [row])[-MAX_RETURN_LINES:]; self.dirty = True
+
+
+class SpeculativeView:
+    """The cache as one release point screened ahead of its turn sees it (release_region_point_dispatch IN_ORDER_WINDOW,
+    2026-12-18): reads go to the shared store as the point's own screen would, its own stores are kept here (and read
+    back by its later turn options, as the shared store would give them) until the point is taken in order
+    (``commit``); a point never taken leaves nothing in the store or its counts."""
+
+    def __init__(self, cache):
+        self.cache = cache; self.ik = {}; self.stores = []
+        self.counts = {k: 0 for k in cache.counts}
+
+    def solutions(self, goal, tcp, lower, upper):
+        goal = np.asarray(goal, float); key = ReleaseSideCache._key(goal)
+        if key in self.ik:
+            rows = [list(r) for r in self.ik[key]]
+        else:
+            with self.cache.lock:
+                rows = [list(r) for r in self.cache.ik.get(key, [])]
+        return ReleaseSideCache._turned(rows, goal, tcp, lower, upper, self.counts)
+
+    def store(self, goal, solutions):
+        goal = np.asarray(goal, float); solutions = [list(map(float, s)) for s in solutions]
+        self.stores.append((goal.copy(), solutions))
+        if solutions:
+            yaw = _yaw(goal)
+            self.ik[ReleaseSideCache._key(goal)] = [[*s, yaw] for s in solutions]
+
+    def return_line_passed(self, q_release, q_goal):
+        row = self.cache._line(q_release, q_goal)
+        j6 = math.radians(self.cache.setting['return_j6_tolerance_deg']); goal = math.radians(self.cache.setting['return_start_tolerance_deg'])
+        with self.cache.lock:
+            known = any(self.cache._same_line(row, x, j6, goal) for x in self.cache.lines)
+        self.counts['return_line_reused' if known else 'return_line_checked'] += 1
+        return known
+
+    def commit(self):
+        """The point is taken in order: its stores and counts go to the shared cache, as its screen would have left them."""
+        for goal, solutions in self.stores:
+            self.cache.store(goal, solutions)
+        for key, value in self.counts.items():
+            self.cache.counts[key] = self.cache.counts.get(key, 0) + value

@@ -538,6 +538,36 @@ def release_region_screen_order(site):
     return value['mode']
 
 
+REGION_POINT_DISPATCH_MODE='IN_ORDER_WINDOW'
+REGION_POINT_BATCHES_FIRST=4
+_SCREEN_VIEW=threading.local()   # release_side_cache view of a release point screened ahead of its turn
+
+
+def release_region_point_dispatch(site):
+    """release_region_point_dispatch (scheduled 2026-12-18 on the user's 2026-12-17 "开始改…2、3、5", item 5
+    "释放点逐点筛选慢"; absent = batches, unchanged).
+
+    {mode: IN_ORDER_WINDOW, basis}: the release region points after the first are screened on the same workers as soon as
+    one is free (each worker one point at a time, up to 4 x workers ahead of the first unused result) instead of in
+    batches of one point per worker that wait for their slowest point; results are used strictly in point order, exactly
+    as before. A point screened ahead keeps its release_side_cache stores until it is taken in order (none when never
+    taken), sees the return-line reuse flag as its batch would have, and no screen runs while a passing point is planned
+    (screens beyond its batch are stopped and screened again if needed). ``batches_first`` (default 4, implementer's
+    value): the first that many batches after the first point are screened as before, one batch at a time; offline
+    replays of short screens (2-13 points) were 0.3-0.8 s slower when screened ahead (the chosen point's screen shares
+    the CPU with the points screened ahead, and a stopped native request takes ~0.3 s to return).
+    Every check, the chosen point, the plan and every failure reason are unchanged; points screened past the chosen one
+    leave their native records only (listed in the region record). Plain screens only (not concurrent_native_checks,
+    the native chain, detach_profile_switch or the job cache: they keep the batches)."""
+    value=(site or {}).get('release_region_point_dispatch')
+    if value is None:return None
+    first=value.get('batches_first',REGION_POINT_BATCHES_FIRST) if isinstance(value,dict) else None
+    if (not isinstance(value,dict) or value.get('mode')!=REGION_POINT_DISPATCH_MODE or set(value)-{'mode','basis','batches_first'}
+            or not str(value.get('basis','')).strip() or isinstance(first,bool) or not isinstance(first,int) or first<0):
+        raise ValueError(f'RELEASE_REGION_POINT_DISPATCH_INVALID: {{mode: {REGION_POINT_DISPATCH_MODE}, basis, batches_first (int >= 0)}}')
+    return value
+
+
 CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER','REGION_POINT')
 def binding_track_reuse(site):
     """binding_track_reuse (round 4 task 3.3; absent = off): {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}."""
@@ -4777,6 +4807,8 @@ class SinglePlanner(EmptyPlanner):
         (all branches, with the fixed spread seeds) and turned about J6 for every later carton, each checked by FK."""
         seeds=[list(map(float,x)) for x in seeds];reference=list(map(float,qe));cache=self.release_side() if hasattr(self,'release_side') else None
         if cache is None:return self.endpoint_ik(goal,seeds,sub,name,cancelled,reference,client=client)[0]
+        view=getattr(_SCREEN_VIEW,'release_side',None)
+        if view is not None and view.cache is cache:cache=view   # release_region_point_dispatch: a point screened ahead
         lower,upper,_,_=self.limits.arrays();solutions=cache.solutions(goal,self.coordinate_model.tcp,lower,upper)
         if not solutions:
             solutions=self.endpoint_ik(goal,seeds+self.spread_seeds(),sub,name,cancelled,reference,client=client)[0]
@@ -4918,7 +4950,7 @@ class SinglePlanner(EmptyPlanner):
         rows=[];fallback=None;started=time.monotonic()
         def reject(row,reason):
             row.update(result='REJECTED',reason=str(reason)[:400])
-        def release_option(row,key,tag,client):
+        def release_option(row,key,tag,client,cancelled=cancelled):
             """region_release_option of one point (a belt point: footprint on its belt); None with the row rejected."""
             receiver=receivers.get((round(float(key[0]),6),round(float(key[1]),6)))
             if receiver is None:
@@ -4934,13 +4966,18 @@ class SinglePlanner(EmptyPlanner):
         def line_states(a,b,step=np.deg2rad(.05)):
             n=max(2,int(np.ceil(np.max(np.abs(b-a))/step))+1)
             return a+(b-a)*np.linspace(0.,1.,n)[:,None]
-        def screen(k,key,client):
+        consulted=set()   # points whose screen read the return-line reuse flag (release_region_point_dispatch)
+        region_cancelled=cancelled
+        def screen(k,key,client,line_reused=None,stop=None):
             """Cheap checks of one point on one worker; the row, with the
-            screened objects in row['_'] when every check passed."""
+            screened objects in row['_'] when every check passed. ``line_reused``: the return-line reuse flag this
+            point's batch would see (None: read it now, the batches). ``stop``: this screen is no longer wanted
+            (release_region_point_dispatch; None: only the task's own cancellation)."""
+            cancelled=region_cancelled if stop is None else (lambda:stop() or (region_cancelled is not None and region_cancelled()))
             row=dict(point=list(key),order=k,screen={});tag=f'{name.lower()}-{k}'
             if cancelled is not None and cancelled():reject(row,'CANCELLED');return row
             with timing.span('search.release_region_point',order=k):
-                option=release_option(row,key,tag,client)
+                option=release_option(row,key,tag,client,cancelled)
                 if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
                 release=self.release_check(qR,r['attachment'],box,world)
@@ -4991,7 +5028,10 @@ class SinglePlanner(EmptyPlanner):
                     rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
                 if wrong:reject(row,'RETURN_J1:'+json.dumps(wrong));return row
-                if release_side is not None and not r.get('return_line_reused') and release_side.return_line_passed(qw,q):
+                if release_side is not None:consulted.add(k)
+                reused_flag=r.get('return_line_reused') if line_reused is None else line_reused
+                side=getattr(_SCREEN_VIEW,'release_side',None) or release_side
+                if release_side is not None and not reused_flag and side.return_line_passed(qw,q):
                     # release_side_cache: this return line passed before; the planned return and its full audit decide.
                     row['screen']['return_line']='PASSED_BEFORE_RELEASE_SIDE_CACHE_FULL_AUDIT_DECIDES'
                     row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY',return_line_reused=True)
@@ -5212,8 +5252,54 @@ class SinglePlanner(EmptyPlanner):
         elif chained:screen=screen_chain
         chosen=None;i=0;switched=None
         switch_k=detach_profile_switch(getattr(self,'site',None))
+        def take(row):
+            """One screened row in point order (the unchanged batch loop body); True when it is chosen."""
+            nonlocal fallback,chosen
+            rows.append(row)
+            if row.get('result')=='REJECTED':
+                if row.get('reason')=='CANCELLED':raise ValueError('CANCELLED')
+                tried.append(dict(profile=name,point=row['point'],reason=row['reason']));return False
+            found=row.pop('_')
+            if found['minimum'] and fallback is not None:
+                reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_MINIMUM_ONLY_FALLBACK_ALREADY_KEPT')
+                tried.append(dict(profile=name,point=row['point'],reason=row['reason']));return False
+            k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'])
+            # Tried once per target: after a later rejection every return line is checked again.
+            if found.get('return_line_reused'):r['return_line_reused']=True
+            detach_failed()
+            try:
+                if cycle_structure.merged_loaded(self.cycle_policy):
+                    # loaded_motion DETACH_TRANSFER_ONE_SEGMENT: detach + transfer as one segment.
+                    # detach_pull_extent (2026-12-07): the profile decides the straight minimum (switch off: unchanged call).
+                    pull=dict(profile=name) if detach_pull_extent(getattr(self,'site',None))!='LARGEST_EXTENT' else {}
+                    returning=self.plan_detach_transfer(extraction,option_r,found['qR'],world,box,candidate,release_supports,sub,progress,
+                                                        cancelled,primary,'detach-transfer' if k==0 else f'detach-transfer-region-{k}',**pull)
+                else:
+                    returning=plan(transfer_context,found['qR'].tolist(),'transfer',scale,sub,progress,False,cancelled,
+                                   'transfer' if k==0 else f'transfer-region-{k}')
+                    self.check_j1_direction(returning,'transfer_j1')
+                status=(returning['planner'].get('loaded_payload_layout_clearance') or {}).get('status')
+                if status=='MINIMUM_ONLY':
+                    if fallback is None:fallback=dict(row=row,returning=returning,option=option_r,goal=found['goal'])
+                    row.update(result='MINIMUM_LAYOUT_CLEARANCE_KEPT_AS_FALLBACK');return False
+                detach_failed()
+                empty=self.plan_empty_return(q,world,box,candidate,option_r,sub,progress,cancelled,plan,scale)
+            except SegmentRejected as e:
+                reject(row,e);tried.append(dict(profile=name,point=row['point'],reason=row['reason']));return False
+            row.update(result='CHOSEN');chosen=(row,returning,option_r,found['goal'],empty);return True
+        # release_region_point_dispatch IN_ORDER_WINDOW (2026-12-18): plain screens, no 5f group, no profile switch, no job cache.
+        job_cache_on=getattr(getattr(self,'job_cache',None),'scope',None) is not None
+        window=(release_region_point_dispatch(getattr(self,'site',None)) is not None and not grouped and not chained
+                and switch_k is None and not job_cache_on and len(workers)>1)
+        dispatch=dict(mode=REGION_POINT_DISPATCH_MODE if window else 'BATCHES',workers=len(workers))
+        if window:dispatch['batches_first']=release_region_point_dispatch(getattr(self,'site',None)).get('batches_first',REGION_POINT_BATCHES_FIRST)
         with ThreadPoolExecutor(max_workers=len(workers),thread_name_prefix='release-region') if len(workers)>1 else nullcontext() as pool:
-            while i<len(pending) and chosen is None and switched is None:
+            if window and pending:
+                # take() plans a row unless it is rejected or only keeps the minimum layout clearance with a fallback kept.
+                plans=lambda row:row.get('result')!='REJECTED' and not ((row.get('_') or {}).get('minimum') and fallback is not None)
+                SinglePlanner.region_point_window(self,pending,workers,pool,screen,take,detach_failed,precheck_decision,consulted,r,cancelled,
+                                                  dispatch,plans)   # through the class: test doubles
+            while i<len(pending) and chosen is None and switched is None and not window:
                 if cancelled is not None and cancelled():raise ValueError('CANCELLED')
                 # With the 5f precheck in the first point's group, the pipelined detach audit is
                 # consulted after the precheck's decision, as in the sequential order.
@@ -5229,38 +5315,7 @@ class SinglePlanner(EmptyPlanner):
                 precheck_decision()
                 if audit_after_precheck:detach_failed()
                 for row in results:
-                    rows.append(row)
-                    if row.get('result')=='REJECTED':
-                        if row.get('reason')=='CANCELLED':raise ValueError('CANCELLED')
-                        tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
-                    found=row.pop('_')
-                    if found['minimum'] and fallback is not None:
-                        reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_MINIMUM_ONLY_FALLBACK_ALREADY_KEPT')
-                        tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
-                    k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'])
-                    # Tried once per target: after a later rejection every return line is checked again.
-                    if found.get('return_line_reused'):r['return_line_reused']=True
-                    detach_failed()
-                    try:
-                        if cycle_structure.merged_loaded(self.cycle_policy):
-                            # loaded_motion DETACH_TRANSFER_ONE_SEGMENT: detach + transfer as one segment.
-                            # detach_pull_extent (2026-12-07): the profile decides the straight minimum (switch off: unchanged call).
-                            pull=dict(profile=name) if detach_pull_extent(getattr(self,'site',None))!='LARGEST_EXTENT' else {}
-                            returning=self.plan_detach_transfer(extraction,option_r,found['qR'],world,box,candidate,release_supports,sub,progress,
-                                                                cancelled,primary,'detach-transfer' if k==0 else f'detach-transfer-region-{k}',**pull)
-                        else:
-                            returning=plan(transfer_context,found['qR'].tolist(),'transfer',scale,sub,progress,False,cancelled,
-                                           'transfer' if k==0 else f'transfer-region-{k}')
-                            self.check_j1_direction(returning,'transfer_j1')
-                        status=(returning['planner'].get('loaded_payload_layout_clearance') or {}).get('status')
-                        if status=='MINIMUM_ONLY':
-                            if fallback is None:fallback=dict(row=row,returning=returning,option=option_r,goal=found['goal'])
-                            row.update(result='MINIMUM_LAYOUT_CLEARANCE_KEPT_AS_FALLBACK');continue
-                        detach_failed()
-                        empty=self.plan_empty_return(q,world,box,candidate,option_r,sub,progress,cancelled,plan,scale)
-                    except SegmentRejected as e:
-                        reject(row,e);tried.append(dict(profile=name,point=row['point'],reason=row['reason']));continue
-                    row.update(result='CHOSEN');chosen=(row,returning,option_r,found['goal'],empty);break
+                    if take(row):break
                 # detach_profile_switch (round 3 6.1, report only): the first k points all own-support transfer line rejects.
                 if (chosen is None and switch_k is not None and len(rows)>=switch_k
                         and all(own_support_transfer_reject(x,box['id']) for x in rows[:switch_k])):
@@ -5286,6 +5341,7 @@ class SinglePlanner(EmptyPlanner):
                     height_m=self.release_policy['start_height_m'],lowered_by_m=drop,profile=name,points=len(points),screened=rows,
                     workers=len(workers),wall_s=time.monotonic()-started,basis=(self.release_policy.get('position_region') or {}).get('basis'))
         if inherited_points:region['inherited_points_first']=inherited_points
+        if dispatch['mode']!='BATCHES':region['point_dispatch']=dispatch
         if receivers:
             # release_pose transverse_belts (2026-12-11): the belts and, per belt, the screened points' outcomes.
             region['transverse_belts']=rp.belts(self.release_policy)
@@ -5311,6 +5367,110 @@ class SinglePlanner(EmptyPlanner):
         returning['planner']['release_region']=dict(point=row['point'],order=row['order'],screened=len(rows),
                                                     **({} if row.get('receiver') is None else dict(receiver=row['receiver'])))
         return returning
+    def region_point_window(self,pending,workers,pool,screen,take,detach_failed,precheck_decision,consulted,r,cancelled,dispatch,plans):
+        """release_region_point_dispatch IN_ORDER_WINDOW (see release_region_point_dispatch): the batch loop's points, screened
+        as workers free up, used in point order. Reproduces what the batches leave behind: the first point alone with the
+        flag read live; a point's return-line reuse flag as at the start of its batch (re-screened when it read another
+        value); detach_failed at every batch start; release_side_cache stores of a point only once it is taken, and those
+        of the points after the last taken one in its batch (the batch screened them); nothing running while a passing
+        point is planned (``plans(row)``: take() plans it): screens beyond its batch (the batches had not started them) are
+        stopped, their results dropped, and screened again if they are needed after all."""
+        import heapq
+        from concurrent.futures import wait,FIRST_COMPLETED
+        from .release_side import SpeculativeView
+        n=len(workers);ahead=4*n
+        warm=1+n*int(dispatch.get('batches_first',REGION_POINT_BATCHES_FIRST))   # before it: one batch at a time, as before
+        cache=self.release_side() if hasattr(self,'release_side') else None
+        batch_of=lambda pos:0 if pos==0 else 1+(pos-1)//n
+        last_of=lambda b:0 if b==0 else b*n
+        def run(k,key,client,flag,stop=None):
+            view=None if cache is None else SpeculativeView(cache)
+            _SCREEN_VIEW.release_side=view
+            try:return screen(k,key,client,flag,None if stop is None else stop.is_set),view
+            except Exception:
+                if stop is not None and stop.is_set():return None,None      # stopped: dropped, screened again if needed
+                raise
+            finally:_SCREEN_VIEW.release_side=None
+        free=list(workers);running={};ready={};flags={};redo=[]
+        record=dict(rescreened=[],batch_mates_committed=[],stopped_ahead=[])
+        def collect(block):
+            done=[pos for pos,(f,_,_,_) in running.items() if f.done()]
+            if not done and block and running:
+                wait([f for f,_,_,_ in running.values()],return_when=FIRST_COMPLETED)
+                done=[pos for pos,(f,_,_,_) in running.items() if f.done()]
+            for pos in sorted(done):
+                f,w,flag,stop=running.pop(pos);free.append(w)
+                row,view=f.result()
+                if stop.is_set():heapq.heappush(redo,pos);continue
+                ready[pos]=(row,view,flag)
+        def drain():
+            while running:collect(True)
+        nxt=[1]
+        def submit(pos):
+            flag=bool(r.get('return_line_reused'));w=free.pop(0);stop=threading.Event()
+            running[pos]=(pool.submit(run,*pending[pos],w,flag,stop),w,flag,stop)
+        def fill(upto):
+            """Every free worker takes the next unscreened point before ``upto`` (stopped ones first)."""
+            while free:
+                if redo and redo[0]<upto:submit(heapq.heappop(redo))
+                elif nxt[0]<min(len(pending),upto):submit(nxt[0]);nxt[0]+=1
+                else:break
+        def sync(pos,flag):
+            if pos in redo:redo.remove(pos);heapq.heapify(redo)
+            drain();return run(*pending[pos],free[0],flag)
+        def result_at(pos,flag,upto=None):
+            """The row of ``pos`` screened with the reuse flag ``flag`` (screened again when it read another value); while
+            waiting for it, free workers take the next points before ``upto``."""
+            if pos not in ready and pos not in running:ready[pos]=sync(pos,flag)+(flag,)
+            while pos not in ready:
+                collect(True)
+                if pos not in ready and pos not in running:ready[pos]=sync(pos,flag)+(flag,)
+                if upto is not None:fill(upto)
+            row,view,seen=ready.pop(pos)
+            if row['order'] in consulted and seen!=flag:
+                record['rescreened'].append(row['order'])
+                row,view=sync(pos,flag)
+            return row,view
+        def complete_batch(pos):
+            """The points after ``pos`` in its batch were screened by the batches: their release_side_cache stores stay. One
+            not screened yet is screened now, after ``pos`` was planned; it reads the same cache as before that plan (IK is
+            stored per release point, return lines only after PLAN_READY)."""
+            b=batch_of(pos)
+            for m in range(pos+1,min(len(pending),last_of(b)+1)):
+                _,view=result_at(m,flags.get(b,bool(r.get('return_line_reused'))))
+                if view is not None:view.commit()
+                record['batch_mates_committed'].append(pending[m][0])
+        j=0;started=time.monotonic()
+        try:
+            while j<len(pending):
+                if cancelled is not None and cancelled():raise ValueError('CANCELLED')
+                b=batch_of(j)
+                if b not in flags:
+                    detach_failed()                                   # as before every batch
+                    flags[b]=bool(r.get('return_line_reused'))       # the flag every screen of this batch read
+                if j==0:
+                    # The first pending point alone, the flag read live and its stores direct, as the batches.
+                    row,view=screen(*pending[0],workers[0]),None
+                    precheck_decision()
+                else:
+                    upto=last_of(b)+1 if j<warm else j+ahead
+                    fill(upto)
+                    row,view=result_at(j,flags[b],upto)
+                if plans(row):
+                    # Planned next, as the batches: its batch-mates finish, screens beyond its batch stop.
+                    for pos,(_,_,_,stop) in running.items():
+                        if pos>last_of(b):stop.set();record['stopped_ahead'].append(pending[pos][0])
+                    drain()
+                if view is not None:view.commit()
+                try:
+                    if take(row):complete_batch(j);break
+                except DetachAuditRejected:
+                    complete_batch(j);raise
+                j+=1
+        finally:
+            for _,_,_,stop in running.values():stop.set()
+            dispatch.update(record,ahead=ahead,wall_s=time.monotonic()-started,
+                            speculative_not_used=sorted(pending[p][0] for p in list(ready)+list(running)+list(redo)))
     def detach_end_check(self,extraction,folder,cancelled,client):
         """detach_end_precheck: the last edge of the detach sent probe path as one chunk of its audit.
 

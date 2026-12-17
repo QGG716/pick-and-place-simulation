@@ -415,6 +415,12 @@ def issues(c):
             if c.get('parallel_screening') is not True or not python_flow:
                 errors.append('top_grip_screening: NEEDS_PARALLEL_SCREENING_AND_PLANNING_MODULE_PYTHON')
     except ValueError as e:errors.append('top_grip_screening / configured_release_point_screen / top_grip_upper_arm_gate: '+str(e))
+    # release_region_point_dispatch (2026-12-18, user 2026-12-17 "开始改…2、3、5" item 5); absent = batches, unchanged.
+    try:
+        from .planner import release_region_point_dispatch
+        if release_region_point_dispatch(c) is not None and c.get('planning_module','PYTHON')!='PYTHON':
+            errors.append('release_region_point_dispatch: NEEDS_PLANNING_MODULE_PYTHON')
+    except ValueError as e:errors.append('release_region_point_dispatch: '+str(e))
     # continuous_job.batch.preplan_early_end (2026-12-18, user 2026-12-17 "开始改…2、3、5" item 3); absent = unchanged.
     try:
         from .planner import preplan_early_end
