@@ -4036,3 +4036,15 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 
 现场树 `/home/jd/eco65-field/20261216-ce0cc43`（start.sh 指向它；`--no-lift` 用 12-15 的配置）。
 证据 `docs/evidence/20261216_lift_field/README.md`。物理验收 NOT_RUN。
+
+## 2026-12-16 晚 第三层规划不出来：顶吸多拉出一些、坏线路先粗查、每箱分时间
+
+用户 2026-12-16 "真机跑了一次……二是第三层没规划出来" → "先只修第三层"（作业 587bd756 第 4 轮：左箱用完 90 s，右箱没开始）。
+
+- `contact_search.top_contact.detach.outward_clearance_m [0.12, 0.06]`：顶吸箱先多拉出 12 cm，不行再用原来的 6 cm。
+- `transfer_line_coarse_check {states: 24}`：从第二个释放点起，转运线先查 24 个状态再做完整检查；判据和结论不变。
+- `target_time_share`：除最后一箱外，每箱最多用"剩余时间 ÷ 剩余箱数"；用完记"没搜完"，接着算下一箱（所以可能先抓右箱）。
+- 三项都是显式开关，不写就和原来一样。没改 C++、判据、间隙和速度。变体 `single_carton.field_obsR_20261216_third_layer*.json`。
+- 离线重放同一画面：左箱 79.6 s → 22.8 s，右箱单独 29.4 s，都出计划；12-14 / 12-15 的第三层左箱 17.0 / 12.6 s。
+
+证据 `docs/evidence/20261216_third_layer/README.md`。没有建现场树。物理验收 NOT_RUN。

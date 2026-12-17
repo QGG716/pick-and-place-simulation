@@ -677,6 +677,22 @@ def issues(c):
         from .planner import release_region_screen_order
         release_region_screen_order(c)
     except ValueError as e:errors.append('release_region_screen_order: '+str(e))
+    # transfer_line_coarse_check, target_time_share (2026-12-16 third layer; absent = off).
+    try:
+        from .planner import transfer_line_coarse_check,concurrent_native_checks,candidate_loop_parts as _parts
+        if transfer_line_coarse_check(c) is not None:
+            if c.get('planning_module')=='NATIVE':errors.append('transfer_line_coarse_check 仅 PYTHON 规划流程支持')
+            if concurrent_native_checks(c)=='REGION_POINT_AND_DETACH_END' or 'REGION_POINT' in _parts(c):
+                errors.append('transfer_line_coarse_check 不能与 concurrent_native_checks REGION_POINT_AND_DETACH_END 或 candidate_loop_implementation REGION_POINT 同时启用')
+    except ValueError as e:errors.append('transfer_line_coarse_check: '+str(e))
+    try:
+        from .planner import target_time_share,fast_planning as _fast
+        if target_time_share(c) is not None:
+            if c.get('planning_module')=='NATIVE':errors.append('target_time_share 仅 PYTHON 规划流程支持')
+            if c.get('planning_deadline_s') is None:errors.append('target_time_share 需要 planning_deadline_s')
+            if _fast(c) is not None or c.get('multi_target_planning') is not None and (c['multi_target_planning'] or {}).get('mode')!='OFF':
+                errors.append('target_time_share 不能与 fast_planning 或 multi_target_planning 同时启用')
+    except ValueError as e:errors.append('target_time_share: '+str(e))
     # plan_digest_implementation (round 2 3.1; absent = REFERENCE).
     if c.get('plan_digest_implementation',None) not in (None,'REFERENCE','OPTIMIZED'):
         errors.append('plan_digest_implementation: PLAN_DIGEST_IMPLEMENTATION_INVALID: REFERENCE|OPTIMIZED')

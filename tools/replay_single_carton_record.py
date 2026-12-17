@@ -56,7 +56,8 @@ def main():
                         help="saved: the record's own SAM masks; config: re-run detection + SAM on the saved RGB "
                              "with the configured backend (e.g. the remote GPU server)")
     parser.add_argument('--planning-deadline-s', type=float,
-                        help='unified planning deadline from the planning entry (default: the config value; absent: none)')
+                        help='unified planning deadline from the planning entry (default: the config value; absent: none). With '
+                             '--plan-cycle-entry only this explicit value is applied (the config value is not)')
     parser.add_argument('--targets', default=None,
                         help='comma-separated detection indices to search, in this order (the continuous job target order); default: every box')
     parser.add_argument('--prewarm-workers', action='store_true',
@@ -328,7 +329,8 @@ def main():
             failures.append(dict(reason='UNBOUNDED_INSTANCE_GEOMETRY',searched=0,unsearched='ALL_NOT_GENERATED'))
         elif not args.scene_only and boxes and args.plan_cycle_entry:
             plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, args.prewarm_workers, args.reset_check, args.move_check,
-                             targets=None if args.targets is None else [int(x) for x in args.targets.split(',')])
+                             targets=None if args.targets is None else [int(x) for x in args.targets.split(',')],
+                             deadline_s=args.planning_deadline_s)
         elif not args.scene_only and boxes:
             world = json.loads(json.dumps(scene['world']))+[dict(id=b['id'], size=b['size_m'], pose=b['pose'], category='carton') for b in boxes]
             selected = {int(x) for x in args.candidates.split(',')} if args.candidates else None
@@ -462,7 +464,8 @@ def skip_ompl(planner, report):
     report['diagnostic_skip_ompl'] = dict(scope='OFFLINE_DIAGNOSTIC_USER_DECISION_E_NOT_A_CONFIGURATION', skipped=skipped)
 
 
-def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, prewarm, reset_check=False, move_check=None, targets=None):
+def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, prewarm, reset_check=False, move_check=None, targets=None,
+                     deadline_s=None):
     """Measurement: the production ``plan_cycle`` from its entry to PLAN_READY.
 
     Same path as ``runtime.prepare_plan``: lifecycle task copy, search, binding,
@@ -502,7 +505,8 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
     entered = timing.now(); plan = None
     try:
         with timing.span('replay.plan_cycle_entry'):
-            plan = planner.plan_cycle(observation, boxes, out, progress, targets, lambda: False, scene=scene, finalize=finish)
+            plan = planner.plan_cycle(observation, boxes, out, progress, targets, lambda: False, scene=scene, finalize=finish,
+                                      **({} if deadline_s is None else dict(deadline=time.monotonic()+float(deadline_s))))
     except Exception as error:
         report['plan_cycle_entry_error'] = f'{type(error).__name__}: {error}'[:2000]
     returned = timing.now()
