@@ -48,7 +48,13 @@ def policy(site):
     if (not isinstance(fractions, list) or not fractions
             or any(type(f) not in (int, float) or not 0 < f <= .5 for f in fractions)):
         raise ValueError('VIA_BLEND_FRACTIONS_INVALID: 0 < f <= 0.5')
-    return dict(mode=MODE, fractions=[float(f) for f in fractions])
+    # without_blend (user 2026-12-17 "用a", after 2026-12-10 "到后倒点停一下，这不可接受"): JOIN_AT_REST (absent,
+    # unchanged) keeps the legs joined at rest when no rounded corner passes its screen; NOT_USED drops the via path
+    # instead (the direct request and its fallbacks follow), so the arm never stops at a via.
+    without = value.get('without_blend', 'JOIN_AT_REST')
+    if without not in ('JOIN_AT_REST', 'NOT_USED') or not set(value) <= {'mode', 'fractions', 'without_blend', 'basis'}:
+        raise ValueError('VIA_BLEND_INVALID: without_blend JOIN_AT_REST|NOT_USED')
+    return dict(mode=MODE, fractions=[float(f) for f in fractions], without_blend=without)
 
 
 def _line(a, b):

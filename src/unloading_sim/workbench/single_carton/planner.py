@@ -3630,6 +3630,10 @@ class SinglePlanner(EmptyPlanner):
                                           points=len(l['points'])) for l in legs],
                       rule='TWO_PILZ_PTP_JOINED_AT_REST_ONE_SEGMENT_FULL_SENT_PATH_AUDIT')
         blended=self.blend_via_path(context,knots,folder,record,progress,cancelled,client)
+        from .via_blend import policy as via_blend_policy
+        if blended is None and (via_blend_policy(getattr(self,'site',None)) or {}).get('without_blend')=='NOT_USED':
+            # via_blend.without_blend NOT_USED (user 2026-12-17 "用a"): no stop at a via; the direct request follows.
+            progress(f'{record} 过中间点的圆角都没通过检查，不在中间点停车，改走直连');return None
         if blended is not None:
             points,evidence['blend']=blended
             evidence['rule']='VIAS_BLENDED_SCREENED_PATH_TOPP_ONE_SEGMENT_FULL_SENT_PATH_AUDIT'

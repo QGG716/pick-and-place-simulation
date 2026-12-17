@@ -1,3 +1,17 @@
+# December 17 (after job ec31040a): approach J1 first through a blended via, never a stop at the via (current active override)
+
+User decision 2026-12-17 "用a" after field job ec31040a (tree 20261217-6944926): the direct approach from the observation start
+(J1 98 deg) to the fifth-layer top grips (J1 6 / 22 deg) passed a rigid cup part 1.490-1.498 mm from left side panel
+layout_part_072; OMPL found no path in 5 s (also without the 1 mm search reserve). Evidence
+`docs/evidence/20261217_approach_j1_first/`.
+
+- Variant `single_carton.field_obsR_20261217_j1_first*.json` = `gate60*` + `approach_via_point` J1_AND_WRIST_FIRST (supersedes
+  for this variant the 2026-12-02 code default DISABLED) + `via_blend` BLEND_THROUGH_VIAS (fractions 0.4 / 0.2 / 0.1,
+  implementer's) with `without_blend: NOT_USED`.
+- `via_blend.without_blend` (JOIN_AT_REST absent = unchanged | NOT_USED): with NOT_USED a via path whose rounded corners all
+  fail their screen is not used (the direct request and its fallbacks follow), so the arm never stops at a via
+  (2026-12-10 "到后倒点停一下，这不可接受"). Physical acceptance NOT_RUN.
+
 # December 17 (after job 0869155c): upper-arm gate 60 deg, top placement chosen after the screen, other-face world fix (current active override)
 
 User decision 2026-12-17 "按这两条改，大臂门可适当放宽，改完直接切换上真机" after field job 0869155c (tree 20261217-18a9abd).
