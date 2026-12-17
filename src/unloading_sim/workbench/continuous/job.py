@@ -55,6 +55,13 @@ DEFAULT_LAYER_TOLERANCE_M = 0.05
 FOOTPRINT_OVERLAP_MIN_M = 0.01
 # Hidden extent behind an unresolved face, as the scene's neighbour extrusion (AGENTS 11-19: 0.40 m).
 DEFAULT_HIDDEN_EXTENT_M = 0.40
+# User 2026-12-18 (scheduled 2026-12-17 "开始改…2、3、5"): target_order.unresolved_top_face {mode, basis} (absent = unchanged).
+# An unresolved carton seen by a face whose normal lies within 45 deg of vertical (its top) is counted with that face's own
+# footprint: its hidden body is below the face, not beside it, and the horizontal part of a near-vertical normal is fit
+# noise (job 75f00297 round 2: normal (0.021, 0.006, 0.9998) extruded the face 0.38 m along -X and 0.12 m along -Y).
+# 45 deg (a face nearer horizontal than vertical) is the implementer's value.
+UNRESOLVED_TOP_FACE_MODE = 'TOP_FACE_FOOTPRINT_NOT_EXTRUDED_HORIZONTALLY'
+UNRESOLVED_TOP_FACE_MAX_FROM_VERTICAL_DEG = 45.0
 # User decision 2026-12-07 "先右后左" (two cartons side by side straddle the layer middle and their
 # distances to it differ by sub-millimetre noise, field job 11d94875): ``target_order.middle_tie``
 # {prefer: RIGHT|LEFT, tolerance_m, basis}; every carton within tolerance_m of the nearest distance
@@ -271,6 +278,13 @@ def settings(config):
                             or two.get('order') not in TWO_CARTON_LAYER_ORDERS or not str(two.get('basis', '')).strip()):
         raise ValueError('TARGET_ORDER_TWO_CARTON_LAYER_INVALID: two_carton_layer={order: LEFT_THEN_RIGHT, basis}'
                          ' (TOP_LAYER_FIRST_MIDDLE_LEFT_RIGHT only)')
+    top_face = order.get('unresolved_top_face')
+    if top_face is not None:
+        if (not isinstance(top_face, dict) or set(top_face) - {'mode', 'basis'} or top_face.get('mode') != UNRESOLVED_TOP_FACE_MODE
+                or not str(top_face.get('basis', '')).strip()):
+            raise ValueError(f'TARGET_ORDER_UNRESOLVED_TOP_FACE_INVALID: unresolved_top_face={{mode: {UNRESOLVED_TOP_FACE_MODE}, basis}}')
+        top_face = dict(mode=UNRESOLVED_TOP_FACE_MODE, basis=str(top_face['basis']),
+                        max_from_vertical_deg=UNRESOLVED_TOP_FACE_MAX_FROM_VERTICAL_DEG)
     failed_target = value.get('grip_failed_target')
     if failed_target is not None:
         match = failed_target.get('match_tolerance_m', DEFAULT_GRIP_FAILED_MATCH_M) if isinstance(failed_target, dict) else None
@@ -385,7 +399,8 @@ def settings(config):
                                   **({} if tie is None else dict(middle_tie=dict(prefer=tie['prefer'], tolerance_m=float(tie['tolerance_m']),
                                                                                  basis=str(tie['basis'])))),
                                   **({} if two is None else dict(two_carton_layer=dict(order=two['order'], basis=str(two['basis'])))),
-                                  **({} if footprint is None else dict(lone_face_footprint=footprint))),
+                                  **({} if footprint is None else dict(lone_face_footprint=footprint)),
+                                  **({} if top_face is None else dict(unresolved_top_face=top_face))),
                 max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)),
                 **({} if failed_target is None else dict(grip_failed_target=failed_target)),
                 **({} if streak is None else dict(grip_failed_streak=streak)))
@@ -459,7 +474,7 @@ def _item_from_box(box, lone_face_footprint=None):
                 bottom=float(corners[:, 2].min()), xy=xy, centre=corners[:, :2].mean(axis=0))
 
 
-def _item_from_rejected(item, camera, hidden_extent):
+def _item_from_rejected(item, camera, hidden_extent, top_face=None):
     evidence = item.get('evidence') or {}
     face = evidence.get('observed_face')
     if not face or item.get('reason') == 'OUTSIDE_WORKSPACE_IGNORED':
@@ -473,11 +488,18 @@ def _item_from_rejected(item, camera, hidden_extent):
     if camera is None:
         away = np.zeros(3)  # without a camera position no extrusion direction: face footprint only
     horizontal = np.array([away[0], away[1], 0.])
+    from_vertical = float(np.degrees(np.arccos(min(1., abs(float(normal[2])) / max(np.linalg.norm(normal), 1e-12)))))
+    extruded = 0.
+    if top_face is not None and from_vertical <= top_face['max_from_vertical_deg']:
+        horizontal = np.zeros(3)  # target_order.unresolved_top_face: a top face keeps its own footprint
     if np.linalg.norm(horizontal) > 1e-6:
         horizontal = horizontal / np.linalg.norm(horizontal) * hidden_extent
         corners = np.vstack([corners, corners + horizontal])
+        extruded = float(hidden_extent)
     return dict(detection_index=int(item['detection_index']), resolved=False, top=float(corners[:, 2].max()),
-                bottom=float(corners[:, 2].min()), xy=corners[:, :2], centre=corners[:4, :2].mean(axis=0))
+                bottom=float(corners[:, 2].min()), xy=corners[:, :2], centre=corners[:4, :2].mean(axis=0),
+                face_from_vertical_deg=from_vertical, extruded_m=extruded,
+                extrusion_xy=[float(x) for x in horizontal[:2]])
 
 
 def _overlap(a, b):
@@ -505,7 +527,8 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
     """
     tolerance = order_settings['layer_tolerance_m']
     items = [_item_from_box(b, order_settings.get('lone_face_footprint')) for b in boxes]
-    others = [x for x in (_item_from_rejected(r, camera_position, hidden_extent_m) for r in rejected or ()) if x]
+    top_face = order_settings.get('unresolved_top_face')
+    others = [x for x in (_item_from_rejected(r, camera_position, hidden_extent_m, top_face) for r in rejected or ()) if x]
     every = items + others
     skipped = []
     eligible = []
@@ -562,7 +585,13 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
                                                     for x in ranked}))
     return dict(mode=order_settings['mode'], basis=order_settings['basis'], layer_tolerance_m=tolerance,
                 order=order, skipped=skipped, layers=layer_records,
-                unresolved_counted=sorted(o['detection_index'] for o in others))
+                unresolved_counted=sorted(o['detection_index'] for o in others),
+                **({} if top_face is None else dict(unresolved_footprint=dict(
+                    rule=top_face['mode'], max_from_vertical_deg=top_face['max_from_vertical_deg'],
+                    faces={o['detection_index']: dict(face_from_vertical_deg=round(o['face_from_vertical_deg'], 2),
+                                                      extruded_m=o['extruded_m'],
+                                                      extrusion_xy_m=[round(v, 4) for v in o['extrusion_xy']])
+                           for o in others}))))
 
 
 def layer_line(top, band, order_settings, layers_state=None):
@@ -1317,7 +1346,9 @@ class ContinuousJob:
             return [], dict(reason='NO_ELIGIBLE_TARGET')
         layer = order['layers'][0]
         members = list(layer['order'])
-        unresolved = [o for o in (_item_from_rejected(r, camera, DEFAULT_HIDDEN_EXTENT_M) for r in rejected or ()) if o]
+        unresolved = [o for o in (_item_from_rejected(r, camera, DEFAULT_HIDDEN_EXTENT_M,
+                                                      self.settings['target_order'].get('unresolved_top_face'))
+                                  for r in rejected or ()) if o]
         band = [o for o in unresolved if abs(o['top'] - layer['top_m']) <= order['layer_tolerance_m']]
         stop = None
         if band and layer.get('line'):
