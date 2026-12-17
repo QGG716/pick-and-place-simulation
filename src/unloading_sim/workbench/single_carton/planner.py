@@ -926,6 +926,121 @@ def faces_front(posture_policy,q,reference):
     return bool(posture.metrics(posture_policy,q,np.asarray(reference,float)).get('arm_faces_front',True))
 
 
+CONFIGURED_RELEASE_SCREEN_MODE='NOT_RUN_RELEASE_POINT_SEARCHED_PER_CANDIDATE'
+
+
+def configured_release_screen(site):
+    """configured_release_point_screen (user 2026-12-17 "开始改", on the field planning-latency review: top grip spent 44 % of
+    its planning in the endpoint screen; absent = unchanged). {mode: NOT_RUN_RELEASE_POINT_SEARCHED_PER_CANDIDATE, basis}:
+    under cycle_structure OBSERVATION_RELEASE_SEPARATE the screen's native loaded check at the configured release point
+    is not sent. There it never decided anything (a failure was only recorded: the release point is chosen per
+    candidate in the region later, each point with its own loaded endpoint check). config.issues refuses it under any
+    other cycle structure, where that check rejects the candidate."""
+    value=(site or {}).get('configured_release_point_screen')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=CONFIGURED_RELEASE_SCREEN_MODE or set(value)-{'mode','basis'}
+            or not str(value.get('basis','')).strip()):
+        raise ValueError('CONFIGURED_RELEASE_POINT_SCREEN_INVALID: {mode: NOT_RUN_RELEASE_POINT_SEARCHED_PER_CANDIDATE, basis}')
+    return value
+
+
+TOP_GRIP_SCREENING_MODE='PLACEMENT_BY_PLACEMENT_UNTIL_THE_CAP_IS_DECIDED'
+
+
+def top_grip_screening(site):
+    """top_grip_screening (user 2026-12-17 "开始改" on "候选按需生成、便宜的先做": the placement cap
+    contact_search.top_contact.placement.max_placements kept 2 of 28-36 screened top-grip candidates; absent = unchanged).
+    {mode: PLACEMENT_BY_PLACEMENT_UNTIL_THE_CAP_IS_DECIDED, basis}: SinglePlanner.lazy_parallel_screen. Top-grip
+    candidates are screened in generation order (each still with its own IK seeds only, as parallel_screen) and the
+    screen ends as soon as the first max_placements TCP positions with a CLEAR candidate are known, every candidate
+    before them and every candidate at them screened; the rest are not searched (screens already running are
+    cancelled). Holding capacity and the passive-cup count are not touched (computed as without this switch, before the
+    screen or wherever their own switch puts them). top_placement_cap then keeps the same rows as after a full screen.
+    Needs max_placements,
+    parallel_screening and planning_module PYTHON (config.issues)."""
+    value=(site or {}).get('top_grip_screening')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=TOP_GRIP_SCREENING_MODE or set(value)-{'mode','basis'}
+            or not str(value.get('basis','')).strip()):
+        raise ValueError('TOP_GRIP_SCREENING_INVALID: {mode: PLACEMENT_BY_PLACEMENT_UNTIL_THE_CAP_IS_DECIDED, basis}')
+    return value
+
+
+def top_spot(candidate):
+    """The TCP position that top_placement_cap counts as one placement (rounded to 1e-6 m)."""
+    return tuple(np.round(np.asarray(candidate['tcp_pose'],float)[:3,3],6))
+
+
+def is_top_grip(candidate):
+    return ((candidate.get('contact_search') or {}).get('top_contact') or {}).get('grip')=='TOP_FACE'
+
+
+TOP_GRIP_UPPER_ARM_GATE_MODE='NOT_APPLIED_TO_TOP_GRIP_CANDIDATES'
+
+
+def top_grip_upper_arm_gate(site):
+    """top_grip_upper_arm_gate (user 2026-12-17 "顶吸时，关闭大臂门"; absent = unchanged).
+
+    {mode: NOT_APPLIED_TO_TOP_GRIP_CANDIDATES, basis}: for a top-grip candidate (contact_search.top_contact grip
+    TOP_FACE) posture_preference.upper_arm_max_from_vertical_deg removes no approach IK branch in the endpoint screen
+    and does not reject a pose-goal approach's own branch; the branches it would have removed are recorded. The posture
+    order (upper-arm weight included), the arm-facing and wrist-cluster gates, every collision and joint-limit check
+    and every front-grip candidate are unchanged. PYTHON flow only (config.issues). release_branch
+    NEAREST_GRASP_BRANCH's reference choice (not a rejection, absent in the field variants) still uses the gate."""
+    value=(site or {}).get('top_grip_upper_arm_gate')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode')!=TOP_GRIP_UPPER_ARM_GATE_MODE or set(value)-{'mode','basis'}
+            or not str(value.get('basis','')).strip()):
+        raise ValueError('TOP_GRIP_UPPER_ARM_GATE_INVALID: {mode: NOT_APPLIED_TO_TOP_GRIP_CANDIDATES, basis}')
+    return value
+
+
+def upper_arm_gate_off(site,candidate):
+    """top_grip_upper_arm_gate is on and ``candidate`` is a top grip."""
+    return top_grip_upper_arm_gate(site) is not None and is_top_grip(candidate)
+
+
+def approach_upper_arm_gate(site,policy,candidate,branches,q):
+    """(branches kept, record entry or None) of the endpoint screen's approach upper-arm gate.
+
+    Without upper_arm_max_from_vertical_deg: unchanged, no entry. With it: the gate's kept branches and the 2026-11-25
+    entry (GATE_APPLIED), or, for a top grip under top_grip_upper_arm_gate, every branch kept and an entry naming the
+    branches the gate would have removed (NOT_APPLIED_TOP_GRIP_CANDIDATE)."""
+    if not policy or 'upper_arm_max_from_vertical_deg' not in policy:return branches,None
+    kept,removed=posture.upper_arm_gate(policy,branches,np.asarray(q,float))
+    if upper_arm_gate_off(site,candidate):
+        return branches,dict(stage='approach_upper_arm_gate',max_from_vertical_deg=policy['upper_arm_max_from_vertical_deg'],
+                             would_have_removed=removed,kept=len(branches),conclusion='NOT_APPLIED_TOP_GRIP_CANDIDATE',
+                             rule=TOP_GRIP_UPPER_ARM_GATE_MODE)
+    return kept,dict(stage='approach_upper_arm_gate',max_from_vertical_deg=policy['upper_arm_max_from_vertical_deg'],
+                     removed=removed,kept=len(kept),conclusion='GATE_APPLIED')
+
+
+def gate_policy(site,policy,candidate):
+    """The posture policy as the approach-branch gates see it for ``candidate``: without the upper-arm limit when
+    upper_arm_gate_off(site, candidate), else ``policy`` itself."""
+    if policy is None or 'upper_arm_max_from_vertical_deg' not in policy or not upper_arm_gate_off(site,candidate):return policy
+    return {k:v for k,v in policy.items() if k!='upper_arm_max_from_vertical_deg'}
+
+
+def placement_cap_spots(top_rows,status,spot,most):
+    """The cap's choice once it is decided, else None.
+
+    ``top_rows``: top-grip candidate indices in generation order; ``status(i)``: None while i is not finished, True when
+    its screen is CLEAR, False otherwise. top_placement_cap keeps the first ``most`` distinct TCP positions among the
+    CLEAR rows in index order; they are decided once every row before the ``most``-th new CLEAR position is finished.
+    With fewer CLEAR positions in all rows nothing is decided before every row is finished (the cap then takes what
+    there is, or the first positions of all screened), so every row is screened as before."""
+    spots=[]
+    for i in top_rows:
+        state=status(i)
+        if state is None:return None
+        if state and spot(i) not in spots:
+            spots.append(spot(i))
+            if len(spots)==most:return spots
+    return None
+
+
 class SegmentRejected(ValueError):
     def __init__(self,stage,message,result=None):
         super().__init__(message);self.stage=stage;self.native_result=result
@@ -2036,14 +2151,15 @@ class SinglePlanner(EmptyPlanner):
                 branches,attempts=self.endpoint_ik(candidate['precontact_pose'],self.ik_seeds(q,solutions)+self.spread_seeds(),
                                                    folder,'approach-endpoint-ik',cancelled,q,client)
             else:branches,attempts=[list(b) for b in branches_override],[]
-            if branches_override is None and self.posture_policy and 'upper_arm_max_from_vertical_deg' in self.posture_policy:
+            if branches_override is None:
                 # Upper-arm gate (user decision 2026-11-25): branches whose upper
-                # arm leans more than the limit from vertical are never tried.
-                branches,removed=posture.upper_arm_gate(self.posture_policy,branches,np.asarray(q,float))
-                record.append(dict(stage='approach_upper_arm_gate',max_from_vertical_deg=self.posture_policy['upper_arm_max_from_vertical_deg'],
-                                   removed=removed,kept=len(branches),conclusion='GATE_APPLIED'))
-                if not branches and removed:
-                    return dict(conclusion='NOT_CONCLUSIVE',reason='approach_UPPER_ARM_GATE_REJECTED_ALL_BRANCHES',record=record)
+                # arm leans more than the limit from vertical are never tried;
+                # not for a top grip under top_grip_upper_arm_gate (recorded only).
+                branches,entry=approach_upper_arm_gate(getattr(self,'site',None),self.posture_policy,candidate,branches,q)
+                if entry is not None:
+                    record.append(entry)
+                    if entry['conclusion']=='GATE_APPLIED' and not branches and entry['removed']:
+                        return dict(conclusion='NOT_CONCLUSIVE',reason='approach_UPPER_ARM_GATE_REJECTED_ALL_BRANCHES',record=record)
             if branches_override is None and posture.front_only(self.posture_policy):
                 # arm_facing=FRONT_ONLY (user decision 2026-11-26, "取消掉朝后分支").
                 branches,removed=posture.front_gate(self.posture_policy,branches,np.asarray(q,float))
@@ -4070,6 +4186,13 @@ class SinglePlanner(EmptyPlanner):
         release_supports=[dict(id=o['id'],top_world_m=self.object_top(o)) for o in world if o['id'] in release['region']['ids']]
         loaded_stage,record='return','loaded-start'
         if self.cycle_policy is not None:loaded_stage,record='transfer','loaded-release'
+        skip=configured_release_screen(self.site)
+        if skip is not None and observation_cycle(self):
+            # configured_release_point_screen: under OBSERVATION_RELEASE_SEPARATE this check only ever wrote a record.
+            self.write_evidence(sub/(record+'-not-run.json'),dict(rule=CONFIGURED_RELEASE_SCREEN_MODE,basis=skip['basis'],
+                status='NOT_RUN_THE_RELEASE_POINT_IS_CHOSEN_PER_CANDIDATE_IN_THE_REGION'),'configured-point-not-run.json')
+            screen=self.endpoint_precheck(q,world,box,candidate,attachment,sub,cancelled,solutions,client=client)
+            return dict(release_supports=release_supports,screen=screen)
         start_loaded=self.context(q_rel,world,box,candidate,loaded_stage,attachment,release_supports)
         endcheck=self.native_call(dict(start_loaded,op='validate'),sub,record,120,cancelled,client)
         self.write_evidence(sub/(record+'-check.json'),dict(request=start_loaded,result=endcheck),'loaded-start-check.json')
@@ -4197,7 +4320,14 @@ class SinglePlanner(EmptyPlanner):
                 # branch gates apply to it as to the screened branches (user
                 # 2026-11-28: the field-default gates were bypassed here by the
                 # C5 "仰泳" plan, "这种姿态以后不要再规划了").
-                wrong=posture.goal_violation(self.posture_policy,qpre,np.asarray(q,float))
+                gates=gate_policy(getattr(self,'site',None),self.posture_policy,candidate)
+                wrong=posture.goal_violation(gates,qpre,np.asarray(q,float))
+                if not wrong and gates is not self.posture_policy:
+                    # top_grip_upper_arm_gate: what the upper-arm gate would have said, recorded only.
+                    would=posture.goal_violation(self.posture_policy,qpre,np.asarray(q,float))
+                    if would:self.write_evidence(sub/'approach-upper-arm-gate-not-applied.json',dict(
+                        rule=TOP_GRIP_UPPER_ARM_GATE_MODE,would_have_rejected=would,status='RECORD_ONLY_TOP_GRIP_CANDIDATE'),
+                        'approach-upper-arm-gate-not-applied.json')
                 if wrong:raise SegmentRejected('approach','approach:POSE_GOAL_POSTURE_GATE_REJECTED:'+json.dumps(wrong,default=float),
                                                dict(status='POSTURE_GATE_REJECTED',failure=wrong))
             else:qpre=list(known)
@@ -5939,6 +6069,102 @@ class SinglePlanner(EmptyPlanner):
             if kind=='OK':screened.append((i,candidates[i],sub,value))
             elif kind=='FAILED':failures.append(dict(target=box['id'],candidate=i,reason=str(value)))
         return screened
+    def lazy_top_screening(self,candidates,considered):
+        """top_grip_screening for this target: dict(policy, most, tops) or None (off, no cap, no top-grip candidate, or
+        a flow without parallel_screening / with planning_module NATIVE, which config.issues refuses)."""
+        policy=top_grip_screening(self.site)
+        if policy is None or self.native_planning() or not self.parallel_screening_enabled():return None
+        place=((((self.site or {}).get('contact_search') or {}).get('top_contact') or {}).get('placement') or {})
+        most=place.get('max_placements')
+        tops=[i for i in considered if is_top_grip(candidates[i])]
+        if most is None or not tops:return None
+        return dict(policy=policy,most=int(most),tops=tops)
+    def lazy_parallel_screen(self,q,world,box,candidates,candidate_filter,folder,progress,cancelled,failures,lazy):
+        """parallel_screen under top_grip_screening (see top_grip_screening).
+
+        The same lanes, worker assignment (candidate i on worker i % n) and per-candidate IK seeds as parallel_screen,
+        so a screened candidate's result does not depend on which others were screened. A top-grip candidate is
+        started only while the cap is undecided or when it stands at a chosen TCP position; once placement_cap_spots
+        decides, running screens of the other top-grip candidates are cancelled and the rest are not started.
+        Candidates that are not top grips are all screened. A target-level block (TargetBlocked) of any screened
+        candidate is raised as in parallel_screen; ``lazy['evidence']`` records what was and was not searched."""
+        clients=self.checkers();rows=[i for i in range(len(candidates)) if candidate_filter is None or i in candidate_filter]
+        tops=set(lazy['tops']);top_rows=[i for i in rows if i in tops];most=lazy['most']
+        spot=lambda i:top_spot(candidates[i])
+        stop=threading.Event();lock=threading.Lock();row_stop={i:threading.Event() for i in rows}
+        results={};running=set();chosen=[None];started_s=time.monotonic();decided_s=[None]
+        progress(f'逐位置预检 {len(rows)} 个候选（其中顶吸 {len(top_rows)} 个，按生成顺序，{len(clients)} 个原生进程）：'
+                 f'前 {most} 个终态通过的吸附位置确定后不再检查其余顶吸候选')
+        def status(i):
+            if i not in results:return None
+            kind,_,value=results[i]
+            return kind=='OK' and value['screen']['conclusion']=='CLEAR'
+        def needed(i):
+            return chosen[0] is None or i not in tops or spot(i) in chosen[0]
+        def one(i):
+            sub=folder/(box['id']+'-'+str(i));sub.mkdir()
+            mine=lambda:stop.is_set() or bool(cancelled()) or row_stop[i].is_set()
+            try:
+                with timing.span('search.screen_candidate',candidate=i,parallel=True,lazy=True):
+                    return ('OK',sub,self.screen_candidate(q,world,box,candidates[i],sub,mine,[],clients[i%len(clients)]))
+            except TargetBlocked as e:stop.set();return ('BLOCKED',sub,e)
+            except Exception as e:
+                # A screen cancelled because the cap was decided without it stopped, it did not fail.
+                if row_stop[i].is_set() and not stop.is_set() and not cancelled():return ('CANCELLED',sub,e)
+                if isinstance(e,ValueError):return ('FAILED',sub,e)
+                if stop.is_set() or cancelled():return ('STOPPED',sub,e)
+                return ('ERROR',sub,e)
+        def lane(k):
+            for i in rows[k::len(clients)]:
+                with lock:
+                    if stop.is_set() or cancelled():results[i]=('STOPPED',None,None);continue
+                    if not needed(i):results[i]=('NOT_STARTED',None,None);continue
+                    running.add(i)
+                result=one(i)
+                with lock:
+                    running.discard(i);results[i]=result
+                    if chosen[0] is None:
+                        spots=placement_cap_spots(top_rows,status,spot,most)
+                        if spots is not None:
+                            chosen[0]=spots;decided_s[0]=time.monotonic()-started_s
+                            for j in running:
+                                if not needed(j):row_stop[j].set()
+        threads=[threading.Thread(target=lane,args=(k,),daemon=True,name=f'lazy-screen-lane-{k}') for k in range(min(len(clients),len(rows)))]
+        for thread in threads:thread.start()
+        for thread in threads:thread.join()
+        for i in rows:
+            kind,sub,value=results[i]
+            if kind=='BLOCKED':raise value
+        if cancelled():raise ValueError('CANCELLED')
+        for i in rows:
+            kind,sub,value=results[i]
+            if kind in ('ERROR','STOPPED'):raise value if value is not None else RuntimeError('SCREEN_STOPPED_WITHOUT_BLOCK')
+        screened=[]
+        for i in rows:
+            kind,sub,value=results[i]
+            if kind=='OK':screened.append((i,candidates[i],sub,value))
+            elif kind=='FAILED':failures.append(dict(target=box['id'],candidate=i,reason=str(value)))
+        label=dict(OK='SCREENED',FAILED='SCREENED_FAILED',NOT_STARTED='NOT_SEARCHED_CAP_DECIDED',CANCELLED='CANCELLED_IN_FLIGHT_CAP_DECIDED')
+        states={i:label[results[i][0]] for i in rows}
+        counts={}
+        for state in states.values():counts[state]=counts.get(state,0)+1
+        groups={}
+        for i in top_rows:groups.setdefault(spot(i),[]).append(i)
+        evidence=dict(mode=lazy['policy']['mode'],basis=lazy['policy']['basis'],max_placements=most,
+                      decided=chosen[0] is not None,decided_after_s=decided_s[0],
+                      chosen_tcp_m=[list(s) for s in chosen[0]] if chosen[0] is not None else None,
+                      rule=('CAP_DECIDED_EVERY_EARLIER_TOP_GRIP_CANDIDATE_AND_EVERY_CANDIDATE_AT_THE_CHOSEN_POSITIONS_SCREENED'
+                            if chosen[0] is not None else 'FEWER_CLEAR_POSITIONS_THAN_THE_CAP_EVERY_CANDIDATE_SCREENED'),
+                      candidates=[dict(index=i,top_grip=i in tops,state=states[i],
+                                       **(dict(tcp_m=list(spot(i))) if i in tops else {}),
+                                       **(dict(conclusion=results[i][2]['screen']['conclusion']) if results[i][0]=='OK' else {}))
+                                  for i in rows],
+                      placements=[dict(tcp_m=list(s),candidates=v) for s,v in groups.items()],counts=counts)
+        lazy['evidence']=evidence
+        self.write_evidence(folder/(box['id']+'-top-grip-screening.json'),evidence,'top-grip-screening.json',ensure_ascii=False)
+        skipped=counts.get('NOT_SEARCHED_CAP_DECIDED',0)+counts.get('CANCELLED_IN_FLIGHT_CAP_DECIDED',0)
+        if skipped:progress(f'吸附位置已确定：{skipped} 个其余顶吸候选未检查（不是不可行）')
+        return screened
     def native_screen(self,q,world,box,candidates,candidate_filter,folder,cancelled=None):
         """planning_module NATIVE: the sc_endpoint_screen composite; returns its replay client."""
         from .native_flow import NativeFlow
@@ -6054,6 +6280,8 @@ class SinglePlanner(EmptyPlanner):
         self.search_counts[box['id']]=dict(candidates=len(candidates),phase='SCREENING',screened=0,
             considered=considered,holding_capacity_rejected=len(considered)-len(viable))
         candidate_filter=viable
+        # top_grip_screening (holding capacity untouched: computed above as before, or wherever another switch puts it).
+        lazy=self.lazy_top_screening(candidates,viable)
         if not viable:
             self.search_counts[box['id']]['phase']='DONE'
             return None
@@ -6067,7 +6295,13 @@ class SinglePlanner(EmptyPlanner):
             try:
                 if self.parallel_screening_enabled():
                     if int(self.site.get('native_check_workers',0))>0:self.wait_check_pool()
-                    screened=self.parallel_screen(q,world,box,candidates,candidate_filter,folder,progress,cancelled,failures)
+                    if lazy is not None:
+                        screened=self.lazy_parallel_screen(q,world,box,candidates,candidate_filter,folder,progress,cancelled,
+                                                           failures,lazy)
+                        self.search_counts[box['id']]['not_searched_after_the_placement_cap_was_decided']=(
+                            lazy['evidence']['counts'].get('NOT_SEARCHED_CAP_DECIDED',0)
+                            +lazy['evidence']['counts'].get('CANCELLED_IN_FLIGHT_CAP_DECIDED',0))
+                    else:screened=self.parallel_screen(q,world,box,candidates,candidate_filter,folder,progress,cancelled,failures)
                 else:
                   for i,candidate in enumerate(candidates):
                     if candidate_filter is not None and i not in candidate_filter:continue

@@ -1,3 +1,36 @@
+# December 17 (night, later): top grip screened placement by placement, configured release check not run, no upper-arm gate for top grips
+
+User 2026-12-17: "顶吸做了大量用不到的计算，这个你准备怎么改", "候选数量能否精简", "开始改" (on "候选按需生成、便宜的先做，
+再加上跳过配置释放点的带载检查"), then "顶吸时，关闭大臂门". Branch `feat/eco65-top-lazy-screen-20261217` (on 6710c78); explicit
+switches, absent = unchanged; no native change (dev23); the field trees and the active field configuration unchanged. Evidence
+`docs/evidence/20261217_top_lazy_screen/README.md`.
+
+- `top_grip_screening {mode: PLACEMENT_BY_PLACEMENT_UNTIL_THE_CAP_IS_DECIDED, basis}` (SinglePlanner.lazy_parallel_screen; needs
+  contact_search.top_contact.placement.max_placements, parallel_screening and the PYTHON flow, config.issues): the same lanes,
+  worker assignment and per-candidate IK seeds as parallel_screen; top-grip candidates are screened in generation order and, once
+  the first max_placements TCP positions with a CLEAR candidate are known (every earlier top-grip candidate screened), the other
+  top-grip candidates are not started and running ones are cancelled (not failures). Front-grip candidates are all screened; a
+  TargetBlocked of any screened candidate still ends the target. top_placement_cap keeps the same rows as after a full screen.
+  Record `<box>-top-grip-screening.json`. Holding capacity untouched (6710c78 decides where it is computed).
+- `configured_release_point_screen {mode: NOT_RUN_RELEASE_POINT_SEARCHED_PER_CANDIDATE, basis}` (OBSERVATION_RELEASE_SEPARATE +
+  PYTHON only): the screen's native loaded check at the configured release point, which only wrote a record under this cycle
+  structure, is not sent (`*-not-run.json`); each candidate's release point is still checked in the region.
+- `top_grip_upper_arm_gate {mode: NOT_APPLIED_TO_TOP_GRIP_CANDIDATES, basis}` (criterion change, user decision; PYTHON flow): for a
+  top-grip candidate (contact_search.top_contact grip TOP_FACE) posture_preference.upper_arm_max_from_vertical_deg removes no
+  approach IK branch in the endpoint screen and does not reject a pose-goal approach's own branch; what it would have removed /
+  rejected is recorded (`NOT_APPLIED_TOP_GRIP_CANDIDATE`, `approach-upper-arm-gate-not-applied.json`). Posture order (upper-arm
+  weight included), the arm-facing gate (FRONT_ONLY: the 11-28 "仰泳" stays refused), the wrist-cluster gate, every collision /
+  joint-limit check and every front-grip candidate unchanged; release_branch NEAREST_GRASP_BRANCH's reference choice (not a
+  rejection, absent in the field) still uses the gate. Supersedes, for top grips under this switch, the 11-25 "偏竖直 >45° 不尝试"
+  and the 12-17 60 / 80 deg values.
+- Variant `single_carton.field_obsR_20261217_top_lazy_nogate*` = `_clipped_right*` + the three (`make_variant.py`). No field tree.
+- Offline replays (same code, off / on, frozen scenes, own ROS domain): lazy screening + no configured release check give the
+  same plan (candidate, sent points of every segment, release point) on 6 of 6 planned field tasks (5 top grips, 1 front), head
+  planning 31.8 / 21.1 / 18.6 / 22.8 / 16.7 -> 18.2 / 15.0 / 11.4 / 17.6 / 14.6 s, native requests about halved; no top grip gate:
+  same plans on 5 tasks at 80 deg (incl. the layer-5 right carton dbfe6e96 with the scene rebuilt); 420b3d54 fails under 60 deg
+  and plans under 80 deg or without the gate.
+  Physical acceptance NOT_RUN.
+
 # December 17 (night): holding capacity and passive-cup neighbour check only for candidates reaching path planning
 
 User 2026-12-17, on "承载能力评估和被动吸盘邻箱判断对 28–36 个候选全都算一遍": "我觉得不合理", then "按方案改". With

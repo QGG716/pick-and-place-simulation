@@ -4020,3 +4020,21 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 - 新变体 `single_carton.field_obsR_20261215_eight_topenv.json` = `_eight_norecheck` + 这个开关。没有建现场树。
 
 证据 `docs/evidence/20261215_top_envelope/README.md`。物理验收 NOT_RUN。
+
+## 2026-12-17 夜 顶吸按位置逐个预检、不跑配置释放点的带载检查、顶吸不做大臂门（离线）
+
+用户 2026-12-17："顶吸做了大量用不到的计算，这个你准备怎么改"、"候选数量能否精简"、"开始改"，然后"顶吸时，关闭大臂门"。分支
+`feat/eco65-top-lazy-screen-20261217`（在 6710c78 之上）；三项都是显式开关，不写 = 不变；没有原生改动（dev23）；现场树不变。
+
+- `top_grip_screening`：顶吸候选按生成顺序预检，前 max_placements 个有通过候选的 TCP 位置一确定，其余顶吸候选不再启动、在跑的
+  取消（不算失败）；正吸候选全部预检；保留的行与全部预检后相同。记录 `<箱>-top-grip-screening.json`。
+- `configured_release_point_screen`：观测 / 释放分开的结构下，预检里配置释放点的带载终态检查只写记录、不否决，开关打开就不发这个
+  请求（`*-not-run.json`）；每个候选的释放点照旧在区域里逐点检查。
+- `top_grip_upper_arm_gate`（准则改动）：顶吸候选不做大臂门（预检接近分支和位姿目标接近都不删 / 不否决，只记录本会删掉的）；
+  姿态排序、朝向门、腕部门、碰撞、关节限位和正吸的大臂门都不变。
+- 新变体 `single_carton.field_obsR_20261217_top_lazy_nogate*` = `_clipped_right*` + 这三项。没有建现场树。
+- 离线重放：6 个规划成功的现场任务计划逐点相同，批首规划 31.8 / 21.1 / 18.6 / 22.8 / 16.7 s → 18.2 / 15.0 / 11.4 / 17.6 /
+  14.6 s，原生请求约减半；80° 门下不做门时 5 个任务（含第 5 层右箱 dbfe6e96）计划不变；420b3d54 在 60° 门下规划不出，80° 或
+  不做门都能规划。
+
+证据 `docs/evidence/20261217_top_lazy_screen/README.md`。物理验收 NOT_RUN。

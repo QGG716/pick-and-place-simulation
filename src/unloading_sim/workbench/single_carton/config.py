@@ -397,6 +397,24 @@ def issues(c):
                     if observation_start(c) is None:errors.append('cycle_structure：return_to OBSERVATION_START_KEEP_J1 需要 observation_start（观测姿态关节角）')
                 except ValueError as e:errors.append('observation_start：'+str(e))
     except ValueError as e:errors.append('cycle_structure：'+str(e))
+    # configured_release_point_screen / top_grip_screening (user 2026-12-17 "开始改"), top_grip_upper_arm_gate (user
+    # 2026-12-17 "顶吸时，关闭大臂门"); absent = unchanged.
+    try:
+        from .planner import configured_release_screen,top_grip_screening,top_grip_upper_arm_gate
+        python_flow=c.get('planning_module','PYTHON')=='PYTHON'
+        if top_grip_upper_arm_gate(c) is not None and not python_flow:
+            errors.append('top_grip_upper_arm_gate: NEEDS_PLANNING_MODULE_PYTHON（NATIVE 复合请求的姿态门不分顶吸 / 正吸）')
+        if configured_release_screen(c) is not None and (
+                (c.get('cycle_structure') or {}).get('mode')!='OBSERVATION_RELEASE_SEPARATE' or not python_flow):
+            errors.append('configured_release_point_screen: NEEDS_CYCLE_STRUCTURE_OBSERVATION_RELEASE_SEPARATE_AND_PLANNING_MODULE_PYTHON'
+                          '（其他结构下该检查会否决候选，不能跳过）')
+        if top_grip_screening(c) is not None:
+            place=(((c.get('contact_search') or {}).get('top_contact') or {}).get('placement') or {})
+            if place.get('max_placements') is None:
+                errors.append('top_grip_screening: NEEDS_CONTACT_SEARCH_TOP_CONTACT_PLACEMENT_MAX_PLACEMENTS')
+            if c.get('parallel_screening') is not True or not python_flow:
+                errors.append('top_grip_screening: NEEDS_PARALLEL_SCREENING_AND_PLANNING_MODULE_PYTHON')
+    except ValueError as e:errors.append('top_grip_screening / configured_release_point_screen / top_grip_upper_arm_gate: '+str(e))
     geometry=c.get('geometry',{})
     from .stack_support import policy as stack_policy
     try:stack_policy(geometry)
