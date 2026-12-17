@@ -510,8 +510,11 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
     skipped = []
     eligible = []
     for item in items:
+        # An unmeasured carton whose top lies within the layer tolerance of this box's top is beside it in the same
+        # layer, not on it (2026-12-17 job 7d6819a1: the right carton, seen by its top face only, made the middle one
+        # "resting on top"; user "第 1 项（修排序）直接做"). Its bottom is unknown: only its visible face was taken.
         above = [o['detection_index'] for o in every if o is not item and o['bottom'] >= item['top'] - tolerance
-                 and _overlap(item['xy'], o['xy'])]
+                 and _overlap(item['xy'], o['xy']) and (o['resolved'] or o['top'] > item['top'] + tolerance)]
         if above:
             skipped.append(dict(detection_index=item['detection_index'], reason='CARTON_RESTING_ON_TOP', above=sorted(above)))
         else:

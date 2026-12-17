@@ -332,6 +332,11 @@ def issues(c):
     except ValueError as e:errors.append('pre_execute_visual_recheck：'+str(e))
     try:start_joint_check(c)
     except ValueError as e:errors.append('start_joint_check：'+str(e))
+    ll=c.get('layout_lip_contact')
+    if ll is not None and (not isinstance(ll,dict) or set(ll)!={'mode','basis'} or ll['mode']!='CUP_LIPS_MAY_TOUCH_SITE_LAYOUT_RECORD_ONLY'
+                           or not isinstance(ll['basis'],str) or not ll['basis'].strip()):
+        errors.append('layout_lip_contact：LAYOUT_LIP_CONTACT_INVALID {mode: CUP_LIPS_MAY_TOUCH_SITE_LAYOUT_RECORD_ONLY, basis}')
+    if ll is not None and c.get('planning_module')=='NATIVE':errors.append('layout_lip_contact：PYTHON_FLOW_ONLY')
     from .stacked_mask_split import policy as stacked_split_policy
     try:stacked_split_policy(c.get('geometry'))
     except ValueError as e:errors.append('geometry.stacked_mask_split：'+str(e))

@@ -1,3 +1,17 @@
+# December 17 (night): order fix, cup lips vs layout parts record only (current active override)
+
+User decisions 2026-12-17 "第 1 项（修排序）直接做，第 2 项选 a" after field job 7d6819a1 (fifth layer: the middle carton
+skipped as "resting on top" of an unmeasured neighbour seen by its top face only; the left carton's top grip failed its
+approach by cup lip part_006_lip 1.496 mm of 1.5 mm from side panel layout_part_072).
+- Always on (order): an unmeasured carton counts as resting on a measured box only when its visible top is more than the
+  layer tolerance above the box's top.
+- `layout_lip_contact {mode: CUP_LIPS_MAY_TOUCH_SITE_LAYOUT_RECORD_ONLY, basis}` (absent = unchanged; PYTHON flow): the
+  terminal lip of every connected cup may touch every site STEP layout part in every stage (native capability
+  layout_lip_contact_record_only_v1, install/moveit-dev22); cup bodies, connectors, plates, the tool, the robot and the
+  payload keep every rule; each sent path re-checked without it, record only. Supersedes, for these pairs only, the 1.5 mm
+  pair clearance. Variants `single_carton.field_obsR_20261217_layout_lip*.json`; evidence
+  `docs/evidence/20261217_layout_lip_order/`. Physical acceptance NOT_RUN.
+
 # December 17 (evening): workspace floor at the site layout's floor (current active override)
 
 User decision 2026-12-17 "地面按layout来改，铝型材就是放在地面上的" after field job 44b6060f (the fifth layer lay below the

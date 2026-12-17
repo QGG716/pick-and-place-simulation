@@ -2197,6 +2197,50 @@ class SinglePlanner(EmptyPlanner):
             out=dict(policy=dict(self.mast_contact_setting()),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
         self.write_evidence(folder/(record+'-mast-contact.json'),out,'mast-contact.json')
         return out
+    LAYOUT_LIP_MODE='CUP_LIPS_MAY_TOUCH_SITE_LAYOUT_RECORD_ONLY'
+    def layout_lip_setting(self):
+        """layout_lip_contact (user decision 2026-12-17, option a "吸盘唇边对固定 layout 零件的间隙要求放宽"):
+        {mode, basis} when on, else None. Cup lips (flexible) may touch site STEP layout parts in every stage;
+        cup bodies, the tool, the robot and the payload keep every rule. Record only."""
+        setting=(getattr(self,'site',{}) or {}).get('layout_lip_contact')
+        if setting is None:return None
+        if (not isinstance(setting,dict) or set(setting)!={'mode','basis'} or setting['mode']!=self.LAYOUT_LIP_MODE
+                or not isinstance(setting['basis'],str) or not setting['basis'].strip()):
+            raise ValueError('LAYOUT_LIP_CONTACT_INVALID: {mode: '+self.LAYOUT_LIP_MODE+', basis}')
+        return setting
+    def record_layout_lip_contacts(self,segment,folder,cancelled=None):
+        """A segment's sent path checked again WITHOUT the layout-lip permission (its pairs and spec key removed
+        from the segment's and its audit parts' contexts), in parallel chunks. A record only."""
+        def strip(c):
+            spec=c['single_carton_contact']
+            if 'layout_lip_contact' not in spec:return c
+            ids=set(spec['layout_lip_contact']['object_ids'])
+            return dict(c,single_carton_contact={k:v for k,v in spec.items() if k!='layout_lip_contact'},
+                        allowed_pairs=[p for p in c['allowed_pairs'] if p[0] not in ids])
+        context=segment.get('context') or segment['evidence']['context']
+        parts=segment.get('audit_parts')
+        if 'layout_lip_contact' not in context['single_carton_contact'] and not any(
+                'layout_lip_contact' in x['context']['single_carton_contact'] for x in parts or []):return None
+        record=segment.get('record') or segment['stage']
+        started=time.monotonic()
+        try:
+            parts=None if not parts else [dict(x,context=strip(x['context'])) for x in parts]
+            audit,chunks=self.sent_check_chunks(dict(segment,context=strip(context),record=record+'-layout-lip-record',audit_parts=parts),folder,
+                                                max(1,min(len(self.checkers()),(len(segment['prepared']['collision_path'])-1)//CHECK_CHUNK_MIN_STATES)))
+            done=self.run_chunks(chunks,folder,120,cancelled,self.checkers())
+            rows=[]
+            for a,b,r in done:
+                f=r.get('path_failure') or r.get('failure')
+                rows.append(dict(states=[a,b],result='PASS' if f is None and r.get('native_valid') and r.get('legacy_intersection_valid') else 'CONTACT_OR_CLEARANCE_SHORTFALL',
+                                 first=None if f is None else dict(pair=f.get('pair'),surface_distance_m=f.get('surface_distance_m'),
+                                     reason=f.get('reason'),state=a+int(f.get('edge',0)),fraction=f.get('fraction'),q_rad=f.get('q_rad'))))
+            out=dict(policy=dict(self.layout_lip_setting()),status='RECORD_ONLY_NOT_A_DECISION',audit=audit,
+                     scope='FIRST_STATE_PER_CHUNK_CLOSER_THAN_REQUIRED_CLEARANCE',chunks=rows,
+                     any_contact=any(r['first'] is not None for r in rows),wall_s=time.monotonic()-started)
+        except Exception as e:
+            out=dict(policy=dict(self.layout_lip_setting()),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
+        self.write_evidence(folder/(record+'-layout-lip-contact.json'),out,'layout-lip-contact.json')
+        return out
     PAYLOAD_SUPPORT_MODE='PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY'
     def payload_support_setting(self):
         """payload_support_contact (user decision 2026-12-07 "与支撑体的碰撞，只记录，不否决", scope
@@ -2334,7 +2378,8 @@ class SinglePlanner(EmptyPlanner):
     def record_runner(self,kind):
         return {'target_cup_approach_contact':self.record_target_cup_contacts,'mast_contact':self.record_mast_contacts,
                 'payload_support_contact':self.record_payload_support_contacts,
-                'payload_neighbour_contact':self.record_payload_neighbour_contacts}[kind]
+                'payload_neighbour_contact':self.record_payload_neighbour_contacts,
+                'layout_lip_contact':self.record_layout_lip_contacts}[kind]
     TARGET_CUP_MODE='CUPS_MAY_TOUCH_TARGET_DURING_APPROACH_RECORD_ONLY'
     def target_cup_setting(self):
         setting=(getattr(self,'site',{}) or {}).get('target_cup_approach_contact')
@@ -2426,6 +2471,16 @@ class SinglePlanner(EmptyPlanner):
             pairs += [[oid,lip] for oid in neighbor_lips for lip in all_lips]
         target_cups=self.target_cup_links(stage)
         pairs += [[box['id'],cup] for cup in target_cups]
+        layout_lip=None
+        if self.layout_lip_setting() is not None:
+            # layout_lip_contact (user decision 2026-12-17 option a): every connected cup's terminal lip may touch
+            # every site STEP layout object (native layout_lip_contact_record_only_v1, pairs after the target-cup
+            # pairs); record_layout_lip_contacts re-checks the sent paths without it.
+            ids=[o['id'] for o in world if o.get('category')=='site_layout_cad' and o['id']!=box['id']]
+            if ids:
+                all_lips=[self.contact_geometry['terminal_band_by_contour'][i] for i in self.contact_geometry['connected_cup_ids']]
+                layout_lip=dict(basis=self.layout_lip_setting()['basis'],object_ids=ids)
+                pairs += [[oid,lip] for oid in ids for lip in all_lips]
         attached=None if not loaded else dict(id=box['id'],size=box['size_m'],pose=attachment.tolist(),touch_links=lips)
         policy=dict(self.clearance,stage=stage,target_id=box['id'],payload_id=box['id'] if loaded else '')
         if self.mast_contact_setting():policy['mast_contact_record_only']=dict(basis=self.mast_contact_setting()['basis'])
@@ -2450,6 +2505,7 @@ class SinglePlanner(EmptyPlanner):
             if self.site['neighbor_lip_contact'].get('cup_body_basis'):
                 spec['neighbor_lip_contact']['cup_body_basis']=self.site['neighbor_lip_contact']['cup_body_basis']
         if target_cups:spec['target_cup_approach_contact']=dict(basis=self.site['target_cup_approach_contact']['basis'])
+        if layout_lip is not None:spec['layout_lip_contact']=layout_lip
         measured=box.get('quality') or {}
         if not box.get('observed_side_geometry') and measured.get('observed_side_envelope_source')=='ALL_ACCEPTED_SIDE_PLANE_SAMPLES_NO_SIZE_PRIOR':
             spec['observed_side_envelope']=dict(source=measured['observed_side_envelope_source'],
@@ -2763,6 +2819,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_NEIGHBOUR_RECORD_ONLY')
         if self.target_cup_setting() and not capabilities.get('target_cup_approach_contact_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
+        if self.layout_lip_setting() and not capabilities.get('layout_lip_contact_record_only_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_LAYOUT_LIP_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_MAST_CONTACT')
         if concurrent_native_checks(getattr(self,'site',None))!='OFF' and not capabilities.get('sc_validate_group_v1'):
@@ -6253,6 +6311,13 @@ class SinglePlanner(EmptyPlanner):
                         else:
                             with timing.span('plan_cycle.target_cup_record'):
                                 segment['evidence']['target_cup_approach_contact']=self.record_target_cup_contacts(segment,folder)
+                # layout_lip_contact: record (never decide) where a cup lip comes closer to a layout part.
+                if self.layout_lip_setting():
+                    for segment in segments:
+                        if deferred:record_jobs.append(('layout_lip_contact',segment))
+                        else:
+                            with timing.span('plan_cycle.layout_lip_record',stage=segment['stage']):
+                                segment['evidence']['layout_lip_contact']=self.record_layout_lip_contacts(segment,folder)
                 # mast_contact: record (never decide) where any segment comes
                 # closer to the vision mast than the clearance.
                 if self.mast_contact_setting():

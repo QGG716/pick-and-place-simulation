@@ -324,6 +324,31 @@ class SingleCartonContact {
         for(const auto& id:connected)cups.push_back(g.at("cup_body_by_contour").at(id.get<std::string>()));
       for(const auto& cup:cups)allowed.push_back(J::array({target,cup}));
     }
+    // layout_lip_contact (user decision 2026-12-17, option a "吸盘唇边对固定 layout 零件的间隙要求放宽",
+    // job 7d6819a1: the approach to the fifth layer passed 1.496 mm of 1.5 mm from side panel
+    // layout_part_072 with cup lip part_006_lip): the flexible terminal lip of every connected cup may
+    // touch the named site STEP layout objects (category site_layout_cad); cup bodies, connectors,
+    // plates, the rest of the tool, the robot and the payload keep every pair rule against them. The
+    // caller re-checks the sent paths without this permission as a record only. Every stage.
+    // Capability layout_lip_contact_record_only_v1.
+    if(spec_.contains("layout_lip_contact")) {
+      const auto& ll=spec_.at("layout_lip_contact");
+      if(!ll.is_object() || ll.value("basis",std::string()).empty())
+        throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_BASIS_REQUIRED");
+      if(!ll.contains("object_ids") || !ll.at("object_ids").is_array())
+        throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_OBJECT_INVALID");
+      std::vector<std::string> layout_lips;
+      for(const auto& id:connected)layout_lips.push_back(g.at("terminal_band_by_contour").at(id.get<std::string>()));
+      std::set<std::string> named,layout_ids,other_ids;
+      for(const auto& object:req.at("world"))
+        (object.value("category",std::string())=="site_layout_cad"?layout_ids:other_ids).insert(object.at("id").get<std::string>());
+      for(const auto& oid:ll.at("object_ids")) {
+        if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second || other_ids.count(oid.get<std::string>()))
+          throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_OBJECT_INVALID");
+        if(!layout_ids.count(oid.get<std::string>()))throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_OBJECT_UNKNOWN");
+        for(const auto& lip:layout_lips)allowed.push_back(J::array({oid,lip}));
+      }
+    }
     if(req.at("allowed_pairs")!=allowed)throw std::runtime_error("SINGLE_CARTON_EXTRA_COLLISION_PERMISSION");
     normal_cad_=vec(spec_.at("geometry").at("normal_cad"));
     face_size_[0]=double(spec_.at("face").at("size_m")[0]);face_size_[1]=double(spec_.at("face").at("size_m")[1]);

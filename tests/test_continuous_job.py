@@ -371,3 +371,22 @@ def test_next_round_may_start_at_the_previous_release_pose(tmp_path):
     finally:
         del FakeCycle.release_q
     assert status['end']['reason'] != 'START_MOVED' and m.executed == 2
+
+
+def top_face(index, centre, width=0.20, depth=0.14):
+    # Only an unmeasured carton's top face is seen (its front cut off by the image border).
+    return dict(detection_index=index, reason='HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',
+                evidence=dict(observed_face=dict(center_m=list(centre), normal=[0., 0., 1.], u=[1., 0., 0.], v=[0., 1., 0.],
+                                                 size_m=[width, depth])))
+
+
+def test_unmeasured_carton_beside_at_the_same_top_does_not_block_20261217():
+    # Job 7d6819a1: the right carton, seen by its top face only, overlapped the middle one's footprint by ~2.6 cm at the
+    # same top height and made it "resting on top" (user "第 1 项（修排序）直接做").
+    middle = box(1, (-0.6, -0.117, -0.12), size=(0.23, 0.168, 0.167))
+    right = top_face(2, (-0.6, 0.011, -0.0386))
+    r = J.target_order([middle], [right], ORDER, camera_position=np.array([0., 0., 0.4]))
+    assert r['order'] == [1] and r['skipped'] == []
+    # Seen higher than the layer tolerance above the box's top, it still blocks.
+    high = top_face(2, (-0.6, 0.011, 0.13))
+    assert J.target_order([middle], [high], ORDER, camera_position=np.array([0., 0., 0.4]))['skipped'][0]['above'] == [2]
