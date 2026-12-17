@@ -410,6 +410,7 @@ def main():
     from ..single_carton.live import SingleBackend
     from ..single_carton.planner import SinglePlanner
     from ..single_carton.vacuum import VacuumOwner, VacuumView
+    from ..single_carton.lift import settings as lift_settings
     # The execution process gets its reserved CPUs (controlled.service, user request
     # 2026-12-01 "SEND_DEADLINE_MISSED ... 必须要根治"): this process and its later
     # children (planners, vision) leave them before anything else starts.
@@ -427,7 +428,7 @@ def main():
     authority = Authority('eco65_single_carton_segment_v1')
     planner = SinglePlanner(config, mapping, authority, model)
     service = ExecutionService(mapping, config['execution'], authority, planner.binding)
-    vacuum = VacuumOwner(config['vacuum'])
+    vacuum = VacuumOwner(config['vacuum'], lift=lift_settings(config))
     # camera.model (user 2026-12-14: one Gemini 335L replaces the D435i; absent = the D435i, unchanged).
     backend = SingleBackend(camera_model.make_observer(config), NetworkedRobotView(service, mapping, config.get('robot_network', {})),
                             VacuumView(vacuum), service)

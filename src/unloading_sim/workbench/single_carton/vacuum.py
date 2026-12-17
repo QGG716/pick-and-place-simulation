@@ -2,9 +2,13 @@
 
 Only reference suction/release and six valve commands are expressible. Conveyor,
 threshold writes and independent cup commands are intentionally absent.
+
+With ``lift`` (lift_control, user 2026-12-16) the same port also carries the scissor
+lift: ``lift.LiftController`` builds its four frames and writes them through
+``lift_write``; a query is sent while nothing owns the valve. Absent: unchanged.
 """
 import threading
-from time import monotonic
+from time import monotonic,sleep as _sleep
 from ..backend import DeviceRequestRejected
 from ..devices import VacuumObserver
 from ..reference.vacuum_receive import HEADER,DEVICE,BAUD
@@ -85,13 +89,17 @@ def pressure_record_only(config):
 
 
 class VacuumOwner:
-    def __init__(self,config,open_port=opener,clock=monotonic):
+    def __init__(self,config,open_port=opener,clock=monotonic,lift=None):
         self.record_only=pressure_record_only(config)
-        self.config=config;self.clock=clock;self.observer=VacuumObserver(open_port)
+        self.config=config;self.clock=clock;self.observer=VacuumObserver(open_port,lift=lift is not None)
         self.connected=False;self.task_id=None;self.holding=False;self.inhibited=True
         self.stop_event=threading.Event();self.lock=threading.RLock();self.thread=None
         self.record=lambda **kw:None;self.on_fault=lambda reason:None;self.monitor_holding=False
         self.last_error='';self.sequence=0;self.min_received_s=0.;self.path=None
+        self.lift=None;self.last_write_s=None
+        if lift is not None:
+            from .lift import LiftController
+            self.lift=LiftController(lift,self,clock)
     def connect(self,path):
         with self.lock:
             if self.connected:raise RuntimeError('VACUUM_ALREADY_CONNECTED')
@@ -103,6 +111,7 @@ class VacuumOwner:
             reclaimed=self.task_id
             self.observer.connect(path);self.connected=True;self.inhibited=True;self.stop_event.clear()
             self.path=str(path);self.last_error=''   # an earlier loss is not this connection's
+            if self.lift is not None:self.lift.link_connected()
             if reclaimed is not None:
                 try:self.record(kind='vacuum_reconnected_while_claimed',task_id=reclaimed,holding=self.holding,
                                 valve_commands='NONE',writes='INHIBITED_UNTIL_OPERATOR_RELEASE_CLICK')
@@ -122,6 +131,7 @@ class VacuumOwner:
                         if self.record_only is not None and not self._stopping_alarms():
                             self.record(kind='vacuum_gauge_alarm_recorded',name=sample['name'],parameters=sample['parameters'],rule=self.record_only['mode'])
                         else:self.on_fault('VACUUM_BOARD_ALARM:'+sample['name'])
+                    if kind=='lift' and self.lift is not None:self.lift.on_report(*sample)
                 if self.monitor_holding:
                     try:
                         p=self.pressure()
@@ -129,7 +139,24 @@ class VacuumOwner:
                     except Exception as e:self.on_fault(str(e))
         except Exception as e:
             self.last_error=str(e);self.connected=False;self.on_fault('VACUUM_CONNECTION_LOST:'+str(e))
-        finally:self.observer.disconnect();self.connected=False
+        finally:
+            self.observer.disconnect();self.connected=False
+            if self.lift is not None:self.lift.link_lost(self.last_error or '已断开')
+    def lift_write(self,data):
+        """One frame built by lift.lift_frame on the shared link; never a valve command. Returns the send time."""
+        with self.lock:
+            if self.lift is None or not self.connected:raise RuntimeError('LIFT_LINK_NOT_CONNECTED')
+            self._frame_gap();start=self.clock();port=self.observer._port
+            if port is None:raise RuntimeError('LIFT_LINK_NOT_CONNECTED')
+            self.last_write_s=start;count=port.write(data)
+            if count!=len(data):raise RuntimeError('LIFT_PARTIAL_WRITE')
+            return start
+    def _frame_gap(self):
+        """With a lift on the link two frames are never closer than the board's packet gap (no lift: no wait)."""
+        if self.lift is None or self.last_write_s is None:return
+        from .lift import FRAME_GAP_S
+        left=FRAME_GAP_S-(self.clock()-self.last_write_s)
+        if 0<left<=FRAME_GAP_S:_sleep(left)
     def _stopping_alarms(self):
         """The latched board alarms that stop; with pressure_record_only a pressure-gauge alarm does not."""
         return set(self.observer.alarms)-(GAUGE_ALARMS if self.record_only is not None else frozenset())
@@ -144,6 +171,7 @@ class VacuumOwner:
     def claim(self,task_id,record,on_fault):
         with self.lock:
             if self.task_id is not None:raise RuntimeError('VACUUM_TASK_ACTIVE')
+            if self.lift is not None and self.lift.blocking_reason():raise RuntimeError('LIFT_NOT_STANDING: '+self.lift.blocking_reason())
             self.pressure();self.task_id=task_id;self.inhibited=False;self.record=record;self.on_fault=on_fault
     def establish(self,task_id):self._sequence(task_id,'establish_commands')
     def release(self,task_id):self._sequence(task_id,'release_commands')
@@ -155,7 +183,7 @@ class VacuumOwner:
             else:self.monitor_holding=False
             for cmd in self.config[key]:
                 if self.inhibited:raise RuntimeError('VACUUM_STOPPED')
-                data=valve_frame(cmd);start=self.clock()
+                self._frame_gap();data=valve_frame(cmd);start=self.last_write_s=self.clock()
                 count=self.observer._port.write(data)
                 self.record(kind='valve_command',command=cmd,frame_hex=data.hex(),sent_s=start,
                             returned_s=self.clock(),bytes_written=count)
@@ -171,6 +199,7 @@ class VacuumOwner:
             self.record=lambda **kw:None;self.on_fault=lambda reason:None
     def disconnect(self):
         if self.task_id or self.holding:raise RuntimeError('VACUUM_TASK_OR_HELD_LOAD_REQUIRES_LOCAL_HANDLING')
+        if self.lift is not None and self.lift.blocking_reason() and self.connected:raise RuntimeError('LIFT_MAY_BE_MOVING: '+self.lift.blocking_reason())
         self.inhibit();self.stop_event.set()
         if self.thread:self.thread.join(.3)
         self.observer.disconnect();self.connected=False

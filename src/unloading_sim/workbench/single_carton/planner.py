@@ -538,6 +538,52 @@ def release_region_screen_order(site):
     return value['mode']
 
 
+def transfer_line_coarse_check(site):
+    """transfer_line_coarse_check (2026-12-16, user "先只修第三层"; absent = off, unchanged): {mode:
+    DENSE_SAMPLES_SUBSET_FIRST, states 8-64, basis}. From the second release point of a detach profile on, ``states``
+    evenly spaced samples of the transfer joint line are checked in one request before the full line check. They are
+    samples the full check itself walks (coarse_line_states), judged by the same clearance predicate, so a failing one
+    rejects the line with the verdict the full check would reach; a line whose coarse samples all pass still gets the full
+    check. Field job 587bd756 round 4: lines failing late on the path cost 3.5-9.8 s each before their rejection and used
+    up the 90 s."""
+    value=(site or {}).get('transfer_line_coarse_check')
+    if value is None:return None
+    if (not isinstance(value,dict) or value.get('mode') not in ('OFF','DENSE_SAMPLES_SUBSET_FIRST') or set(value)-{'mode','states','basis'}):
+        raise ValueError('TRANSFER_LINE_COARSE_CHECK_INVALID: {mode: OFF|DENSE_SAMPLES_SUBSET_FIRST, states, basis}')
+    if value['mode']=='OFF':return None
+    if type(value.get('states')) is not int or not 8<=value['states']<=64:raise ValueError('TRANSFER_LINE_COARSE_CHECK_STATES_INVALID: 8-64')
+    if not str(value.get('basis','')).strip():raise ValueError('TRANSFER_LINE_COARSE_CHECK_BASIS_REQUIRED')
+    return dict(value)
+
+
+def coarse_line_states(a,b,resolution,count):
+    """[(fraction, q)] of ``count`` evenly spaced samples of the joint line a -> b, all among the samples the worker's
+    checkPath walks on that edge (samples = 2 max(1, ceil(max|dq| / resolution), ceil(4 sum|dq| / 2.5 mm)), q = a + k/samples
+    (b - a)), the start left out (the detach end, judged by the detach) and the end kept."""
+    a=[float(x) for x in a];b=[float(x) for x in b];d=[abs(y-x) for x,y in zip(a,b)]
+    samples=2*max(1,int(np.ceil(max(d)/float(resolution))),int(np.ceil(4.*sum(d)/.0025)))
+    ks=sorted({int(round(samples*i/count)) for i in range(1,count+1)}-{0})
+    return [(k/samples,[x+(k/samples)*(y-x) for x,y in zip(a,b)]) for k in ks]
+
+
+TARGET_TIME_SHARE='TARGET_TIME_SHARE_EXHAUSTED_NOT_SEARCHED_TO_COMPLETION'
+
+
+def target_time_share(site):
+    """target_time_share (2026-12-16, user "先只修第三层"; absent = off, unchanged): {mode: EQUAL_SHARE_PER_CARTON,
+    basis}. Under the unified planning deadline each carton of the search order but the last gets at most the remaining time
+    divided by the cartons left (its other grip face included); a carton whose share runs out is "not searched to
+    completion" (never infeasible) and the next one follows, the last one keeps all that is left. Field job 587bd756 round 4:
+    the first carton used the whole 90 s and the second was never started."""
+    value=(site or {}).get('target_time_share')
+    if value is None:return None
+    if not isinstance(value,dict) or value.get('mode') not in ('OFF','EQUAL_SHARE_PER_CARTON') or set(value)-{'mode','basis'}:
+        raise ValueError('TARGET_TIME_SHARE_INVALID: {mode: OFF|EQUAL_SHARE_PER_CARTON, basis}')
+    if value['mode']=='OFF':return None
+    if not str(value.get('basis','')).strip():raise ValueError('TARGET_TIME_SHARE_BASIS_REQUIRED')
+    return dict(value)
+
+
 CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER','REGION_POINT')
 def binding_track_reuse(site):
     """binding_track_reuse (round 4 task 3.3; absent = off): {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}."""
@@ -1352,6 +1398,32 @@ class SinglePlanner(EmptyPlanner):
             with self.pool_lock:self.abandoned.add(id(client))
             if cancelled is not None and cancelled():raise RuntimeError('CANCELLED')
             raise PlanningBudgetExhausted('NO_REPLY_BY_DEADLINE',name) from None
+    def share_search(self,q,world,box,folder,progress,cancelled,failures,cartons_left):
+        """target_time_share: this target within its carton's share of the remaining time (``cartons_left`` cartons
+        not yet searched, this one included). As the fast tier's time box: an expired share leaves the target "not
+        searched to completion" and the next carton follows; the task's own deadline still ends the whole task."""
+        started=time.monotonic();saved=self.deadline;record=self.time_share_record
+        end=record['share_ends'].setdefault(box['id'],min(saved,started+max(0.,saved-started)/cartons_left))
+        row=dict(target=box['id'],cartons_left=cartons_left,share_s=max(0.,end-started));record['targets'].append(row)
+        def expired(where):
+            row.update(result=TARGET_TIME_SHARE,elapsed_s=time.monotonic()-started,where=str(where)[:200])
+            failures.append(dict(target=box['id'],reason=TARGET_TIME_SHARE,unsearched=True))
+            progress(f"{box['id']}：这个箱子分到的规划时间用完，未搜索完（不算不可行），换下一个箱子")
+        if started>=end:expired('NO_TIME_LEFT_FOR_THE_OTHER_FACE');return None
+        self.deadline=end
+        try:
+            found=self.bounded_search(q,world,box,folder,progress,cancelled,failures)
+            row.update(result='FOUND' if found is not None else 'NO_PLAN',elapsed_s=time.monotonic()-started)
+            return found
+        except PlanningBudgetExhausted as error:
+            if time.monotonic()>=saved:raise
+            expired(error)
+            # The released search ends at its expired share; it frees the workers before the next target.
+            thread=self.search_thread
+            if thread is not None:thread.join(60)
+            row['workers_after_time_box']=self.readmit_after_time_box()
+            return None
+        finally:self.deadline=saved
     def fast_search(self,q,world,box,folder,progress,cancelled,failures,fast):
         """fast_planning (decision N): this target in the fast tier (no OMPL) within its own
         time box. A time box that runs out leaves the target "not searched to
@@ -1490,8 +1562,8 @@ class SinglePlanner(EmptyPlanner):
         # Site STEP layer: the robot base on its mounting plate (native layout_fixed_mounts_v1).
         self.clearance.pop('layout_fixed_mounts',None)
         if self.site.get('site_layout') is not None:
-            from .site_layout import load_layout
-            layout=load_layout(self.site,ROOT)
+            from .lift_height import reference_layout
+            layout=reference_layout(self.site,ROOT)   # the mounts do not depend on the lift height
             if layout['fixed_mount_pairs']:
                 self.clearance['layout_fixed_mounts']=dict(pairs=layout['fixed_mount_pairs'],basis=layout['fixed_mount_basis'])
         self.wrist_limits=wrist_branch_limits(self.site)
@@ -1979,6 +2051,21 @@ class SinglePlanner(EmptyPlanner):
             if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
             if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
         return check,audit
+    def coarse_line_failure(self,context,q,qa,count,folder,name,cancelled=None,client=None):
+        """transfer_line_coarse_check: the first of ``count`` samples of the joint line q -> qa that fails the worker's
+        clearance predicate (the fields joint_line_result keeps, plus coarse=True), None when all pass."""
+        context=dict(context,q_start=list(map(float,q)))
+        states=coarse_line_states(q,qa,context['clearance_policy']['edge_resolution_rad'],count)
+        with timing.span('search.transfer_line_coarse_check'):
+            result=self.native_call(dict(context,op='validate',probe_states=[x for _,x in states]),folder,name,120,cancelled,client)
+        answers=result.get('states') or []
+        if len(answers)!=len(states):raise RuntimeError(f'{name}:COARSE_LINE_REPLY_INVALID:{str(result)[:300]}')
+        for (fraction,_),answer in zip(states,answers):
+            if answer.get('valid'):continue
+            failure=answer.get('failure') if isinstance(answer.get('failure'),dict) else dict(reason=str(answer.get('failure')))
+            if DEADLINE_EXPIRED in json.dumps(failure,default=str):raise PlanningBudgetExhausted('NATIVE_DEADLINE',name)
+            return dict({k:failure[k] for k in ('pair','surface_distance_m','reason') if k in failure},edge=0,fraction=fraction,coarse=True)
+        return None
     @staticmethod
     def joint_line_result(result,audit,started):
         """joint_line_check's conclusion from the reply of its request."""
@@ -4010,8 +4097,11 @@ class SinglePlanner(EmptyPlanner):
             setting=top_detach_settings(top['detach'])
             front=rigid(box['pose'])[:3,0].copy();front[2]=0.;front/=np.linalg.norm(front)
             extent=float(np.sum(np.abs(front@rigid(box['pose'])[:3,:3])*np.asarray(box['size_m'],float)))
-            goal=rigid(actual).copy();goal[:3,3]+=front*(extent+clearances[0])+np.array([0.,0.,setting['rise_m']])
-            goals=[('TOP_GRIP_FRONT_PULL',goal)]+list(goals)
+            pulls=[]
+            for n,clearance in enumerate(setting.get('outward_clearance_m') or clearances[:1]):
+                goal=rigid(actual).copy();goal[:3,3]+=front*(extent+clearance)+np.array([0.,0.,setting['rise_m']])
+                pulls.append(('TOP_GRIP_FRONT_PULL' if n==0 else f'TOP_GRIP_FRONT_PULL_{int(round(clearance*1000)):03d}MM',goal))
+            goals=pulls+list(goals)
         policy=detach_profile_policy(self.site)
         if policy is None:return goals
         n=np.asarray(candidate['face']['normal'],float);n=n/np.linalg.norm(n)
@@ -4469,6 +4559,10 @@ class SinglePlanner(EmptyPlanner):
             # user decision 2026-12-09): back to the observation arm with the batch head's J1.
             q=q.copy();q[0]=float(j1)
         return cycle_structure.observation_return(q,goal['q_deg'],lower,upper)
+    def belt_at_lift(self,receiver):
+        """A transverse belt with its recorded top at this plan's lift height (no measured lift: unchanged)."""
+        offset=getattr(self,'belt_lift_offset_m',0.)
+        return receiver if not offset else dict(receiver,top_z_m=receiver['top_z_m']+offset)
     def region_release_option(self,point,qe,seeds,T_contact,drop,sub,tag,cancelled=None,client=None,box=None,receiver=None,note=None):
         """(q_release, goal_tcp, check) of one region point, or None.
 
@@ -4508,7 +4602,7 @@ class SinglePlanner(EmptyPlanner):
             carton=box.get('measured_box') or box
             T_rel=np.linalg.inv(C)@rigid(carton['pose']);fits=[]
             for angle in turns:
-                f=rp.footprint_on_belt(goal if angle is None else rp.turned(goal,angle),T_rel,carton['size_m'],receiver)
+                f=rp.footprint_on_belt(goal if angle is None else rp.turned(goal,angle),T_rel,carton['size_m'],self.belt_at_lift(receiver))
                 fits.append(dict(f,turn_deg=None if angle is None else float(np.degrees(angle)),
                                  carton='MEASURED_BOX' if box.get('measured_box') else 'PLANNING_BOX'))
             if note is not None:note['footprint']=fits
@@ -4572,7 +4666,7 @@ class SinglePlanner(EmptyPlanner):
         T_rel=np.linalg.inv(C)@rigid(carton['pose'])
         goal,evidence=rp.tool_yz_goal(point,C,T_rel,carton['size_m'],float(self.release_policy['start_height_m'])-float(drop),
                                       rp.belt_tool_yz(self.release_policy).get('carton_bottom_z_m'))
-        f=rp.footprint_on_belt(goal,T_rel,carton['size_m'],receiver)
+        f=rp.footprint_on_belt(goal,T_rel,carton['size_m'],self.belt_at_lift(receiver))
         if note is not None:
             note['footprint']=[dict(f,turn_deg=None,carton='MEASURED_BOX' if box.get('measured_box') else 'PLANNING_BOX')]
             note['tool_orientation']=evidence
@@ -4684,6 +4778,7 @@ class SinglePlanner(EmptyPlanner):
         workers=[c for c in (clients or [primary])] or [primary]
         # release_side_cache (2026-12-16); a withdraw changes where the return starts: not used with one.
         release_side=None if cycle_structure.withdraws(self.cycle_policy) else self.release_side() if hasattr(self,'release_side') else None
+        coarse_policy=transfer_line_coarse_check(getattr(self,'site',None))
         rows=[];fallback=None;started=time.monotonic()
         def reject(row,reason):
             row.update(result='REJECTED',reason=str(reason)[:400])
@@ -4729,6 +4824,13 @@ class SinglePlanner(EmptyPlanner):
                 if not line_first and not loaded_endpoint():return row
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
                 if wrong:reject(row,'TRANSFER_J1:'+json.dumps(wrong));return row
+                coarse=coarse_policy if k>0 and early_turn is None else None
+                if coarse is not None:
+                    # transfer_line_coarse_check: a few samples of the full check first; a failing one rejects the line.
+                    hit=self.coarse_line_failure(transfer_context,qe,qR,coarse['states'],sub,'release-region-transfer-coarse-'+tag,cancelled,client)
+                    row['screen']['transfer_line_coarse']='PASS' if hit is None else hit
+                    if hit is not None:
+                        row['screen']['transfer_line']=hit;reject(row,'TRANSFER_LINE:'+json.dumps(hit,default=str));return row
                 if early_turn is None:line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
                 else:
                     check_,audit_=line_request_of(qR,row);started_=time.monotonic()
@@ -6177,11 +6279,15 @@ class SinglePlanner(EmptyPlanner):
         if scene and scene['observation_id']!=observation.frame.observation_id:raise ValueError('REAL_SCENE_CAPTURE_MISMATCH')
         if self.site.get('site_layout') or any(o.get('category')=='site_layout_cad' for o in world):
             from .site_layout import load_layout
-            layout=load_layout(self.site,ROOT);registration=(scene or {}).get('layout_registration') or {}
+            # With a measured lift the layer of this observation's frozen height (None: the configured fixed one).
+            layout=load_layout(self.site,ROOT,getattr(observation,'lift_state',None));registration=(scene or {}).get('layout_registration') or {}
             if (layout is None or not registration.get('valid') or registration.get('identity')!=layout['identity']
                     or [o for o in world if o.get('category')=='site_layout_cad']!=layout['world']):
                 raise ValueError('LAYOUT_REGISTRATION_MISMATCH')
             for path in layout['inputs']:self.track(path)
+        # The transverse belts ride on the lift: their configured top is at the reference height (record only).
+        lift_state=getattr(observation,'lift_state',None)
+        self.belt_lift_offset_m=0. if lift_state is None else float(lift_state['h_m'])-float(self.site['site_layout']['lift']['reference_h_m'])
         lap('layout_check_and_track')
         world += [dict(id=b['id'],size=b['size_m'],pose=b['pose'],category='carton') for b in boxes]
         # User decision 2026-11-24 debug mode (default absent: unchanged).
@@ -6220,12 +6326,16 @@ class SinglePlanner(EmptyPlanner):
             lap('layout_start_check')
             shared_world=world
             fast=fast_planning(self.site);self.fast_record=None
+            share=target_time_share(self.site);self.time_share_record=None
             targets=selected_targets(boxes,selected)
             # grip_face_policy other_face (user decision 2026-12-14 item 4): the other face of the same carton right
             # after its preferred one, in its own search folder.
             from .top_grip import ALTERNATE_KEY
             targets=[x for b in targets for x in ((b,b[ALTERNATE_KEY]) if b.get(ALTERNATE_KEY) else (b,))]
-            if fast is None:tiers=[(None,b) for b in targets]
+            if fast is None:
+                tiers=[(None,b) for b in targets]
+                if share is not None and self.deadline is not None:
+                    self.time_share_record=dict(policy=share,cartons=list(dict.fromkeys(b['id'] for b in targets)),share_ends={},targets=[])
             else:
                 tiers=[('FAST',b) for b in targets]+([] if getattr(self,'fast_only',False) else [('FULL',b) for b in targets])
                 self.fast_record=dict(policy=fast,fast_only=bool(getattr(self,'fast_only',False)),targets=[])
@@ -6249,7 +6359,11 @@ class SinglePlanner(EmptyPlanner):
                 with timing.span('plan_cycle.search_box',target=box['id'],tier=tier):
                     if tier=='FAST':found=owner.fast_search(q,world,box,search_folder,progress,cancelled,failures,fast)
                     elif owner.deadline is None:found=owner.search_box(q,world,box,search_folder,progress,cancelled,failures)
-                    else:found=owner.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
+                    else:
+                        shares=getattr(owner,'time_share_record',None)
+                        left=0 if shares is None else len(shares['cartons'])-shares['cartons'].index(box['id'])
+                        if left>1:found=owner.share_search(q,world,box,search_folder,progress,cancelled,failures,left)
+                        else:found=owner.bounded_search(q,world,box,search_folder,progress,cancelled,failures)
                 if box['id'] in owner.search_counts:
                     owner.search_counts[box['id']].update(phase='DONE' if found is None else 'SEARCH_SUCCEEDED',
                                                         accepted=None if found is None else found['index'])
@@ -6381,6 +6495,8 @@ class SinglePlanner(EmptyPlanner):
                                                          for s in segments],folder,name)
                 if self.fast_record is not None:
                     plan['fast_planning']=dict(self.fast_record,tier='FAST' if self.fast_tier else 'FULL_CHAIN_FALLBACK')
+                if self.time_share_record is not None and self.time_share_record['targets']:
+                    plan['target_time_share']={k:v for k,v in self.time_share_record.items() if k!='share_ends'}
                 if self.multi_target_record is not None:plan['multi_target_planning']=self.multi_target_record
                 if self.drop_obstacle is not None:
                     plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
@@ -6436,6 +6552,11 @@ class SinglePlanner(EmptyPlanner):
                     # the deadline are unsearched, so this is budget exhaustion,
                     # never NO_COMPLETE_FEASIBLE (recorded by the handler below).
                     raise PlanningBudgetExhausted('OMPL_FALLBACK_NOT_STARTED',f'{skipped} candidates')
+                cut=sorted({f['target'] for f in failures if f.get('reason')==TARGET_TIME_SHARE})
+                if cut:
+                    # target_time_share: a carton cut at its share is unsearched, so the frame's end is budget
+                    # exhaustion, never NO_COMPLETE_FEASIBLE (as decision E above).
+                    raise PlanningBudgetExhausted('TARGET_TIME_SHARE',f'{len(cut)} cartons')
                 timing.write_json(folder/'planning-failures.json',dict(failures=failures,planning_budget=searched),
                                   'planning-failures.json',ensure_ascii=False,indent=2)
             counts=Counter(failure_category(f['reason']) for f in failures)
@@ -6651,8 +6772,8 @@ class SinglePlanner(EmptyPlanner):
         even the first plan's track() finds reusable entries. Entries follow the track()/current_file_hashes rule
         (unchanged during hashing, not racy); an existing entry is never replaced. Returns the number added."""
         if not (self.enabled('binding_hash_cache') and binding_track_reuse(self.site) and self.site.get('site_layout')):return 0
-        from .site_layout import load_layout
-        layout=load_layout(self.site,ROOT)
+        from .lift_height import reference_layout
+        layout=reference_layout(self.site,ROOT)
         if layout is None:return 0
         fresh={}
         for p in layout['inputs']:

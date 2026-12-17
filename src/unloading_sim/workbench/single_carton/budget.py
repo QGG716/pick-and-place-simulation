@@ -32,7 +32,8 @@ def snapshot(self,boxes,failures,selected,error,deadline=None):
     targets=[]
     for box in selected_targets(boxes,selected):
         ident=box['id'];counts=self.search_counts.get(ident)
-        level=[f for f in failures if f.get('target')==ident and 'candidate' not in f]
+        # A row marked ``unsearched`` (a target cut at its time box or time share) is no verdict on the target.
+        level=[f for f in failures if f.get('target')==ident and 'candidate' not in f and not f.get('unsearched')]
         unresolved=any(f['reason'].startswith('GEOMETRY_UNCERTAINTY_') for f in level)
         failed={f['candidate'] for f in failures if f.get('target')==ident and 'candidate' in f}
         exhausted={f['candidate'] for f in failures if f.get('target')==ident and 'candidate' in f

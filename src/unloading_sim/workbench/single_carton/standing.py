@@ -105,6 +105,10 @@ class StandingObserver:
             return '尚无常驻观测'
         if s.observation.generation != m.backend.observation_generation: return '设备会话已变化'
         if s.receipt_age_s(now) > self.settings['refresh_s']: return '常驻观测已到刷新周期'
+        moved = m.lift_height_changed(s.observation) if hasattr(m, 'lift_height_changed') else None
+        if moved:
+            m.drop_standing(moved)
+            return moved
         # The execution service shares one IPC lock: check the drift at 5 Hz only.
         if now - self.drift_checked < DRIFT_CHECK_INTERVAL_S: return None
         self.drift_checked = now

@@ -85,6 +85,7 @@ def replaced_volumes(layout,c):
 # Built once per process (user 2026-11-27: the scene follows the site STEP,
 # not a per-task build). Reused while every input keeps device, inode, size,
 # mtime_ns and ctime_ns (November 16 3f binding rule); otherwise rebuilt.
+MAX_CACHED_HEIGHTS=4
 _CACHE={};_CACHE_LOCK=threading.Lock();_CACHE_STATS=dict(built=0,reused=0)
 
 
@@ -120,8 +121,12 @@ def load_layout(config,root,frozen_lift=None):
                 return _view(entry['layout'],'REUSED',time.monotonic()-started)
             _CACHE.pop(key,None)
         layout=_load_layout_uncached(config,root,frozen_lift)
+        if frozen_lift is not None:
+            # One entry per lift height (user 2026-12-16): keep the latest heights only (the triangles are large).
+            heights=[k for k,e in _CACHE.items() if e.get('lift')]
+            for k in heights[:max(0,len(heights)-(MAX_CACHED_HEIGHTS-1))]:_CACHE.pop(k)
         layout['build_s']=time.monotonic()-started;layout['triangles'].setflags(write=False)
-        _CACHE[key]=dict(layout=layout,stats=[(p,_stat(p)) for p in layout['inputs']],raw=_raw_steps(root))
+        _CACHE[key]=dict(layout=layout,stats=[(p,_stat(p)) for p in layout['inputs']],raw=_raw_steps(root),lift=frozen_lift is not None)
         _CACHE_STATS['built']+=1
         return _view(layout,'BUILT',time.monotonic()-started)
 

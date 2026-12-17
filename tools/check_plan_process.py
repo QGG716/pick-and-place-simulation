@@ -121,12 +121,17 @@ def main():
     report = dict(schema='eco65_plan_process_check_v1', record=str(record), queue=queue, order=a.order,
                   process=process.status(), scope='OFFLINE_PLANNING_ONLY_NOT_EXECUTABLE')
 
+    # A measured lift (lift_control, 2026-12-16): the scene's frozen height, which must be one of this configuration.
+    from unloading_sim.workbench.single_carton.lift_height import sensor_source
+    lift_state = scene.get('observation_lift_state') if sensor_source(config) else None
+    report['lift_state'] = lift_state
+
     def observation(q, folder_scene):
         return StaticObservation(q, model.tcp(np.asarray(q, float)).tolist(),
                                  SimpleNamespace(stamp=Stamp.receive(), observation_id=folder_scene['observation_id']),
                                  {'source': 'LIVE'}, dict(observation_id=folder_scene['observation_id'],
                                                           source='OFFLINE_PLAN_PROCESS_CHECK_NOT_EXECUTABLE', q_start=list(map(float, q))),
-                                 obs['T_world_camera'])
+                                 obs['T_world_camera'], lift_state)
     try:
         if len(queue) < 2:
             raise SystemExit(f'batch queue {queue}: needs two cartons')
