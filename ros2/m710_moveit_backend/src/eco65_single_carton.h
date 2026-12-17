@@ -33,6 +33,7 @@ class SingleCartonContact {
   // Loaded: the seal conditions use target^-1 * flange_cad, which is fixed;
   // their result is computed once with the unchanged code.
   J loaded_seal_;
+  J allowed_;
   Eigen::Vector3d workspace_lo_,workspace_hi_;
   static Eigen::Vector3d vec(const J& j) {
     if(j.size()!=3)throw std::runtime_error("SINGLE_CARTON_INVALID_VECTOR");
@@ -65,6 +66,8 @@ class SingleCartonContact {
     const double along=wl.dot(b.a);return b.r*(wl-along*b.a).norm()+b.h*std::abs(along);
   }
  public:
+  // The collision permissions this request implies (identical to the list a request must carry).
+  const J& allowedPairs() const {return allowed_;}
   explicit SingleCartonContact(const J& req,NativeDeadlinePtr deadline={}):spec_(req.at("single_carton_contact")),deadline_(std::move(deadline)) {
     if(req.at("identity").value("policy_scope",std::string())!="PHYSICAL_SINGLE_CARTON" || req.contains("process_policy"))
       throw std::runtime_error("SINGLE_CARTON_SCOPE_INVALID");
@@ -349,7 +352,16 @@ class SingleCartonContact {
         for(const auto& lip:layout_lips)allowed.push_back(J::array({oid,lip}));
       }
     }
-    if(req.at("allowed_pairs")!=allowed)throw std::runtime_error("SINGLE_CARTON_EXTRA_COLLISION_PERMISSION");
+    // allowed_pairs_native_v1 (user decision 2026-12-17 "按此方案做", on the proposal to derive the pair list
+    // once, natively, from the request's single_carton_contact): a request with allowed_pairs_source
+    // NATIVE_FROM_SPEC carries no allowed_pairs; the worker derives them here (allowedPairs()) at its entry
+    // and puts them into the request, so every later reader, and this check, sees the derived list.
+    // A request carrying a list keeps the unchanged exact comparison.
+    allowed_=allowed;
+    if(req.contains("allowed_pairs")) {
+      if(req.at("allowed_pairs")!=allowed)throw std::runtime_error("SINGLE_CARTON_EXTRA_COLLISION_PERMISSION");
+    } else if(req.value("allowed_pairs_source",std::string())!="NATIVE_FROM_SPEC")
+      throw std::runtime_error("SINGLE_CARTON_ALLOWED_PAIRS_MISSING");
     normal_cad_=vec(spec_.at("geometry").at("normal_cad"));
     face_size_[0]=double(spec_.at("face").at("size_m")[0]);face_size_[1]=double(spec_.at("face").at("size_m")[1]);
     if(loaded_)loaded_seal_=loadedSeal();

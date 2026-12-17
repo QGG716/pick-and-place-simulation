@@ -105,7 +105,8 @@ def without_permission(context):
         return context
     spec = {k: v for k, v in context['single_carton_contact'].items() if k != RECORD_KEY}
     target = spec['target_id']; named = set(r['object_ids'])
-    pairs = [p for p in context['allowed_pairs'] if not (p[0] == target and p[1] in named)]
-    out = dict(context, allowed_pairs=pairs, single_carton_contact=spec)
+    out = dict(context, single_carton_contact=spec)
+    if 'allowed_pairs' in context:  # absent with allowed_pairs_derivation NATIVE_FROM_SPEC (derived natively from spec)
+        out['allowed_pairs'] = [p for p in context['allowed_pairs'] if not (p[0] == target and p[1] in named)]
     out.pop(RECORD_KEY, None)
     return out

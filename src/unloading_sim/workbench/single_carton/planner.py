@@ -2220,6 +2220,18 @@ class SinglePlanner(EmptyPlanner):
                 or not isinstance(setting['basis'],str) or not setting['basis'].strip()):
             raise ValueError('LAYOUT_LIP_CONTACT_INVALID: {mode: '+self.LAYOUT_LIP_MODE+', basis}')
         return setting
+    ALLOWED_PAIRS_NATIVE_MODE='NATIVE_FROM_SPEC'
+    def allowed_pairs_native(self):
+        """allowed_pairs_derivation (user decision 2026-12-17 "按此方案做", on "只推导一次"): with
+        {mode: NATIVE_FROM_SPEC, basis} the requests carry no allowed_pairs (allowed_pairs_source
+        NATIVE_FROM_SPEC); the native worker derives them once from single_carton_contact, world and
+        attachment by its unchanged rules (native allowed_pairs_native_v1). Absent = unchanged."""
+        setting=(getattr(self,'site',{}) or {}).get('allowed_pairs_derivation')
+        if setting is None:return False
+        if (not isinstance(setting,dict) or set(setting)!={'mode','basis'} or setting['mode']!=self.ALLOWED_PAIRS_NATIVE_MODE
+                or not isinstance(setting['basis'],str) or not setting['basis'].strip()):
+            raise ValueError('ALLOWED_PAIRS_DERIVATION_INVALID: {mode: '+self.ALLOWED_PAIRS_NATIVE_MODE+', basis}')
+        return True
     SEARCH_LAYOUT_RESERVE_MODE='APPROACH_SEARCH_KEEPS_MORE_FROM_SITE_LAYOUT'
     def approach_search_reserve_setting(self):
         """approach_search_layout_reserve (user decision 2026-12-17 "选 a", job 9803857e: OMPL approaches 1.492-1.498 mm
@@ -2241,8 +2253,9 @@ class SinglePlanner(EmptyPlanner):
             spec=c['single_carton_contact']
             if 'layout_lip_contact' not in spec:return c
             ids=set(spec['layout_lip_contact']['object_ids'])
-            return dict(c,single_carton_contact={k:v for k,v in spec.items() if k!='layout_lip_contact'},
-                        allowed_pairs=[p for p in c['allowed_pairs'] if p[0] not in ids])
+            out=dict(c,single_carton_contact={k:v for k,v in spec.items() if k!='layout_lip_contact'})
+            if 'allowed_pairs' in c:out['allowed_pairs']=[p for p in c['allowed_pairs'] if p[0] not in ids]
+            return out
         context=segment.get('context') or segment['evidence']['context']
         parts=segment.get('audit_parts')
         if 'layout_lip_contact' not in context['single_carton_contact'] and not any(
@@ -2308,9 +2321,10 @@ class SinglePlanner(EmptyPlanner):
         if r is None:return context
         spec={k:v for k,v in context['single_carton_contact'].items() if k!='payload_support_record_only'}
         spec['supports']=[dict(s) for s in r['original_supports']]
-        s0,n=r['pairs_start'],r['kept']+len(r['object_ids']);pairs=context['allowed_pairs']
-        out=dict(context,allowed_pairs=pairs[:s0]+[[spec['target_id'],s['id']] for s in r['original_supports']]+pairs[s0+n:],
-                 single_carton_contact=spec)
+        out=dict(context,single_carton_contact=spec)
+        if 'allowed_pairs' in context:
+            s0,n=r['pairs_start'],r['kept']+len(r['object_ids']);pairs=context['allowed_pairs']
+            out['allowed_pairs']=pairs[:s0]+[[spec['target_id'],s['id']] for s in r['original_supports']]+pairs[s0+n:]
         out.pop('payload_support_record_only',None)
         return out
     @staticmethod
@@ -2431,8 +2445,8 @@ class SinglePlanner(EmptyPlanner):
         if 'target_cup_approach_contact' not in spec:return None
         record=segment.get('record') or segment['stage']
         target=spec['target_id'];cups=set(self.target_cup_links('approach'))
-        diag=dict(context,single_carton_contact={k:v for k,v in spec.items() if k!='target_cup_approach_contact'},
-                  allowed_pairs=[p for p in context['allowed_pairs'] if not (p[0]==target and p[1] in cups)])
+        diag=dict(context,single_carton_contact={k:v for k,v in spec.items() if k!='target_cup_approach_contact'})
+        if 'allowed_pairs' in context:diag['allowed_pairs']=[p for p in context['allowed_pairs'] if not (p[0]==target and p[1] in cups)]
         started=time.monotonic()
         try:
             audit,chunks=self.sent_check_chunks(dict(segment,context=diag,record=record+'-target-cup-record',audit_parts=None),folder,
@@ -2487,8 +2501,9 @@ class SinglePlanner(EmptyPlanner):
                 setting=self.payload_neighbour_setting()
                 neighbour_record=dict(basis=setting['basis'],object_ids=ids,reach_m=setting['reach_m'])
                 pairs += [[box['id'],i] for i in ids]
+        native_pairs=self.allowed_pairs_native()
         neighbor_lips=self.neighbor_lip_objects(world,box)
-        if neighbor_lips is not None:
+        if neighbor_lips is not None and not native_pairs:
             connected=self.contact_geometry['connected_cup_ids']
             all_lips=[self.contact_geometry['terminal_band_by_contour'][i] for i in connected]
             # cup_body_basis: per object all lips, then every connected cup body.
@@ -2506,7 +2521,7 @@ class SinglePlanner(EmptyPlanner):
             if ids:
                 all_lips=[self.contact_geometry['terminal_band_by_contour'][i] for i in self.contact_geometry['connected_cup_ids']]
                 layout_lip=dict(basis=self.layout_lip_setting()['basis'],object_ids=ids)
-                pairs += [[oid,lip] for oid in ids for lip in all_lips]
+                if not native_pairs:pairs += [[oid,lip] for oid in ids for lip in all_lips]
         attached=None if not loaded else dict(id=box['id'],size=box['size_m'],pose=attachment.tolist(),touch_links=lips)
         policy=dict(self.clearance,stage=stage,target_id=box['id'],payload_id=box['id'] if loaded else '')
         if self.mast_contact_setting():policy['mast_contact_record_only']=dict(basis=self.mast_contact_setting()['basis'])
@@ -2547,6 +2562,9 @@ class SinglePlanner(EmptyPlanner):
         context=dict(identity=self.init['identity'],q_start=list(q),start_velocity=[0.]*6,path_constraints=[],
             scene_fingerprint=fingerprint,world=world,allowed_pairs=pairs,attachment=attached,clearance_policy=policy,
             single_carton_contact=spec,stage=stage,planning_only=False,seed=6518)
+        if native_pairs:
+            # allowed_pairs_derivation NATIVE_FROM_SPEC: no list in the request; the worker derives it from spec.
+            del context['allowed_pairs'];context['allowed_pairs_source']=self.ALLOWED_PAIRS_NATIVE_MODE
         if self.site.get('site'):context['site_workspace_bounds_m']=self.site['site']['workspace_bounds_m']
         if self.site.get('collision_check_mode')=='TWO_LEVEL':context['collision_check_mode']='TWO_LEVEL'
         # workspace_pair_cache (2026-11-23): the worker may reuse this task's filtered
@@ -2858,6 +2876,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
         if self.approach_search_reserve_setting() and not capabilities.get('search_object_reserve_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_APPROACH_SEARCH_LAYOUT_RESERVE')
+        if self.allowed_pairs_native() and not capabilities.get('allowed_pairs_native_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_ALLOWED_PAIRS_DERIVATION')
         if self.layout_lip_setting() and not capabilities.get('layout_lip_contact_record_only_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_LAYOUT_LIP_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):
