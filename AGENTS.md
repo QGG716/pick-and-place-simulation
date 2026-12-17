@@ -1,3 +1,12 @@
+# December 17 (evening): workspace floor at the site layout's floor (current active override)
+
+User decision 2026-12-17 "地面按layout来改，铝型材就是放在地面上的" after field job 44b6060f (the fifth layer lay below the
+configured workspace lower bound z -0.15 m; every carton refused at rest by the workspace boundary). The site scene's lower
+bound is the lowest point of the site layout STEP parts in base_link (aluminium-profile frame feet, -0.7901 m); supersedes the
+-0.15 m of `real_site.field_xmin1p0_20261126.json` for these variants; other bounds unchanged. The frame, lift and belt parts
+below -0.15 m now enter the scene. Variants `single_carton.field_obsR_20261217_layout_floor*.json` (= stack_split + site_scene
+`real_site.field_layout_floor_20261217.json`); evidence `docs/evidence/20261217_layout_floor/`. Physical acceptance NOT_RUN.
+
 # December 17 (later): a mask over two stacked cartons is cut at their seam (current active override)
 
 User decision 2026-12-17 "方案 1：按接缝切开" after field job 6c9672cc (tree 20261217-cc22e66: the fourth layer's middle
