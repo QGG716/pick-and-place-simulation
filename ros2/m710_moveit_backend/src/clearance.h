@@ -229,8 +229,28 @@ public:
           {"attachment",attachment.is_null()?Json(nullptr):Json({{"id",attachment.at("id")},{"touch_links",attachment.at("touch_links")}})},
           {"clearance_policy",policy}}).dump();
       }
+      // search_object_reserve (physical single carton, optional; user 2026-12-17 "选 a" on job 9803857e: OMPL found
+      // approaches 1.492-1.498 mm from the left side panel, refused by the 1.5 mm audit): {reserve_m (0, 0.002],
+      // object_ids (world objects of category site_layout_cad), basis}. During search only, every pair with a listed
+      // object needs its limit + reserve_m; the output phase (the sent-path audit) keeps the limit unchanged.
+      std::set<std::string> search_objects;double search_object_reserve=0.;
+      if(!request.is_null() && request.is_object() && request.contains("search_object_reserve")) {
+        const auto& s=request.at("search_object_reserve");
+        if(!single_carton_ || !s.is_object() || s.size()!=3 || !s.contains("reserve_m") || !s.at("reserve_m").is_number() ||
+           !s.contains("object_ids") || !s.at("object_ids").is_array() || s.value("basis",std::string()).empty())
+          throw std::runtime_error("SEARCH_OBJECT_RESERVE_INVALID");
+        search_object_reserve=s.at("reserve_m");
+        if(!std::isfinite(search_object_reserve) || search_object_reserve<=0. || search_object_reserve>.002)
+          throw std::runtime_error("SEARCH_OBJECT_RESERVE_INVALID");
+        for(const auto& id:s.at("object_ids")) {
+          if(!id.is_string() || !search_objects.insert(id.get<std::string>()).second || !scene->getWorld()->hasObject(id.get<std::string>()))
+            throw std::runtime_error("SEARCH_OBJECT_RESERVE_OBJECT_INVALID");
+        }
+        if(search_objects.empty())throw std::runtime_error("SEARCH_OBJECT_RESERVE_OBJECT_INVALID");
+        if(!pair_cache_key.empty())pair_cache_key+=s.dump();
+      }
       workspace_=std::make_unique<ClearanceWorkspace>(*fcl,scene,[this](const auto& a,auto ta,const auto& b,auto tb){return required(a,ta,b,tb);},eco65_,search_payload_reserve,deadline_,bool(single_carton_),two_level_,
-        adaptive_?m710::nativeFrames().planning_group:std::string(),pair_cache_key);
+        adaptive_?m710::nativeFrames().planning_group:std::string(),pair_cache_key,search_objects,search_object_reserve);
       profile_["workspace_allocation_s"]=elapsed(preparing);
     }
     if(adaptive_&&(!workspace_||!workspace_->adaptive()))throw std::runtime_error("SENT_PATH_AUDIT_SCOPE_INVALID");

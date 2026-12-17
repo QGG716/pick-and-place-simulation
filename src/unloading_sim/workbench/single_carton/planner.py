@@ -2208,6 +2208,20 @@ class SinglePlanner(EmptyPlanner):
                 or not isinstance(setting['basis'],str) or not setting['basis'].strip()):
             raise ValueError('LAYOUT_LIP_CONTACT_INVALID: {mode: '+self.LAYOUT_LIP_MODE+', basis}')
         return setting
+    SEARCH_LAYOUT_RESERVE_MODE='APPROACH_SEARCH_KEEPS_MORE_FROM_SITE_LAYOUT'
+    def approach_search_reserve_setting(self):
+        """approach_search_layout_reserve (user decision 2026-12-17 "选 a", job 9803857e: OMPL approaches 1.492-1.498 mm
+        from left side panel layout_part_072 were refused by the 1.5 mm sent-path audit until the 90 s deadline):
+        {mode: APPROACH_SEARCH_KEEPS_MORE_FROM_SITE_LAYOUT, reserve_m (0, 0.002], basis} or None. In the approach stage
+        the native search (Pilz / OMPL states, phase "search") keeps the pair limit + reserve_m from every site STEP
+        layout object; the sent-path audit (phase "output") keeps the limit unchanged. Native search_object_reserve_v1."""
+        s=(getattr(self,'site',{}) or {}).get('approach_search_layout_reserve')
+        if s is None:return None
+        r=s.get('reserve_m') if isinstance(s,dict) else None
+        if (not isinstance(s,dict) or set(s)!={'mode','reserve_m','basis'} or s['mode']!=self.SEARCH_LAYOUT_RESERVE_MODE
+                or type(r) not in (int,float) or not np.isfinite(r) or not 0<r<=.002 or not isinstance(s['basis'],str) or not s['basis'].strip()):
+            raise ValueError('APPROACH_SEARCH_LAYOUT_RESERVE_INVALID: {mode: '+self.SEARCH_LAYOUT_RESERVE_MODE+', reserve_m (0, 0.002], basis}')
+        return dict(s,reserve_m=float(r))
     def record_layout_lip_contacts(self,segment,folder,cancelled=None):
         """A segment's sent path checked again WITHOUT the layout-lip permission (its pairs and spec key removed
         from the segment's and its audit parts' contexts), in parallel chunks. A record only."""
@@ -2526,6 +2540,10 @@ class SinglePlanner(EmptyPlanner):
         # workspace_pair_cache (2026-11-23): the worker may reuse this task's filtered
         # pair list for an identical scene / allowed pairs / attachment / policy.
         if self.site.get('workspace_pair_cache'):context['workspace_pair_cache']=True
+        reserve=self.approach_search_reserve_setting()
+        if reserve is not None and stage=='approach':
+            ids=[o['id'] for o in world if o.get('category')=='site_layout_cad' and o['id']!=box['id']]
+            if ids:context['search_object_reserve']=dict(reserve_m=reserve['reserve_m'],object_ids=ids,basis=reserve['basis'])
         if support_record is not None:context['payload_support_record_only']=support_record
         if neighbour_record is not None:context['payload_neighbour_record_only']=neighbour_record
         return context
@@ -2819,6 +2837,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_NEIGHBOUR_RECORD_ONLY')
         if self.target_cup_setting() and not capabilities.get('target_cup_approach_contact_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
+        if self.approach_search_reserve_setting() and not capabilities.get('search_object_reserve_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_APPROACH_SEARCH_LAYOUT_RESERVE')
         if self.layout_lip_setting() and not capabilities.get('layout_lip_contact_record_only_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_LAYOUT_LIP_CONTACT')
         if self.mast_contact_setting() and not capabilities.get('mast_contact_record_only_v1'):

@@ -1,3 +1,20 @@
+# December 17 (late night): one top-grip placement, approach search 1 mm farther from the layout (current active override)
+
+User decisions 2026-12-17 "第 1 项照改，选 a" after field job 9803857e (tree 20261217-af5a089, fifth layer: the middle carton
+had 30 top-grip candidates, 4 searched before the 90 s deadline; every approach passed a rigid cup part 1.492-1.498 mm from
+side panel layout_part_072 and was refused by the 1.5 mm sent-path audit). Branch `feat/eco65-fast-cycle-20261216`;
+explicit switches, default off. Evidence `docs/evidence/20261217_top_one_reserve/`.
+
+- `contact_search.top_contact.placement.max_placements` (+ `max_placements_basis`; absent = all, unchanged): only the first
+  N TCP positions of the ordered placements (most sealing cups first, then nearest the J1 axis), each with every long-side
+  direction found there (+X / -X = the two J6 orientations). Variant value 1 (2026-11-25 "吸盘就只要一种选项").
+- `approach_search_layout_reserve {mode: APPROACH_SEARCH_KEEPS_MORE_FROM_SITE_LAYOUT, reserve_m (0, 0.002], basis}`
+  (PYTHON flow only; native capability `search_object_reserve_v1`, `install/moveit-dev23`): in the approach stage the
+  request carries `search_object_reserve` with every site STEP layout object; the native search phase (Pilz / OMPL states)
+  needs the pair limit + reserve_m with those objects, the output phase (sent-path audit) keeps the limit unchanged
+  (1.5 mm). Variant value 1 mm (2.5 mm while searching). No acceptance criterion changes.
+- Variants `single_carton.field_obsR_20261217_top_one*.json` = `layout_lip*` + both. Physical acceptance NOT_RUN.
+
 # December 17 (night): order fix, cup lips vs layout parts record only (current active override)
 
 User decisions 2026-12-17 "第 1 项（修排序）直接做，第 2 项选 a" after field job 7d6819a1 (fifth layer: the middle carton

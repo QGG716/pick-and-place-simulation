@@ -53,6 +53,10 @@ class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
   bool tight_bounds_=false;
   double maximum_band_=0.;
   double search_payload_reserve_=0.;
+  // search_object_reserve (user 2026-12-17 "选 a"): during search only, pairs with one of these world objects
+  // keep this much more than their limit; the output (audit) phase keeps every limit unchanged.
+  std::set<std::string> search_objects_;double search_object_reserve_=0.;
+  std::vector<double> search_reserve_;
   NativeDeadlinePtr deadline_;
   size_t moving_=0;
   std::vector<const moveit::core::AttachedBody*> attached_;
@@ -180,7 +184,7 @@ class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
       const bool payload=bodies_[p.a].type==collision_detection::BodyTypes::ROBOT_ATTACHED||bodies_[p.b].type==collision_detection::BodyTypes::ROBOT_ATTACHED;
       payload_pair_[idx]=payload;
       // Widest band of any phase (search adds the payload reserve).
-      const double band=p.limit+(payload?search_payload_reserve_:0.)+.001;
+      const double band=p.limit+search_reserve_[idx]+.001;
       const int ga=group_[p.a],gb=group_[p.b];
       max_limit_=std::max(max_limit_,p.limit);
       if(ga==gb) {
@@ -255,9 +259,11 @@ public:
       const planning_scene::PlanningSceneConstPtr& scene,
       const std::function<double(const std::string&,BodyType,const std::string&,BodyType)>& required,
       bool explicit_convex_meshes=false,double search_payload_reserve=0.,NativeDeadlinePtr deadline={},bool tight_bounds=false,
-      bool two_level=false,const std::string& adaptive_group=std::string(),const std::string& pair_cache_key=std::string())
+      bool two_level=false,const std::string& adaptive_group=std::string(),const std::string& pair_cache_key=std::string(),
+      const std::set<std::string>& search_objects={},double search_object_reserve=0.)
     : CollisionEnvFCL(env,std::make_shared<collision_detection::World>(*scene->getWorld())),context_(scene->getCurrentState()),
-      search_payload_reserve_(search_payload_reserve),deadline_(std::move(deadline)) {
+      search_payload_reserve_(search_payload_reserve),search_objects_(search_objects),search_object_reserve_(search_object_reserve),
+      deadline_(std::move(deadline)) {
     tight_bounds_=tight_bounds && !std::getenv("ECO65_DIAGNOSTIC_LOOSE_BOUNDS");
     const auto t=Clock::now();
     {NativeSpan span("workspace.robot_fcl_objects");context_.updateCollisionBodyTransforms();context_.getAttachedBodies(attached_);
@@ -376,11 +382,20 @@ public:
       if(!same)throw std::runtime_error(restored?"PAIR_CACHE_MISMATCH":"PAIR_MEMO_MISMATCH");
     }
     filter_span.reset();auto tree_span=std::make_unique<NativeSpan>("workspace.hierarchy");
+    // Search-phase reserve per pair: the attached payload's (transit) or a listed object's; 0 otherwise.
+    search_reserve_.assign(pairs_.size(),0.);
+    for(size_t i=0;i<pairs_.size();++i) {
+      const auto& x=bodies_[pairs_[i].a];const auto& y=bodies_[pairs_[i].b];
+      if(x.type==collision_detection::BodyTypes::ROBOT_ATTACHED||y.type==collision_detection::BodyTypes::ROBOT_ATTACHED)search_reserve_[i]=search_payload_reserve_;
+      else if(!search_objects_.empty()&&((x.type==collision_detection::BodyTypes::WORLD_OBJECT&&search_objects_.count(x.name))||
+                                          (y.type==collision_detection::BodyTypes::WORLD_OBJECT&&search_objects_.count(y.name))))
+        search_reserve_[i]=search_object_reserve_;
+    }
     hierarchical_=explicit_convex_meshes && !std::getenv("ECO65_BROAD_PHASE_FULL_SCAN");
     all_pair_indices_.resize(pairs_.size());std::iota(all_pair_indices_.begin(),all_pair_indices_.end(),0);
     if(hierarchical_) {
       pair_index_.assign(moving_*bodies_.size(),-1);
-      for(size_t i=0;i<pairs_.size();++i) {const auto& p=pairs_[i];pair_index_[p.a*bodies_.size()+p.b]=int(i);maximum_band_=std::max(maximum_band_,p.limit+search_payload_reserve_+.001);}
+      for(size_t i=0;i<pairs_.size();++i) {const auto& p=pairs_[i];pair_index_[p.a*bodies_.size()+p.b]=int(i);maximum_band_=std::max(maximum_band_,p.limit+std::max(search_payload_reserve_,search_reserve_[i])+.001);}
       std::vector<size_t> ids(bodies_.size());std::iota(ids.begin(),ids.end(),0);tree_.reserve(2*bodies_.size());buildTree(ids,0,ids.size());
     }
     // The adaptive audit reads the same proxies; the check itself stays EXACT
@@ -701,7 +716,7 @@ public:
       for(size_t i=0;i<moving_;++i)if(group_[i])sphere_world_[i]=bodies_[i].object->getTransform()*sphere_local_[i];
       for(size_t g=1;g<groups_.size();++g)groups_[g].world=bodies_[groups_[g].reference].object->getTransform()*groups_[g].center_ref;
       nearby=constant_candidates_;stats.proxy_constant_cleared+=constant_cleared_;
-      auto band_of=[&](int idx){return pairs_[idx].limit+((search&&payload_pair_[idx])?search_payload_reserve_:0.)+.001;};
+      auto band_of=[&](int idx){return pairs_[idx].limit+(search?search_reserve_[idx]:0.)+.001;};
       size_t visited_pairs=constant_cleared_+constant_candidates_.size();
       for(const auto& entry:moving_pairs_) {
         if(expired()) {finish_broad();return false;}
@@ -751,7 +766,7 @@ public:
       // A small, explicit search-only reserve keeps OMPL's coarser segments
       // away from the observed payload/neighbor clearance boundary.
       const bool payload=a.type==collision_detection::BodyTypes::ROBOT_ATTACHED || b.type==collision_detection::BodyTypes::ROBOT_ATTACHED;
-      const double limit=p.limit+((phase=="search" && payload)?search_payload_reserve_:0.);
+      const double limit=p.limit+(phase=="search"?search_reserve_[index]:0.);(void)payload;
       const auto& ab=a.bounds;const auto& bb=b.bounds;
       // Per-pair query band is wider than the acceptance threshold. This is
       // conservative broad phase, not padding or a new numerical tolerance.

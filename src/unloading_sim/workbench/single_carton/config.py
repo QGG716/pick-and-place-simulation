@@ -337,6 +337,13 @@ def issues(c):
                            or not isinstance(ll['basis'],str) or not ll['basis'].strip()):
         errors.append('layout_lip_contact：LAYOUT_LIP_CONTACT_INVALID {mode: CUP_LIPS_MAY_TOUCH_SITE_LAYOUT_RECORD_ONLY, basis}')
     if ll is not None and c.get('planning_module')=='NATIVE':errors.append('layout_lip_contact：PYTHON_FLOW_ONLY')
+    sr=c.get('approach_search_layout_reserve')
+    if sr is not None:
+        r=sr.get('reserve_m') if isinstance(sr,dict) else None
+        if (not isinstance(sr,dict) or set(sr)!={'mode','reserve_m','basis'} or sr['mode']!='APPROACH_SEARCH_KEEPS_MORE_FROM_SITE_LAYOUT'
+                or type(r) not in (int,float) or not 0<r<=.002 or not isinstance(sr['basis'],str) or not sr['basis'].strip()):
+            errors.append('approach_search_layout_reserve：INVALID {mode: APPROACH_SEARCH_KEEPS_MORE_FROM_SITE_LAYOUT, reserve_m (0, 0.002], basis}')
+        if c.get('planning_module')=='NATIVE':errors.append('approach_search_layout_reserve：PYTHON_FLOW_ONLY')
     from .stacked_mask_split import policy as stacked_split_policy
     try:stacked_split_policy(c.get('geometry'))
     except ValueError as e:errors.append('geometry.stacked_mask_split：'+str(e))

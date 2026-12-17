@@ -707,10 +707,18 @@ def top_placement_settings(value):
     first), then the TCP nearest the J1 axis, then the listed order. Every seal and contact check is unchanged."""
     step=value.get('grid_step_m') if isinstance(value,dict) else None
     least=value.get('min_sealing_cups') if isinstance(value,dict) else None
+    # max_placements (user 2026-12-17 "第 1 项照改", on job 9803857e: 15 placements x 2 J6 = 30 top-grip candidates
+    # with the same approach; 2026-11-25 "吸盘就只要一种选项"): only the first max_placements TCP positions of the
+    # ordered list (most sealing cups first), each with every long-side direction found there (+X / -X: the two J6
+    # orientations); absent = all, unchanged. Needs max_placements_basis.
+    most=value.get('max_placements') if isinstance(value,dict) else None
     if (not isinstance(value,dict) or value.get('mode')!=TOP_PLACEMENT_MODE
-            or not set(value)<={'mode','grid_step_m','min_sealing_cups','basis'} or not str(value.get('basis','')).strip()
+            or not set(value)<={'mode','grid_step_m','min_sealing_cups','basis','max_placements','max_placements_basis'}
+            or not str(value.get('basis','')).strip()
             or type(step) not in (float,int) or not np.isfinite(step) or not .005<=step<=.05
-            or type(least) is not int or not 1<=least<=12):
+            or type(least) is not int or not 1<=least<=12
+            or (most is not None and (type(most) is not int or not 1<=most<=64 or not str(value.get('max_placements_basis','')).strip()))
+            or (most is None and 'max_placements_basis' in value)):
         raise ValueError('CONTACT_TOP_CONTACT_PLACEMENT_INVALID')
     return dict(value,grid_step_m=float(step))
 
@@ -1119,7 +1127,16 @@ def top_face_center_candidates(box,face,search,ids,rings,ring_lists,batch,lip_po
                          f'阵列长边沿所列基座轴、在顶面内平移，没有至少 {place["min_sealing_cups"]} 个吸盘落在顶面上的吸取位姿：')
                          +json.dumps(skipped,ensure_ascii=False)[:300])
     if place is None:return [c for *_,c in found]
-    return [c for *_,c in sorted(found,key=lambda x:x[:4])]
+    ordered=[c for *_,c in sorted(found,key=lambda x:x[:4])]
+    if place.get('max_placements') is None:return ordered
+    kept=[];spots=[]
+    for c in ordered:
+        spot=tuple(np.round(np.asarray(c['tcp_pose'],float)[:3,3],6))
+        if spot not in spots:
+            if len(spots)>=place['max_placements']:continue
+            spots.append(spot)
+        kept.append(c)
+    return kept
 
 
 def top_face_candidate(T,R,face,n,physical,long_physical,long_world,toward,sealing,passive,rings,ids,ring_lists,
