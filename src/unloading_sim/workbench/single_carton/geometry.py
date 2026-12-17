@@ -55,6 +55,20 @@ import contextvars as _edge_contextvars
 ADJACENT_FACE_EDGE = _edge_contextvars.ContextVar('adjacent_face_edge_policy', default=None)
 
 
+def clipped_side_consistency_policy(geometry=None):
+    """Count an accepted side plane before testing a bottom-clipped top mask.
+
+    Absent keeps the original front-rectangle-only consistency test.
+    """
+    value = (geometry or {}).get('clipped_side_consistency')
+    if value is None: return None
+    if (not isinstance(value, dict) or set(value) != {'mode', 'basis'}
+            or value['mode'] != 'ACCEPT_CONNECTED_SIDE_SUPPORT_BEFORE_UNION'
+            or not isinstance(value['basis'], str) or not value['basis'].strip()):
+        raise ValueError('CLIPPED_SIDE_CONSISTENCY_INVALID')
+    return value
+
+
 def adjacent_face_edge_policy(geometry=None):
     value = (geometry or {}).get('adjacent_face_edge_policy')
     if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'): return None
@@ -286,7 +300,8 @@ def _side_within_type_thickness(side_cut, size2, thickness, side_points, n, face
 
 
 def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, residual_m, bounded=False, single_face=None,
-                      continuation_policy=None, edge_policy=None, border_policy=None, side_cut=None):
+                      continuation_policy=None, edge_policy=None, border_policy=None, side_cut=None,
+                      clipped_side_consistency=None):
     points = np.asarray(points, float); mask = np.asarray(mask, bool); W = rigid(world_camera)
     if points.shape != (*mask.shape, 3): raise ValueError('MASK_DEPTH_SHAPE_MISMATCH')
     candidates = []
@@ -388,6 +403,21 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
         exterior = np.maximum(np.max(abs(local[:, :2])-size[:2]/2,axis=1), local[:, 2]-size[2]/2)
         surface_error = np.zeros(len(local))
     consistent = (surface_error<=3*residual_m)&(exterior<=3*residual_m)
+    side_consistency_record = None
+    if (clipped_side_consistency is not None and 'bottom' in clipped and side is not None
+            and float((W[:3, :3] @ n)[2]) > .9):
+        before = float(consistent.mean())
+        source_pixels = valid & ~behind_pixels
+        depth_from_face = (face_center-all_points)@n
+        accepted_side = (side['support_mask'][source_pixels]
+                         & (depth_from_face >= -3*residual_m)
+                         & (depth_from_face <= thickness+3*residual_m))
+        newly_counted = int(np.count_nonzero(accepted_side & ~consistent))
+        consistent |= accepted_side
+        side_consistency_record = dict(policy=clipped_side_consistency, before=before,
+            after=float(consistent.mean()), accepted_side_pixels_newly_counted=newly_counted,
+            rule='BOTTOM_CLIPPED_TOP_MASK_ACCEPTED_CONNECTED_SIDE_PLANE_WITHIN_MEASURED_THICKNESS')
+        evidence['clipped_side_consistency'] = side_consistency_record
     if consistent.mean()<.90:
         raise GeometryRejected('MASK_MIXED_NEIGHBOR_OR_NONCUBOID',dict(evidence,surface_consistency=float(consistent.mean())))
     # An unobserved break in the same plane is not a measured carton boundary.
@@ -452,7 +482,8 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
             ambiguity='180_DEGREE_FACE_SYMMETRY',all_dimensions_source='RGBD_VISIBLE_BOUNDARIES',
             **(dict(coplanar_continuation=coplanar_continuation) if coplanar_continuation else {}),
             **(dict(face_common_edge=common_edge) if common_edge else {}),
-            **(dict(image_border=image_border) if image_border else {})))
+            **(dict(image_border=image_border) if image_border else {}),
+            **(dict(clipped_side_consistency=side_consistency_record) if side_consistency_record else {})))
 
 
 SINGLE_FACE_PLACEHOLDER_THICKNESS_M = .001
@@ -482,7 +513,7 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             conservative_measured=False,max_carton_extent_m=.40,envelope_mask=None,
             seam_policy=None,bbox=None,shadow_policy=None,neighbors=None,colour_policy=None,single_face=None,
             continuation_policy=None,own_mask_first=False,missing_policy=None,edge_policy=None,border_policy=None,
-            side_cut_policy=None):
+            side_cut_policy=None,clipped_side_consistency=None):
     if envelope_mask is not None:
         outer=np.asarray(envelope_mask,bool);inner=np.asarray(mask,bool)
         if (prior is not None or not conservative_measured or outer.shape!=inner.shape or
@@ -494,7 +525,8 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             continuation_policy=continuation_policy if conservative_measured else None,
             edge_policy=edge_policy if conservative_measured else None,
             border_policy=border_policy if conservative_measured else None,
-            side_cut=(side_cut_policy, missing_policy) if conservative_measured and side_cut_policy is not None and missing_policy else None)
+            side_cut=(side_cut_policy, missing_policy) if conservative_measured and side_cut_policy is not None and missing_policy else None,
+            clipped_side_consistency=clipped_side_consistency if conservative_measured else None)
         if conservative_measured:
             from .measured_envelope import conservative_envelope
             return conservative_envelope(box,points,mask if envelope_mask is None else envelope_mask,
