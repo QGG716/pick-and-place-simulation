@@ -1,0 +1,163 @@
+[
+ {
+  "task": "1d1bddc7",
+  "off": {
+   "plan_ready_s": 20.36034351399576,
+   "outcome": "PLAN_READY",
+   "json_mb": 142.4
+  },
+  "on": {
+   "plan_ready_s": 16.08672417500202,
+   "outcome": "PLAN_READY",
+   "json_mb": 37.2
+  },
+  "arrays": 59,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "dee01b33-4f7e-4cd4-9531-298a8e6908b9-carton-0-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "470c5790",
+  "off": {
+   "plan_ready_s": 29.288189708000573,
+   "outcome": "PLAN_READY",
+   "json_mb": 150.8
+  },
+  "on": {
+   "plan_ready_s": 22.977240666004946,
+   "outcome": "PLAN_READY",
+   "json_mb": 57.4
+  },
+  "arrays": 46,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "skipped-target-failures.json": "SAME",
+   "0aff0449-4326-499c-890b-dd6a912cd4a2-carton-1-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "6264ddda",
+  "off": {
+   "plan_ready_s": 11.044694390999211,
+   "outcome": "PLAN_READY",
+   "json_mb": 42.1
+  },
+  "on": {
+   "plan_ready_s": 9.260184320999542,
+   "outcome": "PLAN_READY",
+   "json_mb": 25.8
+  },
+  "arrays": 57,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "a3d790dc",
+  "off": {
+   "plan_ready_s": 22.666598504998547,
+   "outcome": "PLAN_READY",
+   "json_mb": 159.8
+  },
+  "on": {
+   "plan_ready_s": 18.136417932997574,
+   "outcome": "PLAN_READY",
+   "json_mb": 39.7
+  },
+  "arrays": 57,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "ced509e9-efdd-4b83-9b4f-3a7f0a4a7a8b-carton-0-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "aa9afe8c",
+  "off": {
+   "plan_ready_s": 9.223674354994728,
+   "outcome": "PLAN_READY",
+   "json_mb": 51.8
+  },
+  "on": {
+   "plan_ready_s": 9.938371290001669,
+   "outcome": "PLAN_READY",
+   "json_mb": 23.9
+  },
+  "arrays": 57,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "af3aa339-a9d3-429d-a4a5-e5f829906152-carton-0-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "b94860c7",
+  "off": {
+   "plan_ready_s": 23.1160722229979,
+   "outcome": "PLAN_READY",
+   "json_mb": 54.7
+  },
+  "on": {
+   "plan_ready_s": 10.905766959993343,
+   "outcome": "PLAN_READY",
+   "json_mb": 27.2
+  },
+  "arrays": 52,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "b3b85d92-84ef-4e96-8384-dec2596555c6-carton-0-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "cf821db5",
+  "off": {
+   "plan_ready_s": 30.625828286996693,
+   "outcome": "PLAN_READY",
+   "json_mb": 205.9
+  },
+  "on": {
+   "plan_ready_s": 24.83310662599979,
+   "outcome": "PLAN_READY",
+   "json_mb": 61.0
+  },
+  "arrays": 57,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "cda2751c-3a4a-4530-87d4-60840745bcb1-carton-1-candidates.json": "SAME"
+  }
+ },
+ {
+  "task": "d480b523",
+  "off": {
+   "plan_ready_s": 32.54825994600105,
+   "outcome": "PLAN_READY",
+   "json_mb": 279.0
+  },
+  "on": {
+   "plan_ready_s": 23.552492251998046,
+   "outcome": "PLAN_READY",
+   "json_mb": 46.8
+  },
+  "arrays": 59,
+  "arrays_identical": true,
+  "plan_json_diff": [],
+  "records": {
+   "planning-failures.json": "SAME",
+   "921c1780-e405-4ce4-b1a1-3095a4e27593-carton-1-candidates.json": "SAME"
+  }
+ }
+]

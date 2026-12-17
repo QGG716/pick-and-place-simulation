@@ -4020,3 +4020,13 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 - 新变体 `single_carton.field_obsR_20261215_eight_topenv.json` = `_eight_norecheck` + 这个开关。没有建现场树。
 
 证据 `docs/evidence/20261215_top_envelope/README.md`。物理验收 NOT_RUN。
+
+## 2026-12-17 夜 碰撞许可对只在原生端推导一次
+
+用户 2026-12-17 在规划耗时调查第三项（每个原生请求都带整份 `allowed_pairs`，约 0.58 MB JSON）之后问："“Python、C++ 两边各自推导、必须一致”这条有必要吗，能否只推导一次"，随后答"按此方案做"。
+
+- 新开关 `allowed_pairs_derivation {mode: NATIVE_FROM_SPEC, basis}`（不写 = 不变，只用于 PYTHON 流程）：请求里不再带 `allowed_pairs`，改带 `allowed_pairs_source: NATIVE_FROM_SPEC`；原生工作进程（能力 `allowed_pairs_native_v1`，`install/moveit-dev24`）在入口用原来核对列表的同一段规则推导，写回请求，后面的碰撞矩阵、缓存和检查不变。带了列表的请求仍逐项比对。碰撞许可、间隙、检查都不变，去掉的只是 Python 与 C++ 的列表比对。
+- 现场 8 个出计划任务，确定性模式各重放两轮（先关后开、先开后关）：计划数组逐位相同，计划 JSON、候选和失败记录相同；每箱 JSON 记录 42–279 MB → 24–61 MB；两轮平均 8 箱规划合计 168.4 s → 133.1 s，顶吸每箱省 3–9 s，正吸 0–1.7 s（同机另有会话在重放，计时只作参考）。
+- 新变体 `single_carton.field_obsR_20261217_native_pairs*.json` = `_clipped_right` + 这个开关（生成脚本在证据目录）。没有建现场树。
+
+证据 `docs/evidence/20261217_native_pairs/README.md`。物理验收 NOT_RUN。

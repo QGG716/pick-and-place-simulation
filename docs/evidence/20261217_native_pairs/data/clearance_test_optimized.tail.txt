@@ -1,0 +1,88 @@
+0.04,
+      "valid": false
+    },
+    {
+      "failure": null,
+      "gap_m": 0.041,
+      "reserve_m": 0.04,
+      "valid": true
+    }
+  ],
+  "rigid_carton_policy": "PASS",
+  "scope": "synthetic implementation checks only",
+  "self_tool_and_diff": "PASS",
+  "stale_attachment_fail_closed": "PASS",
+  "status": "PASS",
+  "target_cup_approach_contact_exact_pairs": "PASS",
+  "threshold_cases": [
+    {
+      "failure": {
+        "numerical_gap_tolerance_m": 1e-09,
+        "pair": [
+          "robot",
+          "tool"
+        ],
+        "query_range_m": 0.006,
+        "query_scope": "self_including_robot_tool_and_payload",
+        "reason": "CLEARANCE_INSUFFICIENT",
+        "required_pair_clearance_m": 0.005,
+        "surface_distance_m": 0.004000000000000001
+      },
+      "gap": 0.004,
+      "valid": false
+    },
+    {
+      "failure": {
+        "numerical_gap_tolerance_m": 1e-09,
+        "pair": [
+          "robot",
+          "tool"
+        ],
+        "query_range_m": 0.006,
+        "query_scope": "self_including_robot_tool_and_payload",
+        "reason": "CLEARANCE_INSUFFICIENT",
+        "required_pair_clearance_m": 0.005,
+        "surface_distance_m": 0.004999997999999999
+      },
+      "gap": 0.004999998,
+      "valid": false
+    },
+    {
+      "failure": null,
+      "gap": 0.0049999995,
+      "valid": true
+    },
+    {
+      "failure": null,
+      "gap": 0.005,
+      "valid": true
+    },
+    {
+      "failure": null,
+      "gap": 0.0050000005,
+      "valid": true
+    },
+    {
+      "failure": null,
+      "gap": 0.006,
+      "valid": true
+    }
+  ],
+  "valid_endpoints_invalid_edge": {
+    "edge": 0,
+    "fraction": 0.6265625,
+    "numerical_gap_tolerance_m": 1e-09,
+    "pair": [
+      "tool",
+      "wall"
+    ],
+    "q_rad": [
+      0.025312500000000016
+    ],
+    "query_range_m": 0.006,
+    "query_scope": "robot_tool_payload_to_world",
+    "reason": "CLEARANCE_INSUFFICIENT",
+    "required_pair_clearance_m": 0.005,
+    "surface_distance_m": 0.00468749999999999
+  }
+}

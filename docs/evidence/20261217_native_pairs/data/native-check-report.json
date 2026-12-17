@@ -1,0 +1,212 @@
+{
+ "scope": "OFFLINE_NATIVE_POLICY_CHECK_SYNTHETIC",
+ "hardware_execution": "NOT_RUN",
+ "capability": true,
+ "checks": [
+  {
+   "stage": "approach",
+   "pairs": 73,
+   "listed_passed": true,
+   "same_reply": true,
+   "derived_count": 73,
+   "ok": true
+  },
+  {
+   "stage": "contact",
+   "pairs": 61,
+   "listed_passed": true,
+   "same_reply": true,
+   "derived_count": 61,
+   "ok": true
+  },
+  {
+   "stage": "detach",
+   "pairs": 63,
+   "listed_passed": true,
+   "same_reply": true,
+   "derived_count": 63,
+   "ok": true
+  },
+  {
+   "stage": "transfer",
+   "pairs": 61,
+   "listed_passed": true,
+   "same_reply": true,
+   "derived_count": 61,
+   "ok": true
+  },
+  {
+   "stage": "refusal",
+   "case": "list and source",
+   "ok": true
+  },
+  {
+   "stage": "refusal",
+   "case": "wrong source value",
+   "ok": true
+  },
+  {
+   "stage": "refusal",
+   "case": "neither list nor source",
+   "ok": true
+  },
+  {
+   "stage": "sc_validate_group",
+   "ok": true
+  }
+ ],
+ "results": [
+  {
+   "case": "approach: Python list (exact comparison)",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": true,
+   "failure": null,
+   "allowed_pairs_native": null,
+   "replies": null
+  },
+  {
+   "case": "approach: derived by the worker",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": true,
+   "failure": null,
+   "allowed_pairs_native": {
+    "count": 73,
+    "source": "NATIVE_FROM_SPEC"
+   },
+   "replies": null
+  },
+  {
+   "case": "contact: Python list (exact comparison)",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": false,
+   "failure": {
+    "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED"
+   },
+   "allowed_pairs_native": null,
+   "replies": null
+  },
+  {
+   "case": "contact: derived by the worker",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": false,
+   "failure": {
+    "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED"
+   },
+   "allowed_pairs_native": {
+    "count": 61,
+    "source": "NATIVE_FROM_SPEC"
+   },
+   "replies": null
+  },
+  {
+   "case": "detach: Python list (exact comparison)",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": false,
+   "failure": {
+    "reason": "PAYLOAD_UNCERTAINTY_OUTSIDE_SITE_WORKSPACE"
+   },
+   "allowed_pairs_native": null,
+   "replies": null
+  },
+  {
+   "case": "detach: derived by the worker",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": false,
+   "failure": {
+    "reason": "PAYLOAD_UNCERTAINTY_OUTSIDE_SITE_WORKSPACE"
+   },
+   "allowed_pairs_native": {
+    "count": 63,
+    "source": "NATIVE_FROM_SPEC"
+   },
+   "replies": null
+  },
+  {
+   "case": "transfer: Python list (exact comparison)",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": false,
+   "failure": {
+    "reason": "PAYLOAD_UNCERTAINTY_OUTSIDE_SITE_WORKSPACE"
+   },
+   "allowed_pairs_native": null,
+   "replies": null
+  },
+  {
+   "case": "transfer: derived by the worker",
+   "replied": true,
+   "status": "SUCCESS",
+   "native_valid": false,
+   "failure": {
+    "reason": "PAYLOAD_UNCERTAINTY_OUTSIDE_SITE_WORKSPACE"
+   },
+   "allowed_pairs_native": {
+    "count": 61,
+    "source": "NATIVE_FROM_SPEC"
+   },
+   "replies": null
+  },
+  {
+   "case": "list and source",
+   "replied": false,
+   "error": "MoveItUnavailable: ALLOWED_PAIRS_WITH_NATIVE_SOURCE"
+  },
+  {
+   "case": "wrong source value",
+   "replied": false,
+   "error": "MoveItUnavailable: ALLOWED_PAIRS_SOURCE_INVALID"
+  },
+  {
+   "case": "neither list nor source",
+   "replied": false,
+   "error": "MoveItUnavailable: [json.exception.out_of_range.403] key 'allowed_pairs' not found"
+  },
+  {
+   "case": "sc_validate_group, Python lists",
+   "replied": true,
+   "status": "SUCCESS",
+   "allowed_pairs_native": null,
+   "replies": [
+    {
+     "status": "SUCCESS",
+     "native_valid": true,
+     "failure": null
+    },
+    {
+     "status": "SUCCESS",
+     "native_valid": false,
+     "failure": {
+      "reason": "PAYLOAD_UNCERTAINTY_OUTSIDE_SITE_WORKSPACE"
+     }
+    }
+   ]
+  },
+  {
+   "case": "sc_validate_group, derived sub-requests",
+   "replied": true,
+   "status": "SUCCESS",
+   "allowed_pairs_native": null,
+   "replies": [
+    {
+     "status": "SUCCESS",
+     "native_valid": true,
+     "failure": null
+    },
+    {
+     "status": "SUCCESS",
+     "native_valid": false,
+     "failure": {
+      "reason": "PAYLOAD_UNCERTAINTY_OUTSIDE_SITE_WORKSPACE"
+     }
+    }
+   ]
+  }
+ ],
+ "status": "PASS"
+}
