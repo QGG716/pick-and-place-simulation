@@ -1,3 +1,55 @@
+# December 18: unresolved top face in the target order, batch preplan early end, release points in an in-order window (offline)
+
+User 2026-12-17 (run at 00:30 2026-12-18): "明天凌晨0点30分，开始改'回顾中发现、还没有任何会话做的事'，去改这里面的2、3、5这3条"
+(items 2, 3, 5 of the 12-17 review of the field sessions). Branch `feat/eco65-top-lazy-screen-20261217` (on ff2b4dc6); explicit
+switches, absent = unchanged; no native change (dev23); the field trees and the active field configuration unchanged. Items 1
+(job ccd5557e stopped "机器人数据过期") and 4 (the wide-band retry reason is not recorded) not done.
+
+- Item 2 `continuous_job.target_order.unresolved_top_face {mode: TOP_FACE_FOOTPRINT_NOT_EXTRUDED_HORIZONTALLY, basis}`
+  (continuous/job.py `_item_from_rejected`): an unmeasured carton whose visible face normal lies within 45 deg of vertical
+  (implementer's value) takes that face's own corners as its footprint in the resting-on-top test, the layer line's lateral
+  span and the batch queue's stop at unmeasured cartons, instead of the hidden part extruded 0.40 m (DEFAULT_HIDDEN_EXTENT_M)
+  along the normalised horizontal part of its normal (for a top face only fit noise: 0.38 m along -X on frame 02644182);
+  height and centre unchanged, other faces unchanged; recorded `unresolved_footprint`. 209 field frames with unmeasured
+  cartons: 8 change (2 lose a resting-on-top entry, 6 move the layer middle 1.8-7.2 cm), no carton's eligibility changes; the
+  stop frame 02644182 of job 75f00297 round 2 still ends NO_ELIGIBLE_TARGET (carton 2's lone-face envelope footprint overlaps
+  detection 0 by 2.4 cm without the extrusion). Evidence `docs/evidence/20261218_unresolved_top_face/README.md`.
+- Item 3 `continuous_job.batch.preplan_early_end {mode: NO_NEW_WORK_ONCE_THE_OMPL_FALLBACK_CANNOT_START, basis}`
+  (planner.preplan_early_end; in-batch preplans of plan_cycle_isolated only; needs deadline_ompl_fallback NOT_STARTED_WHEN_SHORT
+  and PYTHON, config.issues): once the native time left (deadline - 0.1 s reply reserve - now) is below native_ompl_budget_s,
+  no new target / other grip face, no new target screening (parallel screens not yet started stay unstarted) and no new
+  candidate chain (sequential, parallel lanes, pipelined lanes) starts; started chains finish; every check, deadline and budget
+  unchanged; an unstarted candidate counts as OMPL fallback not started (unsearched, not infeasible); the preplan ends
+  PLANNING_BUDGET_EXHAUSTED:PREPLAN_NOT_STARTED_OMPL_FALLBACK_CANNOT_START (`preplan-early-end.json`). A time-allocation change:
+  only a candidate started in the last native_ompl_budget_s whose direct Pilz plan succeeds could be lost - none of the 34
+  successful field preplans (chosen candidate started <= 5.8 s after the preplan start, the gate closes at 14.9 s of 20 s).
+  Job ccd5557e preplan 7fd5f2c3: ends ~2.5 s sooner (arm wait at the release pose ~9.5 -> ~7 s; the rest is the other-face
+  top-grip search itself). No offline replay (batch state not reproducible). Evidence
+  `docs/evidence/20261218_preplan_early_end/README.md`.
+- Item 5 `release_region_point_dispatch {mode: IN_ORDER_WINDOW, basis, batches_first}` (SinglePlanner.region_point_window; PYTHON only,
+  config.issues; plain region screens only - not with the 5f group, chained, detach_profile_switch, job_cache or one client):
+  job ec31040a's layer-5 left carton screened 188 release points in 26.7 s, 45.3 s of it 47 transfer lines of ~1 s on 3
+  clients in batches that wait for their slowest point (~56 % parallel efficiency). Under the switch the points are screened
+  as clients free up (at most 4 x clients ahead; the first batches_first batches - default 4, implementer's value - still one
+  batch at a time) and used in point order, reproducing the batches: same batch boundaries
+  (detach_failed at each), the return-line reuse flag as at its batch start (a point that read another value is screened
+  again), release_side_cache stores held in a per-point SpeculativeView until the point is used (the chosen or detach-rejected
+  point's batch-mates committed as the batches did, unused points leave none), nothing screened while a point is planned
+  (screens beyond its batch are cancelled through the resident worker's per-request cancel and screened again if needed;
+  a point take() rejects without planning - minimum layout clearance only, fallback kept - cancels nothing). Same rows,
+  chosen point, plans, failure reasons and cache; points screened ahead and not used add native requests and evidence
+  files only. Offline replays of 7 field records (2-176 points, frozen scenes, each tree's own configuration): every off/on
+  comparison identical (region records and plans); region time -0.1..-0.5 s on the 19-176-point screens with the default,
+  -0.2..-1.0 s screening ahead from point 1 (which made 2-13-point screens 0.3-0.8 s slower: the screens ahead share the
+  CPU with the point waited for and a cancelled native request returns after ~0.3 s, hence batches_first), unchanged up to
+  12 points. Far below the ~15 s of 26.7 s estimated for the 188-point screen: in these records the batches wait little (805b8a97: 176
+  points, lines all ~0.25 s) and concurrent screens slow each other (8e91b319: lines 0.4-1.4 s, the window's extra
+  parallelism eaten by slower screens); that screen (record 5f4f17a7) did not reproduce offline (the carton passes
+  at its 2nd release point with this branch and with the 4ad1679 tree's code). Evidence
+  `docs/evidence/20261218_region_point_window/README.md`.
+- Variant `single_carton.field_obsR_20261218_order_preplan_window*` = `_top_lazy_nogate*` + the three
+  (`docs/evidence/20261218_region_point_window/make_variant.py`; no new config issue). No field tree. Physical acceptance NOT_RUN.
+
 # December 17 (night, later): top grip screened placement by placement, configured release check not run, no upper-arm gate for top grips
 
 User 2026-12-17: "顶吸做了大量用不到的计算，这个你准备怎么改", "候选数量能否精简", "开始改" (on "候选按需生成、便宜的先做，
