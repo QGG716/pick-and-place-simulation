@@ -7,7 +7,10 @@ layout_part_072; OMPL found no path in 5 s (also without the 1 mm search reserve
 
 - Variant `single_carton.field_obsR_20261217_j1_first*.json` = `gate60*` + `approach_via_point` J1_AND_WRIST_FIRST (supersedes
   for this variant the 2026-12-02 code default DISABLED) + `via_blend` BLEND_THROUGH_VIAS (fractions 0.4 / 0.2 / 0.1,
-  implementer's) with `without_blend: NOT_USED`.
+  implementer's) with `without_blend: NOT_USED`, and `approach_via_point.via_wrist: AT_START_FIRST` (AT_TARGET absent =
+  unchanged): the vias with only J1 turned (upper arm, forearm and wrist as at the start, then tilted back) are tried
+  before the J1-and-wrist ones (turning the wrist at the start posture put the tool within 5 mm of link_2 at every tilt).
+  Offline replay of ec31040a: middle carton planned in 19.1 s, left in 36.7 s, approach via blended (2.3-2.5 s, no stop).
 - `via_blend.without_blend` (JOIN_AT_REST absent = unchanged | NOT_USED): with NOT_USED a via path whose rounded corners all
   fail their screen is not used (the direct request and its fallbacks follow), so the arm never stops at a via
   (2026-12-10 "到后倒点停一下，这不可接受"). Physical acceptance NOT_RUN.

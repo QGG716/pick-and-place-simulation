@@ -13,8 +13,15 @@
     "J1、腕部到目标，大臂小臂保持起点"（再按 5° 后倒），两段都按原规则筛查。
   - `via_blend {mode: BLEND_THROUGH_VIAS, fractions [0.4, 0.2, 0.1], without_blend: NOT_USED}`：过渡点圆角，整条路径一次
     检查、一次时间最优化，不停车；圆角都不通过时不用过渡点（照旧直连及其回退），不会在过渡点停车。
-- 代码：`via_blend.without_blend`（JOIN_AT_REST 缺省不变 | NOT_USED）。
+- `approach_via_point.via_wrist: AT_START_FIRST`：先试"只转 J1"的过渡点（大臂、小臂、腕部都保持起点，再按 5° 后倒），
+  不通再试原来"J1 和腕部都到目标"的过渡点。原来的过渡点在起点姿态下腕部要转约 70°、J6 转 160~180°，吸具贴到大臂
+  link_2（4.98~5.0 mm，要求 5 mm），0~70° 后倒全部不通过（第一次重放）。
+- 代码：`via_blend.without_blend`（JOIN_AT_REST 缺省不变 | NOT_USED）、`approach_via_point.via_wrist`（AT_TARGET 缺省不变 | AT_START_FIRST）。
 
 ## 检查
 - `tests/test_approach_j1_first_20261217.py` 及相关过渡点测试 120 项通过。
-- 离线重放见下方。实机验收 NOT_RUN。
+- 离线重放 ec31040a 的帧（任务 5f4f17a7，树 20261217-4ad1679 的代码与配置，规划时限 300 s）：
+  - 中箱：过渡点 J1 6.3°（其余同起点），圆角 40% 不停车，接近运动 2.5 s，整箱规划 19.1 s，PLAN 成功。
+  - 左箱：过渡点 J1 21.8°，圆角 40% 不停车，接近运动 2.3 s，整箱规划 36.7 s（释放点筛了 188 个，落在横带 387）。
+  - 只用"J1 和腕部到目标"的过渡点时（第一次重放）：两箱都没有过渡点通过，接近段仍走直连 + OMPL，失败。
+- 实机验收 NOT_RUN。

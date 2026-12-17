@@ -517,9 +517,10 @@ def issues(c):
     if isinstance(dp,dict) and dp.get('mode')=='FRONT_FACE_STRAIGHT_OUTWARD_ONLY' and c.get('planning_module')=='NATIVE':
         errors.append('detach_profile_policy 仅 PYTHON 规划流程支持')
     av=c.get('approach_via_point')
-    if av is not None and (not isinstance(av,dict) or av.get('mode') not in ('DISABLED','J1_AND_WRIST_FIRST') or set(av)-{'mode','basis'}
+    if av is not None and (not isinstance(av,dict) or av.get('mode') not in ('DISABLED','J1_AND_WRIST_FIRST') or set(av)-{'mode','basis','via_wrist'}
+                           or av.get('via_wrist','AT_TARGET') not in ('AT_TARGET','AT_START_FIRST')
                            or (av.get('mode')=='J1_AND_WRIST_FIRST' and not str(av.get('basis','')).strip())):
-        errors.append('approach_via_point：mode 为 DISABLED 或 J1_AND_WRIST_FIRST，后者需非空 basis')
+        errors.append('approach_via_point：mode 为 DISABLED 或 J1_AND_WRIST_FIRST，后者需非空 basis；via_wrist 为 AT_TARGET 或 AT_START_FIRST')
     if isinstance(av,dict) and av.get('mode')=='J1_AND_WRIST_FIRST' and c.get('planning_module')=='NATIVE':
         errors.append('approach_via_point 仅 PYTHON 规划流程支持')
     tc=c.get('target_cup_approach_contact')

@@ -775,6 +775,14 @@ VIA_BOUND_INSET_RAD=1e-6
 # side panel 072 (field c2d4e64c / 3709759c: J2 86.6 / 92 deg, "大臂向后倒得太多");
 # KEEP_DETACH_ATTITUDE keeps the 2026-11-28 "中间点同步补偿 J4" behaviour.
 APPROACH_VIA_ATTITUDES=('KEEP_TARGET_ATTITUDE','START_ARM')
+# approach_via_point.via_wrist (user 2026-12-17 "用a", job ec31040a): AT_TARGET (absent, unchanged) | AT_START_FIRST:
+# the vias with only J1 turned (upper arm, forearm and wrist as at the start, then tilted back) are tried before the
+# AT_TARGET ones; turning the wrist 70 deg and J6 160-180 deg at the start posture brought the tool within 5 mm of link_2.
+APPROACH_VIA_WRISTS=('AT_TARGET','AT_START_FIRST')
+
+
+def approach_via_wrist(site):
+    return ((site or {}).get('approach_via_point') or {}).get('via_wrist','AT_TARGET')
 RETURN_VIA_ATTITUDES=('RELEASE_ATTITUDE','KEEP_DETACH_ATTITUDE')
 
 
@@ -2074,11 +2082,15 @@ class SinglePlanner(EmptyPlanner):
                     if not status['clear'] and approach_via_enabled(self.site):
                         tag='approach-via'+label+('' if not notes else f'-b{len(notes)}')
                         keep=qa if approach_via_attitude(self.site)=='KEEP_TARGET_ATTITUDE' else None
-                        for back,v in approach_vias(q,qa,*self.limits.arrays()[:2],keep_attitude_of=keep):
-                            first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}-{back:g}-1',cancelled,client)
-                            second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}-{back:g}-2',cancelled,client) if first['clear'] else None
+                        lower,upper=self.limits.arrays()[:2]
+                        vias=[('AT_TARGET','',back,v) for back,v in approach_vias(q,qa,lower,upper,keep_attitude_of=keep)]
+                        if approach_via_wrist(self.site)=='AT_START_FIRST':
+                            vias=[('AT_START','s',back,v) for back,v in approach_vias(q,qa,lower,upper,wrist_from=q)]+vias
+                        for wrist,mark,back,v in vias:
+                            first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}{mark}-{back:g}-1',cancelled,client)
+                            second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}{mark}-{back:g}-2',cancelled,client) if first['clear'] else None
                             clear=bool(first['clear'] and second and second['clear'])
-                            record.append(dict(stage='approach_via',q=qa,via=v,arm_back_deg=back,first=first,second=second,
+                            record.append(dict(stage='approach_via',q=qa,via=v,arm_back_deg=back,via_wrist=wrist,first=first,second=second,
                                                conclusion='PASS' if clear else 'APPROACH_VIA_REJECTED'))
                             if clear:via=v;break
                     if (via is None and not status['clear'] and cycle_structure.returns_to_observation(getattr(self,'cycle_policy',None))):

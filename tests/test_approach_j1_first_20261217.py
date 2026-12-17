@@ -30,3 +30,22 @@ def test_no_blend_drops_the_via_path_instead_of_stopping():
     assert _planner('NOT_USED').plan_via(ctx, goal, via, {}, None, 'approach', lambda s: None) is None
     joined = _planner('JOIN_AT_REST').plan_via(ctx, goal, via, {}, None, 'approach', lambda s: None)
     assert [p['q'] for p in joined['points']] == [[0.] * 6, via, goal]
+
+
+def test_via_wrist_setting_and_start_wrist_vias():
+    from unloading_sim.workbench.single_carton import planner as pl
+    assert pl.approach_via_wrist({}) == 'AT_TARGET'
+    assert pl.approach_via_wrist(dict(approach_via_point=dict(mode='J1_AND_WRIST_FIRST', via_wrist='AT_START_FIRST'))) == 'AT_START_FIRST'
+    import numpy as np
+    q = np.deg2rad([98, 60, -110, 30, 90, -87.]); qa = np.deg2rad([6, -50, -72, 33, 89, -264.])
+    lo = np.deg2rad([-178, -130, -160, -178, -178, -360.]); up = np.deg2rad([178, 130, 160, 178, 178, 360.])
+    back, v = pl.approach_vias(q, qa, lo, up, wrist_from=q)[0]
+    assert back == 0 and np.allclose(v, [qa[0], *q[1:]])
+
+
+def test_config_issue_for_via_wrist():
+    from unloading_sim.workbench.single_carton.config import issues
+    def errs(av):
+        return [e for e in issues(dict(approach_via_point=av)) if 'approach_via_point' in e]
+    assert not errs(dict(mode='J1_AND_WRIST_FIRST', basis='x', via_wrist='AT_START_FIRST'))
+    assert errs(dict(mode='J1_AND_WRIST_FIRST', basis='x', via_wrist='SIDEWAYS'))

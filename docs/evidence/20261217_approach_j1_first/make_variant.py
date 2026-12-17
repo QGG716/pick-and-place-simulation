@@ -16,9 +16,11 @@ WHY = ('User decision 2026-12-17 "用a" after field job ec31040a (tree 20261217-
        'the observation start (J1 98 deg) to the top grip of the middle / left carton (J1 6 / 22 deg) passed a rigid cup part '
        '1.490-1.498 mm from left side panel layout_part_072 at J1 70-75 deg (1.5 mm required); OMPL found no path in 5 s on '
        'any of the four (also without the 1 mm search reserve). ')
-VIA = dict(mode='J1_AND_WRIST_FIRST',
+VIA = dict(mode='J1_AND_WRIST_FIRST', via_wrist='AT_START_FIRST',
            basis=WHY + 'A blocked direct approach line is tried through the via "J1 and wrist at the target, upper arm and forearm '
-                       'as at the start" (then tilted back in 5 deg steps), each leg screened as before; supersedes for this variant '
+                       'as at the start" (then tilted back in 5 deg steps), each leg screened as before; via_wrist AT_START_FIRST tries '
+                       'first the vias with only J1 turned (wrist as at the start: turning the wrist at the start posture brought '
+                       'the tool within 5 mm of link_2 in the offline replay); supersedes for this variant '
                        'the 2026-12-02 code default DISABLED ("接近段...搞成两段式也不可取").')
 BLEND = dict(mode='BLEND_THROUGH_VIAS', fractions=[0.4, 0.2, 0.1], without_blend='NOT_USED',
              basis=WHY + 'The corner at the via is rounded (Bezier in joint space, screened as one path, time-optimal, the arm '
