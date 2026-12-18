@@ -247,22 +247,32 @@ def serial_reader(device):
 
 class VacuumObserver:
     """Receive-only EE16/ASCII parsing; separate clocks for each asynchronous gauge."""
-    def __init__(self, opener=serial_reader):
+    def __init__(self, opener=serial_reader, lift=False):
         self._opener = opener
+        # lift: the scissor lift answers on the same link (single_carton.lift, user 2026-12-16); its frames become
+        # ("lift", (command, parameters, received_s)) events. False: parsing and events as before.
+        self._lift = lift
         self._port = None
         self.connected = False
         self.binary, self.debug = {}, {}
         self.alarms = {}
         self.bad_frames = 0
-        self._parser, self._text = FrameParser(), TextReportParser()
+        self._new_parsers()
 
     def connect(self, device):
         if self.connected:
             raise RuntimeError("Disconnect serial first")
         self._port = self._opener(device)
         self.binary, self.debug, self.alarms = {}, {}, {}
-        self._parser, self._text = FrameParser(), TextReportParser()
+        self._new_parsers()
         self.connected = True
+
+    def _new_parsers(self):
+        if self._lift:
+            from .single_carton.lift import MAX_PARAMETERS
+            self._parser, self._text = FrameParser(MAX_PARAMETERS), TextReportParser(MAX_PARAMETERS)
+        else:
+            self._parser, self._text = FrameParser(), TextReportParser()
 
     def send(self, *args, **kwargs):
         raise ReadOnlyViolation("Stage one never writes serial bytes, including pressure queries")
@@ -291,6 +301,8 @@ class VacuumObserver:
             if command in ALARMS:
                 self.alarms[command] = {"name": COMMANDS[command], "parameters": parameters.hex(), "stamp": receipt}
                 events.append(("alarm", self.alarms[command]))
+            if self._lift and 0x81 <= command <= 0x85:
+                events.append(("lift", (command, parameters, receipt.received_monotonic_ns / 1e9)))
         self.bad_frames = self._parser.rejected
         self._parser.bad.clear()
         for gauge, value in self._text.feed(data):

@@ -75,7 +75,8 @@ class FrameParser:
     differs from the document would otherwise look like silence.
     """
 
-    def __init__(self):
+    def __init__(self, max_parameters=MAX_PARAMETERS):
+        self.max_parameters = max_parameters  # 6 with the lift on the same board (its 0x83 state answer).
         self._buffer = bytearray()
         self.rejected = 0
         self.bad = []  # The caller takes and clears these after each feed().
@@ -92,7 +93,7 @@ class FrameParser:
             if len(self._buffer) < 3:
                 return frames
             length = self._buffer[2]
-            if not 2 <= length <= 2 + MAX_PARAMETERS:
+            if not 2 <= length <= 2 + self.max_parameters:
                 self.rejected += 1
                 del self._buffer[:1]
                 continue
@@ -129,7 +130,8 @@ class TextReportParser:
     REPORT_ITEM = re.compile(rb"\d+\[\s*-?\d+(?:\.\d+)?\s*\]")  # Any AI/AO/DI entry, integer or decimal.
     TEXT = re.compile(rb"[\x20-\x7e\t]{4,}")  # Printable runs; a frame's few printable bytes stay below this.
 
-    def __init__(self):
+    def __init__(self, max_parameters=MAX_PARAMETERS):
+        self.max_parameters = max_parameters
         self._line = bytearray()
         self._pending = b""  # An incomplete binary frame, held until it can be removed whole.
         self._in_ai = False
@@ -138,7 +140,7 @@ class TextReportParser:
     def feed(self, data: bytes) -> list[tuple[int, float]]:
         readings = []
         # Frames out first: their bytes may hold 0x0A and would otherwise split and pollute lines.
-        text, self._pending = _remove_frames(self._pending + data)
+        text, self._pending = _remove_frames(self._pending + data, self.max_parameters)
         self._line += text
         *lines, rest = self._line.split(b"\n")
         self._line = bytearray(rest[-256:])  # A line without newline is not text; bound it.
@@ -159,7 +161,7 @@ class TextReportParser:
         return readings
 
 
-def _remove_frames(data: bytes) -> tuple[bytes, bytes]:
+def _remove_frames(data: bytes, max_parameters=MAX_PARAMETERS) -> tuple[bytes, bytes]:
     """(data without complete EE 16 frames, an unfinished frame to prepend to the next data)."""
     out, index = bytearray(), 0
     while (start := data.find(HEADER, index)) >= 0:
@@ -167,7 +169,7 @@ def _remove_frames(data: bytes) -> tuple[bytes, bytes]:
         if start + 3 > len(data):
             return bytes(out), bytes(data[start:])
         length = data[start + 2]
-        if not 2 <= length <= 2 + MAX_PARAMETERS:  # Not a frame after all: keep the bytes as text.
+        if not 2 <= length <= 2 + max_parameters:  # Not a frame after all: keep the bytes as text.
             out += HEADER
             index = start + 2
             continue

@@ -24,7 +24,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from .scene_motion import CARTON_COLOURS, MotionDisplay, STAGE_COLOURS
-from .scene_view import (FIELD_MIN_Y_REACHED_M, HIGHLIGHT_PART, highlight_part, legacy_markers, PlaybackBar, ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS,
+from .scene_view import (FIELD_MIN_Y_REACHED_M, FollowsLift, HIGHLIGHT_PART, highlight_part, legacy_markers, PlaybackBar, ROBOT_LINKS, ROLE_COLOURS, SCENE_COLOURS,
                          SceneView3D, _origin, _panel, display_joints, load_display_layout)
 
 GROUP_STEP, GROUP_PRUNED, GROUP_TASK, GROUP_ROBOT, GROUP_AUX, GROUP_GHOST = 0, 1, 2, 3, 4, 5
@@ -351,7 +351,7 @@ class GpuRenderer:
         except Exception: pass
 
 
-class SceneViewGPU(ttk.Frame):
+class SceneViewGPU(FollowsLift, ttk.Frame):
     """Orbit (left drag), pan (right drag), zoom (wheel), reset (double click), hover names,
     Ctrl+click see-through. Same constructor and load/refresh/joints as SceneView3D."""
 
@@ -401,12 +401,16 @@ class SceneViewGPU(ttk.Frame):
         self.bind('<Destroy>', self._destroyed, add='+')
 
     # -- data ------------------------------------------------------------------
+    def _discard_display(self):
+        self.display = None; self._built = None
+        if self.renderer is not None: self.renderer.close(); self.renderer = None
+
     def load(self):
         if self._loading or self.display is not None: return
         self._loading = True
 
         def run():
-            layout, note = load_display_layout(self.config); urdf = None
+            layout, note = load_display_layout(self.config, self._lift_state()); urdf = None
             try:
                 if not getattr(self.planner, 'ready', False): self.planner.build()
                 urdf = self.planner.init['parameters']['robot_description']

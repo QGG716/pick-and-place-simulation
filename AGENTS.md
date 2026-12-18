@@ -175,6 +175,18 @@ explicit switches, default off. Evidence `docs/evidence/20261217_top_one_reserve
   needs the pair limit + reserve_m with those objects, the output phase (sent-path audit) keeps the limit unchanged
   (1.5 mm). Variant value 1 mm (2.5 mm while searching). No acceptance criterion changes.
 - Variants `single_carton.field_obsR_20261217_top_one*.json` = `layout_lip*` + both. Physical acceptance NOT_RUN.
+# December 17 (night, later): scissor lift merged into the latest field line (field tree)
+
+User 2026-12-17 "当前工程有一个接入剪叉升降，放横带的分支，我准备真机实测" -> "合到最新建新树". Branch
+`feat/eco65-lift-latest-20261217` = af5a089 + `feat/eco65-lift-field-20261216` (scissor lift ce0cc43, stop-flag fix f03c7c1,
+third layer 96a2025). Every section below stays in force; nothing new was decided.
+
+- Vacuum owner: pressure record-only (12-16) and the lift on the shared serial link together; lift motor alarms still stop.
+- Variants `single_carton.field_obsR_20261217_lift_latest*.json` = layout_lip + the 12-16 lift settings + the 12-16 evening
+  third-layer settings (`docs/evidence/20261217_lift_latest/make_variant.py`, checked). Field tree
+  `/home/jd/eco65-field/20261217-d9ae20c` (dev22, ROS domain 42; lift calibration of 20261216-f03c7c1, one point 1:1 while the
+  board reports 1.5 x the real height: work near board reading 35 mm only; `--no-lift` = layout_lip at 300 mm). start.sh unchanged.
+  No offline replay (field UI open). Physical acceptance NOT_RUN.
 
 # December 17 (night): order fix, cup lips vs layout parts record only (current active override)
 
@@ -252,6 +264,29 @@ User decision 2026-12-16 on field job 252594fe (tree 20261215-90b7300, 5 cartons
 - Evening, user "点了“结束作业”后，就再也点不了“开始作业”" (bug fix, always on, f94e773): a repeated click on 连接真空板 keeps the working link (it
   closed it), the operator's own disconnect shows 已断开, and the job text always names why the start button is grey. Start conditions unchanged; in
   no field tree yet. Open: the lift's lowest overall height is ~420 mm (tape 423 mm), every variant still models the 2026-11-27 fixed 300 mm.
+# December 16: scissor lift on the vacuum board, operator-commanded, measured height (field variant)
+
+User request 2026-12-16 "继续"放箱改到横带升降同步 2"，剪叉升降的嵌入式程序已经写好，烧到了电路板中（真空控制程序也在其中），你根据我发给你的控制
+命令word文档，把剪叉升降集成到现场树中" (`res/电动执行器软件方案1215.docx` section 七). Supersedes, for the scissor lift only and only under
+`lift_control`, "Still excluded: conveyor or lift commands" (November 16 section 6), "No conveyors, lift" (November 11) and "fixed value, no
+lift sensor" (2026-11-27). Conveyor commands stay excluded. Branch `feat/eco65-lift-field-20261216`; no native change (dev21).
+
+- `lift_control {mode: VACUUM_BOARD_SERIAL, ...}` (absent / DISABLED = unchanged; `single_carton/lift.py`): the vacuum owner's serial
+  connection also carries 0x81 (target, 30-835 mm), 0x82 (stop), 0x83 (query), 0x85 (fault reset); 0x84 is received; no other lift or
+  conveyor frame can be built (0x87 has no documented frame). The earlier firmware used the same codes with other meanings: 0x81 / 0x85
+  only after this connection answered 0x83 with the documented six-byte state. One confirmed operator click = one move; nothing moves the
+  lift on start, connect, observation, planning, preview, execution or inside a job.
+- Interlocks: while the lift moves or its motion is unknown, no observation, planning, robot motion or valve command starts and the link is
+  not disconnected; no lift move while the robot moves, a task / cycle / job runs, a load may be held or a stop is not confirmed. Every
+  stop (button, Esc, job stop, close) also sends 0x82. Arrival = the board's own state (within 5 mm), never the write.
+- `site_layout.lift {source: DRAW_WIRE_SENSOR, reference_h_m, sensor}` (`single_carton/lift_height.py`): the settled board height is frozen
+  with each observation and places the STEP layer (+/-5 mm); another height drops the observation and plan; the execute gate asks the board
+  again. The document does not say where the board's millimetres start: the operator measures the overall height once
+  (`outputs/workbench/lift_calibration.local.json`, never invented); without it planning is refused, lifting is not.
+- Timeouts 2 / 10 / 240 / 60 s, poll periods, 2 mm hysteresis and the 160-858 mm travel (roles_20261216) are the implementer's values.
+- Variants `single_carton.field_obsR_20261216_eight_lift.json` / `_gemini335l.json` (= `_eight_far` + the above;
+  `docs/evidence/20261216_lift_field/`). Offline replay at the reference height: sent paths identical to `_eight_far`. The lift inside the
+  carton cycle (transverse-belt sync) is not included. Physical acceptance NOT_RUN.
 
 # December 15 (night): the UI can always be closed (operator-confirmed forced close)
 

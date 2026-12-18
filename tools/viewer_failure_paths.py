@@ -56,9 +56,10 @@ def object_name(oid, world_by_id=None):
 def _kind(name):
     """(stage, words, group key) of a record file name."""
     n = name.replace('-native.json', '')
-    if n.startswith('release-region-transfer-line-'):
+    if n.startswith(('release-region-transfer-line-', 'release-region-transfer-coarse-')):
         profile = n.split('-')[4]
-        return 'transfer', f"转运直线（{ {'outward': '外拉', 'vertical': '竖直'}.get(profile, profile)}方案，各释放点）", 'transfer-line-' + profile
+        words = {'outward': '外拉', 'vertical': '竖直', 'top_grip_front_pull': '顶吸外拉'}.get(profile, profile)
+        return 'transfer', f"转运直线（{words}方案，各释放点）", 'transfer-line-' + profile
     branch = '（另一关节分支）' if re.search(r'-(b\d|alt\d)(-|$)', n) else ''
     table = [('approach-observation-via', 'approach', '接近段经观测位中转'), ('approach-line', 'approach', '接近段直连线'),
              ('approach-sent-p', 'approach', '接近段 Pilz 计划的下发路径'), ('approach-after-pilz-audit', 'approach', '接近段避让搜索（OMPL）'),
@@ -117,6 +118,20 @@ def _until_failure(folder, request, failure):
     return path + [hit]
 
 
+def _coarse_failure(d):
+    """A failed coarse check of a transfer line (transfer_line_coarse_check, 2026-12-16) as the full line check records
+    it: (request with the line as its probe path, result with path_failure); None when every sample passed."""
+    request, states = d['request'], d['result'].get('states') or []
+    probes = request.get('probe_states') or []
+    bad = next((i for i, s in enumerate(states) if not s.get('valid')), None)
+    if bad is None or len(probes) != len(states) or not isinstance(states[bad].get('failure'), dict):
+        return None
+    a, b, q = (np.asarray(x, float) for x in (request['q_start'], probes[-1], probes[bad]))
+    span = float(np.abs(b - a).sum())
+    failure = dict(states[bad]['failure'], edge=0, fraction=float(np.abs(q - a).sum()) / span if span else 0., q_rad=q.tolist())
+    return dict(request, probe_path=[a.tolist(), b.tolist()]), dict(d['result'], path_failure=failure)
+
+
 def failure_views(carton_dir, target, world=None):
     """[view] for one searched target in one carton folder (batch_feasibility carton-k or a task record)."""
     carton_dir = Path(carton_dir)
@@ -128,6 +143,11 @@ def failure_views(carton_dir, target, world=None):
             if not isinstance(d, dict) or not isinstance(d.get('result'), dict) or not isinstance(d.get('request'), dict):
                 continue
             request, result = d['request'], d['result']
+            if f.name.startswith('release-region-transfer-coarse-'):
+                coarse = _coarse_failure(d)
+                if coarse is None:
+                    continue                    # passed: the full check of the same line has its own record
+                request, result = coarse
             stage, words, key = _kind(f.name)
             failure = result.get('path_failure') or (result.get('failure') if isinstance(result.get('failure'), dict) else None)
             status = result.get('status')

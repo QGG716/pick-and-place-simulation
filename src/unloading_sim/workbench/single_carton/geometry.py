@@ -765,12 +765,23 @@ def top_detach_settings(value):
     detach profiles of a front grip, unchanged): {mode: HORIZONTAL_ALONG_THE_MEASURED_FRONT_FIRST, rise_m 0-0.05, basis}.
     A top-gripped carton whose measured front faces the robot is first pulled out horizontally along that front's normal
     (the rebound box's local +X) by its envelope extent along it + the first outward clearance, rising rise_m - the
-    straight pull of a front grip with the grip on the top; the other profiles follow unchanged."""
+    straight pull of a front grip with the grip on the top; the other profiles follow unchanged.
+
+    outward_clearance_m (2026-12-16, user "先只修第三层"; one value or an ordered list of up to 3, 0.005-0.30 m, with
+    outward_clearance_basis; absent = the first detach_outward_clearance_m, unchanged): the clearances of the top grip's own
+    front pulls, one profile each, in this order. Field job 587bd756 round 4: turned after a 6 cm pull, the third-layer left
+    carton's back corner swung back behind the fourth layer's front, below its top."""
     rise=value.get('rise_m') if isinstance(value,dict) else None
-    if (not isinstance(value,dict) or value.get('mode')!=TOP_DETACH_MODE or not set(value)<={'mode','rise_m','basis'}
+    if (not isinstance(value,dict) or value.get('mode')!=TOP_DETACH_MODE
+            or not set(value)<={'mode','rise_m','basis','outward_clearance_m','outward_clearance_basis'}
             or not str(value.get('basis','')).strip() or type(rise) not in (float,int) or not np.isfinite(rise) or not 0<=rise<=.05):
         raise ValueError('CONTACT_TOP_CONTACT_DETACH_INVALID')
-    return dict(value,rise_m=float(rise))
+    if 'outward_clearance_m' not in value:return dict(value,rise_m=float(rise))
+    pulls=value['outward_clearance_m'];pulls=list(pulls) if isinstance(pulls,(list,tuple)) else [pulls]
+    if (not 1<=len(pulls)<=3 or any(type(v) not in (float,int) or not np.isfinite(v) or not .005<=v<=.30 for v in pulls)
+            or len({float(v) for v in pulls})!=len(pulls) or not str(value.get('outward_clearance_basis','')).strip()):
+        raise ValueError('CONTACT_TOP_CONTACT_DETACH_OUTWARD_CLEARANCE_INVALID')
+    return dict(value,rise_m=float(rise),outward_clearance_m=[float(v) for v in pulls])
 
 
 def bound_top_face(box,search):

@@ -204,9 +204,14 @@ class LiftMechanism:
                 # extent along each box axis (exact for a translation sweep).
                 pose, grown = translation([0., mid, 0.]) @ pose0, size + np.abs(R0.T @ [0., span, 0.])
             elif role == 'BELT_SLIDER':
-                shift = (a['slider_shift_m'] + b['slider_shift_m']) / 2
-                pose = translation([0., 0., shift]) @ pose0
-                grown = size + np.abs(R0.T @ [0., 0., b['slider_shift_m'] - a['slider_shift_m']])
+                # The shift is not monotonic in h: the chain's dz (and the shift) is largest where dy = 0, at h = dy0;
+                # an interval containing it reaches that shift too (2026-12-12, a lift move across it).
+                shifts = [a['slider_shift_m'], b['slider_shift_m']]
+                if lo_h < self.dy0 < hi_h:
+                    shifts.append(self.state(self.dy0)['slider_shift_m'])
+                s_lo, s_hi = min(shifts), max(shifts)
+                pose = translation([0., 0., (s_lo + s_hi) / 2]) @ pose0
+                grown = size + np.abs(R0.T @ [0., 0., s_hi - s_lo])
             else:
                 pose, grown = self._swept_belt_box(pose0, size, lo_h, hi_h, pad_target_m)
             out.append(dict(id=part['id'], role=role, name=part.get('body_name', ''), pose=pose.tolist(),

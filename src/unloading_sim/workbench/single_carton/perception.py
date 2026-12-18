@@ -81,6 +81,10 @@ class Observation:
     # A carton planned from the previous carton's release pose (continuous job batch.next_carton_start
     # RELEASE_POSE_DIRECT, user decision 2026-12-09): its empty return keeps the batch head's J1.
     return_j1_rad: float | None = None
+    # The lift height frozen with this frame (lift_height, user 2026-12-16): the state the static layer is built
+    # from, and the board reports behind it. None: no lift on the link, the configured fixed height.
+    lift_state: dict | None = None
+    lift_evidence: dict | None = None
 
     def metadata(self):
         f=self.frame
@@ -92,6 +96,7 @@ class Observation:
             T_world_camera=self.world_camera,T_world_tcp_start=self.world_tcp_start,
             capture_checks=self.capture_checks,
             association='HOST_RECEIPT_PROXIMITY_WITH_MEASURED_STATIONARY_WINDOW_NOT_HARDWARE_TRIGGER',
+            **({} if self.lift_state is None else dict(lift_state=self.lift_state,lift_evidence=self.lift_evidence)),
             **({} if self.return_j1_rad is None else dict(return_j1_rad=self.return_j1_rad)))
 
 
@@ -250,9 +255,17 @@ class FreezeGate:
                 elif skew>.03:diagnostic['waiting']='RGB-D 与关节配对差超过 30 ms'
                 else:
                     if self.generation!=backend.observation_generation:raise ValueError('CONNECTION_CHANGED_DURING_CAPTURE')
+                    # The scissor lift on the main board: its standing height belongs to the frame (absent: unchanged).
+                    lift_state=lift_evidence=None
+                    lift_for_frame=getattr(backend,'lift_for_frame',None)
+                    if callable(lift_for_frame):
+                        lift_state,lift_evidence,waiting=lift_for_frame(frame.stamp.received_monotonic_ns)
+                        if waiting:
+                            diagnostic['waiting']=waiting;return None
                     capture=tuple(paired['q']);T=self.model.camera(capture,self.calibration)['T_world_camera']
                     return Observation(frame,tuple(q),capture,dict(paired),tuple(self.history),self.generation,
-                        tuple(map(tuple,T)),tuple(map(tuple,self.model.tcp(q))),dict(diagnostic,waiting='已锁定'))
+                        tuple(map(tuple,T)),tuple(map(tuple,self.model.tcp(q))),dict(diagnostic,waiting='已锁定'),
+                        lift_state=lift_state,lift_evidence=lift_evidence)
         elif diagnostic.get('range_deg',0)>stationary_range_deg():diagnostic['waiting']=f'关节位置变化超过 {stationary_range_deg():g}°'
         elif diagnostic.get('speed_deg_s',0)>STATIONARY_SPEED_DEG_S:diagnostic['waiting']=f'关节速度超过 {STATIONARY_SPEED_DEG_S:g}°/s'
         elif diagnostic.get('max_gap_s',0)>STATIONARY_MAX_GAP_S:diagnostic['waiting']=f'连续关节反馈间隔超过 {STATIONARY_MAX_GAP_S*1000:g} ms'
