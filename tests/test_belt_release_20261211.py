@@ -86,7 +86,7 @@ def fake_planner(value, solutions):
     def endpoint_ik(goal, seeds, sub, name, cancelled, ref, client=None):
         calls.append(name); return solutions(goal), None
     model = SimpleNamespace(tcp=lambda q: np.asarray(q['T']) if isinstance(q, dict) else np.asarray(q))
-    return SimpleNamespace(release_policy=value, endpoint_ik=endpoint_ik, coordinate_model=model), calls
+    return SimpleNamespace(release_policy=value, endpoint_ik=endpoint_ik, coordinate_model=model, belt_at_lift=lambda receiver: receiver), calls
 
 
 def test_option_refuses_a_point_whose_footprint_does_not_fit_before_any_ik():
