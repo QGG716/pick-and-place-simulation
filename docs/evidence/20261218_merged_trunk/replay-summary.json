@@ -1,0 +1,284 @@
+{
+ "02644182": {
+  "before": {
+   "planned": 0,
+   "queued": 0,
+   "stop": "QUEUE_DONE",
+   "cartons": []
+  },
+  "after": {
+   "planned": 0,
+   "queued": 0,
+   "stop": "QUEUE_DONE_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW",
+   "cartons": []
+  }
+ },
+ "06e49d08": {
+  "before": {
+   "planned": 2,
+   "queued": 2,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 72.3,
+     "error": ""
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 24.3,
+     "error": ""
+    }
+   ]
+  },
+  "after": {
+   "planned": 1,
+   "queued": 2,
+   "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 20.6,
+     "error": ""
+    },
+    {
+     "carton": 2,
+     "outcome": "NO_PLAN",
+     "planning_s": 186.1,
+     "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: detach:ALL_PROFILES_REJECTED × 3；首项：detach:ALL_PROFILES_REJECTED:[{\"profile\": \"TOP_GRIP_FRONT_PULL\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'part_000'], 'q_rad': [-0"
+    }
+   ]
+  }
+ },
+ "1d1bddc7": {
+  "before": {
+   "planned": 0,
+   "queued": 0,
+   "stop": "QUEUE_DONE",
+   "cartons": []
+  },
+  "after": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 19.5,
+     "error": ""
+    }
+   ]
+  }
+ },
+ "470c5790": {
+  "before": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 20.3,
+     "error": ""
+    }
+   ]
+  },
+  "after": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 15.4,
+     "error": ""
+    }
+   ]
+  }
+ },
+ "6264ddda": {
+  "before": {
+   "planned": 1,
+   "queued": 2,
+   "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 10.2,
+     "error": ""
+    },
+    {
+     "carton": 2,
+     "outcome": "NO_PLAN",
+     "planning_s": 11.6,
+     "error": "RuntimeError: loaded-release:SINGLE_CARTON_TARGET_WORLD_MISMATCH；详情：loaded-release-native.json"
+    }
+   ]
+  },
+  "after": {
+   "planned": 1,
+   "queued": 2,
+   "stop": "NO_PLAN_FOR_REMAINING_QUEUE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 8.8,
+     "error": ""
+    },
+    {
+     "carton": 2,
+     "outcome": "NO_PLAN",
+     "planning_s": 21.2,
+     "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST × 1；approach:NATIVE_SOLVER_BUDGET_EXHAUSTED × 2；首项：GEOMETRY_UNCERTAINTY_BLOCKED_AT_REST: 保守不确定性包络与 rgbd_observed_12_13_26_s0 相交；当前观测尚不能证明带载路径安全，不代表实物相交或全部箱体假设均无解（带箱脱离起点）；详情：planning-failures.json"
+    }
+   ]
+  }
+ },
+ "a3d790dc": {
+  "before": {
+   "planned": 0,
+   "queued": 1,
+   "stop": "NO_PLAN_FOR_REMAINING_QUEUE_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "NO_PLAN",
+     "planning_s": 0.5,
+     "error": "ValueError: NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST × 2；首项：GEOMETRY_UNCERTAINTY_OVERLAP_AT_REST: 保守不确定性包络与 site_boundary_2_0 的模型包络重叠 61.005 mm；当前观测尚不能证明带载路径安全，不代表实物穿入或全部几何假设均不可行；未进行候选/路径搜索；详情：planning-failures.json"
+    }
+   ]
+  },
+  "after": {
+   "planned": 2,
+   "queued": 2,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 16.3,
+     "error": ""
+    },
+    {
+     "carton": 2,
+     "outcome": "PLAN_READY",
+     "planning_s": 55.9,
+     "error": ""
+    }
+   ]
+  }
+ },
+ "aa9afe8c": {
+  "before": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 10.0,
+     "error": ""
+    }
+   ]
+  },
+  "after": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 12.2,
+     "error": ""
+    }
+   ]
+  }
+ },
+ "b94860c7": {
+  "before": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 7.6,
+     "error": ""
+    }
+   ]
+  },
+  "after": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 8.0,
+     "error": ""
+    }
+   ]
+  }
+ },
+ "cf821db5": {
+  "before": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 91.4,
+     "error": ""
+    }
+   ]
+  },
+  "after": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 19.1,
+     "error": ""
+    }
+   ]
+  }
+ },
+ "d480b523": {
+  "before": {
+   "planned": 0,
+   "queued": 0,
+   "stop": "QUEUE_DONE",
+   "cartons": []
+  },
+  "after": {
+   "planned": 1,
+   "queued": 1,
+   "stop": "QUEUE_DONE_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW",
+   "cartons": [
+    {
+     "carton": 1,
+     "outcome": "PLAN_READY",
+     "planning_s": 12.3,
+     "error": ""
+    }
+   ]
+  }
+ }
+}

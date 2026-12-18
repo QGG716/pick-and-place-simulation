@@ -290,6 +290,8 @@ def main():
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--all-jobs', action='store_true', help='with --screenshot: every job of the tree, not only the chosen one')
     parser.add_argument('--cam', default=None, help='camera "back_m,az_offset_deg,elevation_deg" (default .35,0,-28)')
+    parser.add_argument('--notes', type=Path, default=None,
+                        help='a text file (e.g. the list of merged changes) shown by the "改动说明" button; display only')
     parser.add_argument('--at-release', action='store_true',
                         help='with --screenshot: a planned carton is shown at its release (the end of the loaded motion)')
     args = parser.parse_args()
@@ -581,6 +583,16 @@ def main():
         if draw: view.draw()
         return True
     ttk.Button(top, text='底座移动视角', command=base_view).pack(side='left', padx=(6, 0))
+
+    def show_notes():
+        """The --notes text in its own window (user 2026-12-18 "把所有改动都做到三维查看器里给我看"); display only."""
+        win = tk.Toplevel(root); win.title(f'改动说明 · {args.notes.name}'); win.geometry('980x760')
+        text = tk.Text(win, wrap='word', font=('Noto Sans CJK SC', 11)); bar = ttk.Scrollbar(win, command=text.yview)
+        text.configure(yscrollcommand=bar.set); bar.pack(side='right', fill='y'); text.pack(fill='both', expand=True)
+        text.insert('1.0', args.notes.read_text(encoding='utf-8')); text.configure(state='disabled')
+    if args.notes is not None:
+        ttk.Button(top, text='改动说明', command=show_notes).pack(side='left', padx=(6, 0))
+        if not args.screenshot: root.after(1500, show_notes)
     top2 = ttk.Frame(root); top2.pack(side='top', fill='x', padx=6, pady=(4, 0))
     ttk.Label(top2, text='失败线路').pack(side='left', padx=(0, 2))
     pvar = tk.StringVar()
