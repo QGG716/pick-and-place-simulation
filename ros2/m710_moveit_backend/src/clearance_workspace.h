@@ -122,7 +122,7 @@ class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
     static std::mutex mutex;static std::map<std::tuple<const void*,size_t,const void*,size_t,size_t>,std::shared_ptr<fcl::Convexd>> cache;
     std::lock_guard<std::mutex> lock(mutex);
     auto& slot=cache[std::make_tuple((const void*)link,shape,(const void*)mesh,size_t(mesh->vertex_count),size_t(mesh->triangle_count))];
-    if(!slot)slot=buildConvex(mesh);
+    if(!slot)slot=buildSharedConvex(mesh);
     return slot;
   }
   // -- adaptive sent-path audit (sent_path_audit ADAPTIVE, physical single carton) --
@@ -131,6 +131,29 @@ class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
   // any point of the group (the lever arm). Group 0 (static) has no joints.
   bool adaptive_=false,recording_=false;
   double margin_cap_=.05;
+  // A process-level robot convex is shared by every workspace of the process, also by the concurrent threads of
+  // sc_validate_group. fcl::CollisionObject's constructor calls computeLocalAABB() on its geometry, and
+  // fcl::Convex::computeLocalAABB() first sets aabb_local to (+max, -max) and then grows it vertex by vertex: a
+  // thread updating a state's bounds from that aabb_local (conservativeWorldBounds) while another thread builds
+  // a workspace could read an infinite box (UNKNOWN_FCL_AABB, a wrong rejection) or a partly grown one (too small
+  // a bound). Found 2026-12-18 by the workspace-template verification (plan overhead A1). The shared solid's local
+  // box is computed once, before it is shared, by the same fcl function; later calls leave it as it is. Same
+  // values bit for bit, so every check is unchanged; only the concurrent rewrite is gone.
+  class SharedConvex : public fcl::Convexd {
+  public:
+    using fcl::Convexd::Convexd;
+    void freeze() {fcl::Convexd::computeLocalAABB();frozen_=true;}
+    void computeLocalAABB() override {if(!frozen_)fcl::Convexd::computeLocalAABB();}
+  private:
+    bool frozen_=false;
+  };
+  static std::shared_ptr<fcl::Convexd> buildSharedConvex(const shapes::Mesh* mesh) {
+    auto vertices=std::make_shared<std::vector<fcl::Vector3d>>();auto faces=std::make_shared<std::vector<int>>();
+    for(size_t i=0;i<mesh->vertex_count;++i)vertices->emplace_back(mesh->vertices[3*i],mesh->vertices[3*i+1],mesh->vertices[3*i+2]);
+    for(size_t i=0;i<mesh->triangle_count;++i){faces->push_back(3);for(int k=0;k<3;++k)faces->push_back(mesh->triangles[3*i+k]);}
+    auto convex=std::make_shared<SharedConvex>(vertices,mesh->triangle_count,faces,true);convex->freeze();
+    return convex;
+  }
   std::vector<std::string> adaptive_joints_;
   std::vector<unsigned> group_mask_;
   std::vector<std::vector<double>> group_lever_;

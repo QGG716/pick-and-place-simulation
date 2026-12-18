@@ -32,8 +32,9 @@ into `install/moveit-dev25`; the field trees, `start.sh` and the active field co
 - Found, not introduced here: a data race in ClearanceWorkspace (also in field dev24): concurrent sc_validate_group threads
   build fcl objects on a process-shared robot convex whose computeLocalAABB() writes (+max, -max) first; a reader may get an
   infinite box (UNKNOWN_FCL_AABB, false refusal; seen once in a synthetic A1 check, never in the 13 field trees of 12-17 / 12-18
-  or the replays) or a half-expanded one (too small, a pair could be cleared by the broad phase). Fixed in the A1 commit
-  (SharedConvex: the same fcl local AABB computed once before sharing, bitwise identical values). Physical acceptance NOT_RUN.
+  or the replays) or a half-expanded one (too small, a pair could be cleared by the broad phase). Fixed in its own commit,
+  always on (SharedConvex: the same fcl local AABB computed once before sharing, bitwise identical values); the field trees
+  still run dev24 with the race (a field tree with the fix is the user's decision). Physical acceptance NOT_RUN.
 
 # December 18: unresolved top face in the target order, batch preplan early end, release points in an in-order window (offline)
 
