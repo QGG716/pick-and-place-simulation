@@ -188,6 +188,33 @@ class GcGuard:
         return summary
 
 
+FEEDBACK_CAUGHT_UP_AGE_S=.006   # one 5 ms feedback period + 1 ms
+FEEDBACK_CATCH_UP_MAX_WAIT_S=.2
+
+
+def wait_feedback_caught_up(transport,stop_event,clock=time.monotonic,sleep=time.sleep):
+    """Before a segment is accepted, wait until the feedback receiver has caught up after the pre-send collection.
+
+    Field 2026-12-18 (jobs 2e231a91 and 1aa48a9, tree 20261218-5c8b63bd-all): the full collection before each
+    send held this process 36-57 ms; the receiver then worked off the queued UDP packets just when the first
+    command was due (accept + 2 periods), the timed thread did not run for ~4 ms and the empty return stopped
+    SEND_DEADLINE_MISSED with no point sent. Here the clock of the segment starts only once the latest processed
+    sample is at most FEEDBACK_CAUGHT_UP_AGE_S old (the arm is at rest; nothing is sent meanwhile). After
+    FEEDBACK_CATCH_UP_MAX_WAIT_S the submit goes on unchanged and the engine's own freshness rules decide.
+    No monitor threshold changes (user 2026-12-18 "可以，改完建新树")."""
+    started=clock();age=None
+    while True:
+        sample=getattr(transport,'latest',None);now=clock()
+        if sample is not None and isinstance(sample.get('received_s'),(int,float)):
+            age=now-sample['received_s']
+            if 0<=age<=FEEDBACK_CAUGHT_UP_AGE_S:
+                return dict(rule='FEEDBACK_CAUGHT_UP',waited_s=now-started,feedback_age_s=age,age_limit_s=FEEDBACK_CAUGHT_UP_AGE_S)
+        if now-started>=FEEDBACK_CATCH_UP_MAX_WAIT_S or stop_event.is_set():
+            return dict(rule='NOT_CAUGHT_UP_WITHIN_THE_WAIT_ENGINE_RULES_DECIDE',waited_s=now-started,feedback_age_s=age,
+                        age_limit_s=FEEDBACK_CAUGHT_UP_AGE_S,max_wait_s=FEEDBACK_CATCH_UP_MAX_WAIT_S)
+        sleep(.0005)
+
+
 def motion_task_dir(config,package,task_id):
     """The record folder of one submitted segment (the execution process creates it)."""
     root=Path(config['record_root'])
@@ -417,9 +444,12 @@ def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
                     lap('events_file_open')
                     if stop_event.is_set():raise RuntimeError('SUBMISSION_CANCELLED_BEFORE_MOTION')
                     gc_guard.before_send()
+                    caught_up=wait_feedback_caught_up(transport,stop_event)
+                    if stop_event.is_set():raise RuntimeError('SUBMISSION_CANCELLED_BEFORE_MOTION')
                     value=engine.submit(arg['prepared'],transport.latest,task_id,then=then);active_package=arg
                     if chain is not None:value=[task_id,chained_id];chained=None
                     gc_guard.sending()
+                    events.put(dict(kind='start_after_feedback_caught_up',monotonic_s=time.monotonic(),task_id=task_id,**caught_up))
                     lap('engine_submit')
                     if timing.ENABLED:
                         # Only this submit's own spans: never serialize unrelated spans here.

@@ -246,6 +246,8 @@ class Supervisor:
     def tick(self,sample):
         if self.state in TERMINAL or self.state in {'READY','PREPARING'}:return
         now=self.clock()
+        # Record only (user 2026-12-18 "可以，改完建新树"): the previous tick, named when a send is late.
+        previous_tick,self.last_tick_s=getattr(self,'last_tick_s',None),now
         ack=self.io.stop_result()
         if ack is not None and self.state=='STOPPING' and not self.stop_reply_seen:
             self.stop_reply_seen=True;self.stop_ack=ack==0;self.emit('stop_return',return_code=ack,transport=getattr(self.io,'stop_api','FAKE_SDK'))
@@ -289,6 +291,11 @@ class Supervisor:
             begin=self.clock()
             if begin<due:return
             if begin-due>self.c.jitter_s or (self.last_send is not None and begin-self.last_send>self.c.max_send_gap_s):
+                # Record only: how late, and how long the timed thread had not run (thresholds unchanged).
+                self.emit('send_deadline_detail',index=self.index,due_s=due,begin_s=begin,late_s=begin-due,
+                          jitter_limit_s=self.c.jitter_s,gap_since_last_send_s=None if self.last_send is None else begin-self.last_send,
+                          max_send_gap_s=self.c.max_send_gap_s,since_previous_tick_s=None if previous_tick is None else now-previous_tick,
+                          start_time_s=self.start_time)
                 self.stop('SEND_DEADLINE_MISSED');return
             p=pts[self.index]
             try:code=self.io.send(p['q'])
