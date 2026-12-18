@@ -4105,3 +4105,21 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 = af5a089 + 剪叉升降 + 停止标志修复 + 第三层修复；配置 `single_carton.field_obsR_20261217_lift_latest*.json`；现场树
 `/home/jd/eco65-field/20261217-d9ae20c`（`--no-lift` 用 layout_lip）。升降高度只在板子读数 35 mm 附近可信（固件 1.5 倍待改）。
 证据 `docs/evidence/20261217_lift_latest/README.md`。没跑离线重放；物理验收 NOT_RUN。
+
+## 2026-12-18 每箱规划用时：第 0 步基线（离线，只测量）
+
+用户 2026-12-18 交来任务文件 `eco65_plan_overhead_20261218_prompt.md`："按md开干"。分支 `feat/eco65-plan-overhead-20261218`
+（从 5c8b63bd）；原生只装进 `install/moveit-dev25`；现场树、`start.sh`、现场配置不变。
+
+- 只加计时，不改任何判定：原生计时段（dev25）、`tools/planning_breakdown.py`（每箱环节表和墙钟拆分）、
+  `tools/batch_feasibility.py --record-in-plan-process / --gil-probe`（只记录审计与预规划的争用测量）。
+- 13 帧、每帧最多 3 箱、正序倒序各一轮：正吸 p50 8.0 s / p95 8.8 s，顶吸 12.0 / 54.5 s，失败箱 73.8 / 130.1 s。现场口径
+  （观测到 → 计划就绪）：正吸 8.6 / 19.1 s，顶吸 26.2 / 38.6 s，失败箱 7.8 / 90.0 s。
+- 任务文件 §2.4 第 2 条"固定开销比碰撞计算大一到两个数量级"不成立：只有单状态的端点请求大约如此；按箱算，固定开销占墙钟
+  36–43 %，碰撞计算 24–29 %。第 3 条一半成立（中间点阶梯串行、全分辨率、没有粗查，是最大的一类请求；"自碰撞到审计才发现"
+  不成立）。第 4 条成立。
+- 顺带发现一个已有的并发竞争（现场 dev24 也有）：多个线程同时用进程共享的机器人凸体构造 fcl 物体，`computeLocalAABB()` 先把
+  包围盒置成无穷再逐点扩展，另一线程可能读到无穷大（报 `UNKNOWN_FCL_AABB`、错误否决）或半扩展的盒子（偏小，宽相位可能漏判
+  一对）。12-17、12-18 的 13 棵现场树和本任务重放里都没出现过前一种，只在 A1 合成核对里出现过 1 次。修复随 A1 提交。
+
+证据 `docs/evidence/20261218_plan_overhead_step0/README.md`。物理验收 NOT_RUN。

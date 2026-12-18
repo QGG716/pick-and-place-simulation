@@ -257,16 +257,17 @@ def write_json(path, value, name, **dumps_options):
     return write_text(path, text, name)
 
 
-def native_request(client, payload, *, record=None, **kwargs):
+def native_request(client, payload, *, record=None, folder=None, **kwargs):
     """``client.request(payload, **kwargs)`` with round trip and native segments recorded.
 
-    Exactly the caller's keyword arguments are forwarded. ``record`` only
-    labels the measurement. The request is serialized once more, only to
+    Exactly the caller's keyword arguments are forwarded. ``record`` and
+    ``folder`` (the evidence folder name, 2026-12-18 plan overhead step 0) only
+    label the measurement. The request is serialized once more, only to
     measure JSON serialization and size; that time is booked as overhead.
     """
     if not ENABLED:
         return client.request(payload, **kwargs)
-    attrs = dict(record=record)
+    attrs = dict(record=record, folder=folder)
     started = time.monotonic()
     try:
         # Same serializer call as the client; ASCII output, so length == bytes.
@@ -290,6 +291,8 @@ def native_request(client, payload, *, record=None, **kwargs):
     elapsed = time.monotonic()-start
     native = result.pop('native_timing', None) if isinstance(result, dict) else None
     recorder.add('native.request', start, elapsed, status=result.get('status') if isinstance(result, dict) else None,
+                 request_id=result.get('request_id') if isinstance(result, dict) else None,
+                 request_wall_s=result.get('request_wall_s') if isinstance(result, dict) else None,
                  native_output_status=result.get('native_output_status') if isinstance(result, dict) else None,
                  native=native, transport_and_worker_s=result.get('transport_and_worker_s') if isinstance(result, dict) else None,
                  **meta)

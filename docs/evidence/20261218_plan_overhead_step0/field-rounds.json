@@ -1,0 +1,543 @@
+{
+ "schema": "eco65_plan_overhead_field_rounds_v1",
+ "rows": [
+  {
+   "tree": "20261215-5ae519e",
+   "job": "7bc31ae90ab34df9aab0b04a37cd6434",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "070753cf39fc479db10f1c680f405948",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 1.5494068609987153
+  },
+  {
+   "tree": "20261215-90b7300",
+   "job": "252594fe883b4dadb3376fede33cd346",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "c0d5b8a25ae747fba34059e16dfaedb2",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 5.021513351995964
+  },
+  {
+   "tree": "20261215-90b7300",
+   "job": "252594fe883b4dadb3376fede33cd346",
+   "round": 2,
+   "kind": "BATCH_HEAD",
+   "task": "bc1cdff83d5e432f9bd3f5d11cf4cdb1",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 5.652403296000557
+  },
+  {
+   "tree": "20261215-90b7300",
+   "job": "252594fe883b4dadb3376fede33cd346",
+   "round": 3,
+   "kind": "BATCH_HEAD",
+   "task": "73e65f22f80e4a1392fb073c8aeeeb0a",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 9.893456556004821
+  },
+  {
+   "tree": "20261215-90b7300",
+   "job": "252594fe883b4dadb3376fede33cd346",
+   "round": 4,
+   "kind": "BATCH_HEAD",
+   "task": "9d762683816e42f1b76de9a9d1d997b8",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 13.555324810004095
+  },
+  {
+   "tree": "20261215-90b7300",
+   "job": "252594fe883b4dadb3376fede33cd346",
+   "round": 5,
+   "kind": "BATCH_HEAD",
+   "task": "805b8a976c924b6587fba9aeee364f21",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 19.902581964008277
+  },
+  {
+   "tree": "20261215-d833bd1",
+   "job": "a1f487b11673448bad31683bc67d654a",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "4272a0d3432a4b8cb90fba47561dc4ae",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 3.945220210996922
+  },
+  {
+   "tree": "20261215-eeaae8e",
+   "job": "a6fdda0fb3cf49379a027d66e2a4ec42",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "d6675e6e255948818b77535be54fe4f5",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 2.2631792499887524
+  },
+  {
+   "tree": "20261215-eeaae8e",
+   "job": "aabf23f0705841978032e49f5d9bff8d",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "093515c02bca4adaa9f3c538aeb99dce",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 1.481212330996641
+  },
+  {
+   "tree": "20261215-eeaae8e",
+   "job": "c92c1a3ecf114fbf81c00c55516a4bf5",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "46f5dbf0e2d641d48f4a4c76235be6c8",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 1.5365367269987473
+  },
+  {
+   "tree": "20261216-ce0cc43",
+   "job": "14347a97733243fb8b70ce9911cf9761",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "9d0f16a215a2454ba73bacaf891f1485",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 0.5898305700102355
+  },
+  {
+   "tree": "20261216-ce0cc43",
+   "job": "162ea07a5b5d4eac9108df0ab46d5bc2",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "577836a84c434f519876e9762e5a7e37",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 0.525391364004463
+  },
+  {
+   "tree": "20261216-f03c7c1",
+   "job": "587bd756d9f04279b9e6590c0732f53b",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "79ad42bb279a4fabab23003648f017e7",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 5.611926453013439
+  },
+  {
+   "tree": "20261216-f03c7c1",
+   "job": "587bd756d9f04279b9e6590c0732f53b",
+   "round": 2,
+   "kind": "BATCH_HEAD",
+   "task": "e742db60418f4480a83beaaebb8ccaed",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 6.019444707984803
+  },
+  {
+   "tree": "20261216-f03c7c1",
+   "job": "587bd756d9f04279b9e6590c0732f53b",
+   "round": 3,
+   "kind": "BATCH_HEAD",
+   "task": "a5e384e8ec684980b7fdf3ef4a74195b",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 9.668514416000107
+  },
+  {
+   "tree": "20261216-f03c7c1",
+   "job": "587bd756d9f04279b9e6590c0732f53b",
+   "round": 4,
+   "kind": "BATCH_HEAD",
+   "task": "06e49d08a2124e97bf8372b80229e344",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 89.94645798299462
+  },
+  {
+   "tree": "20261217-18a9abd",
+   "job": "0869155c063948c2871181a1706d1d3b",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "3b41309a9aad4b3288cdeacb4152cece",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 5.079870454999764
+  },
+  {
+   "tree": "20261217-31d3625",
+   "job": "7d6819a1b87245e391e93c082628e207",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "476dd9cdf0b449e59305a75817469886",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 89.9516269479991
+  },
+  {
+   "tree": "20261217-3dd040c",
+   "job": "89134528d6154fd0a16a7149d70ab4a1",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "d480b5239eff401ab6e47b0c7dc53d32",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 38.98725343499973
+  },
+  {
+   "tree": "20261217-3dd040c",
+   "job": "89134528d6154fd0a16a7149d70ab4a1",
+   "round": 2,
+   "kind": "BATCH_HEAD",
+   "task": "a3d790dc07ae49b0917e70835433c2af",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 25.159516527999585
+  },
+  {
+   "tree": "20261217-3dd040c",
+   "job": "89134528d6154fd0a16a7149d70ab4a1",
+   "round": 3,
+   "kind": "BATCH_HEAD",
+   "task": "420b3d547d0a4e0b8dc4a96bd71eae8c",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 10.442988963000971
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "75f0029763ea4a5d8f0c0988a65c2899",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "1d1bddc7d47447ab977f7a9e8c33ec10",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 24.07301943299899
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "ccd5557e7fb94bdba303448bab4c5c46",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "b94860c7533943ccb7868bde53fa241d",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 9.334236651000538
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "ccd5557e7fb94bdba303448bab4c5c46",
+   "round": 2,
+   "kind": "BATCH_HEAD",
+   "task": "6264dddad99e4283b4cdf8094fdc03cc",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 14.094427496998833
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "ccd5557e7fb94bdba303448bab4c5c46",
+   "round": null,
+   "kind": "IN_BATCH_PREPLAN",
+   "task": null,
+   "outcome": "PlanningBudgetExhausted: PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:OMPL_FALLBACK_NOT_STARTED:2 candidates",
+   "grip": "IN_BATCH",
+   "planning_s": 18.376556474002427
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "ccd5557e7fb94bdba303448bab4c5c46",
+   "round": 3,
+   "kind": "BATCH_HEAD",
+   "task": "470c5790cba5457cbc2e6bb5b8a1a86f",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 26.54379129500012
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "ccd5557e7fb94bdba303448bab4c5c46",
+   "round": 4,
+   "kind": "BATCH_HEAD",
+   "task": "aa9afe8c00814ea8a9ea3dc8e17ed1ff",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 13.939539991999482
+  },
+  {
+   "tree": "20261217-3dd040c-gate80",
+   "job": "ccd5557e7fb94bdba303448bab4c5c46",
+   "round": 5,
+   "kind": "BATCH_HEAD",
+   "task": "cf821db52dbd4c45a4498c66fdb37482",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 30.65670555000179
+  },
+  {
+   "tree": "20261217-497c9df",
+   "job": "44b6060ff87f4bca9c5dca3e348f9046",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "edece17f37b74b00803011b837fa5982",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 15.659816041999875
+  },
+  {
+   "tree": "20261217-497c9df",
+   "job": "44b6060ff87f4bca9c5dca3e348f9046",
+   "round": null,
+   "kind": "IN_BATCH_PREPLAN",
+   "task": null,
+   "outcome": "PLAN_READY",
+   "grip": "IN_BATCH",
+   "planning_s": 9.689659534000384
+  },
+  {
+   "tree": "20261217-497c9df",
+   "job": "44b6060ff87f4bca9c5dca3e348f9046",
+   "round": 2,
+   "kind": "PROMOTED_PREPLAN",
+   "task": "0e9c1f1caefd4fe68b52c1a792c53984",
+   "plan_source": "BATCH_PREPLAN_DIRECT_FROM_RELEASE",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 0.0005701899990526726
+  },
+  {
+   "tree": "20261217-497c9df",
+   "job": "44b6060ff87f4bca9c5dca3e348f9046",
+   "round": null,
+   "kind": "IN_BATCH_PREPLAN",
+   "task": null,
+   "outcome": "PLAN_READY",
+   "grip": "IN_BATCH",
+   "planning_s": 15.548324924999179
+  },
+  {
+   "tree": "20261217-497c9df",
+   "job": "44b6060ff87f4bca9c5dca3e348f9046",
+   "round": 3,
+   "kind": "PROMOTED_PREPLAN",
+   "task": "8188a07a69004da0a391e9eeb6e3e710",
+   "plan_source": "BATCH_PREPLAN_DIRECT_FROM_RELEASE",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 0.0002777800000330899
+  },
+  {
+   "tree": "20261217-497c9df",
+   "job": "44b6060ff87f4bca9c5dca3e348f9046",
+   "round": 4,
+   "kind": "BATCH_HEAD",
+   "task": "98ff31d55dda44d098fbfb6a0d197d36",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 1.3112169380001433
+  },
+  {
+   "tree": "20261217-6944926",
+   "job": "ec31040af02640c8a45dbb8a7250dda9",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "5f4f17a74deb4909940a2f0f3c6b1176",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 77.27359148899995
+  },
+  {
+   "tree": "20261217-86fb39c",
+   "job": "8fc154b3fabc46bcb16f948c0ad10b0a",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "a2aedb3486c8432882cf0d0aa2e08247",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 16.296242111999163
+  },
+  {
+   "tree": "20261217-86fb39c",
+   "job": "8fc154b3fabc46bcb16f948c0ad10b0a",
+   "round": 2,
+   "kind": "BATCH_HEAD",
+   "task": "e1ee637429444548a5605cca1a2ecde4",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 18.862288989999797
+  },
+  {
+   "tree": "20261217-86fb39c",
+   "job": "8fc154b3fabc46bcb16f948c0ad10b0a",
+   "round": 3,
+   "kind": "BATCH_HEAD",
+   "task": "213d2ec0e1604358b48c1f4c261a8b7d",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 5.273461879999559
+  },
+  {
+   "tree": "20261217-86fb39c",
+   "job": "8fc154b3fabc46bcb16f948c0ad10b0a",
+   "round": 4,
+   "kind": "BATCH_HEAD",
+   "task": "4e7a70c28f654f96a8678c9104e4991a",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 7.951485741000397
+  },
+  {
+   "tree": "20261217-af5a089",
+   "job": "9803857e98f546158691a44bc9c55419",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "d66f68af9b9147f59a5515196091c81d",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 90.00210289400093
+  },
+  {
+   "tree": "20261217-cc22e66",
+   "job": "6c9672cc1aed41b18c58e5f75e2553be",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "d2ce4343a1824012a69f373d49898daf",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 6.862558796000485
+  },
+  {
+   "tree": "20261217-cc22e66",
+   "job": "6c9672cc1aed41b18c58e5f75e2553be",
+   "round": null,
+   "kind": "IN_BATCH_PREPLAN",
+   "task": null,
+   "outcome": "PLAN_READY",
+   "grip": "IN_BATCH",
+   "planning_s": 10.605093295000188
+  },
+  {
+   "tree": "20261217-cc22e66",
+   "job": "6c9672cc1aed41b18c58e5f75e2553be",
+   "round": 2,
+   "kind": "PROMOTED_PREPLAN",
+   "task": "250b1bd100954297804822c3ed02be20",
+   "plan_source": "BATCH_PREPLAN_DIRECT_FROM_RELEASE",
+   "outcome": "PLAN_READY",
+   "grip": "FRONT",
+   "planning_s": 0.0002897459999076091
+  },
+  {
+   "tree": "20261217-cc22e66",
+   "job": "6c9672cc1aed41b18c58e5f75e2553be",
+   "round": 3,
+   "kind": "BATCH_HEAD",
+   "task": "6d670fca011449818f6c95cc3aef6642",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 26.206377425000028
+  },
+  {
+   "tree": "20261217-cc22e66",
+   "job": "6c9672cc1aed41b18c58e5f75e2553be",
+   "round": null,
+   "kind": "IN_BATCH_PREPLAN",
+   "task": null,
+   "outcome": "PlanningBudgetExhausted: PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:NATIVE_DEADLINE:release-region-transfer-lin",
+   "grip": "IN_BATCH",
+   "planning_s": 20.014778025999476
+  },
+  {
+   "tree": "20261217-cc22e66",
+   "job": "6c9672cc1aed41b18c58e5f75e2553be",
+   "round": 4,
+   "kind": "BATCH_HEAD",
+   "task": "8e91b319edaf4be49079636aa59d8491",
+   "plan_source": "BATCH_HEAD",
+   "outcome": "PLAN_READY",
+   "grip": "TOP",
+   "planning_s": 38.107061554999746
+  },
+  {
+   "tree": "20261217-d9ae20c",
+   "job": "1a15893f121143e59bba3b5e9e0b3ade",
+   "round": 1,
+   "kind": "BATCH_HEAD",
+   "task": "7b4c0b096e804fbe84497da4d14d1ace",
+   "plan_source": null,
+   "outcome": "FAILED",
+   "grip": null,
+   "planning_s": 90.00059143500039
+  }
+ ],
+ "summary": {
+  "FAILED": {
+   "n": 16,
+   "p50": 7.761429709000367,
+   "p95": 90.00096929975052,
+   "max": 90.00210289400093
+  },
+  "FRONT": {
+   "n": 16,
+   "p50": 8.642861196000467,
+   "p95": 19.122362233501917,
+   "max": 19.902581964008277
+  },
+  "TOP": {
+   "n": 9,
+   "p50": 26.206377425000028,
+   "p95": 38.635176682999735,
+   "max": 38.98725343499973
+  },
+  "IN_BATCH": {
+   "n": 3,
+   "p50": 10.605093295000188,
+   "p95": 15.05400176199928,
+   "max": 15.548324924999179
+  }
+ }
+}

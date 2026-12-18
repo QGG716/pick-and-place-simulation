@@ -1,3 +1,28 @@
+# December 18: per-carton planning time, step 0 baseline (task eco65_plan_overhead_20261218, offline)
+
+User 2026-12-18 with the task file `eco65_plan_overhead_20261218_prompt.md`: "按md开干" (first stage: A1-A5 without any
+criterion change, B items offline diagnostics only). Branch `feat/eco65-plan-overhead-20261218` from 5c8b63bd; native only
+into `install/moveit-dev25`; the field trees, `start.sh` and the active field configuration unchanged. Evidence
+`docs/evidence/20261218_plan_overhead_step0/README.md`.
+
+- Step 0 (measurement only, no decision changed): native timing spans (M710_NATIVE_TIMING=1; request parse, scene handle,
+  scene diff / ACM / attachment, allowed-pairs derivation, single-carton contact, Clearance and ClearanceWorkspace parts,
+  legacy checkCollision, path checks, Pilz / OMPL, reply) in dev25; `tools/planning_breakdown.py` (per-carton phase table,
+  requests per candidate / segment / branch, wall-clock split fixed / collision / solve / transport / Python, bytes written);
+  `tools/batch_feasibility.py --record-in-plan-process / --gil-probe` (contention measurement of item 4).
+- Baseline, 13 frames, `--max-cartons 3`, two normal rounds in opposite order (base-n1 / base-n2) + one deterministic:
+  front p50 8.0 s / p95 8.8 s, top p50 12.0 / p95 54.5, failed p50 73.8 / p95 130.1; field rounds (observed -> plan ready):
+  front 8.6 / 19.1, top 26.2 / 38.6, failed 7.8 / 90.0.
+- Task claim 2 ("fixed per-request overhead one to two orders above the collision work") is refuted: it holds for
+  single-state endpoint requests only; per carton fixed 36-43 % vs collision 24-29 % of the wall clock. Claim 3 half holds (the
+  via ladder is serial, full resolution, no coarse check - the largest request class; the self-collision part is refuted, see
+  `docs/evidence/20261218_plan_overhead_a3/README.md`). Claim 4 holds (failed cartons walk the whole search surface).
+- Found, not introduced here: a data race in ClearanceWorkspace (also in field dev24): concurrent sc_validate_group threads
+  build fcl objects on a process-shared robot convex whose computeLocalAABB() writes (+max, -max) first; a reader may get an
+  infinite box (UNKNOWN_FCL_AABB, false refusal; seen once in a synthetic A1 check, never in the 13 field trees of 12-17 / 12-18
+  or the replays) or a half-expanded one (too small, a pair could be cleared by the broad phase). Fixed in the A1 commit
+  (SharedConvex: the same fcl local AABB computed once before sharing, bitwise identical values). Physical acceptance NOT_RUN.
+
 # December 18: unresolved top face in the target order, batch preplan early end, release points in an in-order window (offline)
 
 User 2026-12-17 (run at 00:30 2026-12-18): "明天凌晨0点30分，开始改'回顾中发现、还没有任何会话做的事'，去改这里面的2、3、5这3条"

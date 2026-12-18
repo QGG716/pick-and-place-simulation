@@ -18,6 +18,8 @@ namespace m710 {
 using Json = nlohmann::json;
 // One immutable world/ACM/policy context per candidate; never captures q_start.
 class Clearance {
+  // Measurement only (M710_NATIVE_TIMING=1, 2026-12-18): start of member initialisation (the ACM copy below).
+  std::chrono::steady_clock::time_point ctor_start_=std::chrono::steady_clock::now();
   collision_detection::CollisionEnvConstPtr env_;
   collision_detection::AllowedCollisionMatrix acm_;
   Json policy_;
@@ -71,12 +73,14 @@ public:
   Clearance(const planning_scene::PlanningSceneConstPtr& scene, const Json& policy, const std::string& mode="optimized",
             NativeDeadlinePtr deadline={},const Json& request=nullptr)
     : env_(scene->getCollisionEnvUnpadded()), acm_(scene->getAllowedCollisionMatrix()), policy_(policy), mode_(mode),deadline_(std::move(deadline)) {
+    if(NativeTiming::enabled())NativeTiming::instance().add("sub.clearance.member_init",elapsed(ctor_start_));
     const bool process=policy.at("schema")=="m710_native_process_clearance_v1";
     eco65_=policy.at("schema")=="eco65_native_process_clearance_v1" ||
       policy.at("schema")=="eco65_native_empty_clearance_v1" ||
       policy.at("schema")=="eco65_native_single_carton_clearance_v1";
     if(policy.at("schema")=="eco65_native_single_carton_clearance_v1")
-      single_carton_=std::make_unique<SingleCartonContact>(request,deadline_);
+      {NativeSpan span("clearance.single_carton_contact_construct");single_carton_=std::make_unique<SingleCartonContact>(request,deadline_);}
+    auto checks_span=std::make_unique<NativeSpan>("sub.clearance.policy_checks");
     // Optional (physical single carton only): a sample bitwise equal to the
     // immediately preceding, already passed sample (the endpoint shared by
     // two adjacent edges) is not checked twice. The checked state set and
@@ -215,6 +219,7 @@ public:
     if(scene->getCollisionDetectorName()!="FCL") throw std::runtime_error("FCL_REQUIRED");
     if(mode!="reference" && mode!="optimized") throw std::runtime_error("UNKNOWN_CLEARANCE_MODE");
     if(eco65_ && mode!="optimized") throw std::runtime_error("ECO65_EXPLICIT_CONVEX_WORKSPACE_REQUIRED");
+    checks_span.reset();
     if(mode=="optimized") {
       const auto* fcl=dynamic_cast<const collision_detection::CollisionEnvFCL*>(env_.get());
       if(!fcl) throw std::runtime_error("FCL_REQUIRED");
@@ -249,6 +254,7 @@ public:
         if(search_objects.empty())throw std::runtime_error("SEARCH_OBJECT_RESERVE_OBJECT_INVALID");
         if(!pair_cache_key.empty())pair_cache_key+=s.dump();
       }
+      NativeSpan workspace_span("clearance.workspace_allocation");
       workspace_=std::make_unique<ClearanceWorkspace>(*fcl,scene,[this](const auto& a,auto ta,const auto& b,auto tb){return required(a,ta,b,tb);},eco65_,search_payload_reserve,deadline_,bool(single_carton_),two_level_,
         adaptive_?m710::nativeFrames().planning_group:std::string(),pair_cache_key,search_objects,search_object_reserve);
       profile_["workspace_allocation_s"]=elapsed(preparing);

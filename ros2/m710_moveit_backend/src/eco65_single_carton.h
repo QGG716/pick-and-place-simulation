@@ -7,12 +7,22 @@
 #include <vector>
 #include "native_robot.h"
 #include "native_deadline.h"
+#include "native_timing.h"
+#include <chrono>
 namespace m710 {
 // Physical contact permission is confined to source-bound terminal skirts and
 // a named box. Loaded support permission is source-bound with a penetration
 // guard; no robot, rigid tool, unnamed neighbour or unknown exemption.
 class SingleCartonContact {
   using J=nlohmann::json;
+  // Measurement only (M710_NATIVE_TIMING=1, 2026-12-18 plan overhead step 0): constructor laps ("sub.contact.*").
+  std::chrono::steady_clock::time_point ctor_start_=std::chrono::steady_clock::now();
+  struct Lap {
+    const char* name;std::chrono::steady_clock::time_point t;bool on;
+    Lap(const char* n,std::chrono::steady_clock::time_point s):name(n),t(s),on(NativeTiming::enabled()) {}
+    void next(const char* n) {if(on){const auto now=std::chrono::steady_clock::now();NativeTiming::instance().add(name,std::chrono::duration<double>(now-t).count());t=now;}name=n;}
+    ~Lap() {next(nullptr);}
+  };
   J spec_; Eigen::Isometry3d target_, flange_cad_;
   std::vector<Eigen::Vector3d> rings_, sealing_rings_, corners_;
   std::vector<std::pair<Eigen::Vector3d,double>> support_planes_;
@@ -69,6 +79,7 @@ class SingleCartonContact {
   // The collision permissions this request implies (identical to the list a request must carry).
   const J& allowedPairs() const {return allowed_;}
   explicit SingleCartonContact(const J& req,NativeDeadlinePtr deadline={}):spec_(req.at("single_carton_contact")),deadline_(std::move(deadline)) {
+    Lap lap("sub.contact.spec_copy",ctor_start_);lap.next("sub.contact.face_checks");
     if(req.at("identity").value("policy_scope",std::string())!="PHYSICAL_SINGLE_CARTON" || req.contains("process_policy"))
       throw std::runtime_error("SINGLE_CARTON_SCOPE_INVALID");
     const auto& g=spec_.at("geometry");const std::string target=spec_.at("target_id");
@@ -119,11 +130,13 @@ class SingleCartonContact {
        (patch_center_.head<2>().cwiseAbs()+patch_half_-half_.head<2>()).maxCoeff()>1e-7 ||
        (!partial && !measured && !measured_side && (patch_center_.head<2>().norm()>1e-7 || (patch_half_-half_.head<2>()).norm()>1e-9)))
       throw std::runtime_error("SINGLE_CARTON_FACE_NOT_BOUND_TO_BOX");
+    lap.next("sub.contact.target_world_lookup");
     bool target_found=false;
     for(const auto& b:req.at("world"))if(b.at("id")==target) {
       target_found=b.at("pose")==spec_.at("target_pose") && b.at("size")==spec_.at("size_m");
     }
     if(!target_found)throw std::runtime_error("SINGLE_CARTON_TARGET_WORLD_MISMATCH");
+    lap.next("sub.contact.cups_contours");
     J allowed=J::array({J::array({"base_link","robot_mount_plate"})});J lips=J::array();
     const auto ids=spec_.at("active_ids");
     const auto connected=g.at("connected_cup_ids");
@@ -157,6 +170,7 @@ class SingleCartonContact {
       }
       if(!found)throw std::runtime_error("SINGLE_CARTON_UNKNOWN_CAD_SEAL");
     }
+    lap.next("sub.contact.loaded_supports");
     if(loaded_) {
       const auto& a=req.at("attachment");
       if(a.at("id")!=target || a.at("size")!=spec_.at("size_m") || a.at("touch_links")!=lips)
@@ -204,6 +218,7 @@ class SingleCartonContact {
     // support-plane rule (it is not in "supports"). Robot, tool and cups keep
     // every rule; the caller re-checks the sent path with the unchanged rules
     // as a record only. Capability payload_support_record_only_v1.
+    lap.next("sub.contact.payload_record_only_lists");
     if(spec_.contains("payload_support_record_only")) {
       const auto& ps=spec_.at("payload_support_record_only");
       if(!ps.is_object() || !ps.contains("basis") || !ps.at("basis").is_string() || ps.at("basis").get<std::string>().empty())
@@ -268,6 +283,7 @@ class SingleCartonContact {
     // flexible terminal lip of every connected cup may touch the named
     // neighbouring-carton objects; rigid inserts, the tool body and the robot
     // keep every pair rule. Object categories and identity are checked here.
+    lap.next("sub.contact.neighbor_lip");
     if(spec_.contains("neighbor_lip_contact")) {
       const auto& nl=spec_.at("neighbor_lip_contact");
       if(nl.value("basis",std::string()).empty())throw std::runtime_error("SINGLE_CARTON_NEIGHBOR_LIP_BASIS_REQUIRED");
@@ -316,6 +332,7 @@ class SingleCartonContact {
     // may touch the target envelope; connectors, plates, the rest of the tool
     // and the robot keep every pair rule against it. The caller records the
     // contacts with a separate check without this permission.
+    lap.next("sub.contact.target_cup_approach");
     if(spec_.contains("target_cup_approach_contact")) {
       const auto& tc=spec_.at("target_cup_approach_contact");
       if(!tc.is_object() || tc.value("basis",std::string()).empty())
@@ -334,6 +351,7 @@ class SingleCartonContact {
     // plates, the rest of the tool, the robot and the payload keep every pair rule against them. The
     // caller re-checks the sent paths without this permission as a record only. Every stage.
     // Capability layout_lip_contact_record_only_v1.
+    lap.next("sub.contact.layout_lip");
     if(spec_.contains("layout_lip_contact")) {
       const auto& ll=spec_.at("layout_lip_contact");
       if(!ll.is_object() || ll.value("basis",std::string()).empty())
@@ -357,6 +375,7 @@ class SingleCartonContact {
     // NATIVE_FROM_SPEC carries no allowed_pairs; the worker derives them here (allowedPairs()) at its entry
     // and puts them into the request, so every later reader, and this check, sees the derived list.
     // A request carrying a list keeps the unchanged exact comparison.
+    lap.next("sub.contact.final");
     allowed_=allowed;
     if(req.contains("allowed_pairs")) {
       if(req.at("allowed_pairs")!=allowed)throw std::runtime_error("SINGLE_CARTON_EXTRA_COLLISION_PERMISSION");

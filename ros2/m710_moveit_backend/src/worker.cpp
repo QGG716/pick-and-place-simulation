@@ -1350,9 +1350,10 @@ public:
     const bool geometry_ref=input.is_object() && input.contains("single_carton_contact") &&
       input.at("single_carton_contact").is_object() && input.at("single_carton_contact").contains("geometry_ref");
     const bool pairs=nativePairs(input);
-    if(handle) {expanded=expandSceneHandle(input);world_from_handle=true;}
-    else if(geometry_ref||pairs)expanded=input;
-    if(geometry_ref)expandGeometryRef(expanded);
+    // Measurement only (M710_NATIVE_TIMING=1, 2026-12-18 plan overhead step 0): the request entry's own copies.
+    if(handle) {m710::NativeSpan span("dispatch.scene_handle_expand");expanded=expandSceneHandle(input);world_from_handle=true;}
+    else if(geometry_ref||pairs) {m710::NativeSpan span("dispatch.request_copy");expanded=input;}
+    if(geometry_ref) {m710::NativeSpan span("dispatch.geometry_ref_expand");expandGeometryRef(expanded);}
     if(pairs)expandAllowedPairs(expanded);
     const J& req=(handle||geometry_ref||pairs)?expanded:input;
     struct HandleFlagReset {bool& flag;~HandleFlagReset(){flag=false;}} handle_flag_reset{world_from_handle};
@@ -1380,12 +1381,19 @@ public:
                                              const moveit::core::RobotState& state,std::string& attached_id) const {
     const auto& base=from;
     auto scene_setup=std::make_unique<m710::NativeSpan>("scene.diff_acm_attachment");
-    auto scene=base->diff(); scene->decoupleParent(); scene->setCurrentState(state);
+    // Measurement only (M710_NATIVE_TIMING=1, 2026-12-18 plan overhead step 0): nested "sub." spans.
+    planning_scene::PlanningScenePtr scene;
+    {m710::NativeSpan span("sub.scene.diff");scene=base->diff();}
+    {m710::NativeSpan span("sub.scene.decouple");scene->decoupleParent();}
+    {m710::NativeSpan span("sub.scene.set_state");scene->setCurrentState(state);}
+    {m710::NativeSpan span("sub.scene.acm_allowed_pairs");
     auto& acm=scene->getAllowedCollisionMatrixNonConst();
-    for(const auto& pair:req.at("allowed_pairs")) acm.setEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),true);
+    for(const auto& pair:req.at("allowed_pairs")) acm.setEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),true);}
+    {m710::NativeSpan span("sub.scene.mast_absent_fixed");
     m710::applyMastContactRecordOnly(*scene,req);
     m710::applyAbsentToolParts(*scene,req);
-    m710::applyLayoutFixedMounts(*scene,req);
+    m710::applyLayoutFixedMounts(*scene,req);}
+    m710::NativeSpan attach_span("sub.scene.attach");
     if(!req.at("attachment").is_null()) {
       auto b=req.at("attachment"); attached_id=b.at("id");
       // A single object identity moves from world to attached; never duplicates.
@@ -1425,7 +1433,7 @@ public:
         } else if(req.at("process_policy").at("cups")!=bound_process_geometry.at("cups") ||
                   req.at("process_policy").at("flange_from_physical_contact")!=bound_process_geometry.at("flange_from_physical_contact"))
             throw std::runtime_error("PROCESS_CUP_GEOMETRY_BINDING_MISMATCH");
-        process=std::make_shared<m710::ProcessPolicy>(scene,req,cycle_binding?native_deadline:nullptr);
+        {m710::NativeSpan span("process_policy.construct");process=std::make_shared<m710::ProcessPolicy>(scene,req,cycle_binding?native_deadline:nullptr);}
       }
       if((req.at("clearance_policy").at("schema")=="m710_native_process_clearance_v1" ||
           req.at("clearance_policy").at("schema")=="eco65_native_process_clearance_v1") && !process && op!="build_static_prior")

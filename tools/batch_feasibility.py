@@ -50,6 +50,35 @@ def observation(q, model, scene, obs, return_j1_rad=None):
                                                  q_start=list(map(float, q))))
 
 
+class GilProbe:
+    """--gil-probe (measurement only): a daemon thread asks for a 1 ms sleep in a loop; how much later than asked it
+    runs again is the time it waited for the interpreter (GIL) and the CPU. mark() / summary(mark) give the samples
+    of one window."""
+    def __init__(self, period_s=0.001):
+        import threading
+        self.period = period_s; self.samples = []; self.lock = threading.Lock()
+        threading.Thread(target=self.run, daemon=True, name='gil-probe').start()
+
+    def run(self):
+        while True:
+            t = time.perf_counter(); time.sleep(self.period); late = time.perf_counter() - t - self.period
+            with self.lock:
+                self.samples.append(late)
+
+    def mark(self):
+        with self.lock:
+            return len(self.samples)
+
+    def summary(self, mark):
+        with self.lock:
+            s = np.asarray(self.samples[mark:], float)
+        if not len(s):
+            return dict(samples=0)
+        return dict(samples=int(len(s)), late_p50_ms=float(np.percentile(s, 50) * 1e3), late_p95_ms=float(np.percentile(s, 95) * 1e3),
+                    late_p99_ms=float(np.percentile(s, 99) * 1e3), late_max_ms=float(s.max() * 1e3),
+                    late_over_5ms=int((s > .005).sum()), late_over_20ms=int((s > .02).sum()), late_sum_s=float(s.sum()))
+
+
 def copy_stores(source, target):
     for name in ('cross-cycle-inheritance.json', 'release-side-cache.json'):
         if (source / name).is_file():
@@ -97,6 +126,13 @@ def main():
     ap.add_argument('--repeat-last', type=int, default=0,
                     help='round 2 2.4 pseudo batch: after the queue, plan the last carton again N times on the same predicted scene '
                          '(scheduling measurement only: pool and record-audit waits; not a batch of distinct cartons)')
+    ap.add_argument('--record-in-plan-process', action='store_true',
+                    help='2026-12-18 plan overhead step 0 item 4 (measurement only): with record_only_audits.runner PLAN_PROCESS the '
+                         'offline planner is not the planning process, so every record-only audit ends PLAN_PROCESS_NOT_AVAILABLE '
+                         'at once; this runs them here on the dedicated record worker, as the field planning process does')
+    ap.add_argument('--gil-probe', action='store_true',
+                    help='2026-12-18 plan overhead step 0 item 4 (measurement only): a thread sleeps 1 ms in a loop and records how late '
+                         'it wakes (interpreter / GIL contention), and the process CPU time per carton is recorded')
     ap.add_argument('--stores', help='2026-12-16: folder whose cross-cycle-inheritance.json / release-side-cache.json the planner starts '
                                      'from and which is updated afterwards (several frames replayed as one job)')
     a = ap.parse_args()
@@ -148,10 +184,14 @@ def main():
     model = CoordinateModel(URDF, URDF_SHA, installation.world_from_base, installation.tool)
     planner = SinglePlanner(config, load_mapping(config['execution']['mapping']), Authority('eco65_single_carton_segment_v1'), model)
     planner.build()
+    if a.record_in_plan_process:
+        planner.in_plan_process = True   # as plan_process.serve sets it in the field planning process
+    probe = GilProbe() if a.gil_probe else None
     if config.get('resident_workers'):
         planner.resident_pool().wait_ready(240.)
     cache = planner.job_cache_begin('offline-0f-' + record.name[:8]) if a.job_cache else None
     rows = []; taken = []; prev = None; stop = None; remaining = list(queue); repeats = 0; last = None
+    timing_events = []  # ECO65_TIMING=1 only: every span of this run, also written per carton (plan overhead step 0)
     report = dict(schema='eco65_batch_feasibility_0f_v1', record=str(record), observation_id=scene['observation_id'], q_start=q, hidden_behind_taken=hidden_behind['mode'],
                   taken_carton_pieces='KEPT' if taken_pieces is None else taken_pieces['mode'],
                   next_carton_start='RELEASE_POSE_DIRECT' if direct else 'OBSERVATION_START',
@@ -179,6 +219,7 @@ def main():
                     chosen = (((prev['plan'].get('release_pose') or {}).get('evidence') or {}).get('release_region') or {}).get('chosen') or {}
                     planner.region_warm_start_point = chosen.get('point')
             started = time.monotonic(); error = None; plan = None
+            cpu0 = time.process_time(); probe_mark = None if probe is None else probe.mark()
             try:
                 if prev is None:
                     plan = planner.plan_cycle(observation(start, model, world_scene, obs), world_boxes, folder, lambda _: None, list(remaining),
@@ -194,9 +235,20 @@ def main():
             finally:
                 planner.next_drop_obstacle = None
             elapsed = time.monotonic() - started
+            if timing.ENABLED:
+                # Measurement only (2026-12-18 plan overhead step 0): this carton's spans with the planning start on the
+                # same monotonic clock; spans still running (record-only audits, cleanup) land in the next carton's file.
+                events, overhead = timing.recorder.take(None); timing_events.extend(events)
+                (folder / 'timing-events.json').write_text(json.dumps(dict(
+                    schema='eco65_batch_feasibility_timing_events_v1', carton=k, planning_started_monotonic_s=started,
+                    planning_s=elapsed, measurement_overhead_s=overhead, events=events), default=str))
             row = dict(carton=k, start=list(map(float, start)), remaining=list(remaining), planning_s=elapsed,
                        outcome='PLAN_READY' if plan else 'NO_PLAN', error=error, predicted_scene=prediction,
                        **({} if not pseudo else dict(pseudo_repeat=repeats)))
+            if probe is not None:
+                # Measurement only: this process's CPU seconds over the carton's planning window (all its threads,
+                # record-only audit threads included; the native workers are other processes) and the probe's lateness.
+                row.update(process_cpu_s=time.process_time() - cpu0, gil_probe=probe.summary(probe_mark))
             if plan and not pseudo:
                 last = dict(taken=list(taken), prev=prev, remaining=list(remaining))
             if plan and pseudo:
@@ -220,6 +272,13 @@ def main():
         if membership.get('stopped_at_unresolved') is not None:
             stop += '_THEN_UNRESOLVED_CARTON_FOR_ANOTHER_VIEW'
     finally:
+        if a.record_in_plan_process:
+            # Measurement only: let every record-only audit thread finish so its record (and wall time) is written.
+            import threading
+            waited = time.monotonic()
+            for thread in [t for t in threading.enumerate() if t.name.startswith('record-only-audits')]:
+                thread.join(600)
+            report['record_audits_wait_after_last_carton_s'] = time.monotonic() - waited
         if cache is not None:
             report['job_cache'] = dict(cache, **planner.job_cache_end('OFFLINE_FRAME_DONE'))
         planner.authority.invalidate(); planner.close()
@@ -230,7 +289,9 @@ def main():
                   pseudo_repeats=repeats)
     if timing.ENABLED:
         # Round 2 2.4: the waits and pool starts of this run (spans of this process).
-        events, _ = timing.recorder.take(None)
+        events, _ = timing.recorder.take(None); events = timing_events + events
+        (out / 'timing-events-after-last-carton.json').write_text(json.dumps(dict(
+            schema='eco65_batch_feasibility_timing_events_v1', events=events[len(timing_events):]), default=str))
         names = ('native.resident_wait_ready', 'plan_cycle.wait_previous_record_audits', 'native.resident_pool_created',
                  'native.record_worker_pool_created', 'native.record_worker_wait_ready', 'plan_cycle.record_after_plan_ready',
                  'native.resident_handback_wait')

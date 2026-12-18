@@ -1584,7 +1584,7 @@ class SinglePlanner(EmptyPlanner):
         return dict(request,request_budget_s=min(budget,left),
                     absolute_deadline_monotonic_s=self.deadline-DEADLINE_REPLY_RESERVE_S,
                     deadline_clock_reference_monotonic_s=self.deadline_reference)
-    def bounded_request(self,client,payload,timeout,cancelled,name):
+    def bounded_request(self,client,payload,timeout,cancelled,name,folder=None):
         """``client.request`` that returns or is classified by the unified deadline.
 
         The request runs on a per-client IPC thread. At the deadline the caller
@@ -1603,7 +1603,7 @@ class SinglePlanner(EmptyPlanner):
             # worker replies and stays usable for later tasks.
             stop=lambda:(cancelled is not None and cancelled()) or time.monotonic()>=deadline
         future=entry[1].submit(timing.native_request,client,payload,timeout=min(timeout,left+DEADLINE_IPC_GRACE_S),
-                               cancelled=stop,record=name)
+                               cancelled=stop,record=name,folder=folder)
         try:return future.result(timeout=max(0.,deadline-time.monotonic()))
         except FutureTimeout:
             with self.pool_lock:self.abandoned.add(id(client))
@@ -3041,7 +3041,8 @@ class SinglePlanner(EmptyPlanner):
         record=dict(request=request if record_view is None else record_view(request),status='PENDING',ipc_timeout_s=timeout)
         timing.write_json(path,record,'native-record:pending')
         try:
-            result=timing.native_request(client or self.client,request,timeout=timeout,cancelled=cancelled,record=name)
+            result=timing.native_request(client or self.client,request,timeout=timeout,cancelled=cancelled,record=name,
+                                         folder=getattr(folder,'name',None))
             record.update(status='REPLIED',result=result,elapsed_s=time.monotonic()-started)
             return result
         except Exception as error:
@@ -3069,7 +3070,7 @@ class SinglePlanner(EmptyPlanner):
                                            solver_budget_from_deadline=capped))
         timing.write_json(path,record,'native-record:pending')
         try:
-            result=self.bounded_request(client,request,timeout,cancelled,name)
+            result=self.bounded_request(client,request,timeout,cancelled,name,getattr(folder,'name',None))
             record.update(status='REPLIED',result=result,elapsed_s=time.monotonic()-started)
             if self.deadline_outcome(result,capped):
                 record['status']='PLANNING_BUDGET_EXHAUSTED'
@@ -3103,8 +3104,8 @@ class SinglePlanner(EmptyPlanner):
             timing.write_json(path,record,'native-record:pending');records.append(record)
         started=time.monotonic()
         try:
-            if self.deadline is not None:reply=self.bounded_request(client,group,timeout,cancelled,group_name)
-            else:reply=timing.native_request(client,group,timeout=timeout,cancelled=cancelled,record=group_name)
+            if self.deadline is not None:reply=self.bounded_request(client,group,timeout,cancelled,group_name,getattr(folder,'name',None))
+            else:reply=timing.native_request(client,group,timeout=timeout,cancelled=cancelled,record=group_name,folder=getattr(folder,'name',None))
         except Exception as error:
             for record,path in zip(records,paths):
                 record.update(status='REQUEST_FAILED',error=str(error),elapsed_s=time.monotonic()-started)
