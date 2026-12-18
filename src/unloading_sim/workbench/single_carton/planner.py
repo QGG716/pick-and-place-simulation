@@ -6842,7 +6842,7 @@ class SinglePlanner(EmptyPlanner):
         deferred one that is never resumed is recorded DEFERRED_NOT_RESUMED (not searched to the end, not infeasible).
         Target blocks, cancellation and the deadline propagate unchanged (budget exhaustion is never retried)."""
         from .pipeline import pipelined_candidates
-        from .planning_options import setting,extra_placements
+        from .planning_options import setting,extra_placements,skip_on_carton_path,carton_blocked_front_pulls,preferred_profile
         policy=setting(self.site,'top_placement_recovery');limit=extra_placements(self.site)
         started=time.monotonic();phases=[];deferred=[];used=[]
         for row in order:
@@ -6883,6 +6883,16 @@ class SinglePlanner(EmptyPlanner):
         if result is not None:return result
         for k in range(1,limit+1):
             if cancelled():raise ValueError('CANCELLED')
+            if skip_on_carton_path(self.site):
+                # The carried carton sweeps the same straight pull from every placement: a front pull rejected for the
+                # carton itself fails at every placement (planning_options.carton_path_failure).
+                rejected=[e.state.get('rejected') or [] for _,e,_ in deferred]
+                pulls=sorted({x.get('profile') for r in rejected for x in r if preferred_profile(x.get('profile'))})
+                blocked,every=carton_blocked_front_pulls(pulls,rejected,box['id'])
+                record['carton_path_blocked_front_pulls']=blocked
+                if every:
+                    phases.append(dict(label=f'PLACEMENT_{k}',trigger='CARTON_PATH_BLOCKS_EVERY_FRONT_PULL',outcome='NOT_STARTED',
+                                       front_pulls=pulls));break
             tops=[i for i in lazy['tops'] if top_spot(candidates[i]) not in used]
             if not tops:
                 phases.append(dict(label=f'PLACEMENT_{k}',trigger='NO_FURTHER_PLACEMENT',outcome='NOT_STARTED'));break

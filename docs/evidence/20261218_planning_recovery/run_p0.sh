@@ -4,7 +4,7 @@
 #   20 s budget:  the second carton planned as an in-batch preplan with the continuous job's absolute deadline
 #                 (continuous_job.batch.preplan_budget max_s 20, tools/batch_feasibility.py --preplan-deadline-s 20)
 # Serial; takes the shared timing lock (/home/jd/eco65-measure/timing.lock) so that no other session's timing overlaps.
-# usage: run_p0.sh OUTPUT_DIR [ROUNDS]
+# usage: [FULL_MODES="base cap2 recover"] [BUDGET_MODES="base cap2 recover"] run_p0.sh OUTPUT_DIR [ROUNDS]  (empty = skip)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 CODE=$(cd "$HERE/../../.." && pwd)
@@ -22,8 +22,9 @@ echo "$NAME $$ $(date '+%F %T')" > "$TIMING_LOCK"
 trap '[ -f "$TIMING_LOCK" ] && read -r n _ < "$TIMING_LOCK" && [ "$n" = "$NAME" ] && rm -f -- "$TIMING_LOCK"' EXIT
 uptime
 cd "$CODE"
-python3 "$HERE/replay.py" --code "$CODE" --baseline "$CODE/outputs/compare/base" --output "$OUT/full" \
-  --rounds "$ROUNDS" --tasks 06e49d08 --modes base cap2 recover
-python3 "$HERE/replay.py" --code "$CODE" --baseline "$CODE/outputs/compare/base" --output "$OUT/budget20" \
-  --rounds "$ROUNDS" --tasks budget --modes base recover
+FULL_MODES=${FULL_MODES-base cap2 recover}; BUDGET_MODES=${BUDGET_MODES-base cap2 recover}
+[ -n "$FULL_MODES" ] && python3 "$HERE/replay.py" --code "$CODE" --baseline "$CODE/outputs/compare/base" --output "$OUT/full" \
+  --rounds "$ROUNDS" --tasks 06e49d08 --modes $FULL_MODES
+[ -n "$BUDGET_MODES" ] && python3 "$HERE/replay.py" --code "$CODE" --baseline "$CODE/outputs/compare/base" --output "$OUT/budget20" \
+  --rounds "$ROUNDS" --tasks budget --modes $BUDGET_MODES
 uptime
