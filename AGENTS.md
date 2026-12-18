@@ -24,6 +24,11 @@ into `install/moveit-dev25`; the field trees, `start.sh` and the active field co
   top_placement max_placements 1: the candidate that planned before the merge (16, also 6 cups, TCP 3 cm farther from J1)
   is never generated; candidates 14 / 15 fold or find no release point. Not fixed (task section 7); the options are
   criterion changes for the user.
+- B7 (offline diagnostic only, `docs/evidence/20261218_plan_overhead_b7/README.md`, recommended not to do): in the two
+  baseline rounds 152 screened candidates had no approach IK (all top grips, 4 cartons) and cost 13.9 s of screening in
+  total (p50 0.07 s each); no candidate was refused for self collision (SELF 0; 16 end states hit neighbour shadows, scene
+  dependent); a link-length distance bound proves none of the 152 unreachable (2.1-21 cm inside the bound): a conservative map
+  needs a complete analytic IK proof (orientation and joint limits, not distance).
 - Found, not introduced here: a data race in ClearanceWorkspace (also in field dev24): concurrent sc_validate_group threads
   build fcl objects on a process-shared robot convex whose computeLocalAABB() writes (+max, -max) first; a reader may get an
   infinite box (UNKNOWN_FCL_AABB, false refusal; seen once in a synthetic A1 check, never in the 13 field trees of 12-17 / 12-18

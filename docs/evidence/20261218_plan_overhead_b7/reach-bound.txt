@@ -1,0 +1,7 @@
+bound: joint_2 circle r=0.0860 m at z=0.1625 m, chain to link_6 L=0.6966 m
+CLEAR        n= 300 provably out of reach    0  screen_s of those     0.0  margin max -0.098 m  median -0.197 m
+IK_NOT_FOUND n= 152 provably out of reach    0  screen_s of those     0.0  margin max -0.021 m  median -0.115 m
+PATH         n=  48 provably out of reach    0  screen_s of those     0.0  margin max -0.129 m  median -0.206 m
+STOPPED      n=  49 provably out of reach    0  screen_s of those     0.0  margin max -0.109 m  median -0.209 m
+WORLD        n=  16 provably out of reach    0  screen_s of those     0.0  margin max -0.162 m  median -0.177 m
+candidates with an IK solution beyond the bound (must be 0): 0

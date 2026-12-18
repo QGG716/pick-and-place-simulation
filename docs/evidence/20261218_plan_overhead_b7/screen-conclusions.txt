@@ -1,0 +1,8 @@
+kind          n   screen_s (sum of candidate screen spans; lanes run in parallel; spans of a carton searched twice not assigned)
+CLEAR         300   1209.4
+IK_NOT_FOUND  152     13.9
+STOPPED        49     15.1
+PATH           48    573.4
+WORLD          16     19.0
+  WORLD   12 approach:part_000/rgbd_neighbor_shadow_10_17_26_clip0_adj0
+  WORLD    4 approach:part_000/rgbd_neighbor_shadow_10_17_19

@@ -4127,4 +4127,8 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
   顶吸单一放置 `max_placements 1`：合并前成功的候选 16（同为 6 个吸盘，TCP 离 J1 轴远 3 cm）不再生成。按 §7 不修，报告原因；
   可选做法都属判据改动，由用户决定。证据 `docs/evidence/20261218_plan_overhead_a3/README.md`。
 
+- B7 只做离线诊断，建议不做：两轮基线里接近位找不到逆解的候选 152 个（全是顶吸，集中在 4 箱），筛选合计 13.9 s（每个中位
+  0.07 s）；没有一个候选因自身碰撞被否；按链长的距离下界一个也证明不了够不着（都在界内 2.1–21 cm），找不到解的原因是姿态和
+  关节限位。要做保守地图只能靠完整的解析逆解证明。证据 `docs/evidence/20261218_plan_overhead_b7/README.md`。
+
 证据 `docs/evidence/20261218_plan_overhead_step0/README.md`。物理验收 NOT_RUN。
