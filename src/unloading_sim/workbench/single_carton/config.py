@@ -428,6 +428,9 @@ def issues(c):
         if release_region_point_dispatch(c) is not None and c.get('planning_module','PYTHON')!='PYTHON':
             errors.append('release_region_point_dispatch: NEEDS_PLANNING_MODULE_PYTHON')
     except ValueError as e:errors.append('release_region_point_dispatch: '+str(e))
+    # top_placement_recovery / rejected_detach_audits (2026-12-18 candidate-recovery task); absent = unchanged.
+    from .planning_options import issues as recovery_issues
+    errors.extend(recovery_issues(c))
     # continuous_job.batch.preplan_early_end (2026-12-18, user 2026-12-17 "开始改…2、3、5" item 3); absent = unchanged.
     try:
         from .planner import preplan_early_end

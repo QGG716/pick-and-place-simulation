@@ -60,6 +60,10 @@ def _kind(name):
         profile = n.split('-')[4]
         words = {'outward': '外拉', 'vertical': '竖直', 'top_grip_front_pull': '顶吸外拉'}.get(profile, profile)
         return 'transfer', f"转运直线（{words}方案，各释放点）", 'transfer-line-' + profile
+    if n.startswith('detach') and '-end-precheck-' in n:
+        return 'detach', '脱垛尾边预检', n.split('-end-precheck-')[0] + '-tail'
+    if n.startswith('detach-') and not n.startswith('detach-transfer') and '-sent' in n:
+        return 'detach', '脱垛路径审计', n.split('-sent')[0] + '-audit'
     branch = '（另一关节分支）' if re.search(r'-(b\d|alt\d)(-|$)', n) else ''
     table = [('approach-observation-via', 'approach', '接近段经观测位中转'), ('approach-line', 'approach', '接近段直连线'),
              ('approach-sent-p', 'approach', '接近段 Pilz 计划的下发路径'), ('approach-after-pilz-audit', 'approach', '接近段避让搜索（OMPL）'),
@@ -84,6 +88,21 @@ def _probe_states(folder, request):
         states = np.load(folder/ref['file'], allow_pickle=False)
         return list(states[: int(ref['end_state']) + 1])
     return None
+
+
+def _parent_path(folder, request, name):
+    """Older compact tail records refer to a standalone two-state array."""
+    if '-end-precheck-' not in name:
+        return request
+    parent = name.split('-end-precheck-')[0] + '-probe-path.npy'
+    try:
+        path = np.load(folder/parent, mmap_mode='r', allow_pickle=False)
+        tail = np.asarray(_probe_states(folder, request), dtype=path.dtype)
+        if len(path) >= 2 and path[-2:].shape == tail.shape and path[-2:].tobytes() == tail.tobytes():
+            return dict(request, probe_path=None, probe_path_ref=dict(file=parent, start_state=len(path)-2, end_state=len(path)-1))
+    except (OSError, ValueError, TypeError):
+        pass
+    return dict(request, tail_only=True)
 
 
 def _progress(folder, request, failure):
@@ -148,6 +167,7 @@ def failure_views(carton_dir, target, world=None):
                 if coarse is None:
                     continue                    # passed: the full check of the same line has its own record
                 request, result = coarse
+            request = _parent_path(folder, request, f.name)
             stage, words, key = _kind(f.name)
             failure = result.get('path_failure') or (result.get('failure') if isinstance(result.get('failure'), dict) else None)
             status = result.get('status')
@@ -189,6 +209,11 @@ def failure_views(carton_dir, target, world=None):
             many = len(g['files']); total = totals[key]
             lo, hi = 100*min(g['fractions']), 100*max(g['fractions'])
             where = f"在线路 {lo:.0f}% 处" if round(lo) == round(hi) else f"在线路 {lo:.0f}–{hi:.0f}% 处"
+            if request.get('tail_only'):
+                where = '仅有尾边局部记录，全局位置未知'
+            elif key.endswith(('-tail', '-audit')):
+                edge = int((request.get('probe_path_ref') or {}).get('start_state', 0)) + int(first['failure'].get('edge', 0))
+                where += f'（首条记录的全局边 {edge}，边内比例 {first["failure"].get("fraction")}）'
             amount = ('相交' if near <= 0 else f"只有 {1000*near:.4f} mm") if near is not None else '间距不足'
             if key.startswith('transfer-line'):
                 count = f"{total} 个释放点里 {many} 个，"

@@ -89,6 +89,8 @@ class SegmentAudit:
     def run(self, k, worker):
         with self.lock:
             skip = self.cancelled or self.pool.stopped()
+            if skip and self.cancelled:
+                self.segment['skipped_chunks'] = self.segment.get('skipped_chunks', 0) + 1
             if not skip:
                 self.running += 1; self.idle.clear()
         if not skip:
@@ -300,8 +302,12 @@ class AuditPool:
             thread.join()
 
 
-def pipelined_candidates(planner, q, world, box, order, progress, cancelled, failures):
-    """``parallel_candidates`` with reserved audit workers and audits queued as segments are prepared."""
+def pipelined_candidates(planner, q, world, box, order, progress, cancelled, failures, deferred=None, initial_reuse=None):
+    """``parallel_candidates`` with reserved audit workers and audits queued as segments are prepared.
+
+    top_placement_recovery (SinglePlanner.recovering_candidates): a row that stops before its fallback detach profiles
+    (ProfilesDeferred) is appended to ``deferred`` as (row, error) instead of failing; ``initial_reuse`` (rank -> the
+    deferred state) resumes such a row's chain where it stopped. Both absent = unchanged."""
     from .planner import SegmentRejected, PlanningBudgetExhausted
     workers = planner.checkers()
     shared = planner.site.get('pipelined_audit_mode', 'RESERVED_WORKERS') == 'IDLE_SPECULATIVE_WORKERS'
@@ -437,7 +443,7 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
             if late is not None:
                 results[rank].put(('FAILED', late)); continue
             say_lane = lambda text, i=i, rank=rank: progress(f'规划候选 {i+1}（{rank+1}/{len(order)}，车道 {index}）：{text}')
-            reuse = None
+            reuse = (initial_reuse or {}).get(rank)
             while True:
                 try:
                     with timing.span('lane.plan_candidate', lane=index, rank=rank, candidate=i, replan=reuse is not None):
@@ -445,7 +451,9 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
                                                                   lane_cancelled, list(clients), reuse)
                     results[rank].put(('PLANNED', planned))
                 except Exception as error:
-                    from .planner import TargetBlocked
+                    from .planner import TargetBlocked, ProfilesDeferred
+                    if isinstance(error, ProfilesDeferred):
+                        results[rank].put(('DEFERRED', error)); break
                     if isinstance(error, TargetBlocked):
                         results[rank].put(('TARGET_BLOCKED', error)); break
                     if isinstance(error, ValueError):
@@ -499,6 +507,15 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
     from .planner import deterministic_search
     deterministic = deterministic_search(getattr(planner, 'site', None))
     planner.segment_ready_hook = on_prepared
+    def reject_detach(segment):
+        # Only queued chunks of an already rejected profile. Running requests still drain.
+        with lock:
+            future = audits.get(id(segment))
+        if future is not None:
+            future.add_done_callback(lambda f: f.result().cancel() if not f.cancelled() and not f.exception() else None)
+
+    from .planning_options import enabled
+    planner.reject_detach_audit = reject_detach if enabled(planner.site, 'rejected_detach_audits') else None
     planner.segment_audit_rejection = audit_rejection
     threads = [threading.Thread(target=lane, args=(k,), daemon=True, name=f'candidate-lane-{k}') for k in range(count)]
     for thread in threads:
@@ -529,6 +546,10 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
                 return dict(result, index=i, candidate=candidate, screen=screened['screen'], lanes=count,
                             audit_workers=len(auditing) if not shared else 'IDLE_SPECULATIVE_WORKERS',
                             **({} if not shared else dict(lane_waits_for_audits=dict(slots.waits))))
+            if kind == 'DEFERRED':
+                if deferred is None:
+                    raise RuntimeError('DEFERRED_WITHOUT_RECOVERY: ' + str(value))
+                deferred.append((order[rank], value)); continue
             if kind == 'TARGET_BLOCKED':
                 raise value
             if kind == 'ERROR':
@@ -544,5 +565,12 @@ def pipelined_candidates(planner, q, world, box, order, progress, cancelled, fai
             commands[rank].put(('STOP',))
         for thread in threads:
             thread.join()
-        planner.segment_ready_hook = None
+        planner.segment_ready_hook = planner.segment_audit_rejection = planner.reject_detach_audit = None
         pool.close()
+        # No writer can now add a late result to a different attempt. A cancelled
+        # audit has no ordered first failure, even if some of its chunks replied.
+        from .path_findings import profile_report
+        for rank, segments in prepared.items():
+            rows = [profile_report(seg) for seg in segments if 'tail_check' in seg or 'stopped_by' in seg]
+            if rows:
+                planner.write_evidence(order[rank][2] / 'detach-audit-findings.json', rows, 'detach-audit-findings.json')

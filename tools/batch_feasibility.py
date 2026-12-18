@@ -82,6 +82,9 @@ def main():
     ap.add_argument('--facing', type=float, nargs=2, default=[-1., 0.], help='base -> stack (B8 facing)')
     ap.add_argument('--fast', action='store_true', help='decision N: fast tier, later cartons fast only')
     ap.add_argument('--max-cartons', type=int, default=6)
+    ap.add_argument('--preplan-deadline-s', type=float,
+                    help='2026-12-18: the in-batch preplans (carton 2 on) get the absolute deadline the continuous job gives them '
+                         '(continuous_job.batch.preplan_budget max_s, capped by plan validity), from their planning start')
     ap.add_argument('--job-cache', action='store_true', help='5d: one job cache for the frame (decision P)')
     ap.add_argument('--detach-end-precheck', action='store_true', help='5f: detach end before the release region')
     ap.add_argument('--overlap', action='store_true',
@@ -185,7 +188,9 @@ def main():
                                               lambda: False, scene=world_scene)
                 else:
                     pre = planner.plan_cycle_isolated(observation(start, model, world_scene, obs, return_j1), world_boxes, folder, lambda _: None,
-                                                      list(remaining), lambda: False, scene=world_scene, fast_only=a.fast)
+                                                      list(remaining), lambda: False, scene=world_scene, fast_only=a.fast,
+                                                      **({} if a.preplan_deadline_s is None else
+                                                         dict(deadline=started+a.preplan_deadline_s)))
                     if not a.overlap:
                         pre.wait_cleanup(120)
                     plan = pre.promote()

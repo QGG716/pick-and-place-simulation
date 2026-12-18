@@ -19,7 +19,7 @@ from .config import release_policy_evidence,start_joint_check,execution_lock,too
 from .. import timing
 from . import posture
 from . import cycle_structure
-from . import side_detach
+from . import side_detach, path_findings
 from .native_kernels import implementation as kernel_impl
 from .passive_cups import cup_bodies,policy as passive_cup_policy,facing as passive_cups_facing
 
@@ -1142,6 +1142,16 @@ def preplan_early_end(site):
 class SegmentRejected(ValueError):
     def __init__(self,stage,message,result=None):
         super().__init__(message);self.stage=stage;self.native_result=result
+
+
+class ProfilesDeferred(Exception):
+    """top_placement_recovery: a top-grip candidate tried every front-pull profile and stopped before the next one
+    (``profile``). Not a ValueError: nothing may record it as an infeasibility. ``state`` is the chain's own reuse dict
+    (approach / contact as planned, the rejected profiles, IK branch and pending branches), from which
+    _plan_candidate_chain resumes with the remaining profiles exactly where it stopped."""
+    def __init__(self,state,profile):
+        super().__init__(f'DETACH_FALLBACK_PROFILES_DEFERRED:{profile}')
+        self.state=state;self.profile=profile
 
 
 class PlanningBudgetExhausted(Exception):
@@ -4106,6 +4116,8 @@ class SinglePlanner(EmptyPlanner):
                      legacy_intersection_valid=all(r.get('legacy_intersection_valid') for _,_,r in parts),
                      path_failure=path_failure,failure=failure,probe_states=len(path),parallel_checkers=len(parts),
                      wall_s=time.monotonic()-started,chunks=[dict(states=[a,b],result=r) for a,b,r in parts])
+        checked['location']=path_findings.complete_check(len(path),parts,valid)
+        segment['full_check']=checked['location']
         if spec:checked['audit_parts']=[dict(stage=x['stage'],states=[int(x['start_state']),int(x['end_state'])],
                                              audit_method=self.audit_method(x['context'])) for x in spec]
         checked['sent_path_audit']=self.audit_summary(audit,[r for _,_,r in parts],segment['prepared'],valid)
@@ -4422,6 +4434,12 @@ class SinglePlanner(EmptyPlanner):
         pending=list(retry['pending'] if retry is not None else (screen.get('pending_branches') or []))
         if retry is None and (reuse is not None or not pending):
             try:return self._plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients,reuse)
+            except ProfilesDeferred as e:
+                # top_placement_recovery: a first plan keeps its (only) branch; a replan keeps reuse's branch keys.
+                if reuse is None:e.state.update(ik_branch=dict(fallback_index=0,approach_q=list(screen.get('approach_q') or []),
+                                                               earlier_failures=[]),pending_branches=[])
+                e.state.setdefault('resume_screened',screened)
+                raise
             except SegmentRejected as e:
                 # detach_failure_next_branch: the last detach profile of this
                 # branch failed after an audit rejection (replan_after).
@@ -4448,6 +4466,13 @@ class SinglePlanner(EmptyPlanner):
                     if self.site.get('defer_pilz_solution_check') or contact_next_branch(self.site) or detach_next_branch(self.site):
                         planned['pending_branches']=[list(b) for b in pending]
                     return planned
+                except ProfilesDeferred as e:
+                    # top_placement_recovery: resumed later from this branch, the unchecked branches still pending.
+                    e.state.update(ik_branch=dict(fallback_index=k,approach_q=list(attempt['screen']['approach_q']),earlier_failures=tried),
+                                   pending_branches=[list(b) for b in pending])
+                    if attempt.get('approach_ompl'):e.state['ik_branch']['approach_planner']='OMPL_AFTER_PILZ_SENT_PATH_REJECTED'
+                    e.state['resume_screened']=attempt    # this branch's approach / contact / via, not the screen's first
+                    raise
                 except SegmentRejected as e:
                     # contact_failure_next_branch (user decision 2026-11-25, "加上换分支"):
                     # a failed contact LIN moves on like a failed approach path.
@@ -4557,8 +4582,17 @@ class SinglePlanner(EmptyPlanner):
             # may first step away from the wall, then be pulled out (rounded corner, no stop).
             if r.get('side_step') is None:r['side_step']=side_detach.side_step(world,box,candidate,side_setting)
             if r['side_step'].get('applies'):profiles.append((side_detach.PROFILE,None))
+        # top_placement_recovery (planning_options): a candidate marked by the recovery search stops before its first
+        # profile that is not a top-grip front pull, so the next placement's front pulls are tried first; it resumes
+        # here later (screened without the mark, reuse = this r). Only when it has a front pull at all.
+        from .planning_options import preferred_profile
+        defer=bool(screened.get('defer_fallback_profiles')) and any(preferred_profile(n) for n,_ in profiles)
         for name,goal in profiles:
             if name in excluded:continue
+            if defer and not preferred_profile(name):
+                if r.get('approach') is None and approach_future is not None and approach_future.done() and approach_future.exception() is None:
+                    r['approach']=approach_future.result()    # keep a finished approach plan for the resumed chain
+                raise ProfilesDeferred(r,name)
             # Each profile is a new native LIN in the same scene with the full
             # attached box; the first whose whole chain passes is used.
             record='detach' if name=='OUTWARD' else 'detach-'+name.lower()
@@ -4589,7 +4623,11 @@ class SinglePlanner(EmptyPlanner):
                 except DetachAuditRejected as e:
                     # Same outcome as the final audit's rejection (replan_after): this profile is rejected.
                     progress(f'脱垛 {name} 的发送审计未通过，放弃这一档（未再为它选释放点）')
-                    r['rejected'].append(dict(profile=name,reason=str(e.error)[:400]));continue
+                    detail=(e.error.native_result or {}).get('location')
+                    extraction['stopped_by']=detail
+                    hook=getattr(self,'reject_detach_audit',None)
+                    if hook is not None:hook(extraction)
+                    r['rejected'].append(dict(profile=name,reason=str(e.error)[:400],stopped_by=detail));continue
                 if returning is None:continue
                 return dict(r,extraction=extraction,returning=returning,profile=name,
                             withdrawal=r['empty']['withdrawal'],empty_return=r['empty']['empty_return'])
@@ -5625,6 +5663,9 @@ class SinglePlanner(EmptyPlanner):
         record=dict(rule='DETACH_END_PRECHECK_BEFORE_RELEASE_REGION',segment=extraction['record'],probe_states=[len(path)-2,len(path)-1],
                     audit_method=audit,result='PASS' if valid else 'REJECTED',path_failure=reply.get('path_failure'),failure=reply.get('failure'),
                     basis=detach_end_precheck(self.site)['basis'])
+        record['location']=path_findings.finding('TAIL_EDGE',len(path),len(path)-2,len(path)-1,
+            record['path_failure'] or record['failure'],record['result'])
+        extraction['tail_check']=record['location']
         self.write_evidence(folder/(extraction['record']+'-end-precheck.json'),record,'detach-end-precheck.json')
         if valid:return None
         failure=reply.get('path_failure') or reply.get('failure')
@@ -6268,7 +6309,9 @@ class SinglePlanner(EmptyPlanner):
             # this candidate, the same profile from its direct return again.
             out=dict(planned,rejected=list(planned['rejected']),switch_release=str(error)[:400]);out.pop('return_retry',None);out.pop('return_step',None)
             return out
-        return dict(planned,rejected=planned['rejected']+[dict(profile=planned['profile'],reason=str(error)[:400])])
+        detail=(error.native_result or {}).get('location')
+        return dict(planned,rejected=planned['rejected']+[dict(profile=planned['profile'],reason=str(error)[:400],
+                    **({'stopped_by':detail} if detail is not None else {}))])
     def plan_candidate(self,q,world,box,candidate,sub,screened,progress=lambda _:None,cancelled=None,clients=None,workers=None):
         """Four native segments for one candidate, planned then densely checked; no permit."""
         planned=self.plan_candidate_segments(q,world,box,candidate,sub,screened,progress,cancelled,clients)
@@ -6425,7 +6468,7 @@ class SinglePlanner(EmptyPlanner):
         tops=[i for i in considered if is_top_grip(candidates[i])]
         if most is None or not tops:return None
         return dict(policy=policy,most=int(most),tops=tops)
-    def lazy_parallel_screen(self,q,world,box,candidates,candidate_filter,folder,progress,cancelled,failures,lazy):
+    def lazy_parallel_screen(self,q,world,box,candidates,candidate_filter,folder,progress,cancelled,failures,lazy,known=None,suffix=''):
         """parallel_screen under top_grip_screening (see top_grip_screening).
 
         The same lanes, worker assignment (candidate i on worker i % n) and per-candidate IK seeds as parallel_screen,
@@ -6433,7 +6476,12 @@ class SinglePlanner(EmptyPlanner):
         started only while the cap is undecided or when it stands at a chosen TCP position; once placement_cap_spots
         decides, running screens of the other top-grip candidates are cancelled and the rest are not started.
         Candidates that are not top grips are all screened. A target-level block (TargetBlocked) of any screened
-        candidate is raised as in parallel_screen; ``lazy['evidence']`` records what was and was not searched."""
+        candidate is raised as in parallel_screen; ``lazy['evidence']`` records what was and was not searched.
+
+        top_placement_recovery screens a further placement with ``known`` (index -> the earlier screen's row
+        (index, candidate, sub, screen) of a candidate already screened, reused, never screened again) and ``suffix``
+        (own evidence folders and record, so a screen cancelled earlier is never reused)."""
+        known=dict(known or {})
         clients=self.checkers();rows=[i for i in range(len(candidates)) if candidate_filter is None or i in candidate_filter]
         tops=set(lazy['tops']);top_rows=[i for i in rows if i in tops];most=lazy['most']
         spot=lambda i:top_spot(candidates[i])
@@ -6444,11 +6492,11 @@ class SinglePlanner(EmptyPlanner):
         def status(i):
             if i not in results:return None
             kind,_,value=results[i]
-            return kind=='OK' and value['screen']['conclusion']=='CLEAR'
+            return kind in ('OK','KNOWN') and value['screen']['conclusion']=='CLEAR'
         def needed(i):
             return chosen[0] is None or i not in tops or spot(i) in chosen[0]
         def one(i):
-            sub=folder/(box['id']+'-'+str(i));sub.mkdir()
+            sub=folder/(box['id']+'-'+str(i)+suffix);sub.mkdir()
             mine=lambda:stop.is_set() or bool(cancelled()) or row_stop[i].is_set()
             try:
                 with timing.span('search.screen_candidate',candidate=i,parallel=True,lazy=True):
@@ -6464,6 +6512,15 @@ class SinglePlanner(EmptyPlanner):
             for i in rows[k::len(clients)]:
                 with lock:
                     if stop.is_set() or cancelled():results[i]=('STOPPED',None,None);continue
+                    if i in known:
+                        results[i]=('KNOWN',known[i][2],known[i][3])
+                        if chosen[0] is None:
+                            spots=placement_cap_spots(top_rows,status,spot,most)
+                            if spots is not None:
+                                chosen[0]=spots;decided_s[0]=time.monotonic()-started_s
+                                for j in running:
+                                    if not needed(j):row_stop[j].set()
+                        continue
                     if not needed(i):results[i]=('NOT_STARTED',None,None);continue
                     # preplan_early_end: no screen starts once no OMPL fallback could (no chain could follow it).
                     if self.preplan_work_closed() is not None:results[i]=('LATE',None,None);continue
@@ -6492,9 +6549,9 @@ class SinglePlanner(EmptyPlanner):
         screened=[]
         for i in rows:
             kind,sub,value=results[i]
-            if kind=='OK':screened.append((i,candidates[i],sub,value))
+            if kind in ('OK','KNOWN'):screened.append((i,candidates[i],sub,value))
             elif kind=='FAILED':failures.append(dict(target=box['id'],candidate=i,reason=str(value)))
-        label=dict(OK='SCREENED',FAILED='SCREENED_FAILED',NOT_STARTED='NOT_SEARCHED_CAP_DECIDED',CANCELLED='CANCELLED_IN_FLIGHT_CAP_DECIDED')
+        label=dict(OK='SCREENED',KNOWN='SCREENED_EARLIER',FAILED='SCREENED_FAILED',NOT_STARTED='NOT_SEARCHED_CAP_DECIDED',CANCELLED='CANCELLED_IN_FLIGHT_CAP_DECIDED')
         states={i:label[results[i][0]] for i in rows}
         counts={}
         for state in states.values():counts[state]=counts.get(state,0)+1
@@ -6507,11 +6564,11 @@ class SinglePlanner(EmptyPlanner):
                             if chosen[0] is not None else 'FEWER_CLEAR_POSITIONS_THAN_THE_CAP_EVERY_CANDIDATE_SCREENED'),
                       candidates=[dict(index=i,top_grip=i in tops,state=states[i],
                                        **(dict(tcp_m=list(spot(i))) if i in tops else {}),
-                                       **(dict(conclusion=results[i][2]['screen']['conclusion']) if results[i][0]=='OK' else {}))
+                                       **(dict(conclusion=results[i][2]['screen']['conclusion']) if results[i][0] in ('OK','KNOWN') else {}))
                                   for i in rows],
                       placements=[dict(tcp_m=list(s),candidates=v) for s,v in groups.items()],counts=counts)
         lazy['evidence']=evidence
-        self.write_evidence(folder/(box['id']+'-top-grip-screening.json'),evidence,'top-grip-screening.json',ensure_ascii=False)
+        self.write_evidence(folder/(box['id']+'-top-grip-screening'+suffix+'.json'),evidence,'top-grip-screening.json',ensure_ascii=False)
         skipped=counts.get('NOT_SEARCHED_CAP_DECIDED',0)+counts.get('CANCELLED_IN_FLIGHT_CAP_DECIDED',0)
         if skipped:progress(f'吸附位置已确定：{skipped} 个其余顶吸候选未检查（不是不可行）')
         return screened
@@ -6702,6 +6759,18 @@ class SinglePlanner(EmptyPlanner):
             else:
                 order=sorted(screened,key=candidate_priority);ranks=None
                 order=self.top_placement_cap(box,order,folder)
+            def arrange(rows):
+                """top_placement_recovery: a further placement's rows ordered exactly as ``order`` was (ranking inputs
+                after the screen when deferred, candidate_priority, family interleave), without the cap."""
+                rows=sorted(rows,key=lambda r:r[0])
+                if deferred:
+                    with timing.span('search.ranking_inputs',candidates=len(rows)):
+                        for row in rows:ranking_inputs(row[0])
+                rows=sorted(rows,key=candidate_priority)
+                if families:
+                    width=(3 if line else 2)+(passive_policy is not None)
+                    rows,_=interleave_families(rows,lambda row:candidate_priority(row)[:width],lambda row:family_key(row[0],row[1]))
+                return rows
             if families:
                 # candidate_family_order: near-duplicate lift siblings are interleaved
                 # inside each (screen, path, holding tier) class; nothing is removed.
@@ -6732,6 +6801,11 @@ class SinglePlanner(EmptyPlanner):
                 if self.deadline is not None and time.monotonic()>=self.deadline:
                     raise PlanningBudgetExhausted('WAITING_FOR_CHECK_POOL')
                 from .pipeline import pipelined_candidates
+                from .planning_options import extra_placements
+                if lazy is not None and extra_placements(self.site) and any(is_top_grip(r[1]) for r in order):
+                    with timing.span('search.recovering_candidates',candidates=len(order)):
+                        return self.recovering_candidates(q,world,box,order,candidates,screened,lazy,folder,progress,cancelled,
+                                                          failures,arrange)
                 with timing.span('search.pipelined_candidates',candidates=len(order)):
                     return pipelined_candidates(self,q,world,box,order,progress,cancelled,failures)
             if int(self.site.get('parallel_candidate_lanes',1))>1 and len(order)>1:
@@ -6755,6 +6829,88 @@ class SinglePlanner(EmptyPlanner):
         except TargetBlocked as e:
             progress(str(e));failures.append(dict(target=box['id'],reason=str(e)))
         return None
+    def recovering_candidates(self,q,world,box,order,candidates,screened,lazy,folder,progress,cancelled,failures,arrange):
+        """top_placement_recovery (planning_options; codex_task_20261218 3.2): pipelined_candidates in phases.
+
+        1. The kept rows (``order``, the cap's placements) are planned; a top-grip row stops after its front-pull
+           profiles (ProfilesDeferred) instead of going on to the vertical exit and the other fallbacks.
+        2. Without a plan, the next placement (the next TCP position in generation order whose screen is CLEAR, screened
+           on demand with its own folders; earlier screens reused) is planned the same way; up to max_extra_placements.
+        3. Without a plan, every deferred row resumes its remaining profiles from where it stopped, in placement order
+           (the original placement first), as one pipelined search.
+        The first complete plan ends the search. A candidate fails only by its own planning / audit, as before; a
+        deferred one that is never resumed is recorded DEFERRED_NOT_RESUMED (not searched to the end, not infeasible).
+        Target blocks, cancellation and the deadline propagate unchanged (budget exhaustion is never retried)."""
+        from .pipeline import pipelined_candidates
+        from .planning_options import setting,extra_placements
+        policy=setting(self.site,'top_placement_recovery');limit=extra_placements(self.site)
+        started=time.monotonic();phases=[];deferred=[];used=[]
+        for row in order:
+            if is_top_grip(row[1]) and top_spot(row[1]) not in used:used.append(top_spot(row[1]))
+        known={row[0]:row for row in screened}
+        record=dict(mode=policy['mode'],basis=policy['basis'],max_extra_placements=limit,phases=phases,
+                    initial_tcp_m=[list(x) for x in used])
+        def write():
+            record['deferred']=[dict(candidate=row[0],placement_tcp_m=list(top_spot(row[1])),stopped_before=e.profile,
+                                     rejected_profiles=[dict(profile=x.get('profile'),reason=str(x.get('reason'))[:200],
+                                                             **({'stopped_by':x['stopped_by']} if x.get('stopped_by') is not None else {}))
+                                                        for x in e.state.get('rejected') or []],
+                                     resumed=resumed)
+                                for row,e,resumed in deferred]
+            self.write_evidence(folder/(box['id']+'-top-placement-recovery.json'),record,'top-placement-recovery.json',
+                                ensure_ascii=False)
+        def run(rows,label,trigger,defer,initial=None):
+            marked=[(i,c,sub,dict(s,defer_fallback_profiles=True) if defer and is_top_grip(c) else s) for i,c,sub,s in rows]
+            phase=dict(label=label,trigger=trigger,started_s=round(time.monotonic()-started,3),candidates=[r[0] for r in rows],
+                       defer_fallback_profiles=defer,
+                       placements_tcp_m=[list(x) for x in dict.fromkeys(top_spot(r[1]) for r in rows if is_top_grip(r[1]))])
+            phases.append(phase);write()
+            progress(f'吸附位置恢复：{label}（{trigger}），{len(rows)} 个候选')
+            local=[]
+            try:
+                with timing.span('search.recovery_phase',label=label,candidates=len(rows)):
+                    result=pipelined_candidates(self,q,world,box,marked,progress,cancelled,failures,deferred=local,initial_reuse=initial)
+            finally:
+                phase['ended_s']=round(time.monotonic()-started,3)
+                phase['deferred']=[row[0] for row,_ in local]
+                for row,e in local:deferred.append((row,e,False))
+                write()
+            phase['outcome']='PLAN_READY' if result is not None else 'NO_PLAN_IN_THIS_PHASE'
+            if result is not None:phase['selected']=result['index']
+            write()
+            return result
+        result=run(order,'INITIAL_PLACEMENTS','CAP_KEPT_PLACEMENTS',True)
+        if result is not None:return result
+        for k in range(1,limit+1):
+            if cancelled():raise ValueError('CANCELLED')
+            tops=[i for i in lazy['tops'] if top_spot(candidates[i]) not in used]
+            if not tops:
+                phases.append(dict(label=f'PLACEMENT_{k}',trigger='NO_FURTHER_PLACEMENT',outcome='NOT_STARTED'));break
+            # preplan_early_end: no new screen once no OMPL fallback could start (the resume below still runs).
+            if self.preplan_work_closed() is not None:
+                phases.append(dict(label=f'PLACEMENT_{k}',trigger='PREPLAN_WORK_CLOSED',outcome='NOT_STARTED'));break
+            more=dict(policy=lazy['policy'],most=1,tops=tops)
+            with timing.span('search.recovery_screen',placement=k,candidates=len(tops)):
+                rows=self.lazy_parallel_screen(q,world,box,candidates,set(tops),folder,progress,cancelled,failures,more,
+                                               known={i:known[i] for i in tops if i in known},suffix=f'-r{k}')
+            for row in rows:known.setdefault(row[0],row)
+            chosen=more['evidence'].get('chosen_tcp_m')
+            if not chosen:
+                phases.append(dict(label=f'PLACEMENT_{k}',trigger='NO_FURTHER_CLEAR_PLACEMENT',outcome='NOT_STARTED',
+                                   screening=f"{box['id']}-top-grip-screening-r{k}.json"));break
+            spot=tuple(chosen[0]);used.append(spot)
+            rows=arrange([r for r in rows if top_spot(r[1])==spot])
+            result=run(rows,f'PLACEMENT_{k}','EARLIER_PLACEMENTS_FAILED_OR_DEFERRED_AFTER_THEIR_FRONT_PULLS',True)
+            if result is not None:return result
+        if not deferred:
+            write();return None
+        rows=[];initial={}
+        for n,(row,e,_) in enumerate(deferred):
+            state=dict(e.state);resume=state.pop('resume_screened',None) or row[3]
+            resume={k:v for k,v in resume.items() if k!='defer_fallback_profiles'}
+            rows.append((row[0],row[1],row[2],resume));initial[n]=state
+        deferred[:]=[(row,e,True) for row,e,_ in deferred]
+        return run(rows,'RESUME_DEFERRED','EVERY_ACTIVE_PLACEMENT_FRONT_PULLS_FAILED',False,initial)
     def budget_summary(self,boxes,failures,selected,error):
         from .budget import snapshot
         return snapshot(self,boxes,failures,selected,error)
