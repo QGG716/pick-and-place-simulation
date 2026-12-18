@@ -1,0 +1,3715 @@
+[
+ {
+  "schema": "eco65_planning_breakdown_v1",
+  "folder": "/home/jd/eco65-measure/20261218-plan-overhead/base-n1/06e49d08/carton-2",
+  "time_source": "TIMING_EVENTS",
+  "outcome": "NO_PLAN",
+  "chosen_candidate": null,
+  "planning_s": 130.54182380699785,
+  "window_s": 130.54182380699785,
+  "plan_ready_s": 130.54182380699785,
+  "phases": [
+   {
+    "phase": "preparation",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 0.0,
+    "end_s": 0.8262648160016397,
+    "duration_s": 0.8262648160016397
+   },
+   {
+    "phase": "candidate_generation",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 0.8262648160016397,
+    "end_s": 2.3669117679964984,
+    "duration_s": 1.5406469519948587
+   },
+   {
+    "phase": "endpoint_screen",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 2.3669117679964984,
+    "end_s": 8.099933406556374,
+    "decided_after_screen_start_s": 5.265451749000931,
+    "duration_s": 5.733021638559876
+   },
+   {
+    "phase": "candidate_chain",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 8.099933406556374,
+    "end_s": 90.68497365700023,
+    "duration_s": 82.58504025044385
+   },
+   {
+    "phase": "between_targets",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 90.68497365700023,
+    "end_s": 90.68497365700023,
+    "duration_s": 0.0
+   },
+   {
+    "phase": "candidate_generation",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 90.68497365700023,
+    "end_s": 91.27522379699803,
+    "duration_s": 0.5902501399978064
+   },
+   {
+    "phase": "endpoint_screen",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 91.27522379699803,
+    "end_s": 127.58935954257322,
+    "decided_after_screen_start_s": null,
+    "duration_s": 36.314135745575186
+   },
+   {
+    "phase": "candidate_chain",
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "start_s": 127.58935954257322,
+    "end_s": 130.54182380699785,
+    "duration_s": 2.952464264424634
+   },
+   {
+    "phase": "plan_ready_registration",
+    "start_s": 130.54182380699785,
+    "end_s": 130.54182380699785,
+    "duration_s": 0.0
+   }
+  ],
+  "attempts": [
+   {
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "folder": ".",
+    "candidates_written_s": 2.5319142548687523,
+    "rest_check_written_s": 0.974909087861306,
+    "screen_written_s": 8.099933406556374,
+    "screen_decided_after_s": 5.265451749000931,
+    "candidates": 26
+   },
+   {
+    "target": "89209d03-1ded-4536-976e-a849039da0bc-carton-1",
+    "folder": "other-face-front",
+    "candidates_written_s": 91.35722686930967,
+    "rest_check_written_s": 90.83322479411436,
+    "screen_written_s": 127.58935954257322,
+    "screen_decided_after_s": null,
+    "candidates": 1
+   }
+  ],
+  "wall_share_s": {
+   "fixed": 42.66642804404804,
+   "collision": 31.839053837882414,
+   "solve": 4.9975175216147,
+   "native_other": 0.0,
+   "transport": 8.597691302933589,
+   "python_scheduling": 41.230262622775626
+  },
+  "request_count": 461,
+  "requests_per_candidate_segment_branch": [
+   {
+    "candidate": "0",
+    "segment": "chain.approach",
+    "branch": null,
+    "requests": 7
+   },
+   {
+    "candidate": "0",
+    "segment": "chain.contact",
+    "branch": null,
+    "requests": 7
+   },
+   {
+    "candidate": "0",
+    "segment": "chain.detach",
+    "branch": "endpoint-b1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "chain.detach",
+    "branch": "pilz-ladder",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "chain.detach",
+    "branch": "side-lift",
+    "requests": 3
+   },
+   {
+    "candidate": "0",
+    "segment": "chain.detach",
+    "branch": "side-outward",
+    "requests": 2
+   },
+   {
+    "candidate": "0",
+    "segment": "chain.detach",
+    "branch": "side-step",
+    "requests": 4
+   },
+   {
+    "candidate": "0",
+    "segment": "other",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 2
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-0-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-10-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-100-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-105-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-110-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-15-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-20-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-25-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-30-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-35-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-40-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-45-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-5-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-50-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-55-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-60-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-65-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-70-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-75-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-80-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-85-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-90-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1-95-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-0-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-0-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-10-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-10-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-100-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-105-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-110-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-15-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-15-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-20-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-20-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-25-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-25-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-30-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-30-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-35-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-35-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-40-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-45-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-5-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-5-2",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-50-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-55-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-60-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-65-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-70-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-75-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-80-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-85-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-90-1",
+    "requests": 1
+   },
+   {
+    "candidate": "0",
+    "segment": "screen.approach_via",
+    "branch": "approach-via-b1s-95-1",
+    "requests": 1
+   },
+   {
+    "candidate": "1",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "10",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "11",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "12",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "13",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.approach",
+    "branch": null,
+    "requests": 10
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.contact",
+    "branch": null,
+    "requests": 6
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "diagonal_45",
+    "requests": 2
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "endpoint-alt1",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "lift_first",
+    "requests": 2
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "pilz-ladder",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "side-lift",
+    "requests": 3
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "side-outward",
+    "requests": 2
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "side-step",
+    "requests": 4
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "top_grip_front_pull",
+    "requests": 7
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "top_grip_front_pull_060mm",
+    "requests": 6
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "vertical_clearance",
+    "requests": 5
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.detach",
+    "branch": "vertical_full_height",
+    "requests": 2
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 1 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 10 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 101 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 102 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 11 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 116 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 117 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 119 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 12 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 120 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 13 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 134 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 135 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 137 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 138 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 14 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 15 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 152 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 153 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 157 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 158 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 16 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 17 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 18 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 19 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 2 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 20 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 269 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 270 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 271 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 274 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 3 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 4 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 5 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 6 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 7 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 8 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 9 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 94 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 95 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 1 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 10 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 101 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 102 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 11 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 116 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 117 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 119 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 12 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 120 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 13 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 134 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 135 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 137 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 138 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 14 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 15 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 152 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 153 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 157 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 158 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 16 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 17 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 18 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 19 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 2 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 20 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 269 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 270 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 271 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 274 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 3 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 4 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 5 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 6 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 7 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 8 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 9 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 94 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 95 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "line-top_grip_front_pull_060mm point 0 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "line-vertical_clearance point 0 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 101 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 102 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 116 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 117 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 119 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 120 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 134 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 135 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 137 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 138 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 152 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 153 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 157 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 158 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 269 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 270 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 271 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 274 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 94 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "chain.release_region",
+    "branch": "top_grip_front_pull_060mm point 95 ik",
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "other",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "14",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.approach",
+    "branch": null,
+    "requests": 10
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.contact",
+    "branch": null,
+    "requests": 6
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "diagonal_45",
+    "requests": 2
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "endpoint-alt1",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "lift_first",
+    "requests": 2
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "pilz-ladder",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "side-lift",
+    "requests": 3
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "side-outward",
+    "requests": 2
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "side-step",
+    "requests": 4
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "top_grip_front_pull",
+    "requests": 7
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "top_grip_front_pull_060mm",
+    "requests": 6
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "vertical_clearance",
+    "requests": 5
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.detach",
+    "branch": "vertical_full_height",
+    "requests": 2
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 1 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 10 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 101 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 102 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 11 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 116 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 117 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 119 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 12 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 120 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 13 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 134 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 135 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 137 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 138 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 14 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 15 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 152 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 153 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 157 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 158 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 16 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 17 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 18 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 19 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 2 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 20 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 269 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 270 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 271 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 274 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 3 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 4 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 5 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 6 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 7 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 8 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 9 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 94 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-top_grip_front_pull_060mm point 95 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 1 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 10 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 101 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 102 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 11 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 116 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 117 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 119 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 12 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 120 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 13 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 134 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 135 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 137 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 138 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 14 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 15 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 152 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 153 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 157 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 158 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 16 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 17 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 18 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 19 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 2 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 20 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 269 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 270 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 271 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 274 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 3 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 4 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 5 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 6 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 7 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 8 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 9 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 94 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "coarse-vertical_clearance point 95 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "line-top_grip_front_pull_060mm point 0 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "chain.release_region",
+    "branch": "line-vertical_clearance point 0 transfer",
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "other",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "15",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "16",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "16",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "16",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "16",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "16",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "16",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "17",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "17",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "17",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "17",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "17",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "17",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "18",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "18",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "18",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "18",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "18",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "18",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "19",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "19",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "19",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "19",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "19",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "19",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "2",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "20",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "20",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "20",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "20",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "20",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "20",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "21",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "21",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "21",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "21",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "21",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "21",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "22",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "22",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "22",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "22",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "22",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "22",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "23",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "23",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "23",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "23",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "23",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "23",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "24",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "24",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "24",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "24",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "24",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "24",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "25",
+    "segment": "screen.approach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "25",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "25",
+    "segment": "screen.approach_line",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "25",
+    "segment": "screen.contact_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "25",
+    "segment": "screen.contact_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "25",
+    "segment": "screen.detach_endpoint",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "3",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "4",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "5",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "6",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "7",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "8",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "9",
+    "segment": "screen.approach_endpoint_ik",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "None",
+    "segment": "prep.layout",
+    "branch": null,
+    "requests": 1
+   },
+   {
+    "candidate": "None",
+    "segment": "prep.release",
+    "branch": null,
+    "requests": 4
+   }
+  ],
+  "request_classes": {
+   "prep.layout": {
+    "count": 1,
+    "pair_cache": {
+     "MISS": 1
+    },
+    "elapsed_s": {
+     "sum": 0.20145951700396836,
+     "p50": 0.20145951700396836,
+     "p95": 0.20145951700396836,
+     "max": 0.20145951700396836
+    },
+    "request_wall_s": {
+     "sum": 0.164676949,
+     "p50": 0.164676949,
+     "p95": 0.164676949,
+     "max": 0.164676949
+    },
+    "transport_and_worker_s": {
+     "sum": 0.1926168299978599,
+     "p50": 0.1926168299978599,
+     "p95": 0.1926168299978599,
+     "max": 0.1926168299978599
+    },
+    "pair_filter_s": {
+     "sum": 0.055405928,
+     "p50": 0.055405928,
+     "p95": 0.055405928,
+     "max": 0.055405928
+    },
+    "prepare_s": {
+     "sum": 0.057010079,
+     "p50": 0.057010079,
+     "p95": 0.057010079,
+     "max": 0.057010079
+    },
+    "workspace_allocation_s": {
+     "sum": 0.059449356,
+     "p50": 0.059449356,
+     "p95": 0.059449356,
+     "max": 0.059449356
+    },
+    "broad_phase_s": {
+     "sum": 0.001610235,
+     "p50": 0.001610235,
+     "p95": 0.001610235,
+     "max": 0.001610235
+    },
+    "narrow_s": {
+     "sum": 2.2085e-05,
+     "p50": 2.2085e-05,
+     "p95": 2.2085e-05,
+     "max": 2.2085e-05
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 0.18675139500396837,
+     "p50": 0.18675139500396837,
+     "p95": 0.18675139500396837,
+     "max": 0.18675139500396837
+    },
+    "collision_s": {
+     "sum": 0.014708122,
+     "p50": 0.014708122,
+     "p95": 0.014708122,
+     "max": 0.014708122
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 226231,
+     "p50": 226231,
+     "p95": 226231,
+     "max": 226231
+    },
+    "eligible_pairs": {
+     "sum": 447105,
+     "p50": 447105,
+     "p95": 447105,
+     "max": 447105
+    }
+   },
+   "prep.release": {
+    "count": 4,
+    "pair_cache": {},
+    "elapsed_s": {
+     "sum": 0.12237747501058038,
+     "p50": 0.027515006499015726,
+     "p95": 0.04395917075526085,
+     "max": 0.04626998600724619
+    },
+    "request_wall_s": null,
+    "transport_and_worker_s": null,
+    "pair_filter_s": null,
+    "prepare_s": null,
+    "workspace_allocation_s": null,
+    "broad_phase_s": {
+     "sum": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "narrow_s": {
+     "sum": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "collision_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "eligible_pairs": null
+   },
+   "screen.approach_endpoint_ik": {
+    "count": 27,
+    "pair_cache": {},
+    "elapsed_s": {
+     "sum": 2.0102243529981934,
+     "p50": 0.06653497098886874,
+     "p95": 0.1457262679017731,
+     "max": 0.14897911899606697
+    },
+    "request_wall_s": null,
+    "transport_and_worker_s": null,
+    "pair_filter_s": null,
+    "prepare_s": null,
+    "workspace_allocation_s": null,
+    "broad_phase_s": {
+     "sum": 0,
+     "p50": 0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "narrow_s": {
+     "sum": 0,
+     "p50": 0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "collision_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 0,
+     "p50": 0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "eligible_pairs": null
+   },
+   "screen.approach_endpoint": {
+    "count": 13,
+    "pair_cache": {
+     "MISS": 13
+    },
+    "elapsed_s": {
+     "sum": 7.506669100999716,
+     "p50": 0.5767890519928187,
+     "p95": 0.7356812388024991,
+     "max": 0.7517832119920058
+    },
+    "request_wall_s": {
+     "sum": 3.771639021,
+     "p50": 0.297726334,
+     "p95": 0.3789049884,
+     "max": 0.380336328
+    },
+    "transport_and_worker_s": {
+     "sum": 6.43272460802109,
+     "p50": 0.5231294569966849,
+     "p95": 0.6305618289974518,
+     "max": 0.6330335679958807
+    },
+    "pair_filter_s": {
+     "sum": 1.5080415939999998,
+     "p50": 0.113111708,
+     "p95": 0.1586999416,
+     "max": 0.159136954
+    },
+    "prepare_s": {
+     "sum": 1.5453228769999998,
+     "p50": 0.116052538,
+     "p95": 0.162356734,
+     "max": 0.162939322
+    },
+    "workspace_allocation_s": {
+     "sum": 1.609046467,
+     "p50": 0.121832548,
+     "p95": 0.16898610619999999,
+     "max": 0.169594184
+    },
+    "broad_phase_s": {
+     "sum": 0.04519190999999999,
+     "p50": 0.003502156,
+     "p95": 0.0045488188,
+     "max": 0.004588879
+    },
+    "narrow_s": {
+     "sum": 2.6431e-05,
+     "p50": 0.0,
+     "p95": 1.0572399999999963e-05,
+     "max": 2.6431e-05
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 7.129555304999715,
+     "p50": 0.5475746529928187,
+     "p95": 0.7015317242024991,
+     "max": 0.7227308479920058
+    },
+    "collision_s": {
+     "sum": 0.377113796,
+     "p50": 0.029052364,
+     "p95": 0.0372936476,
+     "max": 0.037547615
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 2898020,
+     "p50": 222780,
+     "p95": 223534.6,
+     "max": 224662
+    },
+    "eligible_pairs": {
+     "sum": 5812365,
+     "p50": 447105,
+     "p95": 447105.0,
+     "max": 447105
+    }
+   },
+   "screen.contact_endpoint": {
+    "count": 12,
+    "pair_cache": {
+     "MISS": 12
+    },
+    "elapsed_s": {
+     "sum": 5.9410870730062015,
+     "p50": 0.4737214784981916,
+     "p95": 0.6347590532546746,
+     "max": 0.6407520210050279
+    },
+    "request_wall_s": {
+     "sum": 1.9812544340000002,
+     "p50": 0.1585349935,
+     "p95": 0.2085295539,
+     "max": 0.211409014
+    },
+    "transport_and_worker_s": {
+     "sum": 5.111145970004145,
+     "p50": 0.4167611095108441,
+     "p95": 0.5767300247949606,
+     "max": 0.610502600990003
+    },
+    "pair_filter_s": {
+     "sum": 0.75687942,
+     "p50": 0.060636643,
+     "p95": 0.07557443535,
+     "max": 0.080794509
+    },
+    "prepare_s": {
+     "sum": 0.781289563,
+     "p50": 0.062636624,
+     "p95": 0.07768611999999998,
+     "max": 0.082812637
+    },
+    "workspace_allocation_s": {
+     "sum": 0.8195502210000001,
+     "p50": 0.065846586,
+     "p95": 0.08097005709999999,
+     "max": 0.086013061
+    },
+    "broad_phase_s": {
+     "sum": 0.03180349200000001,
+     "p50": 0.0021589705000000002,
+     "p95": 0.00447073755,
+     "max": 0.004606576
+    },
+    "narrow_s": {
+     "sum": 0.002051968,
+     "p50": 0.00015013449999999996,
+     "p95": 0.00025513295,
+     "max": 0.00026461
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 5.677834126006201,
+     "p50": 0.4527731299981916,
+     "p95": 0.6150816345046746,
+     "max": 0.6218185240050279
+    },
+    "collision_s": {
+     "sum": 0.26325294700000007,
+     "p50": 0.0199219425,
+     "p95": 0.0324532945,
+     "max": 0.033949564
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 2673330,
+     "p50": 222777.5,
+     "p95": 222780.9,
+     "max": 222782
+    },
+    "eligible_pairs": {
+     "sum": 5365404,
+     "p50": 447117.0,
+     "p95": 447117.0,
+     "max": 447117
+    }
+   },
+   "screen.contact_endpoint_ik": {
+    "count": 12,
+    "pair_cache": {},
+    "elapsed_s": {
+     "sum": 0.6023992709815502,
+     "p50": 0.039173561497591436,
+     "p95": 0.10905372994311617,
+     "max": 0.12526594298833515
+    },
+    "request_wall_s": null,
+    "transport_and_worker_s": null,
+    "pair_filter_s": null,
+    "prepare_s": null,
+    "workspace_allocation_s": null,
+    "broad_phase_s": {
+     "sum": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "narrow_s": {
+     "sum": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "collision_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0
+    },
+    "eligible_pairs": null
+   },
+   "screen.detach_endpoint": {
+    "count": 12,
+    "pair_cache": {
+     "MISS": 12
+    },
+    "elapsed_s": {
+     "sum": 5.486413523991359,
+     "p50": 0.4412284079953679,
+     "p95": 0.550760695295321,
+     "max": 0.5553105229919311
+    },
+    "request_wall_s": {
+     "sum": 1.903270398,
+     "p50": 0.153891683,
+     "p95": 0.1865247839,
+     "max": 0.205405834
+    },
+    "transport_and_worker_s": {
+     "sum": 4.6867894849710865,
+     "p50": 0.3967996884966851,
+     "p95": 0.4669059908927011,
+     "max": 0.4877797679946525
+    },
+    "pair_filter_s": {
+     "sum": 0.7289920130000002,
+     "p50": 0.0579018585,
+     "p95": 0.0707043345,
+     "max": 0.076288787
+    },
+    "prepare_s": {
+     "sum": 0.7543264940000001,
+     "p50": 0.0599089695,
+     "p95": 0.07330653865,
+     "max": 0.078933895
+    },
+    "workspace_allocation_s": {
+     "sum": 0.7957986999999999,
+     "p50": 0.06282415799999999,
+     "p95": 0.07796979874999999,
+     "max": 0.083628647
+    },
+    "broad_phase_s": {
+     "sum": 0.026975197,
+     "p50": 0.0021030625,
+     "p95": 0.002868584599999999,
+     "max": 0.003569751
+    },
+    "narrow_s": {
+     "sum": 0.0018385110000000001,
+     "p50": 0.0001411515,
+     "p95": 0.00023098829999999994,
+     "max": 0.000265327
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 5.251354878991359,
+     "p50": 0.4230280434953678,
+     "p95": 0.526403242995321,
+     "max": 0.5350780299919311
+    },
+    "collision_s": {
+     "sum": 0.23505864499999998,
+     "p50": 0.018783762,
+     "p95": 0.02378212869999999,
+     "max": 0.027732418999999998
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 2778617,
+     "p50": 231821.0,
+     "p95": 234282.9,
+     "max": 234614
+    },
+    "eligible_pairs": {
+     "sum": 5368704,
+     "p50": 447392.0,
+     "p95": 447392.0,
+     "max": 447392
+    }
+   },
+   "screen.approach_line": {
+    "count": 12,
+    "pair_cache": {
+     "HIT": 4
+    },
+    "elapsed_s": {
+     "sum": 5.87472440196143,
+     "p50": 0.47779743900173344,
+     "p95": 0.7680096477473853,
+     "max": 0.7686491299973568
+    },
+    "request_wall_s": {
+     "sum": 1.645635837,
+     "p50": 0.412728004,
+     "p95": 0.44472647114999997,
+     "max": 0.449163078
+    },
+    "transport_and_worker_s": {
+     "sum": 2.543980154005112,
+     "p50": 0.6290155655005947,
+     "p95": 0.724602532449353,
+     "max": 0.7342621930001769
+    },
+    "pair_filter_s": {
+     "sum": 0.115566174,
+     "p50": 0.0271496705,
+     "p95": 0.03441028935,
+     "max": 0.035647512
+    },
+    "prepare_s": {
+     "sum": 0.123808118,
+     "p50": 0.029210956500000003,
+     "p95": 0.03676117605,
+     "max": 0.038009589
+    },
+    "workspace_allocation_s": {
+     "sum": 0.13735678,
+     "p50": 0.032360175000000005,
+     "p95": 0.040673857449999996,
+     "max": 0.042053071
+    },
+    "broad_phase_s": {
+     "sum": 0.626922074,
+     "p50": 0.0,
+     "p95": 0.16962317474999997,
+     "max": 0.18274908699999998
+    },
+    "narrow_s": {
+     "sum": 0.00046630399999999996,
+     "p50": 0.0,
+     "p95": 0.00012151854999999998,
+     "max": 0.00013249599999999999
+    },
+    "constraint_s": {
+     "sum": 0.36496661299999994,
+     "p50": 0.08954978,
+     "p95": 0.10403337374999996,
+     "max": 0.10568139599999996
+    },
+    "fixed_s": {
+     "sum": 4.44261387896143,
+     "p50": 0.362765521997062,
+     "p95": 0.474302944201938,
+     "max": 0.500390784007474
+    },
+    "collision_s": {
+     "sum": 1.432110523,
+     "p50": 0.015373569,
+     "p95": 0.32945044115,
+     "max": 0.34768887400000004
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 64031120,
+     "p50": 0.0,
+     "p95": 17370817.499999996,
+     "max": 20218426
+    },
+    "eligible_pairs": {
+     "sum": 1788420,
+     "p50": 447105.0,
+     "p95": 447105.0,
+     "max": 447105
+    }
+   },
+   "chain.release_region": {
+    "count": 184,
+    "pair_cache": {
+     "MISS": 3,
+     "HIT": 161
+    },
+    "elapsed_s": {
+     "sum": 75.31996776006417,
+     "p50": 0.43895311649976065,
+     "p95": 0.5488670089092921,
+     "max": 0.5993846829951508
+    },
+    "request_wall_s": {
+     "sum": 70.778497217,
+     "p50": 0.4202067065,
+     "p95": 0.5185799123,
+     "max": 0.580419215
+    },
+    "transport_and_worker_s": {
+     "sum": 73.62431648393977,
+     "p50": 0.4384023599923239,
+     "p95": 0.5434326718110242,
+     "max": 0.5979851910087746
+    },
+    "pair_filter_s": {
+     "sum": 1.6723171560000005,
+     "p50": 0.0093563885,
+     "p95": 0.01103951275,
+     "max": 0.059852645
+    },
+    "prepare_s": {
+     "sum": 1.9940172709999997,
+     "p50": 0.0112989615,
+     "p95": 0.0131356681,
+     "max": 0.061916006
+    },
+    "workspace_allocation_s": {
+     "sum": 2.4737021489999993,
+     "p50": 0.014244689500000001,
+     "p95": 0.0163574716,
+     "max": 0.065163181
+    },
+    "broad_phase_s": {
+     "sum": 8.128410066999999,
+     "p50": 0.046188745,
+     "p95": 0.05295791535,
+     "max": 0.22527500500000008
+    },
+    "narrow_s": {
+     "sum": 0.33499207800000014,
+     "p50": 0.0019064489999999993,
+     "p95": 0.002536974999999999,
+     "max": 0.00953476199999999
+    },
+    "constraint_s": {
+     "sum": 0.39127217700000005,
+     "p50": 0.09663180400000002,
+     "p95": 0.13000067984999997,
+     "max": 0.13154405399999997
+    },
+    "fixed_s": {
+     "sum": 73.3983478410587,
+     "p50": 0.43723188000149094,
+     "p95": 0.5483910464579821,
+     "max": 0.5993846829951508
+    },
+    "collision_s": {
+     "sum": 1.232771427,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.410846717
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 972146362,
+     "p50": 5508783.0,
+     "p95": 5642514.55,
+     "max": 28194919
+    },
+    "eligible_pairs": {
+     "sum": 73258800,
+     "p50": 446700.0,
+     "p95": 446700.0,
+     "max": 446700
+    }
+   },
+   "chain.approach": {
+    "count": 15,
+    "pair_cache": {
+     "MISS": 2,
+     "HIT": 12
+    },
+    "elapsed_s": {
+     "sum": 6.605645240022568,
+     "p50": 0.36479761300142854,
+     "p95": 1.3256916739977884,
+     "max": 1.8550614559935639
+    },
+    "request_wall_s": {
+     "sum": 4.364594263,
+     "p50": 0.256341983,
+     "p95": 0.7121289809999999,
+     "max": 0.937383309
+    },
+    "transport_and_worker_s": {
+     "sum": 5.10145455901511,
+     "p50": 0.3181045079982141,
+     "p95": 0.7408027908488292,
+     "max": 0.9639284669974586
+    },
+    "pair_filter_s": {
+     "sum": 0.384773373,
+     "p50": 0.022193337,
+     "p95": 0.059616927349999994,
+     "max": 0.061941315
+    },
+    "prepare_s": {
+     "sum": 0.41061884400000004,
+     "p50": 0.0239573575,
+     "p95": 0.061257575099999996,
+     "max": 0.06359455
+    },
+    "workspace_allocation_s": {
+     "sum": 0.4479923519999999,
+     "p50": 0.0266235745,
+     "p95": 0.06376048699999999,
+     "max": 0.066035071
+    },
+    "broad_phase_s": {
+     "sum": 1.1329451869999998,
+     "p50": 0.003210083,
+     "p95": 0.3458655702999997,
+     "max": 0.4813034189999999
+    },
+    "narrow_s": {
+     "sum": 0.025807019,
+     "p50": 2.603e-05,
+     "p95": 0.009834102399999992,
+     "max": 0.017026145999999995
+    },
+    "constraint_s": {
+     "sum": 0.6349567900000002,
+     "p50": 0.08294438199999998,
+     "p95": 0.25585552900000014,
+     "max": 0.2789120630000002
+    },
+    "fixed_s": {
+     "sum": 2.862292312022568,
+     "p50": 0.12601709699747154,
+     "p95": 0.39465112460356805,
+     "max": 0.5378309530106066
+    },
+    "collision_s": {
+     "sum": 3.8170766599999997,
+     "p50": 0.019227866000000003,
+     "p95": 1.101060148099999,
+     "max": 1.6606029130000002
+    },
+    "solve_s": {
+     "sum": 0.112316635,
+     "p50": 0.0,
+     "p95": 0.020947655499999985,
+     "max": 0.029898426
+    },
+    "proxy_sphere_cleared": {
+     "sum": 182034322,
+     "p50": 451409,
+     "p95": 56537308.69999996,
+     "max": 81268112
+    },
+    "eligible_pairs": {
+     "sum": 6259470,
+     "p50": 447105.0,
+     "p95": 447105.0,
+     "max": 447105
+    }
+   },
+   "chain.contact": {
+    "count": 12,
+    "pair_cache": {
+     "HIT": 8,
+     "MISS": 1
+    },
+    "elapsed_s": {
+     "sum": 1.2524720969959162,
+     "p50": 0.11905959399882704,
+     "p95": 0.27428134699293877,
+     "max": 0.2821868829923915
+    },
+    "request_wall_s": {
+     "sum": 1.5750625430000003,
+     "p50": 0.206370466,
+     "p95": 0.222084641,
+     "max": 0.222084641
+    },
+    "transport_and_worker_s": {
+     "sum": 1.9050845529854996,
+     "p50": 0.24247864999051671,
+     "p95": 0.2664648589998251,
+     "max": 0.2664648589998251
+    },
+    "pair_filter_s": {
+     "sum": 0.116783308,
+     "p50": 0.007975137,
+     "p95": 0.035385005199999986,
+     "max": 0.053325774
+    },
+    "prepare_s": {
+     "sum": 0.13203521799999998,
+     "p50": 0.009603841,
+     "p95": 0.03732461579999999,
+     "max": 0.055384849
+    },
+    "workspace_allocation_s": {
+     "sum": 0.154302005,
+     "p50": 0.012004537,
+     "p95": 0.04006622799999998,
+     "max": 0.058160196
+    },
+    "broad_phase_s": {
+     "sum": 0.015616745,
+     "p50": 0.001698358,
+     "p95": 0.0018996285000000002,
+     "max": 0.0019099630000000002
+    },
+    "narrow_s": {
+     "sum": 0.000466499,
+     "p50": 0.0,
+     "p95": 0.00016672684999999993,
+     "max": 0.000219864
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 1.1634920299734288,
+     "p50": 0.06870496000363982,
+     "p95": 0.230959976243144,
+     "max": 0.24095936399239146
+    },
+    "collision_s": {
+     "sum": 0.098177948,
+     "p50": 0.008164703,
+     "p95": 0.0167847206,
+     "max": 0.017220094000000002
+    },
+    "solve_s": {
+     "sum": 0.145530674,
+     "p50": 0.0114723755,
+     "p95": 0.024980457249999997,
+     "max": 0.025149882
+    },
+    "proxy_sphere_cleared": {
+     "sum": 2010959,
+     "p50": 222922.0,
+     "p95": 225184.0,
+     "max": 225184
+    },
+    "eligible_pairs": {
+     "sum": 4024053,
+     "p50": 447117,
+     "p95": 447117.0,
+     "max": 447117
+    }
+   },
+   "chain.detach": {
+    "count": 48,
+    "pair_cache": {
+     "HIT": 47,
+     "MISS": 1
+    },
+    "elapsed_s": {
+     "sum": 11.680498056972283,
+     "p50": 0.3459296450018883,
+     "p95": 0.7551241080960608,
+     "max": 0.8085663039964857
+    },
+    "request_wall_s": {
+     "sum": 17.529396873999996,
+     "p50": 0.277639803,
+     "p95": 0.7055749289000001,
+     "max": 0.736449622
+    },
+    "transport_and_worker_s": {
+     "sum": 19.724738241988234,
+     "p50": 0.3177397289982764,
+     "p95": 0.7391522586571228,
+     "max": 0.7900280549947638
+    },
+    "pair_filter_s": {
+     "sum": 0.47307438999999996,
+     "p50": 0.008693528,
+     "p95": 0.012767393749999996,
+     "max": 0.053207551
+    },
+    "prepare_s": {
+     "sum": 0.5634590710000001,
+     "p50": 0.010475422,
+     "p95": 0.015434192949999998,
+     "max": 0.055396181
+    },
+    "workspace_allocation_s": {
+     "sum": 0.7007268779999999,
+     "p50": 0.0131394185,
+     "p95": 0.019642624599999995,
+     "max": 0.05826101
+    },
+    "broad_phase_s": {
+     "sum": 0.09280913000000002,
+     "p50": 0.0018325174999999998,
+     "p95": 0.0029288300000000003,
+     "max": 0.003131504
+    },
+    "narrow_s": {
+     "sum": 0.006416481,
+     "p50": 0.0001165505,
+     "p95": 0.00025590375,
+     "max": 0.000323768
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 6.063887129972283,
+     "p50": 0.1124592924894599,
+     "p95": 0.30059763874834705,
+     "max": 0.32313036600657663
+    },
+    "collision_s": {
+     "sum": 0.46437615400000004,
+     "p50": 0.0087041505,
+     "p95": 0.02113474865,
+     "max": 0.027301917
+    },
+    "solve_s": {
+     "sum": 7.207328095000001,
+     "p50": 0.0389294345,
+     "p95": 0.59249196515,
+     "max": 0.61857938
+    },
+    "proxy_sphere_cleared": {
+     "sum": 11193180,
+     "p50": 232347.0,
+     "p95": 240895.0,
+     "max": 242804
+    },
+    "eligible_pairs": {
+     "sum": 21474816,
+     "p50": 447392.0,
+     "p95": 447392.0,
+     "max": 447392
+    }
+   },
+   "chain.contact [sent audit]": {
+    "count": 7,
+    "pair_cache": {
+     "HIT": 4,
+     "MISS": 3
+    },
+    "elapsed_s": {
+     "sum": 3.939331415022025,
+     "p50": 0.6071114860096714,
+     "p95": 0.7591461014031664,
+     "max": 0.7969062110059895
+    },
+    "request_wall_s": {
+     "sum": 2.132146497,
+     "p50": 0.273116292,
+     "p95": 0.4583490278,
+     "max": 0.469760366
+    },
+    "transport_and_worker_s": {
+     "sum": 3.6960475629894063,
+     "p50": 0.5733310560026439,
+     "p95": 0.7333705926954279,
+     "max": 0.7822071309929015
+    },
+    "pair_filter_s": {
+     "sum": 0.276984811,
+     "p50": 0.011492578,
+     "p95": 0.08774891759999999,
+     "max": 0.090365109
+    },
+    "prepare_s": {
+     "sum": 0.292410386,
+     "p50": 0.013733953,
+     "p95": 0.09056998529999999,
+     "max": 0.093068457
+    },
+    "workspace_allocation_s": {
+     "sum": 0.31493421499999996,
+     "p50": 0.01721157,
+     "p95": 0.0947140713,
+     "max": 0.09766293
+    },
+    "broad_phase_s": {
+     "sum": 0.4274192510000001,
+     "p50": 0.027915086,
+     "p95": 0.14742178249999996,
+     "max": 0.172138166
+    },
+    "narrow_s": {
+     "sum": 0.006293398,
+     "p50": 7.132900000000001e-05,
+     "p95": 0.0026481618,
+     "max": 0.002882697000000001
+    },
+    "constraint_s": {
+     "sum": 0.24838010700000002,
+     "p50": 0.015126861,
+     "p95": 0.09036215379999996,
+     "max": 0.106965151
+    },
+    "fixed_s": {
+     "sum": 2.7364780650220246,
+     "p50": 0.4351187869965797,
+     "p95": 0.5162841704050747,
+     "max": 0.5201943140031047
+    },
+    "collision_s": {
+     "sum": 1.20285335,
+     "p50": 0.121280684,
+     "p95": 0.3293541372999999,
+     "max": 0.369397171
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 37118016,
+     "p50": 2251840,
+     "p95": 10358294.5,
+     "max": 10358341
+    },
+    "eligible_pairs": {
+     "sum": 3129819,
+     "p50": 447117,
+     "p95": 447117.0,
+     "max": 447117
+    }
+   },
+   "chain.approach [sent audit]": {
+    "count": 12,
+    "pair_cache": {
+     "HIT": 12
+    },
+    "elapsed_s": {
+     "sum": 7.8169736139825545,
+     "p50": 0.6468024104979122,
+     "p95": 0.7788298905936244,
+     "max": 0.8049731770006474
+    },
+    "request_wall_s": {
+     "sum": 3.2737573510000004,
+     "p50": 0.27254756599999996,
+     "p95": 0.34745833724999997,
+     "max": 0.355643022
+    },
+    "transport_and_worker_s": {
+     "sum": 6.152403310014051,
+     "p50": 0.5011318629985908,
+     "p95": 0.6734027814549336,
+     "max": 0.6781169419991784
+    },
+    "pair_filter_s": {
+     "sum": 0.446986932,
+     "p50": 0.034590907000000004,
+     "p95": 0.051330787899999994,
+     "max": 0.05390348
+    },
+    "prepare_s": {
+     "sum": 0.47929214000000003,
+     "p50": 0.036813193499999994,
+     "p95": 0.05557515194999999,
+     "max": 0.059307502
+    },
+    "workspace_allocation_s": {
+     "sum": 0.5320322120000001,
+     "p50": 0.040550911499999995,
+     "p95": 0.06255277825,
+     "max": 0.067906261
+    },
+    "broad_phase_s": {
+     "sum": 0.578906723,
+     "p50": 0.0431064615,
+     "p95": 0.06366456505,
+     "max": 0.06553204
+    },
+    "narrow_s": {
+     "sum": 0.0007529299999999999,
+     "p50": 4.36775e-05,
+     "p95": 0.00016976814999999993,
+     "max": 0.00022268199999999998
+    },
+    "constraint_s": {
+     "sum": 0.32546225100000004,
+     "p50": 0.023293511500000003,
+     "p95": 0.037663516849999995,
+     "max": 0.039105524999999995
+    },
+    "fixed_s": {
+     "sum": 6.152815277982554,
+     "p50": 0.5018007245037202,
+     "p95": 0.6279207509990126,
+     "max": 0.6479907570006475
+    },
+    "collision_s": {
+     "sum": 1.6641583360000003,
+     "p50": 0.121299873,
+     "p95": 0.1958953862,
+     "max": 0.20352417
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 40373206,
+     "p50": 3345218.5,
+     "p95": 3937269.65,
+     "max": 4061095
+    },
+    "eligible_pairs": {
+     "sum": 5365260,
+     "p50": 447105.0,
+     "p95": 447105.0,
+     "max": 447105
+    }
+   },
+   "chain.detach [sent audit]": {
+    "count": 33,
+    "pair_cache": {
+     "HIT": 28,
+     "MISS": 1
+    },
+    "elapsed_s": {
+     "sum": 12.135771072935313,
+     "p50": 0.32696239500364754,
+     "p95": 0.772053560000495,
+     "max": 0.8020287810068112
+    },
+    "request_wall_s": {
+     "sum": 5.710434843999999,
+     "p50": 0.139701392,
+     "p95": 0.509803327,
+     "max": 0.563098357
+    },
+    "transport_and_worker_s": {
+     "sum": 9.095437382973614,
+     "p50": 0.28500896399782505,
+     "p95": 0.667395961791044,
+     "max": 0.6968417589960154
+    },
+    "pair_filter_s": {
+     "sum": 0.35258164899999994,
+     "p50": 0.009614498,
+     "p95": 0.015347390599999995,
+     "max": 0.067102567
+    },
+    "prepare_s": {
+     "sum": 0.410936906,
+     "p50": 0.011487632,
+     "p95": 0.018420862399999995,
+     "max": 0.069249056
+    },
+    "workspace_allocation_s": {
+     "sum": 0.4994832769999999,
+     "p50": 0.014197258,
+     "p95": 0.023140894799999995,
+     "max": 0.072554557
+    },
+    "broad_phase_s": {
+     "sum": 1.435054253,
+     "p50": 0.004754006,
+     "p95": 0.217920751,
+     "max": 0.23817247600000005
+    },
+    "narrow_s": {
+     "sum": 0.18912408999999997,
+     "p50": 0.00019247300000000003,
+     "p95": 0.03386929239999996,
+     "max": 0.04128190000000002
+    },
+    "constraint_s": {
+     "sum": 0.8156168309999999,
+     "p50": 0.001147969,
+     "p95": 0.13459384399999993,
+     "max": 0.14632211599999997
+    },
+    "fixed_s": {
+     "sum": 8.870678181935313,
+     "p50": 0.25259817399308876,
+     "p95": 0.40237889819796235,
+     "max": 0.4531552909874221
+    },
+    "collision_s": {
+     "sum": 3.2650928909999997,
+     "p50": 0.027900471,
+     "p95": 0.42659366439999996,
+     "max": 0.472794791
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 181634551,
+     "p50": 460759,
+     "p95": 28371384.0,
+     "max": 28405506
+    },
+    "eligible_pairs": {
+     "sum": 12974368,
+     "p50": 447392,
+     "p95": 447392.0,
+     "max": 447392
+    }
+   },
+   "other": {
+    "count": 3,
+    "pair_cache": {
+     "HIT": 3
+    },
+    "elapsed_s": null,
+    "request_wall_s": {
+     "sum": 2.12706829,
+     "p50": 0.699704333,
+     "p95": 0.7327750931,
+     "max": 0.736449622
+    },
+    "transport_and_worker_s": {
+     "sum": 2.255660604001605,
+     "p50": 0.7340102510061115,
+     "p95": 0.7844262745958985,
+     "max": 0.7900280549947638
+    },
+    "pair_filter_s": {
+     "sum": 0.027835549,
+     "p50": 0.009114442,
+     "p95": 0.0099910006,
+     "max": 0.010088396
+    },
+    "prepare_s": {
+     "sum": 0.033714697,
+     "p50": 0.011067447,
+     "p95": 0.0121126026,
+     "max": 0.012228731
+    },
+    "workspace_allocation_s": {
+     "sum": 0.042982097,
+     "p50": 0.014223899,
+     "p95": 0.015463085599999999,
+     "max": 0.015600773
+    },
+    "broad_phase_s": {
+     "sum": 0.006232527999999999,
+     "p50": 0.0021065209999999997,
+     "p95": 0.0022866668,
+     "max": 0.002306683
+    },
+    "narrow_s": {
+     "sum": 0.000492737,
+     "p50": 0.000119393,
+     "p95": 0.00024368120000000003,
+     "max": 0.00025749100000000005
+    },
+    "constraint_s": null,
+    "fixed_s": {
+     "sum": 0.119182798,
+     "p50": 0.039139711,
+     "p95": 0.0432625912,
+     "max": 0.043720689
+    },
+    "collision_s": {
+     "sum": 0.006965074,
+     "p50": 0.002308919,
+     "p95": 0.0026149522999999995,
+     "max": 0.0026489559999999996
+    },
+    "solve_s": {
+     "sum": 0.36501353599999997,
+     "p50": 0.12287983,
+     "p95": 0.1257755323,
+     "max": 0.126097277
+    },
+    "proxy_sphere_cleared": {
+     "sum": 705589,
+     "p50": 233292,
+     "p95": 240134.7,
+     "max": 240895
+    },
+    "eligible_pairs": {
+     "sum": 1342176,
+     "p50": 447392,
+     "p95": 447392.0,
+     "max": 447392
+    }
+   },
+   "screen.approach_via": {
+    "count": 54,
+    "pair_cache": {
+     "HIT": 54
+    },
+    "elapsed_s": {
+     "sum": 31.811537820045487,
+     "p50": 0.5892377254931489,
+     "p95": 1.3141545506005057,
+     "max": 1.649369280989049
+    },
+    "request_wall_s": {
+     "sum": 29.83949082699999,
+     "p50": 0.5496701875000001,
+     "p95": 1.2725621079999998,
+     "max": 1.614949074
+    },
+    "transport_and_worker_s": {
+     "sum": 31.296704358042916,
+     "p50": 0.579209258496121,
+     "p95": 1.301731983604986,
+     "max": 1.640604808999342
+    },
+    "pair_filter_s": {
+     "sum": 1.1077078879999998,
+     "p50": 0.020267491,
+     "p95": 0.022341067699999998,
+     "max": 0.027145024
+    },
+    "prepare_s": {
+     "sum": 1.1975375740000003,
+     "p50": 0.021904941499999997,
+     "p95": 0.02414635585,
+     "max": 0.029024215
+    },
+    "workspace_allocation_s": {
+     "sum": 1.3319255680000006,
+     "p50": 0.0243370285,
+     "p95": 0.02689546165,
+     "max": 0.032003307
+    },
+    "broad_phase_s": {
+     "sum": 14.063972253000001,
+     "p50": 0.24952919650000002,
+     "p95": 0.6747246593500001,
+     "max": 0.8647355600000003
+    },
+    "narrow_s": {
+     "sum": 0.747075912,
+     "p50": 0.010739808000000009,
+     "p95": 0.039509058949999974,
+     "max": 0.052287097999999775
+    },
+    "constraint_s": {
+     "sum": 8.450246798,
+     "p50": 0.15396711049999992,
+     "p95": 0.4022898727,
+     "max": 0.5275391280000005
+    },
+    "fixed_s": {
+     "sum": 6.294754285045487,
+     "p50": 0.11600305600018618,
+     "p95": 0.12672654975419181,
+     "max": 0.14000384901373777
+    },
+    "collision_s": {
+     "sum": 25.516783535,
+     "p50": 0.466087461,
+     "p95": 1.1910881835999998,
+     "max": 1.539655761
+    },
+    "solve_s": {
+     "sum": 0.0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "proxy_sphere_cleared": {
+     "sum": 2433589767,
+     "p50": 39882044.5,
+     "p95": 105477351.0499999,
+     "max": 147297645
+    },
+    "eligible_pairs": {
+     "sum": 24143670,
+     "p50": 447105.0,
+     "p95": 447105.0,
+     "max": 447105
+    }
+   }
+  },
+  "native_segment_totals_s": {
+   "allowed_pairs.derive": 3.0948195670000027,
+   "clearance.construct_and_workspace": 15.764474422000003,
+   "clearance.single_carton_contact": 0.28740127199999993,
+   "clearance.single_carton_contact_construct": 2.466230218000002,
+   "clearance.workspace_allocation": 8.979072943999993,
+   "dispatch.geometry_ref_expand": 0.10140664899999995,
+   "dispatch.request_copy": 0.22263422099999997,
+   "scene.diff_acm_attachment": 8.798700783,
+   "validate.endpoint_state": 0.4141902779999999,
+   "validate.legacy_collision": 2.7864336499999993,
+   "validate.reply_evidence": 0.010147243,
+   "workspace.bodies": 0.6484886819999999,
+   "workspace.hierarchy": 2.8384075169999976,
+   "workspace.pair_filter": 4.215823763999999,
+   "workspace.robot_fcl_objects": 0.07020608300000006,
+   "workspace.two_level_prepare": 0.9048589330000008,
+   "world.compare_same_fingerprint": 0.07094276200000003,
+   "world.import_new_scene": 0.883448406,
+   "validate.check_path": 35.835819291,
+   "workspace.adaptive_prepare": 0.05231112400000001,
+   "dispatch.scene_handle_expand": 0.31475408600000004,
+   "plan.solution_to_points": 2.0605461099999998,
+   "plan.solve_pilz": 6.121089193,
+   "plan.start_goal_checks": 0.07360017499999999,
+   "plan.start_legacy_collision": 0.4171151489999999
+  },
+  "disk": {
+   "files": 617,
+   "bytes": 117712848,
+   "json_bytes": 107746064,
+   "npy_bytes": 9966784,
+   "native_record_bytes": 96759866,
+   "timed_writes": {
+    "count": 1366,
+    "write_s": 14.291912463173503,
+    "dumps_s": 6.831529282470001
+   }
+  },
+  "requests": null,
+  "note": "Times from timing-events.json (monotonic, exact request starts)."
+ }
+]

@@ -17,6 +17,13 @@ into `install/moveit-dev25`; the field trees, `start.sh` and the active field co
   single-state endpoint requests only; per carton fixed 36-43 % vs collision 24-29 % of the wall clock. Claim 3 half holds (the
   via ladder is serial, full resolution, no coarse check - the largest request class; the self-collision part is refuted, see
   `docs/evidence/20261218_plan_overhead_a3/README.md`). Claim 4 holds (failed cartons walk the whole search surface).
+- A3 (diagnosis only, `docs/evidence/20261218_plan_overhead_a3/README.md`): its premise is refuted and
+  `detach_self_precheck` is not implemented: every self-folding detach rejection (link_2 / link_3 vs tool part_000 or a cup
+  lip) is already refused 0.2-1.1 s after the detach plan returns, by the 5f detach-end precheck or the pipelined audit. The
+  06e49d08 carton 2 regression (24.3 s PLAN_READY before the merge, 130.5 s NO_PLAN now) comes from the 12-17 user decision
+  top_placement max_placements 1: the candidate that planned before the merge (16, also 6 cups, TCP 3 cm farther from J1)
+  is never generated; candidates 14 / 15 fold or find no release point. Not fixed (task section 7); the options are
+  criterion changes for the user.
 - Found, not introduced here: a data race in ClearanceWorkspace (also in field dev24): concurrent sc_validate_group threads
   build fcl objects on a process-shared robot convex whose computeLocalAABB() writes (+max, -max) first; a reader may get an
   infinite box (UNKNOWN_FCL_AABB, false refusal; seen once in a synthetic A1 check, never in the 13 field trees of 12-17 / 12-18

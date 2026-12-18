@@ -1,0 +1,204 @@
+{
+ "before_merge": {
+  "record": "/home/jd/eco65-measure/20261218-eec482e/replay-20261218/before/06e49d08/carton-2",
+  "priority": [
+   16,
+   17,
+   19,
+   15,
+   14,
+   18,
+   20,
+   21,
+   23,
+   22,
+   24,
+   25,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13
+  ],
+  "top_placement_cap": null,
+  "candidates": {
+   "14": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.4984,
+     0.0102,
+     0.2881
+    ]
+   },
+   "15": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.4984,
+     0.0102,
+     0.2881
+    ]
+   },
+   "16": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.5283,
+     0.0205,
+     0.288
+    ]
+   },
+   "17": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.5283,
+     0.0205,
+     0.288
+    ]
+   },
+   "18": {
+    "sealing_cups": 5,
+    "tcp_xyz_m": [
+     -0.4987,
+     -0.0098,
+     0.2876
+    ]
+   },
+   "19": {
+    "sealing_cups": 5,
+    "tcp_xyz_m": [
+     -0.4987,
+     -0.0098,
+     0.2876
+    ]
+   },
+   "25": {
+    "sealing_cups": 4,
+    "tcp_xyz_m": [
+     -0.5183,
+     0.0204,
+     0.2881
+    ]
+   }
+  },
+  "plan": {
+   "candidate_index": 16,
+   "detach_profile": "TOP_GRIP_FRONT_PULL",
+   "planning_s": 24.3
+  }
+ },
+ "base_n1": {
+  "record": "/home/jd/eco65-measure/20261218-plan-overhead/base-n1/06e49d08/carton-2",
+  "priority": [
+   14,
+   15
+  ],
+  "top_placement_cap": {
+   "max_placements": 1,
+   "basis": "User decision 2026-12-17 \"第 1 项照改\" on field job 9803857e: the fifth-layer middle carton had 30 top-grip candidates (15 sealing counts x 2 J6 orientations) with the same approach, 4 searched before the 90 s deadline; as 2026-11-25 \"吸盘就只要一种选项\", only the placement with the most sealing cups (nearest the J1 axis among those), with every long-side direction found there (the two J6 orientations).",
+   "chosen_from": "CLEAR",
+   "screened": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    18,
+    25
+   ],
+   "clear": [
+    14,
+    15,
+    18,
+    25
+   ],
+   "kept": [
+    14,
+    15
+   ],
+   "kept_tcp_m": [
+    [
+     -0.498433,
+     0.010182,
+     0.28805
+    ]
+   ]
+  },
+  "candidates": {
+   "14": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.4984,
+     0.0102,
+     0.2881
+    ]
+   },
+   "15": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.4984,
+     0.0102,
+     0.2881
+    ]
+   },
+   "16": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.5283,
+     0.0205,
+     0.288
+    ]
+   },
+   "17": {
+    "sealing_cups": 6,
+    "tcp_xyz_m": [
+     -0.5283,
+     0.0205,
+     0.288
+    ]
+   },
+   "18": {
+    "sealing_cups": 5,
+    "tcp_xyz_m": [
+     -0.4987,
+     -0.0098,
+     0.2876
+    ]
+   },
+   "19": {
+    "sealing_cups": 5,
+    "tcp_xyz_m": [
+     -0.4987,
+     -0.0098,
+     0.2876
+    ]
+   },
+   "25": {
+    "sealing_cups": 4,
+    "tcp_xyz_m": [
+     -0.5183,
+     0.0204,
+     0.2881
+    ]
+   }
+  }
+ }
+}

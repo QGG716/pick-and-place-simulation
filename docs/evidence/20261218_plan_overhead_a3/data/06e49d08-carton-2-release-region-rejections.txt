@@ -1,0 +1,32 @@
+14 TOP_GRIP_FRONT_PULL_060MM points 291 wall 9.5 NO_REGION_POINT_PASSED
+    250 CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT
+    21 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, site_layout_layout_part_072
+    10 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_observed_12_18_15_s64
+    8 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_observed_12_21_20_s3
+    1 TRANSFER_LINE part_002_rigid, rgbd_observed_12_14_26_s0
+    1 TRANSFER_LINE part_008_lip, rgbd_observed_12_14_26_s0
+14 VERTICAL_CLEARANCE points 291 wall 8.0 NO_REGION_POINT_PASSED
+    250 CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT
+    11 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_neighbor_shadow_10_13_24
+    10 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_neighbor_shadow_10_14_25_clip0
+    8 TRANSFER_LINE link_2, part_002_lip
+    4 TRANSFER_LINE part_000, site_layout_layout_part_341
+    3 TRANSFER_LINE link_3, part_006_lip
+    2 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_neighbor_shadow_9_13_23
+    2 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_observed_12_14_26_s0
+15 TOP_GRIP_FRONT_PULL_060MM points 291 wall 9.4 NO_REGION_POINT_PASSED
+    250 CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT
+    21 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, site_layout_layout_part_072
+    10 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_observed_12_18_15_s64
+    8 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_observed_12_21_20_s3
+    1 TRANSFER_LINE part_018_rigid, rgbd_observed_12_14_26_s0
+    1 TRANSFER_LINE part_018_lip, rgbd_observed_12_14_26_s0
+15 VERTICAL_CLEARANCE points 291 wall 7.7 NO_REGION_POINT_PASSED
+    250 CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT
+    11 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_neighbor_shadow_10_13_24
+    10 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_neighbor_shadow_10_14_25_clip0
+    8 TRANSFER_LINE link_2, part_024_lip
+    4 TRANSFER_LINE part_000, site_layout_layout_part_341
+    3 TRANSFER_LINE link_3, part_020_lip
+    2 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_neighbor_shadow_9_13_23
+    2 TRANSFER_LINE 89209d03-1ded-4536-976e-a849039da0bc-carton-1, rgbd_observed_12_14_26_s0
