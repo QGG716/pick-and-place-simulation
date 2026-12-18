@@ -337,6 +337,11 @@ def issues(c):
                            or not isinstance(ll['basis'],str) or not ll['basis'].strip()):
         errors.append('layout_lip_contact：LAYOUT_LIP_CONTACT_INVALID {mode: CUP_LIPS_MAY_TOUCH_SITE_LAYOUT_RECORD_ONLY, basis}')
     if ll is not None and c.get('planning_module')=='NATIVE':errors.append('layout_lip_contact：PYTHON_FLOW_ONLY')
+    ad=c.get('allowed_pairs_derivation')
+    if ad is not None and (not isinstance(ad,dict) or set(ad)!={'mode','basis'} or ad['mode']!='NATIVE_FROM_SPEC'
+                           or not isinstance(ad['basis'],str) or not ad['basis'].strip()):
+        errors.append('allowed_pairs_derivation：INVALID {mode: NATIVE_FROM_SPEC, basis}')
+    if ad is not None and c.get('planning_module')=='NATIVE':errors.append('allowed_pairs_derivation：PYTHON_FLOW_ONLY')
     sr=c.get('approach_search_layout_reserve')
     if sr is not None:
         r=sr.get('reserve_m') if isinstance(sr,dict) else None

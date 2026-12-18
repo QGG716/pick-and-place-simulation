@@ -94,6 +94,28 @@ candidate first, as before. Records: deferred entries `DEFERRED_UNTIL_AFTER_SCRE
 Offline replays of 5 field top grips (old vs new search_box): identical candidate, order, release and sent paths; screening
 starts 0.8-6.3 s earlier. Evidence `docs/evidence/20261217_ranking_after_screen/`. No field tree; physical acceptance NOT_RUN.
 
+# December 17 (night): collision permission pairs derived once, by the native worker (offline variant)
+
+User decisions 2026-12-17 on item three of `docs/evidence/20261217_field_planning_latency/README.md` (allowed_pairs sent
+with every native request, about 0.58 MB of JSON each): asked "“Python、C++ 两边各自推导、必须一致”这条有必要吗，能否只推导一次",
+then "按此方案做" on deriving them only natively. Branch `feat/eco65-native-pairs-20261217` (from c3dac05a); explicit
+switch, default off; native `install/moveit-dev24` (never `install/moveit`).
+
+- `allowed_pairs_derivation {mode: NATIVE_FROM_SPEC, basis}` (PYTHON flow only; absent = unchanged): requests carry no
+  `allowed_pairs` but `allowed_pairs_source: NATIVE_FROM_SPEC`; the worker (capability `allowed_pairs_native_v1`,
+  refused at worker start without it) derives them at its entry (dispatch and each sc_validate_group sub-request, after
+  the scene handle and geometry ref) by the unchanged SingleCartonContact rules and puts them into the request, so the
+  ACM, pair cache and every check read the same list as before; replies carry `allowed_pairs_native {source, count}`.
+  A request with both a list and the source, a wrong source, or neither is refused. The record re-checks strip only
+  their spec keys. Supersedes, under this switch, the Python / C++ list comparison (SINGLE_CARTON_EXTRA_COLLISION_PERMISSION
+  on a carried list stays for requests that carry one); every permission, clearance and check is unchanged.
+- Offline replays of the 8 field tasks with a plan (deterministic mode, two passes in both orders): plan arrays bitwise
+  identical, plan JSON / candidate / failure records identical; JSON records per carton 42-279 -> 24-61 MB; planning
+  168.4 -> 133.1 s summed over the 8 (mean of two passes; another session's replays ran on the same machine).
+- Variant `single_carton.field_obsR_20261217_native_pairs*.json` = `_clipped_right` + this switch
+  (`docs/evidence/20261217_native_pairs/make_variant.py`); no field tree. Evidence `docs/evidence/20261217_native_pairs/`.
+  Physical acceptance NOT_RUN.
+
 # December 17: fixed-camera recovery for yellow frame 2 (offline plan; physical test pending)
 
 User clarified the fifth-layer right carton is yellow frame 2, with no carton above it. The camera cannot be moved. In clean Gemini observation `dbfe6e96` from the gate80 field tree it maps to detection 1. Its top mask is cut by the image bottom; a connected front plane is measured (3264 pixels, RMS 0.86 mm), but the old surface-consistency check rejects 1797 pixels outside the top-face rectangle before the conservative envelope can include that side. Optional `geometry.clipped_side_consistency` mode `ACCEPT_CONNECTED_SIDE_SUPPORT_BEFORE_UNION` counts only pixels already accepted on that connected side, within the measured thickness, when the mask is bottom-clipped and the main plane is upward. On the clean frame consistency rose 0.848 to 0.987 (1638 own-side pixels) and the right box recovered with measured 0.2025 x 0.1350 x 0.1175 m, conservative envelope 0.2441 x 0.1705 x 0.1665 m. The left detection remains `HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD`. No support was inferred above the right box. Offline native replay for this detection found a complete audited plan (candidate 1, no failures), non-executable. The option is absent by default; field variant and tree are in `docs/evidence/20261217_clipped_right/`. Physical acceptance NOT_RUN.

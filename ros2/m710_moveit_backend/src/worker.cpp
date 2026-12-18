@@ -1330,15 +1330,31 @@ public:
     if(spec.at("geometry_ref")!=bound_geometry_digest)throw std::runtime_error("PROCESS_GEOMETRY_REF_MISMATCH");
     spec.erase("geometry_ref");spec["geometry"]=bound_process_geometry;
   }
+  // allowed_pairs_native_v1 (user decision 2026-12-17 "按此方案做"): a physical single-carton request with
+  // allowed_pairs_source NATIVE_FROM_SPEC carries no allowed_pairs; they are derived here once from its
+  // single_carton_contact, world and attachment by the unchanged SingleCartonContact rules (the same code
+  // that checks a carried list) and put into the request, after the scene handle and geometry ref.
+  static bool nativePairs(const J& r) {return r.is_object() && r.contains("allowed_pairs_source");}
+  void expandAllowedPairs(J& r) {
+    requireSingleCartonContext(r);
+    if(r.at("allowed_pairs_source")!="NATIVE_FROM_SPEC")throw std::runtime_error("ALLOWED_PAIRS_SOURCE_INVALID");
+    if(r.contains("allowed_pairs"))throw std::runtime_error("ALLOWED_PAIRS_WITH_NATIVE_SOURCE");
+    if(!r.contains("single_carton_contact") || !r.at("single_carton_contact").is_object())
+      throw std::runtime_error("ALLOWED_PAIRS_SOURCE_SCOPE_INVALID");
+    m710::NativeSpan span("allowed_pairs.derive");
+    r["allowed_pairs"]=m710::SingleCartonContact(r).allowedPairs();
+  }
   J dispatch(const J& input) {
     J expanded;world_from_handle=false;
     const bool handle=input.is_object() && input.contains("scene_handle") && input.value("op",std::string())!="init";
     const bool geometry_ref=input.is_object() && input.contains("single_carton_contact") &&
       input.at("single_carton_contact").is_object() && input.at("single_carton_contact").contains("geometry_ref");
+    const bool pairs=nativePairs(input);
     if(handle) {expanded=expandSceneHandle(input);world_from_handle=true;}
-    else if(geometry_ref)expanded=input;
+    else if(geometry_ref||pairs)expanded=input;
     if(geometry_ref)expandGeometryRef(expanded);
-    const J& req=(handle||geometry_ref)?expanded:input;
+    if(pairs)expandAllowedPairs(expanded);
+    const J& req=(handle||geometry_ref||pairs)?expanded:input;
     struct HandleFlagReset {bool& flag;~HandleFlagReset(){flag=false;}} handle_flag_reset{world_from_handle};
     const auto begin=Clock::now();const double budget=req.value("request_budget_s",86400.);
     if(!std::isfinite(budget)||budget<=0)throw std::runtime_error("INVALID_REQUEST_BUDGET");
@@ -1346,6 +1362,7 @@ public:
     native_deadline=std::make_shared<m710::NativeDeadline>(request_deadline);
     if(on_deadline)on_deadline(native_deadline);
     auto result=run(req);result["evaluation_profile"]=evaluation_profile;
+    if(pairs && result.is_object())result["allowed_pairs_native"]={{"source","NATIVE_FROM_SPEC"},{"count",req.at("allowed_pairs").size()}};
     result["budget"]={{"request_budget_s",budget},{"remaining_on_return_s",remainingBudget()},{"return_reserve_s",req.value("return_reserve_s",5.)}};
     if(req.value("search_trace",false) && !result.contains("search_trace")) {
       const std::string pipeline=req.value("pipeline_id",std::string());
@@ -1507,6 +1524,7 @@ public:
         if(sub.contains("scene_handle")) {one=expandSceneHandle(sub);world_from_handle=true;}
         if(one.contains("single_carton_contact") && one.at("single_carton_contact").is_object() && one.at("single_carton_contact").contains("geometry_ref"))
           expandGeometryRef(one);
+        if(nativePairs(one))expandAllowedPairs(one);
         expanded.push_back(std::move(one));
         const size_t before=group_prepared_.size();
         J prepared=run(expanded.back());
@@ -1681,7 +1699,7 @@ public:
       return {{"status","READY"},{"identity",identity},{"joint_names",names},{"cold_start_s",seconds(begin)},{"planning_only",planning_only},{"planning_mode",planning_mode},{"robot_convex_prewarm",convex_prewarm},
               {"seed",seed},{"versions",{{"moveit",M710_MOVEIT_VERSION},{"mtc",M710_MTC_VERSION},{"pilz",M710_PILZ_VERSION}}},{"pipelines",{"pilz_industrial_motion_planner","ompl"}},
               {"capabilities",{{"observed_side_envelope_v1",physical_single},{"inclined_carton_support_v1",physical_single},{"adjacent_contact_plane_v1",physical_single},{"neighbor_lip_contact_v1",physical_single},{"neighbor_lip_contact_v2",physical_single},{"neighbor_lip_contact_v3",physical_single},{"target_cup_approach_contact_v1",physical_single},{"mast_contact_record_only_v1",physical_single},{"payload_neighbour_record_only_v1",physical_single},{"layout_lip_contact_record_only_v1",physical_single},{"search_object_reserve_v1",physical_single},{"payload_support_record_only_v1",physical_single},{"pair_clearance_override_v1",physical_single},{"absent_tool_parts_v1",physical_single},{"layout_fixed_mounts_v1",physical_single},{"single_carton_posture_preference",physical_single},{"partial_observed_contact_envelope",physical_single},{"bounded_single_carton_planning",physical_single},
-                {"single_carton_output_check_deferral",physical_single},{"single_carton_tool_robot_clearance",physical_single},{"absolute_planning_deadline",physical_single},{"resident_task_reset",physical_single},{"scene_handles",physical_single},{"request_cancel",physical_single},{"path_endpoint_reuse",physical_single},{"two_level_collision",physical_single},{"adaptive_sent_path_audit",physical_single},{"clearance_predicate_solution_check",physical_single},{"pilz_solution_check_deferral",physical_single},{"workspace_pair_cache",physical_single},{"adaptive_per_body_constraints",physical_single},{"adaptive_rule_link_transforms",physical_single},{"adaptive_contact_sent_path_audit",physical_single},{"sc_ik_batch",physical_single},{"process_geometry_ref",physical_single},{"lin_retry_ladder",physical_single},{"native_prepare",physical_single},{"binary_protocol",physical_single?2:0},{"composite_requests",physical_single},{"sc_validate_group_v1",physical_single},{"sc_plan_segment_v1",physical_single},{"sc_detach_transfer_v1",physical_single},{"sc_validate_chain_v1",physical_single},{"attempt_journal",physical_single},{"native_ik",true},{"native_task_session",true},{"semantic_place_event",planning_only&&planning_mode=="static_prior_fast"},
+                {"single_carton_output_check_deferral",physical_single},{"single_carton_tool_robot_clearance",physical_single},{"absolute_planning_deadline",physical_single},{"resident_task_reset",physical_single},{"scene_handles",physical_single},{"request_cancel",physical_single},{"path_endpoint_reuse",physical_single},{"two_level_collision",physical_single},{"adaptive_sent_path_audit",physical_single},{"clearance_predicate_solution_check",physical_single},{"pilz_solution_check_deferral",physical_single},{"workspace_pair_cache",physical_single},{"adaptive_per_body_constraints",physical_single},{"adaptive_rule_link_transforms",physical_single},{"adaptive_contact_sent_path_audit",physical_single},{"sc_ik_batch",physical_single},{"process_geometry_ref",physical_single},{"lin_retry_ladder",physical_single},{"native_prepare",physical_single},{"binary_protocol",physical_single?2:0},{"composite_requests",physical_single},{"sc_validate_group_v1",physical_single},{"sc_plan_segment_v1",physical_single},{"sc_detach_transfer_v1",physical_single},{"sc_validate_chain_v1",physical_single},{"allowed_pairs_native_v1",physical_single},{"attempt_journal",physical_single},{"native_ik",true},{"native_task_session",true},{"semantic_place_event",planning_only&&planning_mode=="static_prior_fast"},
                 {"native_ik_batch",planning_only&&planning_mode=="static_prior_fast"},
                 {"static_prior_graph",planning_only&&planning_mode=="static_prior_fast"},{"process_policy_schema","m710_native_process_v1"},
                 {"process_geometry_bound",!bound_process_geometry.is_null()&&!bound_compliant.empty()},
