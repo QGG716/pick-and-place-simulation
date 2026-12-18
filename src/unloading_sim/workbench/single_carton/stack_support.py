@@ -571,7 +571,24 @@ def resting_lower_policy(geometry):
     if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
     if not isinstance(value,dict) or value.get('mode')!=RESTING_LOWER_MODE or not str(value.get('basis','')).strip():
         raise ValueError('RESTING_LOWER_POLICY_INVALID: {mode: '+RESTING_LOWER_MODE+', basis}')
-    return dict(mode=RESTING_LOWER_MODE,basis=str(value['basis']))
+    out=dict(mode=RESTING_LOWER_MODE,basis=str(value['basis']))
+    side=value.get('side_by_side_top_difference_m')
+    if side is not None:
+        # side_by_side_top_difference_m (user 2026-12-18 "按这个改", field job d2897573 round 9, tree 20261218-f09c4b1:
+        # three bottom cartons seen by their top faces only, tops at the same height, were chained as resting on each
+        # other because a lone top face's measured bottom is its top): two measured cartons whose tops differ by less
+        # than this are side by side, never one resting on the other (the smallest carton type is 113 mm tall).
+        if (isinstance(side,bool) or not isinstance(side,(int,float)) or not 0<float(side)<=0.1
+            or not str(value.get('side_by_side_basis','')).strip()):
+            raise ValueError('RESTING_LOWER_SIDE_BY_SIDE_INVALID: side_by_side_top_difference_m in (0, 0.1] with side_by_side_basis')
+        out.update(side_by_side_top_difference_m=float(side),side_by_side_basis=str(value['side_by_side_basis']))
+    return out
+
+
+def side_by_side_tops(setting,upper_top,lower_top):
+    """True when resting_lower_policy.side_by_side_top_difference_m says the two tops are one layer."""
+    side=(setting or {}).get('side_by_side_top_difference_m')
+    return side is not None and abs(float(upper_top)-float(lower_top))<side
 
 
 def lone_face(box):
@@ -608,6 +625,7 @@ def demote_resting_lowers(boxes,rejected,geometry):
         for upper in boxes:
             if upper is lower or upper['detection_index'] in demoted:continue
             uc=_measured_corners(upper);bottom=float(uc[:,2].min());lower_top=float(lc[:,2].max())
+            if side_by_side_tops(footprint,uc[:,2].max(),lower_top):continue
             if footprint is not None:
                 centre=np.asarray((upper.get('measured_box') or upper)['pose'],float)[:2,3]
                 bottom=face_height(upper,centre,False);lower_top=face_height(lower,centre,True)

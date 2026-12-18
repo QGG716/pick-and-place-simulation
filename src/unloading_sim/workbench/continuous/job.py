@@ -526,7 +526,9 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
     behind it (away from the camera). Nothing here changes any obstacle.
     """
     tolerance = order_settings['layer_tolerance_m']
-    items = [_item_from_box(b, order_settings.get('lone_face_footprint')) for b in boxes]
+    from ..single_carton.stack_support import side_by_side_tops
+    footprint = order_settings.get('lone_face_footprint')
+    items = [_item_from_box(b, footprint) for b in boxes]
     top_face = order_settings.get('unresolved_top_face')
     others = [x for x in (_item_from_rejected(r, camera_position, hidden_extent_m, top_face) for r in rejected or ()) if x]
     every = items + others
@@ -537,7 +539,9 @@ def target_order(boxes, rejected, order_settings, camera_position=None, hidden_e
         # layer, not on it (2026-12-17 job 7d6819a1: the right carton, seen by its top face only, made the middle one
         # "resting on top"; user "第 1 项（修排序）直接做"). Its bottom is unknown: only its visible face was taken.
         above = [o['detection_index'] for o in every if o is not item and o['bottom'] >= item['top'] - tolerance
-                 and _overlap(item['xy'], o['xy']) and (o['resolved'] or o['top'] > item['top'] + tolerance)]
+                 and _overlap(item['xy'], o['xy']) and (o['resolved'] or o['top'] > item['top'] + tolerance)
+                 # resting_lower_policy.side_by_side_top_difference_m (user 2026-12-18): equal tops are one layer.
+                 and not (o['resolved'] and side_by_side_tops(footprint, o['top'], item['top']))]
         if above:
             skipped.append(dict(detection_index=item['detection_index'], reason='CARTON_RESTING_ON_TOP', above=sorted(above)))
         else:
