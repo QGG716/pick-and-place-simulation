@@ -1,0 +1,1270 @@
+{
+  "recent": {
+    "front": {
+      "n": 3,
+      "median_s": 12.997126816000673,
+      "candidates": 3,
+      "prefix_count": 3,
+      "history_hit": 3
+    },
+    "top": {
+      "n": 5,
+      "median_s": 25.893304536999494,
+      "candidates": 158,
+      "prefix_count": 60,
+      "history_hit": 2
+    },
+    "both": {
+      "n": 8,
+      "median_s": 23.959950972500337,
+      "candidates": 161,
+      "prefix_count": 63,
+      "history_hit": 5
+    }
+  },
+  "jobs": [
+    {
+      "tree": "86fb39c",
+      "job": "8fc154b3",
+      "end": "EXECUTION_REFUSED",
+      "rounds": [
+        {
+          "round": 1,
+          "queue": [
+            0
+          ],
+          "task": "a2aedb34",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 15.540180670999689,
+          "observation_build_s": 10.877718120999816,
+          "forced": true,
+          "resident": true,
+          "available": 7,
+          "history_matches": 1,
+          "matched_candidate_indices": [
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 3.5100178709999454,
+          "screen_span_s": 1.7992601870000726,
+          "after_screen_s": 10.230902612999671,
+          "priority_file_s_approx": 5.333326089166803,
+          "native": {
+            "requests": 32,
+            "distinct_lists": 5,
+            "compact_bytes": 21094308,
+            "distinct_bytes": 3190448,
+            "per_worker_lists": 24,
+            "per_worker_bytes": 15700050,
+            "pair_cache": {
+              "MISS": 24,
+              "HIT": 8
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 3.5100178709999454,
+            "last_screen_reply_s": 5.309278058000018
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 1,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 0,
+            "return_line_checked": 1
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 5.992288747999737,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 2.826802718000181,
+              "checked_states": 447
+            },
+            "approach": {
+              "wall_s": 1.048428891000185,
+              "checked_states": 62
+            },
+            "detach-transfer": {
+              "wall_s": 2.9439640330001566,
+              "checked_states": 695
+            },
+            "contact": {
+              "wall_s": 0.8945340899999792,
+              "checked_states": 49
+            },
+            "return_empty": {
+              "wall_s": 0.9197719739995591,
+              "checked_states": 33
+            }
+          },
+          "observed_to_result_s": 16.296242111999163
+        },
+        {
+          "round": 2,
+          "queue": [
+            0
+          ],
+          "task": "e1ee6374",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 17.92167766000057,
+          "observation_build_s": 11.33820573400044,
+          "forced": true,
+          "resident": true,
+          "available": 8,
+          "history_matches": 2,
+          "matched_candidate_indices": [
+            0,
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 4.113447936000739,
+          "screen_span_s": 2.0597421050006233,
+          "after_screen_s": 11.748487618999206,
+          "priority_file_s_approx": 6.187945198071247,
+          "native": {
+            "requests": 32,
+            "distinct_lists": 5,
+            "compact_bytes": 22763108,
+            "distinct_bytes": 3377658,
+            "per_worker_lists": 25,
+            "per_worker_bytes": 17366136,
+            "pair_cache": {
+              "MISS": 25,
+              "HIT": 7
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 4.113447936000739,
+            "last_screen_reply_s": 6.173190041001362
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 2,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 1,
+            "return_line_checked": 1
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 5.984397342000193,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 3.697556539999823,
+              "checked_states": 640
+            },
+            "approach": {
+              "wall_s": 1.1417969260000973,
+              "checked_states": 67
+            },
+            "detach-transfer": {
+              "wall_s": 4.5446025599994755,
+              "checked_states": 888
+            },
+            "contact": {
+              "wall_s": 1.3451716970002963,
+              "checked_states": 48
+            },
+            "return_empty": {
+              "wall_s": 0.7859136740007671,
+              "checked_states": 33
+            }
+          },
+          "observed_to_result_s": 18.862288989999797
+        },
+        {
+          "round": 3,
+          "queue": [
+            0
+          ],
+          "task": "213d2ec0",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 4.468207586000062,
+          "observation_build_s": 10.069053766999787,
+          "forced": true,
+          "resident": true,
+          "available": 9,
+          "history_matches": 2,
+          "matched_candidate_indices": [
+            0,
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 1.1053361930007668,
+          "screen_span_s": 0.6510284559999491,
+          "after_screen_s": 2.7118429369993464,
+          "priority_file_s_approx": 1.760032403657533,
+          "native": {
+            "requests": 33,
+            "distinct_lists": 5,
+            "compact_bytes": 3520609,
+            "distinct_bytes": 522426,
+            "per_worker_lists": 26,
+            "per_worker_bytes": 2750381,
+            "pair_cache": {
+              "HIT": 8,
+              "MISS": 25
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 1.1053361930007668,
+            "last_screen_reply_s": 1.7563646490007159
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 3,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 2,
+            "return_line_checked": 1
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 1.4788074320003943,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 0.2813411349998205,
+              "checked_states": 80
+            },
+            "approach": {
+              "wall_s": 0.2925900440004625,
+              "checked_states": 63
+            },
+            "detach-transfer": {
+              "wall_s": 0.4369901200007007,
+              "checked_states": 181
+            },
+            "contact": {
+              "wall_s": 0.4142981200002396,
+              "checked_states": 74
+            },
+            "return_empty": {
+              "wall_s": 0.2634696700006316,
+              "checked_states": 34
+            }
+          },
+          "observed_to_result_s": 5.273461879999559
+        },
+        {
+          "round": 4,
+          "queue": [
+            1,
+            0
+          ],
+          "task": "4e7a70c2",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 6.9925941769997735,
+          "observation_build_s": 9.142860910999843,
+          "forced": true,
+          "resident": true,
+          "available": 10,
+          "history_matches": 1,
+          "matched_candidate_indices": [
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 1.7651209349996861,
+          "screen_span_s": 1.0208584400006657,
+          "after_screen_s": 4.206614801999422,
+          "priority_file_s_approx": 2.796470338575091,
+          "native": {
+            "requests": 42,
+            "distinct_lists": 5,
+            "compact_bytes": 5632836,
+            "distinct_bytes": 644033,
+            "per_worker_lists": 32,
+            "per_worker_bytes": 4243216,
+            "pair_cache": {
+              "MISS": 32,
+              "HIT": 10
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 1.7651209349996861,
+            "last_screen_reply_s": 2.785979375000352
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 4,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 3,
+            "return_line_checked": 1
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 2.268208451000646,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 0.6710545980004099,
+              "checked_states": 196
+            },
+            "approach": {
+              "wall_s": 0.4267584130002433,
+              "checked_states": 95
+            },
+            "detach-transfer": {
+              "wall_s": 1.1882070239998939,
+              "checked_states": 361
+            },
+            "contact": {
+              "wall_s": 0.509563626000272,
+              "checked_states": 42
+            },
+            "return_empty": {
+              "wall_s": 0.41540541499944084,
+              "checked_states": 34
+            }
+          },
+          "observed_to_result_s": 7.951485741000397
+        }
+      ],
+      "preplans": []
+    },
+    {
+      "tree": "3dd040c",
+      "job": "89134528",
+      "end": "NO_COMPLETE_PLAN",
+      "rounds": [
+        {
+          "round": 1,
+          "queue": [
+            1
+          ],
+          "task": "d480b523",
+          "status": "PLAN_READY",
+          "grip": "top",
+          "planning_s": 38.54955584900017,
+          "observation_build_s": 2.784955031998834,
+          "forced": true,
+          "resident": true,
+          "available": 18,
+          "history_matches": 0,
+          "matched_candidate_indices": [],
+          "candidates": 30,
+          "winner": 1,
+          "prefix": {
+            "clear": 30,
+            "kept": [
+              1,
+              0
+            ],
+            "ordered_prefix": 2,
+            "omitted": 28,
+            "approach_records": {
+              "approach-line": {
+                "all": 30,
+                "kept": 2
+              },
+              "approach-vias": {
+                "all": 54,
+                "kept": 4
+              }
+            },
+            "check": "same kept indices on saved outcomes only"
+          },
+          "before_screen_s": 4.979817553999965,
+          "screen_span_s": 24.86573591600063,
+          "after_screen_s": 8.704002378999576,
+          "priority_file_s_approx": 29.878032277985767,
+          "native": {
+            "requests": 234,
+            "distinct_lists": 4,
+            "compact_bytes": 191478512,
+            "distinct_bytes": 2706051,
+            "per_worker_lists": 43,
+            "per_worker_bytes": 33273444,
+            "pair_cache": {
+              "HIT": 179,
+              "MISS": 55
+            },
+            "loaded_release_checks": 30,
+            "first_screen_s": 4.979817553999965,
+            "last_screen_reply_s": 29.845553470000596
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 1,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 0,
+            "return_line_checked": 1
+          },
+          "region": {
+            "profile": "TOP_GRIP_FRONT_PULL",
+            "wall_s": 5.329637732000265,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "approach": {
+              "wall_s": 0.8679398289987148,
+              "checked_states": 100
+            },
+            "detach-transfer": {
+              "wall_s": 1.9057207570003811,
+              "checked_states": 851
+            },
+            "contact": {
+              "wall_s": 0.3376903050011606,
+              "checked_states": 13
+            },
+            "return_empty": {
+              "wall_s": 0.525664364999102,
+              "checked_states": 34
+            },
+            "detach-top_grip_front_pull": {
+              "wall_s": 0.8713800919995265,
+              "checked_states": 311
+            }
+          },
+          "observed_to_result_s": 38.98725343499973
+        },
+        {
+          "round": 2,
+          "queue": [
+            0
+          ],
+          "task": "a3d790dc",
+          "status": "PLAN_READY",
+          "grip": "top",
+          "planning_s": 24.47913167600018,
+          "observation_build_s": 4.178767214001709,
+          "forced": true,
+          "resident": true,
+          "available": 19,
+          "history_matches": 0,
+          "matched_candidate_indices": [],
+          "candidates": 30,
+          "winner": 7,
+          "prefix": {
+            "clear": 24,
+            "kept": [
+              7,
+              6
+            ],
+            "ordered_prefix": 8,
+            "omitted": 22,
+            "approach_records": {
+              "approach-line": {
+                "all": 24,
+                "kept": 2
+              },
+              "approach-vias": {
+                "all": 48,
+                "kept": 4
+              }
+            },
+            "check": "same kept indices on saved outcomes only"
+          },
+          "before_screen_s": 7.79454917700059,
+          "screen_span_s": 9.52094901899909,
+          "after_screen_s": 7.163633480000499,
+          "priority_file_s_approx": 17.332163549703182,
+          "native": {
+            "requests": 208,
+            "distinct_lists": 4,
+            "compact_bytes": 97324152,
+            "distinct_bytes": 1648849,
+            "per_worker_lists": 44,
+            "per_worker_bytes": 19613637,
+            "pair_cache": {
+              "MISS": 56,
+              "HIT": 152
+            },
+            "loaded_release_checks": 30,
+            "first_screen_s": 7.79454917700059,
+            "last_screen_reply_s": 17.31549819599968
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 8,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 0,
+            "return_line_checked": 2
+          },
+          "region": {
+            "profile": "TOP_GRIP_FRONT_PULL",
+            "wall_s": 5.100656290000188,
+            "checked": 7,
+            "chosen": [
+              -0.12,
+              -0.28
+            ],
+            "inherited": [],
+            "outcomes": [
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "approach": {
+              "wall_s": 0.5334012729999813,
+              "checked_states": 95
+            },
+            "contact": {
+              "wall_s": 0.20280421399911575,
+              "checked_states": 21
+            },
+            "return_empty": {
+              "wall_s": 0.4276307750005799,
+              "checked_states": 37
+            },
+            "detach-transfer-region-6": {
+              "wall_s": 1.3170378459999483,
+              "checked_states": 1244
+            },
+            "detach-top_grip_front_pull": {
+              "wall_s": 1.2452431579986296,
+              "checked_states": 872
+            }
+          },
+          "observed_to_result_s": 25.159516527999585
+        },
+        {
+          "round": 3,
+          "queue": [
+            0
+          ],
+          "task": "420b3d54",
+          "status": "FAILED",
+          "observed_to_result_s": 10.442988963000971
+        }
+      ],
+      "preplans": []
+    },
+    {
+      "tree": "3dd040c-gate80",
+      "job": "75f00297",
+      "end": "NO_ELIGIBLE_TARGET",
+      "rounds": [
+        {
+          "round": 1,
+          "queue": [
+            0
+          ],
+          "task": "1d1bddc7",
+          "status": "PLAN_READY",
+          "grip": "top",
+          "planning_s": 23.440770269000495,
+          "observation_build_s": 4.345966578999651,
+          "forced": true,
+          "resident": true,
+          "available": 20,
+          "history_matches": 0,
+          "matched_candidate_indices": [],
+          "candidates": 28,
+          "winner": 1,
+          "prefix": {
+            "clear": 26,
+            "kept": [
+              1,
+              0
+            ],
+            "ordered_prefix": 2,
+            "omitted": 26,
+            "approach_records": {
+              "approach-line": {
+                "all": 26,
+                "kept": 2
+              },
+              "approach-vias": {
+                "all": 52,
+                "kept": 4
+              }
+            },
+            "check": "same kept indices on saved outcomes only"
+          },
+          "before_screen_s": 4.678361814001619,
+          "screen_span_s": 13.293594338998446,
+          "after_screen_s": 5.468814116000431,
+          "priority_file_s_approx": 17.996465802752937,
+          "native": {
+            "requests": 221,
+            "distinct_lists": 4,
+            "compact_bytes": 86360651,
+            "distinct_bytes": 1399774,
+            "per_worker_lists": 43,
+            "per_worker_bytes": 16256419,
+            "pair_cache": {
+              "HIT": 166,
+              "MISS": 55
+            },
+            "loaded_release_checks": 28,
+            "first_screen_s": 4.678361814001619,
+            "last_screen_reply_s": 17.971956153000065
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 4,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 0,
+            "return_line_checked": 1
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 2.867689304999658,
+            "checked": 2,
+            "chosen": [
+              -0.12,
+              -0.3
+            ],
+            "inherited": [],
+            "outcomes": [
+              "TRANSFER_LINE",
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 0.6590637860008428,
+              "checked_states": 217
+            },
+            "approach": {
+              "wall_s": 0.43905249800081947,
+              "checked_states": 108
+            },
+            "contact": {
+              "wall_s": 0.3012061929985066,
+              "checked_states": 37
+            },
+            "detach-transfer-region-1": {
+              "wall_s": 0.8070622739996907,
+              "checked_states": 585
+            },
+            "return_empty": {
+              "wall_s": 0.31541685900083394,
+              "checked_states": 39
+            },
+            "detach-top_grip_front_pull": {
+              "wall_s": 0.5102542439999525,
+              "checked_states": 82
+            }
+          },
+          "observed_to_result_s": 24.07301943299899
+        },
+        {
+          "round": 2,
+          "queue": [],
+          "task": "",
+          "status": "NO_PLAN_REQUEST"
+        }
+      ],
+      "preplans": []
+    },
+    {
+      "tree": "3dd040c-gate80",
+      "job": "ccd5557e",
+      "end": "DEVICE_DATA_INVALID",
+      "rounds": [
+        {
+          "round": 1,
+          "queue": [
+            0
+          ],
+          "task": "b94860c7",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 8.621363604999715,
+          "observation_build_s": 8.300941768000484,
+          "forced": true,
+          "resident": true,
+          "available": 21,
+          "history_matches": 3,
+          "matched_candidate_indices": [
+            0,
+            0,
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 1.966756993000672,
+          "screen_span_s": 1.2666064820004976,
+          "after_screen_s": 5.388000129998545,
+          "priority_file_s_approx": 3.2635602602731524,
+          "native": {
+            "requests": 34,
+            "distinct_lists": 5,
+            "compact_bytes": 20659112,
+            "distinct_bytes": 2969959,
+            "per_worker_lists": 26,
+            "per_worker_bytes": 15745894,
+            "pair_cache": {
+              "HIT": 9,
+              "MISS": 25
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 1.966756993000672,
+            "last_screen_reply_s": 3.2333634750011697
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 5,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 0,
+            "return_line_checked": 2
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 2.98149777800063,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 0.8449277729996538,
+              "checked_states": 219
+            },
+            "approach": {
+              "wall_s": 0.6489165779985342,
+              "checked_states": 81
+            },
+            "detach-transfer": {
+              "wall_s": 1.048984113998813,
+              "checked_states": 336
+            },
+            "contact": {
+              "wall_s": 0.5180185040007927,
+              "checked_states": 48
+            },
+            "return_empty": {
+              "wall_s": 0.4572129650005081,
+              "checked_states": 34
+            }
+          },
+          "observed_to_result_s": 9.334236651000538
+        },
+        {
+          "round": 2,
+          "queue": [
+            0,
+            1
+          ],
+          "task": "6264ddda",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 13.08102914799747,
+          "observation_build_s": 9.681193985998107,
+          "forced": true,
+          "resident": true,
+          "available": 22,
+          "history_matches": 2,
+          "matched_candidate_indices": [
+            0,
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 3.581364917998144,
+          "screen_span_s": 1.589786485001241,
+          "after_screen_s": 7.909877744998084,
+          "priority_file_s_approx": 5.177355260744662,
+          "native": {
+            "requests": 42,
+            "distinct_lists": 5,
+            "compact_bytes": 12554859,
+            "distinct_bytes": 1468743,
+            "per_worker_lists": 32,
+            "per_worker_bytes": 9518167,
+            "pair_cache": {
+              "MISS": 32,
+              "HIT": 10
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 3.581364917998144,
+            "last_screen_reply_s": 5.171151402999385
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 6,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 1,
+            "return_line_checked": 2
+          },
+          "region": {
+            "profile": "OUTWARD",
+            "wall_s": 4.792017097999633,
+            "checked": 1,
+            "chosen": [
+              -0.1,
+              -0.3
+            ],
+            "inherited": [
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach": {
+              "wall_s": 1.709197091000533,
+              "checked_states": 402
+            },
+            "approach": {
+              "wall_s": 0.8653675989990006,
+              "checked_states": 95
+            },
+            "detach-transfer": {
+              "wall_s": 2.0459914909988584,
+              "checked_states": 622
+            },
+            "contact": {
+              "wall_s": 0.6963607919969945,
+              "checked_states": 55
+            },
+            "return_empty": {
+              "wall_s": 0.6606165240009432,
+              "checked_states": 34
+            }
+          },
+          "observed_to_result_s": 14.094427496998833
+        },
+        {
+          "round": 3,
+          "queue": [
+            1
+          ],
+          "task": "470c5790",
+          "status": "PLAN_READY",
+          "grip": "top",
+          "planning_s": 25.893304536999494,
+          "observation_build_s": 7.910341185997822,
+          "forced": true,
+          "resident": true,
+          "available": 23,
+          "history_matches": 2,
+          "matched_candidate_indices": [
+            31,
+            31
+          ],
+          "candidates": 34,
+          "winner": 33,
+          "prefix": {
+            "clear": 2,
+            "kept": [
+              33,
+              32
+            ],
+            "ordered_prefix": 34,
+            "omitted": 0,
+            "approach_records": {
+              "approach-line": {
+                "all": 2,
+                "kept": 2
+              },
+              "approach-vias": {
+                "all": 0,
+                "kept": 0
+              }
+            },
+            "check": "same kept indices on saved outcomes only"
+          },
+          "before_screen_s": 13.839678524996998,
+          "screen_span_s": 4.889543975001288,
+          "after_screen_s": 7.164082037001208,
+          "priority_file_s_approx": 18.749078462780744,
+          "native": {
+            "requests": 83,
+            "distinct_lists": 5,
+            "compact_bytes": 56691439,
+            "distinct_bytes": 3243175,
+            "per_worker_lists": 43,
+            "per_worker_bytes": 29017595,
+            "pair_cache": {
+              "MISS": 43,
+              "HIT": 40
+            },
+            "loaded_release_checks": 34,
+            "first_screen_s": 13.839678524996998,
+            "last_screen_reply_s": 18.729222499998286
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 7,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 1,
+            "return_line_checked": 3
+          },
+          "region": {
+            "profile": "TOP_GRIP_FRONT_PULL",
+            "wall_s": 3.692665467999177,
+            "checked": 1,
+            "chosen": [
+              -0.16,
+              -0.28
+            ],
+            "inherited": [
+              [
+                -0.16,
+                -0.28
+              ],
+              [
+                -0.3416,
+                -0.0895
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "approach": {
+              "wall_s": 0.8318437989983067,
+              "checked_states": 136
+            },
+            "detach-transfer": {
+              "wall_s": 1.586618041001202,
+              "checked_states": 362
+            },
+            "contact": {
+              "wall_s": 1.0535521339988918,
+              "checked_states": 169
+            },
+            "return_empty": {
+              "wall_s": 0.6906414839977515,
+              "checked_states": 40
+            },
+            "detach-top_grip_front_pull": {
+              "wall_s": 1.3400727419975738,
+              "checked_states": 340
+            }
+          },
+          "observed_to_result_s": 26.54379129500012
+        },
+        {
+          "round": 4,
+          "queue": [
+            0
+          ],
+          "task": "aa9afe8c",
+          "status": "PLAN_READY",
+          "grip": "front",
+          "planning_s": 12.997126816000673,
+          "observation_build_s": 10.03174589199989,
+          "forced": true,
+          "resident": true,
+          "available": 24,
+          "history_matches": 3,
+          "matched_candidate_indices": [
+            0,
+            0,
+            0
+          ],
+          "candidates": 1,
+          "winner": 0,
+          "prefix": null,
+          "before_screen_s": 2.082467486998212,
+          "screen_span_s": 1.4699633750024077,
+          "after_screen_s": 9.444695954000053,
+          "priority_file_s_approx": 3.560451267447206,
+          "native": {
+            "requests": 48,
+            "distinct_lists": 5,
+            "compact_bytes": 21292038,
+            "distinct_bytes": 2097617,
+            "per_worker_lists": 32,
+            "per_worker_bytes": 14019119,
+            "pair_cache": {
+              "HIT": 17,
+              "MISS": 31
+            },
+            "loaded_release_checks": 1,
+            "first_screen_s": 2.082467486998212,
+            "last_screen_reply_s": 3.5524308620006195
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 8,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 1,
+            "return_line_checked": 4
+          },
+          "region": {
+            "profile": "SIDE_OUTWARD",
+            "wall_s": 3.7944381600027555,
+            "checked": 1,
+            "chosen": [
+              -0.14,
+              -0.28
+            ],
+            "inherited": [
+              [
+                -0.14,
+                -0.28
+              ],
+              [
+                -0.1,
+                -0.3
+              ]
+            ],
+            "outcomes": [
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "detach-side-lift": {
+              "wall_s": 0.3777883570000995,
+              "checked_states": 30
+            },
+            "approach": {
+              "wall_s": 0.7885137430021132,
+              "checked_states": 114
+            },
+            "detach-side-outward": {
+              "wall_s": 1.0517841549990408,
+              "checked_states": 112
+            },
+            "detach-transfer": {
+              "wall_s": 1.0948939490008343,
+              "checked_states": 367
+            },
+            "contact": {
+              "wall_s": 0.6768375969986664,
+              "checked_states": 53
+            },
+            "detach-side-step": {
+              "wall_s": 0.5297352279994811,
+              "checked_states": 68
+            },
+            "return_empty": {
+              "wall_s": 0.46617487800176605,
+              "checked_states": 37
+            },
+            "detach-side": {
+              "wall_s": 0.7607407520008564,
+              "checked_states": 203
+            }
+          },
+          "observed_to_result_s": 13.939539991999482
+        },
+        {
+          "round": 5,
+          "queue": [
+            1
+          ],
+          "task": "cf821db5",
+          "status": "PLAN_READY",
+          "grip": "top",
+          "planning_s": 30.025018175001605,
+          "observation_build_s": 6.132949220002047,
+          "forced": true,
+          "resident": true,
+          "available": 25,
+          "history_matches": 3,
+          "matched_candidate_indices": [
+            28,
+            35,
+            29
+          ],
+          "candidates": 36,
+          "winner": 13,
+          "prefix": {
+            "clear": 20,
+            "kept": [
+              13,
+              12
+            ],
+            "ordered_prefix": 14,
+            "omitted": 22,
+            "approach_records": {
+              "approach-line": {
+                "all": 20,
+                "kept": 2
+              },
+              "approach-vias": {
+                "all": 0,
+                "kept": 0
+              }
+            },
+            "check": "same kept indices on saved outcomes only"
+          },
+          "before_screen_s": 12.100300357000378,
+          "screen_span_s": 9.687346849001187,
+          "after_screen_s": 8.23737096900004,
+          "priority_file_s_approx": 21.810829360838397,
+          "native": {
+            "requests": 147,
+            "distinct_lists": 5,
+            "compact_bytes": 106824525,
+            "distinct_bytes": 3238464,
+            "per_worker_lists": 57,
+            "per_worker_bytes": 39962792,
+            "pair_cache": {
+              "MISS": 57,
+              "HIT": 90
+            },
+            "loaded_release_checks": 36,
+            "first_screen_s": 12.100300357000378,
+            "last_screen_reply_s": 21.787647206001566
+          },
+          "release_cache_snapshot": {
+            "ik_reused": 12,
+            "ik_solved": 0,
+            "ik_fk_mismatch": 0,
+            "return_line_reused": 1,
+            "return_line_checked": 5
+          },
+          "region": {
+            "profile": "TOP_GRIP_FRONT_PULL",
+            "wall_s": 5.151085626999702,
+            "checked": 7,
+            "chosen": [
+              -0.1,
+              -0.28
+            ],
+            "inherited": [
+              [
+                -0.3416,
+                0.0905
+              ],
+              [
+                -0.3416,
+                0.0505
+              ],
+              [
+                -0.3416,
+                0.1105
+              ]
+            ],
+            "outcomes": [
+              "CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT",
+              "CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT",
+              "CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT",
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "TRANSFER_LINE",
+              "CHOSEN"
+            ]
+          },
+          "audits": {
+            "approach": {
+              "wall_s": 0.8993890540004941,
+              "checked_states": 119
+            },
+            "contact": {
+              "wall_s": 0.8301055150004686,
+              "checked_states": 60
+            },
+            "return_empty": {
+              "wall_s": 0.7420447289987351,
+              "checked_states": 34
+            },
+            "detach-transfer-region-6": {
+              "wall_s": 2.096009155000502,
+              "checked_states": 716
+            },
+            "detach-top_grip_front_pull": {
+              "wall_s": 1.44070364000072,
+              "checked_states": 535
+            }
+          },
+          "observed_to_result_s": 30.65670555000179
+        }
+      ],
+      "preplans": [
+        {
+          "batch": 2,
+          "planned": false,
+          "preplan_s": 18.376556474002427,
+          "deadline_s": 20.0,
+          "error": "PlanningBudgetExhausted: PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:OMPL_FALLBACK_NOT_STARTED:2 candidates",
+          "release_wait_s": 9.505226091998338
+        }
+      ]
+    }
+  ]
+}

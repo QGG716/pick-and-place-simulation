@@ -1,0 +1,997 @@
+{
+  "planner_commit": "eec482ed68791974609c325b593ce36f1048354b",
+  "scope": "OFFLINE_FROZEN_SCENE_NOT_EXECUTABLE",
+  "summary": {
+    "front": {
+      "n": 3,
+      "field_median_s": 12.997126816000673,
+      "replay_median_s": 8.97978251001041,
+      "min_s": 8.50162624999939,
+      "max_s": 9.138361620003707,
+      "median_path_planning_and_validation_s": 5.8409,
+      "candidate_count": 3,
+      "evaluated": 3,
+      "approach_records": 3,
+      "native_spec_requests": 137,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 137
+    },
+    "top": {
+      "n": 5,
+      "field_median_s": 25.893304536999494,
+      "replay_median_s": 15.14855903100397,
+      "min_s": 13.380094941996504,
+      "max_s": 20.7628061370051,
+      "median_path_planning_and_validation_s": 6.5967,
+      "candidate_count": 158,
+      "evaluated": 10,
+      "approach_records": 138,
+      "native_spec_requests": 541,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 499
+    },
+    "all": {
+      "n": 8,
+      "field_median_s": 23.959950972500337,
+      "replay_median_s": 13.584652493496833,
+      "min_s": 8.50162624999939,
+      "max_s": 20.7628061370051,
+      "median_path_planning_and_validation_s": 6.59225,
+      "candidate_count": 161,
+      "evaluated": 13,
+      "approach_records": 141,
+      "native_spec_requests": 678,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 636
+    }
+  },
+  "rows": [
+    {
+      "task": "d480b523",
+      "grip": "top",
+      "source": "isolated/d480b523",
+      "start": "10:41:54",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 38.54955584900017,
+      "ready_s": 15.14855903100397,
+      "prior_candidate": 1,
+      "candidate": 1,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 30,
+      "candidate_count": 30,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 2,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 12,
+        "NOT_SEARCHED_CAP_DECIDED": 16
+      },
+      "history": "NO_MATCHING_ENTRY",
+      "history_matches": 0,
+      "approach_records": 41,
+      "native_spec_requests": 114,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 103,
+      "spans_s": {
+        "search.contact_candidates": 1.2091,
+        "search.screen_candidate": 5.4275,
+        "search.ranking_inputs": 0.0154,
+        "search.pipelined_candidates": 6.5967,
+        "main.verify_candidate": 0.667,
+        "search.release_region_point": 2.1354
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.5699,
+          "probe_states": 20821,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.2657,
+          "probe_states": 704,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.4902,
+          "probe_states": 45184,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.6599,
+          "probe_states": 13786,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 1.0022788610076532,
+          "valid": true
+        },
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.4901669620012399,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 51.309814349506055
+    },
+    {
+      "task": "a3d790dc",
+      "grip": "top",
+      "source": "a3d790dc",
+      "start": "10:39:13",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 24.47913167600018,
+      "ready_s": 20.7628061370051,
+      "prior_candidate": 7,
+      "candidate": 1,
+      "different_sent_segments": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 30,
+      "candidate_count": 30,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 8,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 12,
+        "NOT_SEARCHED_CAP_DECIDED": 10
+      },
+      "history": "NO_MATCHING_ENTRY",
+      "history_matches": 0,
+      "approach_records": 41,
+      "native_spec_requests": 147,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 136,
+      "spans_s": {
+        "search.contact_candidates": 1.5608,
+        "search.screen_candidate": 4.5497,
+        "search.ranking_inputs": 0.0163,
+        "search.pipelined_candidates": 12.9512,
+        "main.verify_candidate": 0.8889,
+        "search.release_region_point": 7.5865
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.6722,
+          "probe_states": 24832,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.297,
+          "probe_states": 703,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.88,
+          "probe_states": 35552,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.698,
+          "probe_states": 15241,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 1.5916770699986955,
+          "valid": true
+        },
+        "detach-transfer-region-6-sent-check.json": {
+          "wall_s": 2.3756121269980213,
+          "valid": true
+        },
+        "detach-transfer-region-12-sent-check.json": {
+          "wall_s": 1.8800276089896215,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 1.8422272359894123,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 63.42178267871707
+    },
+    {
+      "task": "1d1bddc7",
+      "grip": "top",
+      "source": "1d1bddc7",
+      "start": "10:40:00",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 23.440770269000495,
+      "ready_s": 13.380094941996504,
+      "prior_candidate": 1,
+      "candidate": 1,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 28,
+      "candidate_count": 28,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 4,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 11,
+        "NOT_SEARCHED_CAP_DECIDED": 13
+      },
+      "history": "NO_MATCHING_ENTRY",
+      "history_matches": 0,
+      "approach_records": 41,
+      "native_spec_requests": 130,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 120,
+      "spans_s": {
+        "search.contact_candidates": 1.3539,
+        "search.screen_candidate": 3.833,
+        "search.ranking_inputs": 0.015,
+        "search.pipelined_candidates": 6.5878,
+        "main.verify_candidate": 0.5342,
+        "search.release_region_point": 2.101
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.5077,
+          "probe_states": 25313,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.2725,
+          "probe_states": 739,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.103,
+          "probe_states": 33599,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.5283,
+          "probe_states": 15470,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-sent-check.json": {
+          "wall_s": 0.5866197760042269,
+          "valid": true
+        },
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 0.43387540998810437,
+          "valid": true
+        },
+        "detach-transfer-region-1-sent-check.json": {
+          "wall_s": 1.102969369996572,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 0.5621520089916885,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 76.93286246333706
+    },
+    {
+      "task": "b94860c7",
+      "grip": "front",
+      "source": "isolated/b94860c7",
+      "start": "10:41:20",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 8.621363604999715,
+      "ready_s": 8.50162624999939,
+      "prior_candidate": 0,
+      "candidate": 0,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 1,
+      "candidate_count": 1,
+      "evaluated": 1,
+      "screen_counts": {},
+      "history": "USED",
+      "history_matches": 3,
+      "approach_records": 1,
+      "native_spec_requests": 37,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 37,
+      "spans_s": {
+        "search.contact_candidates": 0.4209,
+        "search.screen_candidate": 1.064,
+        "search.ranking_inputs": 0.0784,
+        "search.pipelined_candidates": 5.3581,
+        "main.verify_candidate": 0.6694,
+        "search.release_region_point": 1.4993
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.8363,
+          "probe_states": 21603,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.6346,
+          "probe_states": 2651,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.3888,
+          "probe_states": 42340,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.6589,
+          "probe_states": 13642,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-sent-check.json": {
+          "wall_s": 1.0307365540065803,
+          "valid": true
+        },
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.3887742609949782,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 13.627632453367076
+    },
+    {
+      "task": "6264ddda",
+      "grip": "front",
+      "source": "6264ddda",
+      "start": "10:38:05",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 13.08102914799747,
+      "ready_s": 8.97978251001041,
+      "prior_candidate": 0,
+      "candidate": 0,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 1,
+      "candidate_count": 1,
+      "evaluated": 1,
+      "screen_counts": {},
+      "history": "USED",
+      "history_matches": 2,
+      "approach_records": 1,
+      "native_spec_requests": 46,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 46,
+      "spans_s": {
+        "search.contact_candidates": 0.2463,
+        "search.screen_candidate": 1.0695,
+        "search.ranking_inputs": 0.0637,
+        "search.pipelined_candidates": 5.8409,
+        "main.verify_candidate": 0.6614,
+        "search.release_region_point": 2.0496
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.7159,
+          "probe_states": 27353,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.8296,
+          "probe_states": 2920,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.6533,
+          "probe_states": 48117,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.6519,
+          "probe_states": 13639,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-sent-check.json": {
+          "wall_s": 1.4026154579914873,
+          "valid": true
+        },
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.6533452200092142,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 14.415611850326309
+    },
+    {
+      "task": "470c5790",
+      "grip": "top",
+      "source": "isolated/470c5790",
+      "start": "10:43:16",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 25.893304536999494,
+      "ready_s": 13.789210044997162,
+      "prior_candidate": 33,
+      "candidate": 33,
+      "different_sent_segments": [
+        "detach_transfer"
+      ],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 34,
+      "candidate_count": 34,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 28,
+        "SCREENED_FAILED": 6
+      },
+      "history": "USED",
+      "history_matches": 2,
+      "approach_records": 2,
+      "native_spec_requests": 53,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 53,
+      "spans_s": {
+        "search.contact_candidates": 1.5622,
+        "search.screen_candidate": 2.9567,
+        "search.ranking_inputs": 0.7664,
+        "search.pipelined_candidates": 6.4682,
+        "main.verify_candidate": 0.8671,
+        "search.release_region_point": 1.7312
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 1.0228,
+          "probe_states": 33801,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 1.0462,
+          "probe_states": 1749,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.8874,
+          "probe_states": 28786,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.8537,
+          "probe_states": 15251,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.8874307369987946,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 1.5200939450005535,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 28.66612409626206
+    },
+    {
+      "task": "aa9afe8c",
+      "grip": "front",
+      "source": "aa9afe8c",
+      "start": "10:38:40",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 12.997126816000673,
+      "ready_s": 9.138361620003707,
+      "prior_candidate": 0,
+      "candidate": 0,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 1,
+      "candidate_count": 1,
+      "evaluated": 1,
+      "screen_counts": {},
+      "history": "USED",
+      "history_matches": 3,
+      "approach_records": 1,
+      "native_spec_requests": 54,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 54,
+      "spans_s": {
+        "search.contact_candidates": 0.2482,
+        "search.screen_candidate": 0.8286,
+        "search.ranking_inputs": 0.0255,
+        "search.pipelined_candidates": 6.7092,
+        "main.verify_candidate": 0.4521,
+        "search.release_region_point": 1.2148
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.6715,
+          "probe_states": 29918,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.4864,
+          "probe_states": 3026,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 0.8263,
+          "probe_states": 53764,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.4443,
+          "probe_states": 14953,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-side-lift-sent-check.json": {
+          "wall_s": 0.2864628749957774,
+          "valid": true
+        },
+        "detach-side-outward-sent-check.json": {
+          "wall_s": 0.9273530950013082,
+          "valid": true
+        },
+        "detach-transfer-sent-check.json": {
+          "wall_s": 0.826267144002486,
+          "valid": true
+        },
+        "detach-side-step-sent-check.json": {
+          "wall_s": 0.4182769000035478,
+          "valid": true
+        },
+        "detach-side-sent-check.json": {
+          "wall_s": 0.6497433289914625,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 10.298497543546661
+    },
+    {
+      "task": "cf821db5",
+      "grip": "top",
+      "source": "isolated/cf821db5",
+      "start": "10:42:33",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": 30.025018175001605,
+      "ready_s": 18.517506381991552,
+      "prior_candidate": 13,
+      "candidate": 13,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 36,
+      "candidate_count": 36,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 21,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 11,
+        "NOT_SEARCHED_CAP_DECIDED": 4
+      },
+      "history": "USED",
+      "history_matches": 3,
+      "approach_records": 13,
+      "native_spec_requests": 97,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 87,
+      "spans_s": {
+        "search.contact_candidates": 1.6234,
+        "search.screen_candidate": 5.9315,
+        "search.ranking_inputs": 0.2588,
+        "search.pipelined_candidates": 8.7655,
+        "main.verify_candidate": 0.9013,
+        "search.release_region_point": 3.3183
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.7521,
+          "probe_states": 29906,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.8001,
+          "probe_states": 1875,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 2.0929,
+          "probe_states": 32673,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.8095,
+          "probe_states": 14071,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 1.9364761899923906,
+          "valid": true
+        },
+        "detach-transfer-region-6-sent-check.json": {
+          "wall_s": 2.0929147279966855,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 2.015387795996503,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 33.61711141038631
+    },
+    {
+      "task": "420b3d54",
+      "grip": "top",
+      "source": "420b3d54",
+      "start": "10:40:41",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": false,
+      "field_s": null,
+      "ready_s": 12.316866826993646,
+      "prior_candidate": null,
+      "candidate": 1,
+      "different_sent_segments": null,
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": null,
+      "candidate_count": 28,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 3,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 11,
+        "NOT_SEARCHED_CAP_DECIDED": 14
+      },
+      "history": "NO_MATCHING_ENTRY",
+      "history_matches": 0,
+      "approach_records": 41,
+      "native_spec_requests": 133,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 122,
+      "spans_s": {
+        "search.contact_candidates": 1.2201,
+        "search.screen_candidate": 3.5217,
+        "search.ranking_inputs": 0.0163,
+        "search.pipelined_candidates": 6.3379,
+        "main.verify_candidate": 0.4311,
+        "search.release_region_point": 2.2739
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.4466,
+          "probe_states": 25301,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.2536,
+          "probe_states": 733,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.0613,
+          "probe_states": 33556,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.4245,
+          "probe_states": 15484,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-sent-check.json": {
+          "wall_s": 0.6729518089996418,
+          "valid": true
+        },
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 0.3990382560004946,
+          "valid": true
+        },
+        "detach-transfer-region-1-sent-check.json": {
+          "wall_s": 1.061313201993471,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 0.5034303260035813,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 77.08628589148783
+    }
+  ],
+  "initial_trials_with_concurrent_replays": [
+    {
+      "task": "d480b523",
+      "grip": "top",
+      "source": "d480b523",
+      "start": "10:35:22",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": true,
+      "field_s": 38.54955584900017,
+      "ready_s": 20.346380155009683,
+      "prior_candidate": 1,
+      "candidate": 1,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 30,
+      "candidate_count": 30,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 3,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 11,
+        "NOT_SEARCHED_CAP_DECIDED": 16
+      },
+      "history": "NO_MATCHING_ENTRY",
+      "history_matches": 0,
+      "approach_records": 40,
+      "native_spec_requests": 114,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 103,
+      "spans_s": {
+        "search.contact_candidates": 4.1263,
+        "search.screen_candidate": 6.0229,
+        "search.ranking_inputs": 0.0158,
+        "search.pipelined_candidates": 7.548,
+        "main.verify_candidate": 0.8439,
+        "search.release_region_point": 2.161
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.6674,
+          "probe_states": 20821,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.3506,
+          "probe_states": 704,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.8507,
+          "probe_states": 45184,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.8319,
+          "probe_states": 13786,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 1.0737234219996026,
+          "valid": true
+        },
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.8506783740012906,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 51.309814349506055
+    },
+    {
+      "task": "b94860c7",
+      "grip": "front",
+      "source": "b94860c7",
+      "start": "10:34:44",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": true,
+      "field_s": 8.621363604999715,
+      "ready_s": 10.751985485010664,
+      "prior_candidate": 0,
+      "candidate": 0,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 1,
+      "candidate_count": 1,
+      "evaluated": 1,
+      "screen_counts": {},
+      "history": "USED",
+      "history_matches": 3,
+      "approach_records": 1,
+      "native_spec_requests": 37,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 37,
+      "spans_s": {
+        "search.contact_candidates": 0.5692,
+        "search.screen_candidate": 1.3249,
+        "search.ranking_inputs": 0.0817,
+        "search.pipelined_candidates": 6.5955,
+        "main.verify_candidate": 0.8891,
+        "search.release_region_point": 2.1315
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 0.8873,
+          "probe_states": 21603,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 0.9626,
+          "probe_states": 2651,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.5411,
+          "probe_states": 42340,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.8743,
+          "probe_states": 13642,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-sent-check.json": {
+          "wall_s": 1.2685876839968842,
+          "valid": true
+        },
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.5411013230041135,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 13.627632453367076
+    },
+    {
+      "task": "470c5790",
+      "grip": "top",
+      "source": "470c5790",
+      "start": "10:37:17",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": true,
+      "field_s": 25.893304536999494,
+      "ready_s": 14.42529964800633,
+      "prior_candidate": 33,
+      "candidate": 33,
+      "different_sent_segments": [
+        "detach_transfer"
+      ],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 34,
+      "candidate_count": 34,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 28,
+        "SCREENED_FAILED": 6
+      },
+      "history": "USED",
+      "history_matches": 2,
+      "approach_records": 2,
+      "native_spec_requests": 53,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 53,
+      "spans_s": {
+        "search.contact_candidates": 1.7329,
+        "search.screen_candidate": 3.042,
+        "search.ranking_inputs": 0.7147,
+        "search.pipelined_candidates": 6.5865,
+        "main.verify_candidate": 0.9133,
+        "search.release_region_point": 1.8091
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 1.057,
+          "probe_states": 33801,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 1.1296,
+          "probe_states": 1749,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 1.9595,
+          "probe_states": 28786,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 0.9111,
+          "probe_states": 15251,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-transfer-sent-check.json": {
+          "wall_s": 1.9595015170052648,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 1.6324824399926001,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 28.66612409626206
+    },
+    {
+      "task": "cf821db5",
+      "grip": "top",
+      "source": "cf821db5",
+      "start": "10:36:19",
+      "config_sha256": "17a8e396c80e5a9d198c232cdb42e405f0c251489864ad0148f460cc568cc590",
+      "other_replays_at_start": true,
+      "field_s": 30.025018175001605,
+      "ready_s": 29.143342650000704,
+      "prior_candidate": 13,
+      "candidate": 13,
+      "different_sent_segments": [],
+      "validated": true,
+      "post_ready_record": "RECORD_FAILED_NOT_A_DECISION",
+      "prior_count": 36,
+      "candidate_count": 36,
+      "evaluated": 2,
+      "screen_counts": {
+        "SCREENED": 21,
+        "CANCELLED_IN_FLIGHT_CAP_DECIDED": 11,
+        "NOT_SEARCHED_CAP_DECIDED": 4
+      },
+      "history": "USED",
+      "history_matches": 3,
+      "approach_records": 13,
+      "native_spec_requests": 98,
+      "full_pairs_in_request": 0,
+      "confirmed_spec_responses": 87,
+      "spans_s": {
+        "search.contact_candidates": 1.842,
+        "search.screen_candidate": 6.0761,
+        "search.ranking_inputs": 0.3488,
+        "search.pipelined_candidates": 16.9793,
+        "main.verify_candidate": 3.476,
+        "search.release_region_point": 4.5866
+      },
+      "audits": {
+        "approach": {
+          "wall_s": 1.3207,
+          "probe_states": 29906,
+          "passed": true
+        },
+        "contact": {
+          "wall_s": 1.229,
+          "probe_states": 1875,
+          "passed": true
+        },
+        "detach_transfer": {
+          "wall_s": 6.7716,
+          "probe_states": 32673,
+          "passed": true
+        },
+        "return_empty": {
+          "wall_s": 2.4403,
+          "probe_states": 14071,
+          "passed": true
+        }
+      },
+      "winner_detach_checks": {
+        "detach-top_grip_front_pull_060mm-sent-check.json": {
+          "wall_s": 2.307830837002257,
+          "valid": true
+        },
+        "detach-transfer-region-6-sent-check.json": {
+          "wall_s": 6.771622539992677,
+          "valid": true
+        },
+        "detach-top_grip_front_pull-sent-check.json": {
+          "wall_s": 2.697192487990833,
+          "valid": true
+        }
+      },
+      "upper_arm_deg": 33.61711141038631
+    }
+  ]
+}

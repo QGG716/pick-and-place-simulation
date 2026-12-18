@@ -1,0 +1,251 @@
+{
+  "scope": "OFFLINE_BATCH_FEASIBILITY_NO_FIELD_DEADLINE_NO_EXECUTION",
+  "frame": "06e49d08",
+  "baseline_86fb39c": [
+    {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "planning_s": 72.32055134601251,
+      "remaining": [
+        0,
+        1
+      ],
+      "candidate_index": 17
+    },
+    {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "planning_s": 24.28965400099696,
+      "remaining": [
+        1
+      ],
+      "candidate_index": 16
+    }
+  ],
+  "merged_cap1": [
+    {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "planning_s": 20.643042002993752,
+      "remaining": [
+        0,
+        1
+      ],
+      "candidate_index": 17
+    },
+    {
+      "carton": 2,
+      "outcome": "NO_PLAN",
+      "planning_s": 186.091505452001,
+      "remaining": [
+        1
+      ],
+      "candidate_index": null
+    }
+  ],
+  "trial_cap2": [
+    {
+      "carton": 1,
+      "outcome": "PLAN_READY",
+      "planning_s": 19.03082361500128,
+      "remaining": [
+        0,
+        1
+      ],
+      "candidate_index": 17
+    },
+    {
+      "carton": 2,
+      "outcome": "PLAN_READY",
+      "planning_s": 26.947784832998877,
+      "remaining": [
+        1
+      ],
+      "candidate_index": 16
+    }
+  ],
+  "same_conditions": {
+    "queue": true,
+    "q_start": true,
+    "observation_id": true,
+    "order": true,
+    "start": true,
+    "predicted_scene": true,
+    "remaining": true,
+    "first_carton_prepared_arrays": true,
+    "first_carton_release": true
+  },
+  "cap1": {
+    "kept": [
+      14,
+      15
+    ],
+    "priority": [
+      14,
+      15
+    ],
+    "candidates": [
+      {
+        "index": 14,
+        "top_grip": true,
+        "state": "SCREENED",
+        "tcp_m": [
+          -0.498433,
+          0.010182,
+          0.28805
+        ],
+        "conclusion": "CLEAR"
+      },
+      {
+        "index": 15,
+        "top_grip": true,
+        "state": "SCREENED",
+        "tcp_m": [
+          -0.498433,
+          0.010182,
+          0.28805
+        ],
+        "conclusion": "CLEAR"
+      },
+      {
+        "index": 16,
+        "top_grip": true,
+        "state": "CANCELLED_IN_FLIGHT_CAP_DECIDED",
+        "tcp_m": [
+          -0.528316,
+          0.020527,
+          0.288017
+        ]
+      },
+      {
+        "index": 17,
+        "top_grip": true,
+        "state": "CANCELLED_IN_FLIGHT_CAP_DECIDED",
+        "tcp_m": [
+          -0.528316,
+          0.020527,
+          0.288017
+        ]
+      }
+    ],
+    "failed_profiles": {
+      "14": {
+        "pull_start_pair": [
+          "link_2",
+          "part_000"
+        ],
+        "failed_pull_profiles": [
+          "TOP_GRIP_FRONT_PULL",
+          "TOP_GRIP_FRONT_PULL_060MM"
+        ],
+        "vertical_clearance_release_points_tested": 291,
+        "vertical_clearance_result": "NO_REGION_POINT_PASSED"
+      },
+      "15": {
+        "pull_start_pair": [
+          "link_2",
+          "part_000"
+        ],
+        "failed_pull_profiles": [
+          "TOP_GRIP_FRONT_PULL",
+          "TOP_GRIP_FRONT_PULL_060MM"
+        ],
+        "vertical_clearance_release_points_tested": 291,
+        "vertical_clearance_result": "NO_REGION_POINT_PASSED"
+      }
+    }
+  },
+  "cap2": {
+    "kept": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "priority": [
+      16,
+      17,
+      14,
+      15
+    ],
+    "candidates": [
+      {
+        "index": 14,
+        "top_grip": true,
+        "state": "SCREENED",
+        "tcp_m": [
+          -0.498433,
+          0.010182,
+          0.28805
+        ],
+        "conclusion": "CLEAR"
+      },
+      {
+        "index": 15,
+        "top_grip": true,
+        "state": "SCREENED",
+        "tcp_m": [
+          -0.498433,
+          0.010182,
+          0.28805
+        ],
+        "conclusion": "CLEAR"
+      },
+      {
+        "index": 16,
+        "top_grip": true,
+        "state": "SCREENED",
+        "tcp_m": [
+          -0.528316,
+          0.020527,
+          0.288017
+        ],
+        "conclusion": "CLEAR"
+      },
+      {
+        "index": 17,
+        "top_grip": true,
+        "state": "SCREENED",
+        "tcp_m": [
+          -0.528316,
+          0.020527,
+          0.288017
+        ],
+        "conclusion": "CLEAR"
+      }
+    ]
+  },
+  "winner_profile": "TOP_GRIP_FRONT_PULL_060MM",
+  "winner_arrays": {
+    "approach": {
+      "t": "dc8d648c09432812425a7b26775031675d505f997af8b237d3cd3558b302f760",
+      "q": "b21a34cce655446dcfb463f33b19dddb17bce75379debd463f767e804a11ab67",
+      "v": "968ca3fa965e5e045976a1eab1db8d98ca30d76ad9db473502bdd0b79ce41987",
+      "a": "c5ad17637e06e77b28a8fb06e6f461e4fe413ae990ba518b18d17cd6583f5d6c"
+    },
+    "contact": {
+      "t": "0e1f7b990350b0a3d8f938dd1bd2ea636d4bec0dd5a6ca36bd65e1b789e138e0",
+      "q": "cf72bffcba64ff068b41cf08e040345a5902d7551896c83fca5d6f95aaee94a5",
+      "v": "af4c3603f53720125f46b6604c7f39a9bea9ab0fa8d0899ff608cef8449b2450",
+      "a": "a2a12a508ae0ffec57a951e196552c3ef52b30b68cd4666d81b7a9ea4a2986fe"
+    },
+    "detach_transfer": {
+      "t": "2f9158a5e543e4b67ecca3cab3a3c06ec012b4835e31c5fc5a2198f449a423db",
+      "q": "bdd0f7d8bda9edf1d3de5b75cf1ab5780aca72d429fa8a0d15810b11c4015828",
+      "v": "28a40e53884cd17a61380cb293a20b52e8b4af66cb045b9259dd92fe802bd7e4",
+      "a": "6dbecb79484f6cc627b7ab239da68e74e61496ba0ee58ebcbadc15d428d8f180"
+    },
+    "return_empty": {
+      "t": "11c948d8a491441ff1b99e653d133853d48908cd223d08c614da35b4e63cdfda",
+      "q": "571c539bb4b64758fb38c580cf2083b70aa53e1a834f704858ea6a687f8142b8",
+      "v": "13ca03bedf85e77f44656ef50acc1d26404ab76334dc1e9d19102f4e48f952ab",
+      "a": "a09010786246b54314f3ecb93dc7b8052014152ee7e67b69667bd01878053e7f"
+    }
+  },
+  "sent_audits": {
+    "approach": "PASS",
+    "contact": "PASS",
+    "detach_transfer": "PASS",
+    "return_empty": "PASS"
+  }
+}
