@@ -34,6 +34,8 @@ def manager(tmp_path, policy, *, generation=1, binding_error=None):
         service=None, model=None, calibration=None, rejected=[])
     m.reject = lambda e: m.rejected.append(str(e))
     m.plan_remaining_s = lambda: TaskManager.plan_remaining_s(m)
+    m._memory_gate = lambda: TaskManager._memory_gate(m)
+    m._lift_gate = lambda: TaskManager._lift_gate(m)
     return m, events, started, saved
 
 

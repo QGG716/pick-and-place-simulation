@@ -1,0 +1,274 @@
+"""Offline only. Independent preparation followed by the existing planner and Cycle with in-memory I/O."""
+from types import SimpleNamespace
+import time
+import numpy as np
+
+from . import layered, layered_lift as ll, layered_release as lr, lift, top_grip
+from .cycle import Cycle
+from .site_scene import _valid_world_points
+from .site_layout import merge_registered_layout
+from .runtime import actual_contact_decision
+from ..controlled.planner import ROOT
+from ..controlled.trajectory import digest
+
+
+def original_binding(box):
+    if (box.get('quality',{}).get('grip_face_policy') or {}).get('result','').startswith('REBOUND_TO_'):
+        if top_grip.ALTERNATE_KEY not in box:
+            raise ValueError('PRE_REBIND_GEOMETRY_UNAVAILABLE')
+        box = box[top_grip.ALTERNATE_KEY]
+    return {k:v for k,v in box.items() if k not in (top_grip.ALTERNATE_KEY,'grip_face','grip_face_order')}
+
+
+def validate_prepared(observation,scene,targets):
+    ticket = (scene or {}).get('layered_preparation')
+    if (not ticket or len(targets)!=1 or not getattr(observation,'simulated_preparation',False)
+            or ticket['state']!=observation.lift_state or ticket['target']!=targets[0]['id']
+            or ticket['observation']!=observation.frame.observation_id
+            or ticket['start']!=list(observation.q_start) or ticket['geometry']!=digest(targets[0])):
+        raise ValueError('FRESH_OFFLINE_PREPARATION_REQUIRED')
+    first=targets[0]
+    alternate=first.get(top_grip.ALTERNATE_KEY)
+    faces=[first['grip_face']]+([alternate['grip_face']] if alternate else [])
+    upper=first['layer_measurement']['layer']=='UPPER'
+    points=first['layered_points']
+    if (faces not in ([['front']] if upper else [['top'],['front'],['top','front']])
+            or not 1<=len(points)<=3 or any(bool(p['receiver'])==upper for p in points)
+            or len({((p['receiver'] or {}).get('id'),tuple(p['xy'])) for p in points})!=len(points)
+            or any(p['receiver'] and p['receiver']['id'] not in ('layout_part_356','layout_part_387') for p in points)
+            or (alternate and (alternate['id']!=first['id'] or alternate['layered_points']!=points
+                               or alternate['layer_measurement']!=first['layer_measurement']))):
+        raise ValueError('INVALID_LAYERED_BUDGET_OR_BINDING')
+
+
+def frozen_faces(head,obs,box,setting):
+    original=original_binding(box)
+    with np.load(head/'observation.npz',allow_pickle=False) as a, np.load(head/'segmentation.npz',allow_pickle=False) as masks:
+        frame=SimpleNamespace(rgb=a['rgb'],observation_id=obs['observation_id'],depth=a['depth'],intrinsics=obs['intrinsics'],depth_scale_m=obs['depth_scale_m'])
+        _,_,valid,points=_valid_world_points(frame,np.asarray(obs['T_world_camera']))
+        mask=masks['mask_'+str(box['detection_index'])].astype(bool)
+        return layered.bind(original,setting,points,valid,mask)
+
+
+def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled):
+    """The frozen returns are assumed static only in this simulation. Keep every RGB-D obstacle."""
+    planner.authority.invalidate()
+    board.locks.prepare()
+    if cancelled():
+        raise ValueError('CANCELLED')
+    config=planner.site
+    limits=ll.travel(height)
+    policy=planner.release_policy
+    low,high=limits['h_m']
+    measurement=faces[0]['layer_measurement']
+    initial=board.mm
+    desired=initial
+    case.update(limits=limits,board_events=board.events,simulated_clearance='EMPTY_RECEIVERS_ASSUMED',
+                scene_reconfirmation='SAME_FROZEN_OBSERVATION_AND_OBSTACLES_SIMULATED_LIFT_ONLY')
+    world=[o for o in scene['world'] if o['category']!='site_layout_cad']
+    identity=digest([scene['observation_id'],world,boxes,observation.q_start])
+    if measurement['layer']=='LOWER':
+        a,b=(lr.surfaces(height,h,policy) for h in (low,high))
+        requests={u['id']:ll.target(measurement['bottom_rest_m'],u['top_z_m'],v['top_z_m']) for u,v in zip(a,b)}
+        case['receivers']=requests
+        usable=[x for x in a if requests[x['id']]['target_m'] is not None]
+        if not usable:
+            raise ValueError('BELOW_MINIMUM_PENDING')
+        proposed=lr.points(faces,policy,usable)
+        if not proposed:
+            raise ValueError('NO_TRANSVERSE_FOOTPRINT_FITS')
+        first=proposed[0]['receiver']
+        wanted=requests[first['id']]['target_m']
+        desired=ll.board_target(height,limits,low+(wanted-first['top_z_m'])/height.T_base_cad[2,1])
+    case.update(request_mm=desired,initial_mm=initial)
+    def check(lo,hi):
+        return ll.sweep(planner,height,observation.q_start,lo,hi,boxes+faces,scene)
+    if measurement['layer']=='LOWER':
+        case['proposed_points']=proposed
+    state,feedback=board.prepare(desired,height,check,cancelled)
+    if cancelled():
+        raise ValueError('CANCELLED')
+    if (identity!=digest([scene['observation_id'],world,boxes,observation.q_start]) or
+            box['id'] not in {b['id'] for b in boxes} or observation.frame.observation_id!=scene['observation_id']):
+        raise ValueError('OBSERVATION_OR_TARGET_CHANGED')
+    belts=lr.surfaces(height,state['h_m'],policy)
+    if measurement['layer']=='LOWER':
+        for b in belts:
+            request=requests[b['id']]
+            request['feedback_m']=b['top_z_m']
+        belts=[b for b in belts if requests[b['id']]['target_m'] is not None and
+               abs(b['top_z_m']-requests[b['id']]['target_m'])<=board.control['arrival_tolerance_mm']/1000+1e-8]
+    points=lr.points(faces,policy,belts)
+    if not points:
+        raise ValueError('NO_TRANSVERSE_POINT_AT_CONFIRMED_HEIGHT')
+    case.update(points=points,feedback=feedback,simulated_state=state)
+    chosen=[dict(b,layered_points=points) for b in faces]
+    if len(chosen)>1:
+        chosen[0][top_grip.ALTERNATE_KEY]=chosen[1]
+    rebound=[chosen[0] if b['id']==box['id'] else b for b in boxes]
+    ticket=dict(target=box['id'],observation=scene['observation_id'],start=list(observation.q_start),state=state,
+                geometry=digest(chosen[0]),generation=board.generation)
+    frozen=SimpleNamespace(**vars(observation))
+    frozen.lift_state=state
+    frozen.simulated_preparation=True
+    frozen.metadata=lambda:dict(observation.metadata(),lift_state=state,simulated_preparation=ticket)
+    rebuilt=merge_registered_layout(dict(scene,world=world,layered_preparation=ticket),frozen,None,
+                                    config,planner,None,lambda *args:None,ROOT)
+    return frozen,rebound,rebuilt,ticket
+
+
+class SimulatedIO:
+    """Consume only the local planner's audited packages. Follow their samples exactly in virtual time."""
+    def __init__(self,planner,plan,board,confirm):
+        self.planner,self.plan,self.board,self.confirm=planner,plan,board,confirm
+        self.q=plan['q_start']
+        self.valves=[]
+        self.task=None
+        self.holding=False
+        self.monitor_holding=False
+        self.enabled=True
+
+    def snapshot(self):
+        return dict(source='LIVE',q=self.q,velocity=[0.]*6,received_s=self.board.now,alarm=False,enabled=True)
+
+    def feedback(self):
+        return dict(task_id=self.task,state='SUCCEEDED',arrival_confirmed=True,stop_confirmed=not self.enabled)
+
+    def submission_ticket(self):
+        return self.board.generation
+
+    def submit(self,package,cancel_ticket):
+        self.confirm()
+        if not self.enabled or cancel_ticket!=self.board.generation:
+            raise ValueError('STALE_SIMULATION_TICKET')
+        self.planner.authority.claim(package,self.plan['binding'])
+        self.task=package['plan_id']
+        self.board.locks.stationary=False
+        for row in package['prepared']['points']:
+            self.q=row['q']
+        self.board.now+=package['prepared']['send_duration_s']
+        self.board.locks.stationary=True
+        return self.task
+
+    def request_stop(self):
+        self.enabled=False
+        self.board.locks.stopped=True
+
+    def inhibit(self):
+        self.enabled=False
+
+    def claim(self,*args):
+        self.confirm()
+
+    def establish(self,task):
+        self.confirm()
+        self.valves.append('SIMULATED_GRIP')
+        self.holding=self.board.locks.holding=True
+
+    def release(self,task):
+        self.confirm()
+        if not self.enabled or not self.holding:
+            raise ValueError('SIMULATED_RELEASE_NOT_ARMED')
+        self.valves.append('SIMULATED_RELEASE')
+
+    def unclaim(self,released=False):
+        if released:
+            self.holding=self.board.locks.holding=False
+
+    def pressure(self):
+        return dict(source='LIVE',integrity='CHECKED_BINARY',channel='gripper',received_s=self.board.now,
+                    kpa=-65. if self.valves[-1:]==['SIMULATED_GRIP'] else 0.)
+
+
+def run_cycle(planner,plan,board,confirm,case):
+    from . import release_pose as rp
+    io=SimulatedIO(planner,plan,board,confirm)
+    chosen=plan['release_pose']['evidence']['release_region']['chosen']
+    case['chosen']=chosen
+    record=case['simulation']=dict(valves=io.valves,states=[],physical='NOT_RUN',pressure_source='SIMULATED')
+    def contact(q,plan):
+        if not actual_contact_decision(planner.coordinate_model.tcp(q),plan['candidate'],planner.site)['valid']:
+            raise ValueError('ACTUAL_CONTACT_POSE_NOT_SEALED')
+    def release(q,plan):
+        confirm()
+        if (not plan['full_path_validated'] or any(s['package']['evidence']['sent_path_collision']!='PASS'
+                                                   for s in plan['segments'])):
+            raise ValueError('MISSING_FULL_AUDIT')
+        physical=plan['binding']['physical_cycle']
+        planner.release_check(q,np.asarray(physical['attachment']),plan['target'],physical['release_world'])
+        T=planner.coordinate_model.tcp(q)
+        goal=np.asarray(chosen['goal_tcp'])
+        angle=np.degrees(np.arccos(np.clip((np.trace(goal[:3,:3].T@T[:3,:3])-1)/2,-1,1)))
+        if (np.linalg.norm(T[:3,3]-goal[:3,3])>rp.FK_POSITION_TOLERANCE_M or angle>rp.FK_AXIS_TOLERANCE_DEG):
+            raise ValueError('RELEASE_FK_CHANGED')
+        box=plan['target']
+        if box['layer_measurement']['layer']=='LOWER':
+            belt=next(p['receiver'] for p in box['layered_points'] if p['receiver']['id']==chosen.get('receiver')
+                      and np.allclose(p['xy'],chosen['point']))
+            m=box['measured_box']
+            rel=np.linalg.inv(planner.coordinate_model.tool.matrix)@physical['attachment']@np.linalg.inv(box['pose'])@m['pose']
+            if chosen.get('landing',{}).get('support_id')!='site_layout_'+belt['id']:
+                raise ValueError('TRANSVERSE_LANDING_UNCONFIRMED')
+            fit=rp.footprint_on_belt(T,rel,m['size_m'],belt)
+            record['gap_m']=fit['drop_to_belt_m']
+            if not fit['inside'] or abs(fit['drop_to_belt_m']-lr.GAP)>rp.FK_POSITION_TOLERANCE_M:
+                raise ValueError('RELEASE_GAP_OR_FOOTPRINT_CHANGED')
+        record['authorized']=True
+    cycle=Cycle(io,io,planner.site['vacuum'],lambda **e:None,contact,release,clock=lambda:board.now)
+    cycle.ready(case['key'],plan)
+    cycle.start()
+    for _ in range(200):
+        record['states'].append(cycle.state)
+        if not cycle.active:
+            break
+        board.now+=.1
+        cycle.tick()
+    record.update(state=cycle.state,reason=cycle.reason,pressure=cycle.pressure_evidence(),may_hold=io.holding,
+                  release_attempted=cycle.release_attempted,release_sent=cycle.release_sent,
+                  q_end=list(io.q),tracking='SIMULATED_EXACT_PREPARED_SAMPLES')
+    if cycle.state!='COMPLETE' or not record.get('authorized'):
+        raise ValueError('SIMULATED_CYCLE_STOPPED:'+cycle.reason)
+
+
+def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,deadline,cancelled=lambda:False):
+    started=time.monotonic()
+    planner.authority.invalidate()
+    setting=layered.settings(planner.site)
+    if not setting:
+        raise ValueError('LAYERED_PICK_DISABLED')
+    faces,details=frozen_faces(head,obs,box,setting)
+    case.update(details)
+    if not faces:
+        raise ValueError('REQUIRED_MEASURED_FACE_UNAVAILABLE')
+    height=ll.LiftHeight(planner.site,ROOT)
+    locks=ll.Interlocks(stationary=True,clear=True)
+    board=ll.FakeBoard(round(observation.lift_state['reading_m']*1000),lift.settings(planner.site),locks)
+    if height.canonical(board.mm)!=observation.lift_state:
+        raise ValueError('INCONSISTENT_SIMULATED_START_HEIGHT')
+    frozen,rebound,rebuilt,ticket=prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled)
+    case['preparation_s']=time.monotonic()-started
+    def confirm():
+        if cancelled():
+            raise ValueError('CANCELLED')
+        board.confirm(height,ticket['state'],ticket['generation'])
+    locks.active=True
+    try:
+        confirm()
+        call=planner.plan_cycle_isolated if case['preplan'] else planner.plan_cycle
+        result=call(frozen,rebound,folder,log,[box['detection_index']],cancelled,scene=rebuilt,deadline=deadline)
+        if case['preplan']:
+            try:
+                confirm()
+                plan=result.promote()
+            finally:
+                result.wait_cleanup(120.)
+                result.discard()
+        else:
+            plan=result
+        case['planning_s']=time.monotonic()-started
+        confirm()
+        run_cycle(planner,plan,board,confirm,case)
+        return plan
+    finally:
+        planner.authority.invalidate()
+        locks.active=False

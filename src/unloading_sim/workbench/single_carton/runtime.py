@@ -184,6 +184,8 @@ FORCED_CLOSE_STOP_WAIT_S=3.
 
 class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
+        if (config.get('layered_pick') or {}).get('mode') not in (None,'OFF'):
+            raise ValueError('LAYERED_PICK_OFFLINE_ONLY')
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
         self.model,self.calibration,self.config,self.notify=model,calibration,config,notify
         # stationary_rule (user decision 2026-12-14): this process's stationary position range (absent: 0.02 deg).

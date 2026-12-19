@@ -51,7 +51,8 @@ def test_explicit_reinference_persists_the_masks_used_for_geometry(tmp_path, mon
     monkeypatch.setattr(replay, 'load_mapping', lambda _: None)
     monkeypatch.setattr(replay, 'SinglePlanner', lambda *a: planner)
     monkeypatch.setattr(replay, 'RobotSelfFilter', lambda *a: None)
-    def recover(frame, camera, boxes, masks, policy, workspace_bounds):
+    def recover(frame, camera, boxes, masks, policy, workspace_bounds, *, options):
+        assert options is None  # No recovery overrides in this fixture.
         assert boxes==detections
         assert workspace_bounds==config['site']['workspace_bounds_m']
         np.testing.assert_array_equal(masks[0], mask); seen.append('recover')

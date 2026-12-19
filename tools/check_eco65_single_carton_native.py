@@ -43,6 +43,16 @@ def main():
                                u=[1, 0, 0], v=[0, 1, 0], size_m=[.15, .1])])
         candidate = contact_candidates(box, planner.source['tool'], config['topology'])[0]
         world = [x for x in planner.world if x.get('category') != 'carton']
+        # A CAD layout with fixed-mount permissions must supply the matching world objects.
+        # No field observation exists in this synthetic component check. Use the reference height.
+        if config.get('site_layout'):
+            from unloading_sim.workbench.single_carton.site_layout import load_layout
+            from unloading_sim.workbench.single_carton.lift_height import offline_state
+            offline,state = offline_state(config, ROOT)
+            layout = load_layout(offline, ROOT, state)
+            if layout and layout['transform_source']=='CAD_DESIGN_USER_CONFIRMED':
+                world.extend(layout['world'])
+                report['synthetic_reference_layout'] = dict(parts=len(layout['world']), lift_state=state)
         world += [dict(id=box['id'], pose=box['pose'], size=box['size_m'], category='carton')]
         planner.client = ResidentMoveItClient(['env', 'ROS_LOG_DIR='+str(folder),
             str(ROOT/'ros2/m710_moveit_backend/worker.sh')], log_path=folder/'worker.log')

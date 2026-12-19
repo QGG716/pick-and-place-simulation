@@ -797,7 +797,7 @@ def bound_top_face(box,search):
     return None
 
 
-def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, precontact_m=.03):
+def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, precontact_m=.03, layered_start=None):
     search=contact_search_settings(search)
     if search and 'precontact_m' in search:precontact_m=float(search['precontact_m'])
     ids = topology.get('connected_cup_ids')
@@ -840,6 +840,10 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
         if id(face) not in trees:
             trees[id(face)] = (face, cKDTree(face['support_points_uv_m']) if face.get('support_points_uv_m') else None)
         return trees[id(face)][1]
+    if layered_start is not None:
+        from .layered import candidates as layered_candidates
+        return layered_candidates(box,search,(ids,rings,ring_lists,lip_points,center,normal,physical,projections,
+                                              passive,margin_m,precontact_m,face_tree),*layered_start)
     top_face=bound_top_face(box,search)
     if top_face is not None:
         # contact_search.top_contact (user decision 2026-12-09 "加入顶吸", ported 2026-12-11 for the field branch's

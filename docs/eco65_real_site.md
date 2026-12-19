@@ -4105,3 +4105,9 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 = af5a089 + 剪叉升降 + 停止标志修复 + 第三层修复；配置 `single_carton.field_obsR_20261217_lift_latest*.json`；现场树
 `/home/jd/eco65-field/20261217-d9ae20c`（`--no-lift` 用 layout_lip）。升降高度只在板子读数 35 mm 附近可信（固件 1.5 倍待改）。
 证据 `docs/evidence/20261217_lift_latest/README.md`。没跑离线重放；物理验收 NOT_RUN。
+
+## 2026-12-19 · 离线分层抓取与横带升降
+
+从集成版本 `ed7b5b3c` 新增默认关闭的离线模式 `layered_pick.mode=OFFLINE_LAYERED_PICK`。现场任务管理器拒绝这一模式。原现场配置、启动方式和手动升降联锁不变。分界用换面前实测箱顶 330 mm，等号属于上层。上层只正吸放纵带，中下层先两次顶吸再一次正吸，共用三个横带点。升降准备在接近之前完成。按反馈重建带高、落点和碰撞世界，超过模拟上限仍放横带，目标间隙保持 50 mm。
+
+四个作业的 22 个冻结目标中，集成基线通过 20 个，分层模式通过 10 个。上层 8/8，中下层 2/14。变高前有 9 个扫掠阻断。模拟板卡的标定和限位不能用于实物。没有连接设备、现场部署或物理验收，`NOT_RUN`。参阅[复现、测试与回退](evidence/20261219_layered/README.md)和[逐箱记录](evidence/20261219_layered/cartons.md)。

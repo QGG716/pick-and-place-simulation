@@ -21,7 +21,7 @@ def origin(element):
 
 
 class RobotSelfFilter:
-    def __init__(self,urdf,model):
+    def __init__(self,urdf,model,*,conservative_sweep=False):
         self.model=model;u=ET.fromstring(urdf);self.solids=[];cache={}
         self.fixed={j.find('child').get('link'):(j.find('parent').get('link'),origin(j.find('origin')))
                     for j in u.findall('joint') if j.get('type')=='fixed'}
@@ -36,12 +36,15 @@ class RobotSelfFilter:
                     if key not in cache:
                         path=unquote(urlparse(key[0]).path)
                         solid=trimesh.load(path,force='mesh',process=False)
-                        if not solid.is_convex:cache[key]=None
+                        # Sweep only: an enclosing hull can conservatively refuse a move. Never subtract this
+                        # approximation from RGB-D evidence during observation.
+                        if not conservative_sweep and not solid.is_convex:cache[key]=None
                         else:
                             vertices=np.asarray(solid.vertices)*np.fromstring(key[1],sep=' ')
                             cache[key]=(ConvexHull(vertices).equations,np.array([vertices.min(0),vertices.max(0)]))
                     if cache[key] is None:continue
                     equations,bounds=cache[key]
+                elif conservative_sweep:raise ValueError('SWEEP_UNSUPPORTED_ROBOT_SOLID')
                 else:continue
                 self.solids.append((link.get('name'),origin(c.find('origin')),equations,bounds))
     def world_solids(self,q):

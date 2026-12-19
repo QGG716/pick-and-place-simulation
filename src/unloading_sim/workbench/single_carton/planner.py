@@ -2016,7 +2016,13 @@ class SinglePlanner(EmptyPlanner):
         """geometry.contact_candidates with candidate_generation_implementation (round 4 task 3.3; absent = PYTHON)."""
         from .geometry import CANDIDATE_GENERATION,candidate_generation_setting
         token=CANDIDATE_GENERATION.set(candidate_generation_setting(getattr(self,'site',None)))
-        try:return contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'))
+        try:
+            opts={}
+            if getattr(self,'layered_active',False):
+                q=self.wrist_reference
+                lo,hi,_,_=self.limits.arrays()
+                opts['layered_start']=(self.coordinate_model.tcp(q),q[5],(lo[5],hi[5]))
+            return contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'),**opts)
         finally:CANDIDATE_GENERATION.reset(token)
     def payload_world_blocked(self,failure,box,world):
         """A payload/world failure bigger than the IK tolerance, at the box's rest pose."""
@@ -5002,9 +5008,14 @@ class SinglePlanner(EmptyPlanner):
             error=None if hook is None or extraction is None else hook(extraction)
             if error is not None:raise DetachAuditRejected(error)
         # release_pose transverse_belts (user 2026-12-11): the belt points after the region's (absent = region points only).
-        points,receivers=rp.release_points(self.release_policy);tried=r.setdefault('region_tried',[])
+        layered=getattr(self,'layered_active',False)
+        if layered:
+            points=[v['xy'] for v in box['layered_points']]
+            receivers={tuple(np.round(v['xy'],6)):v['receiver'] for v in box['layered_points'] if v['receiver']}
+        else:points,receivers=rp.release_points(self.release_policy)
+        tried=r.setdefault('region_tried',[])
         warm=getattr(self,'region_warm_start_point',None)
-        if warm is not None and release_region_warm_start(getattr(self,'site',None)):
+        if not layered and warm is not None and release_region_warm_start(getattr(self,'site',None)):
             # release_region_warm_start PREVIOUS_POINT_FIRST (round 2 3.5, report only): the previous
             # carton's chosen point first, the rest in the configured order (the chosen plan may change).
             key=(round(float(warm[0]),6),round(float(warm[1]),6))
@@ -5068,6 +5079,12 @@ class SinglePlanner(EmptyPlanner):
         def release_option(row,key,tag,client,cancelled=cancelled):
             """region_release_option of one point (a belt point: footprint on its belt); None with the row rejected."""
             receiver=receivers.get((round(float(key[0]),6),round(float(key[1]),6)))
+            if layered:
+                from .layered_release import option as layered_option
+                if receiver:row['receiver']=receiver['id']
+                option=layered_option(self,box,T_contact,r['actual'],key,receiver,qe,sub,tag,client,cancelled,row)
+                if option is None:reject(row,row['reason'])
+                return option
             if receiver is None:
                 option=self.region_release_option(key,qe,seeds,T_contact,drop,sub,tag,cancelled,client,**edge_box)
                 if option is None:reject(row,'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT')
@@ -5078,6 +5095,13 @@ class SinglePlanner(EmptyPlanner):
             if note.get('tool_orientation') is not None:row['belt_tool_orientation']=note['tool_orientation']
             if option is None:reject(row,note.get('reason') or 'NO_IK_SOLUTION_AT_THE_RELEASE_HEIGHT')
             return option
+        def landing_for(row,release):
+            pose,drop=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+            if layered and row.get('receiver'):
+                row['landing']=drop
+                if drop['support_id']!='site_layout_'+row['receiver']:
+                    raise ValueError('TRANSVERSE_LANDING_OBSTRUCTED:'+str(drop['support_id']))
+            return pose
         def line_states(a,b,step=np.deg2rad(.05)):
             n=max(2,int(np.ceil(np.max(np.abs(b-a))/step))+1)
             return a+(b-a)*np.linspace(0.,1.,n)[:,None]
@@ -5145,7 +5169,7 @@ class SinglePlanner(EmptyPlanner):
                 else:
                     # withdraw NONE: the empty return from q_release, released carton at its landing pose.
                     qw=qR
-                    try:landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    try:landing=landing_for(row,release)
                     except ValueError as e:reject(row,str(e));return row
                     rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
@@ -5184,7 +5208,7 @@ class SinglePlanner(EmptyPlanner):
                 wrong_transfer=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
                 landing_error=None
                 try:
-                    landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    landing=landing_for(row,release)
                     rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                 except ValueError as e:landing_error=str(e)
                 qw=qR
@@ -5271,7 +5295,7 @@ class SinglePlanner(EmptyPlanner):
                 verdict=self.payload_layout_verdict(dict(points=[dict(q=x) for x in states]),transfer_context)
                 landing_error=None
                 try:
-                    landing,_=cycle_structure.landing_pose(release['pose'],box['size_m'],world,exclude={box['id']})
+                    landing=landing_for(row,release)
                     rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                 except ValueError as e:landing_error=str(e)
                 qw=qR
@@ -5483,6 +5507,11 @@ class SinglePlanner(EmptyPlanner):
         region['chosen']=dict(point=row['point'],order=row['order'],q_release=row['q_release'],check=row['check'],goal_tcp=np.asarray(goal).tolist(),
                               release_point_m=[*row['point'],float(self.release_policy['start_height_m'])-drop],
                               **({} if row.get('receiver') is None else dict(receiver=row['receiver'],belt_footprint=row.get('belt_footprint'))))
+        if layered:
+            region['chosen'].update(release_point_m=np.asarray(goal)[:3,3].tolist(),
+                                    coordinates='MEASURED_FOOTPRINT_CENTRE' if receivers else 'TCP')
+            region.update(height_m=float(goal[2,3]),policy='SHARED_LAYERED_POINTS')
+            if row.get('landing'):region['chosen']['landing']=row['landing']
         self.write_evidence(sub/f'release-region-{name.lower()}.json',dict(region,result=row['result']),'release-region.json')
         progress(f'释放点 ({row["point"][0]:+.2f}, {row["point"][1]:+.2f}) m{"（横带 "+row["receiver"]+"）" if row.get("receiver") else ""}：带载直连通过（筛了 {len(rows)} 个点，{region["wall_s"]:.1f} s）')
         r.update(q_release=option_r['q_release'],release=option_r['release'],empty=empty,release_region=region)
@@ -6552,6 +6581,8 @@ class SinglePlanner(EmptyPlanner):
         Every failure is appended to ``failures``. No permit is issued here.
         """
         failures=[] if failures is None else failures
+        if ((getattr(self,'site',None) or {}).get('layered_pick') or {}).get('mode')=='OFFLINE_LAYERED_PICK' and not getattr(self,'layered_active',False):
+            raise ValueError('FRESH_OFFLINE_PREPARATION_REQUIRED')
         self.wrist_reference=list(q)
         if self.cycle_policy is not None:
             if self.native_planning():raise ValueError('CYCLE_STRUCTURE_REQUIRES_PLANNING_MODULE_PYTHON')
@@ -6580,11 +6611,17 @@ class SinglePlanner(EmptyPlanner):
             progress(reason);failures.append(dict(target=box['id'],reason=reason,evidence=rest));return None
         if self.site.get('early_scene_upload'):self.start_scene_uploads(folder,cancelled)
         # Bookkeeping for the searched / unsearched summary only.
-        self.search_counts[box['id']]=dict(candidates=None,phase='CANDIDATE_GENERATION',screened=0,considered=None)
+        if getattr(self,'layered_active',False) and box['id'] in self.search_counts:
+            self.search_counts[box['id']].update(phase='CANDIDATE_GENERATION',accepted=None)
+        else:
+            self.search_counts[box['id']]=dict(candidates=None,phase='CANDIDATE_GENERATION',screened=0,considered=None)
         try:
             with timing.span('search.contact_candidates'):
                 candidates=self.contact_candidates(box)
         except ValueError as e:failures.append(dict(target=box['id'],reason=str(e)));return None
+        if getattr(self,'layered_active',False):
+            from .layered import search
+            return search(self,q,world,box,candidates,folder,progress,cancelled,failures)
         if self.release_policy is not None and (self.cycle_policy is None or observation_cycle(self)) and candidates:
             # The release orientation follows this target's contact orientation
             # (all candidates of one target share it; in-face shifts only).
@@ -6834,6 +6871,13 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('PHYSICAL_PLANNER_REQUIRES_CURRENT_SESSION_LIVE_CAPTURE')
         self.deadline=deadline;self.abandoned=set();self.search_counts={};self.search_thread=None;self.fallback_not_started={}
         self.authority.invalidate();self.cycle_binding=None
+        from .budget import selected_targets
+        from .layered import settings as layered_settings
+        self.layered_active=layered_settings(self.site) is not None
+        if self.layered_active:
+            from .layered_job import validate_prepared
+            validate_prepared(observation,scene,selected_targets(boxes,selected))
+            self.layered_blocked=set()
         self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
         # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
         # audits still hold its workers; they finish before this task takes them. On their own
@@ -6874,7 +6918,6 @@ class SinglePlanner(EmptyPlanner):
         lap('layout_check_and_track')
         world += [dict(id=b['id'],size=b['size_m'],pose=b['pose'],category='carton') for b in boxes]
         # User decision 2026-11-24 debug mode (default absent: unchanged).
-        from .budget import selected_targets
         world=self.debug_world(world,selected_targets(boxes,selected),folder,progress)
         lap('debug_world')
         self.task_world=world  # plan_reset (operator reset after a stop) plans in this task's scene
@@ -6925,6 +6968,7 @@ class SinglePlanner(EmptyPlanner):
             def search_one(owner,tier,box,base,progress,cancelled,failures):
                 # One target of the order (the serial loop body; multi_target_planning
                 # also runs it on a speculative copy of this planner, decision 5c).
+                if self.layered_active and box['id'] in owner.layered_blocked:return None,shared_world
                 owner.fast_tier=tier=='FAST'
                 if tier=='FULL' and not owner.fast_record.get('full_chain_fallback'):
                     owner.fast_record['full_chain_fallback']='FULL_CHAIN_FALLBACK'
@@ -7159,6 +7203,9 @@ class SinglePlanner(EmptyPlanner):
             first=failures[0]['reason'][:600] if failures else '没有符合所选编号的目标'
             if searched is not None:
                 summary+='；'+'；'.join(f"{t['target']}: 已搜索 {t['searched']}，未搜索 {t['unsearched']}" for t in searched['targets'])
+            if self.layered_active:
+                status='WHOLE_CARTON_BLOCKED' if self.layered_blocked else 'LAYERED_POLICY_EXHAUSTED'
+                raise ValueError(f'{status}: {summary}；{first}')
             raise ValueError(f'NO_COMPLETE_FEASIBLE_SINGLE_CARTON_PLAN: {summary}；首项：{first}；详情：planning-failures.json')
         except PlanningBudgetExhausted as error:
             # Not an infeasibility verdict and not an IPC failure: record what

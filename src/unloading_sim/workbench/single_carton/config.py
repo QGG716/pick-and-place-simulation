@@ -313,6 +313,9 @@ def observation_start(c):
 
 def issues(c):
     errors=[]
+    from .layered import settings as layered_settings
+    try:layered_settings(c)
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:errors.append('layered_pick: '+str(exc))
     from .site_layout import registration_limits,load_layout
     try:
         registration_limits(c)
