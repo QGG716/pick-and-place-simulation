@@ -56,7 +56,7 @@ def inputs(case):
     return obs, scene, boxes, head
 
 
-def one(case, output, mode, pool, session=None, disable=()):
+def one(case, output, mode, pool, session=None, disable=(), variant="layered-r3.json"):
     from unloading_sim.workbench.single_carton.config import load
     from unloading_sim.workbench.single_carton.planner import SinglePlanner, PlanningBudgetExhausted
     from unloading_sim.workbench.single_carton.lift_height import offline_state
@@ -70,7 +70,7 @@ def one(case, output, mode, pool, session=None, disable=()):
     if session is not None and session.q is not None:
         obs=dict(obs,q_start=list(session.q))
         from unloading_sim.workbench.single_carton.batch import predicted_scene
-        batch=load(ROOT/'outputs/workbench/layered-r3.json')['continuous_job']['batch']
+        batch=load(ROOT/'outputs/workbench'/variant)['continuous_job']['batch']
         scene,boxes,prediction=predicted_scene(scene,boxes,session.taken,
             np.asarray(obs['T_world_camera'])[:3,3],
             hidden_behind=batch.get('hidden_behind_taken'),taken_pieces=batch.get('taken_carton_pieces'))
@@ -79,7 +79,7 @@ def one(case, output, mode, pool, session=None, disable=()):
     target = next(b for b in boxes if b['detection_index']==case['target'])
     case.update(q_start=obs['q_start'], return_j1=obs.get('return_j1_rad'), frozen_lift=obs.get('lift_state'),
                 measured_top=measured_top_z(target), mode=mode, physical_acceptance='NOT_RUN')
-    config = load(CONFIG if mode=='base' else ROOT/'outputs/workbench/layered-r3.json')
+    config = load(CONFIG if mode=='base' else ROOT/'outputs/workbench'/variant)
     for key in disable:
         config['layered_pick'][key]=False
     case['disabled_switches']=list(disable)
@@ -170,6 +170,7 @@ if __name__=='__main__':
     p.add_argument('mode',choices=['base','layered','preset','cap_demo'])
     p.add_argument('output',type=Path)
     p.add_argument('--only',nargs='+')
+    p.add_argument('--variant',choices=('layered-r3.json','layered-r4.json'),default='layered-r3.json')
     p.add_argument('--disable',nargs='+',default=[],choices=['lift_187_record_only','lift_transverse_record_only',
                    'prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals','direct_lazy_poses'])
     a=p.parse_args()
@@ -195,7 +196,7 @@ if __name__=='__main__':
             dst.mkdir(parents=True)
             print('start',key,flush=True)
             with (dst/'run.log').open('w') as file, redirect_stdout(file), redirect_stderr(file):
-                one(c,dst,a.mode,pool,disable=a.disable)
+                one(c,dst,a.mode,pool,disable=a.disable,variant=a.variant)
             result=read(dst/'result.json')
             print(key,result['status'],round(result['elapsed_s'],2),str(result.get('error',''))[:95],flush=True)
     finally:

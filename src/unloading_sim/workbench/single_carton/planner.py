@@ -4841,6 +4841,10 @@ class SinglePlanner(EmptyPlanner):
         withdrawal=plan(self.context(q_rel,release_world,rbox,rcandidate,'withdraw'),goal,'withdraw',scale,sub,progress,True,cancelled)
         withdrawal['j1_direction']=cycle_structure.j1_summary(withdrawal['prepared']['collision_path'])
         qw=withdrawal['prepared']['points'][-1]['q']
+        if getattr(self,'layered_active',False) and box.get('layer_measurement', {}).get('upper_followup_transverse'):
+            landing,drop=cycle_structure.landing_pose(r['release']['pose'],box['size_m'],world,exclude={box['id']})
+            rbox,rcandidate,release_world,landed=cycle_structure.released_task(box,candidate,world,landing)
+            released.update(released_carton_in_return_world=drop,landed=landed)
         wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',qw,q)
         if wrong:raise SegmentRejected('return_empty','return_empty:J1_DIRECTION_REJECTED:'+json.dumps(wrong),dict(status='J1_DIRECTION_REJECTED',failure=wrong))
         empty_return=plan(self.context(qw,release_world,rbox,rcandidate,'return_empty'),list(q),'return_empty',scale,sub,progress,False,cancelled)
@@ -5052,6 +5056,7 @@ class SinglePlanner(EmptyPlanner):
         # send - the turn at the LIN end (first tail whose turn stays inside the joint limits) and the joint line from the
         # turn to q_release - instead of the joint line from the LIN end; no such tail: that joint line (the at-rest join
         # plan_detach_transfer then uses). Absent switch or another profile: the unchanged joint line.
+        yz_transfer = layered and box.get('layer_measurement', {}).get('upper_followup_transverse', False)
         early_turn=None;early_paths={}
         if name==EARLY_TURN_PROFILE and extraction is not None and cycle_structure.merged_loaded(self.cycle_policy):
             from . import loaded_merge as lm
@@ -5060,6 +5065,9 @@ class SinglePlanner(EmptyPlanner):
                             limits=self.limits.arrays()[:2])
         def transfer_path(qR):
             """(dense states from the LIN end to q_release, tail_m) of the early-turn profile; (None, None) otherwise."""
+            if yz_transfer:
+                from .loaded_merge import yz_transfer as yz_path
+                return yz_path(qe,qR,np.deg2rad(.05)),None
             if early_turn is None:return None,None
             key_=tuple(np.round(np.asarray(qR,float),12))
             if key_ not in early_paths:
@@ -5079,7 +5087,8 @@ class SinglePlanner(EmptyPlanner):
             check,audit=self.joint_line_request(transfer_context,qe,qR)
             states,tail=transfer_path(qR)
             if states is not None:
-                row['screen']['early_turn_tail_m']=tail
+                if yz_transfer:row['screen']['transfer_curve']='YZ_SYNCHRONIZED_J1_J5'
+                else:row['screen']['early_turn_tail_m']=tail
                 check['probe_path']=[list(map(float,x)) for x in states]
             return check,audit
         def screened_states(qR):
@@ -5152,14 +5161,14 @@ class SinglePlanner(EmptyPlanner):
                 if not line_first and not loaded_endpoint():return row
                 wrong=cycle_structure.goal_violation(self.cycle_policy,'transfer_j1',qe,qR)
                 if wrong:reject(row,'TRANSFER_J1:'+json.dumps(wrong));return row
-                coarse=coarse_policy if k>0 and early_turn is None else None
+                coarse=coarse_policy if k>0 and early_turn is None and not yz_transfer else None
                 if coarse is not None:
                     # transfer_line_coarse_check: a few samples of the full check first; a failing one rejects the line.
                     hit=self.coarse_line_failure(transfer_context,qe,qR,coarse['states'],sub,'release-region-transfer-coarse-'+tag,cancelled,client)
                     row['screen']['transfer_line_coarse']='PASS' if hit is None else hit
                     if hit is not None:
                         row['screen']['transfer_line']=hit;reject(row,'TRANSFER_LINE:'+json.dumps(hit,default=str));return row
-                if early_turn is None:line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
+                if early_turn is None and not yz_transfer:line=self.joint_line_check(transfer_context,qe,qR,sub,'release-region-transfer-line-'+tag,cancelled,client)
                 else:
                     check_,audit_=line_request_of(qR,row);started_=time.monotonic()
                     with timing.span('search.approach_line_check'):
@@ -5178,6 +5187,10 @@ class SinglePlanner(EmptyPlanner):
                 if line_first and not loaded_endpoint():return row
                 rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,release['pose'])
                 if cycle_structure.withdraws(self.cycle_policy):
+                    if yz_transfer:
+                        try:landing=landing_for(row,release)
+                        except ValueError as e:reject(row,str(e));return row
+                        rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
                     withdraw=cycle_structure.withdraw_goal(self.coordinate_model.tcp(qR),r['actual'],candidate['face']['normal'],standoff)
                     sols,_=self.endpoint_ik(withdraw,[qR.tolist()],sub,'release-region-withdraw-ik-'+tag,cancelled,qR.tolist(),client=client)
                     if not sols:reject(row,'NO_IK_SOLUTION_AT_THE_WITHDRAW_GOAL');return row
@@ -5840,7 +5853,12 @@ class SinglePlanner(EmptyPlanner):
                 frames=posture._batch_transforms(self.posture_policy,np.asarray(Q,float)).get('link_6')
                 return np.array([tcp(q) for q in Q]) if frames is None else W[None]@frames@tool[None]
         early=profile==EARLY_TURN_PROFILE
-        if early:
+        yz = getattr(self,'layered_active',False) and box.get('layer_measurement', {}).get('upper_followup_transverse', False)
+        if yz:
+            chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(
+                lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,
+                extraction,vmax,amax,topp_impl,tcp_many,tries,curved=side is not None,yz=True)
+        elif early:
             chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
                                                                                cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries,
                                                                                early=True)
@@ -5881,6 +5899,8 @@ class SinglePlanner(EmptyPlanner):
                                         **({} if not early else dict(early_turn=dict(detach_transfer_early_turn(self.site),
                                                                                      tails_m=list(lm.EARLY_TURN_TAILS_M)))),
                                         rule='STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT'))
+        if yz:
+            planner['pipeline_id']='DETACH_LIN_THEN_YZ_SYNCHRONIZED_J1_J5'
         if chosen is None:planner['loaded_motion']['at_rest_timing']={k:timed[k] for k in ('detach_timing','transfer_timing')}
         if pull_mode!='LARGEST_EXTENT':
             # detach_pull_extent (2026-12-07): the pull extent and the straight minimum of this segment.
@@ -5896,7 +5916,7 @@ class SinglePlanner(EmptyPlanner):
             if verdict['status']=='MINIMUM_ONLY':
                 progress(f'{record} 携箱离布局 {self.layout_text(verdict)}，未到 {verdict["preferred_m"]*100:.0f} cm，先作备用，继续找')
         native=dict(status='SUCCESS',native_output_status=extraction['native_result'].get('native_output_status'),
-                    rule='COMPOSED_FROM_THE_PLANNED_DETACH_LIN_AND_THE_SCREENED_TRANSFER_JOINT_LINE',
+                    rule='DETACH_LIN_AND_YZ_SYNCHRONIZED_J1_J5' if yz else 'COMPOSED_FROM_THE_PLANNED_DETACH_LIN_AND_THE_SCREENED_TRANSFER_JOINT_LINE',
                     detach_native_status=extraction['native_result'].get('status'),points=knots)
         segment=dict(stage=cycle_structure.MERGED_STAGE,record=record,prepared=prepared,context=context,native_result=native,planner=planner,
                      audit_parts=[dict(stage='detach',context=extraction['context'],start_state=0,end_state=k),
@@ -6094,7 +6114,7 @@ class SinglePlanner(EmptyPlanner):
                         speed_at_turn_rad_s=t['speed_at_turn_rad_s'],detach_timing=retimed(t['detach_timing']),transfer_timing=retimed(t['transfer_timing']))
         return retimed(t)
     def _detach_transfer_python(self,lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,extraction,vmax,amax,
-                                topp_impl,tcp_many,tries,curved=False,early=False):
+                                topp_impl,tcp_many,tries,curved=False,early=False,yz=False):
         """plan_detach_transfer's turn loop, at-rest join and preparation (the Python reference). ``early``:
         detach_transfer_early_turn (2026-12-13), the turn at the LIN end, tails loaded_merge.EARLY_TURN_TAILS_M."""
         from . import loaded_merge as lm
@@ -6103,11 +6123,12 @@ class SinglePlanner(EmptyPlanner):
         for back in (lm.EARLY_TURN_TAILS_M if early else lm.BLEND_BACK_M):
             row=dict(back_m=0.,tail_m=back) if early else dict(back_m=back)
             try:path=(lm.early_turn_path(lin,tcp,qR,back,straight_min,lower,upper) if early else
-                      lm.blended_path(lin,tcp,qR,back,straight_min,curved=curved))
+                      lm.blended_path(lin,tcp,qR,back,straight_min,curved=curved,yz=yz))
             except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));continue
             row.update({k:path[k] for k in ('straight_m','pull_m','joint_turn_rad','corner_offset_deg','turn_angle_deg')})
             if early:row['turn_tcp_further_out_m']=path['turn_tcp_further_out_m']
-            states=[list(map(float,x)) for x in path['samples'][path['split']:path['turn_end']+1]]
+            end = len(path['samples']) if yz else path['turn_end']+1
+            states=[list(map(float,x)) for x in path['samples'][path['split']:end]]
             context=transfer(states[0]);check=dict(context,op='validate',probe_path=states)
             audit=self.audit_method(context)
             if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
@@ -6126,6 +6147,8 @@ class SinglePlanner(EmptyPlanner):
                     knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl)
             except lm.MergeUnavailable as error:tries.append(dict(row,conclusion=str(error)));knots=None;continue
             chosen=dict(row,conclusion='USED');tries.append(chosen);break
+        if chosen is None and yz:
+            raise SegmentRejected('transfer','transfer:YZ_CURVE_REJECTED',dict(tries=tries))
         if chosen is None:
             try:knots,timed=lm.joined_at_rest(lin,tcp,qR,vmax,amax,cartesian,fraction,tcp_many=tcp_many,implementation=topp_impl,curved=curved)
             except lm.MergeUnavailable as error:

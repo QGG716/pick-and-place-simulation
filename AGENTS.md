@@ -1,3 +1,19 @@
+# December 20: fourth-round layered replay and reobservation (offline, default OFF)
+
+User review of scissor/stack, 53f19, 6264, b310, 02c15 and 470c5. Additional layered_pick flags in
+docs/evidence/20261220_layered_r4/make_variant.py. lift_stack_record_only applies only to modelled stack
+components in the simulated idle sweep. Raw unknowns, the robot, and grasp / loaded / empty motion retain
+their checks. refine_top_reach uses elbow and wrist offsets for the second top pose, with native checks.
+refresh_hidden_top and low_belt_transfer defer stale observations instead of guessing geometry. The offline
+chain may consume the next historical batch of the same job after matching removals and measured top geometry.
+upper_followup_transverse is an interpretation for in-batch upper cartons, leaving upper heads longitudinal.
+It uses YZ release, J1/J5 synchronization and linear withdrawal. Flags absent leaves the previous policy.
+
+Paired 20/22 complete vs R3 13/22. 02c15-0 awaits a better bottom measurement (subsequent 43be-0 passes);
+17d0-3 retains the detach rejection. Continuous 6264-1 passes on 387, 53f19-5 matches b310-1 with 12 cups.
+See docs/evidence/20261220_layered_r4/README.md for the four group stops and offline assumptions. No field
+tree, firmware, device I/O, speed or native changes. Physical acceptance NOT_RUN.
+
 # December 20: third-round direct lazy poses (offline, default OFF)
 
 User task `codex_task_20261220_layered_third_round.md`, on local second-round `e40ea7bf`.

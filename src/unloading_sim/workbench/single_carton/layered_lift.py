@@ -137,7 +137,7 @@ def sweep(planner, height, q, start, end, boxes, scene):
         return dict(record,status='SWEEP_ROBOT_BLOCKED')
     # Only external obstacles. Fixed machine parts are the constraints of the one-DOF mechanism.
     objects = [o for o in scene['world'] if o['category'] not in ('workspace_boundary','site_layout_cad')]
-    objects += [dict(id=b['id'],pose=b['pose'],size=b['size_m']) for b in boxes]
+    objects += [dict(id=b['id'],pose=b['pose'],size=b['size_m'],category='measured_carton') for b in boxes]
     for i,o in enumerate(objects):
         if 'convex_mesh' in o:
             vertices = np.asarray(o['convex_mesh']['vertices'])
@@ -161,7 +161,14 @@ def sweep(planner, height, q, start, end, boxes, scene):
                 finding = dict(pair=[b['id'],objects[i]['id']], h_interval_m=[lo,hi],
                     overlap_bound_m=float(obb_overlap_depth(T,half,poses[i],halves[i])),
                     method='OBB_SAT_INTERVAL_ENVELOPE')
-                if b['id'] in allowed:
+                # Only the modelled stack during an idle simulated sweep. Retain
+                # raw returns, unknown obstacles and the robot as independent vetoes.
+                category = objects[i]['category']
+                stack = settings.get('lift_stack_record_only', False) and category in {
+                    'measured_carton', 'confirmed_stack_support', 'observed_support',
+                    'neighbor_shadow', 'adjacent_contact'}
+                if b['id'] in allowed or stack:
+                    finding.update(category=category, policy='LIFT_PART' if b['id'] in allowed else 'LIFT_STACK')
                     samples=[]
                     for label,z in [('START',start),('MID',(start+end)/2),('END',end)]:
                         part=next(x for x in boxes_at(z,z) if x['id']==b['id'])

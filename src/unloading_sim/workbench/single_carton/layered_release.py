@@ -33,8 +33,12 @@ def surfaces(height, h, policy):
     return [found[k] for k in configured]
 
 
+def transverse(measurement):
+    return measurement['layer']=='LOWER' or measurement.get('upper_followup_transverse', False)
+
+
 def points(bindings, policy, belts):
-    if bindings[0]['layer_measurement']['layer']=='UPPER':
+    if not transverse(bindings[0]['layer_measurement']):
         region = policy['position_region']
         a,b = region['x_m']
         y = float(np.mean(region['y_m']))
@@ -67,6 +71,15 @@ def points(bindings, policy, belts):
         xy = np.round(p,6).tolist()
         if not any(x['xy']==xy and x['receiver']['id']==belt['id'] for x in result):
             result.append(dict(xy=xy,receiver=belt,coordinates='MEASURED_FOOTPRINT_CENTRE'))
+    if bindings[0]['layer_measurement'].get('upper_followup_transverse'):
+        # A wrist behind the YZ plate needs lateral space from the base.
+        b,xy,room = max(fits, key=lambda f: abs(f[1][1]))
+        add(b, xy)
+        axis = int(np.argmax(room))
+        if room[axis] > .002:
+            for sign in (-1, 1):
+                add(b, xy + sign*np.eye(2)[axis]*(room[axis]-.002))
+        return result
     for b,xy,_ in fits:
         add(b,xy)
     b,xy,room = max(fits,key=lambda f:(min(f[2]),max(f[2])))
@@ -111,6 +124,27 @@ def goal_for(box, nominal, actual, point, belt, start_z):
     return None,rel,dict(reason='CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT')
 
 
+def yz_seed(model, goal, qe):
+    """ECO65 elbow-up seed for a -X release, J5 axis down. Native IK still required."""
+    offsets = [j.origin[:3, 3] for j in model.robot.joints]
+    base = model.world_from_base @ model.robot.base_transform
+    flange = np.linalg.inv(base) @ goal @ np.linalg.inv(model.tool.matrix)
+    w = flange[:3, 3] - flange[:3, 2]*offsets[5][1] - offsets[0]
+    r2 = w[:2] @ w[:2] - offsets[3][2]**2
+    if r2 <= 0:
+        return None
+    radial = np.sqrt(r2)
+    j1 = rp.wrap(np.arctan2(-w[1], -w[0]) + np.arctan2(offsets[3][2], radial))
+    x, z = -radial-offsets[1][0], w[2]-offsets[4][1]
+    a, b = offsets[2][0], offsets[3][0]
+    cos3 = (x*x + z*z - a*a - b*b) / (2*a*b)
+    if abs(cos3)>1:
+        return None
+    j3 = -np.arccos(cos3)
+    j2 = np.arctan2(x, z) - np.arctan2(b*np.sin(j3), a+b*cos3)
+    return [j1, j2, j3, -np.pi-j2-j3, j1-np.pi/2, qe[5]]
+
+
 def option(planner,box,nominal,actual,point,belt,qe,sub,tag,client,cancelled,row):
     if (getattr(planner,'site',{}).get('layered_pick') or {}).get('direct_lazy_poses'):
         from .layered_direct import context
@@ -125,10 +159,22 @@ def option(planner,box,nominal,actual,point,belt,qe,sub,tag,client,cancelled,row
         row['reason'] = detail['reason']
         return None
     detail['tcp'] = goal.tolist()
-    solutions,_ = planner.endpoint_ik(goal,[list(qe)]+planner.spread_seeds(),sub,'release-region-ik-'+tag,
+    seeds = [list(qe)] + planner.spread_seeds()
+    followup = box.get('layer_measurement', {}).get('upper_followup_transverse')
+    if followup:
+        seed = yz_seed(planner.coordinate_model, goal, qe)
+        if seed is not None:
+            seeds[-1] = seed
+    solutions,_ = planner.endpoint_ik(goal,seeds,sub,'release-region-ik-'+tag,
                                       cancelled,list(qe),client=client)
     detail['ik_solutions'] = len(solutions)
-    for q in sorted(solutions,key=lambda s:np.abs(np.asarray(s)-qe).sum()):
+    def rank(solution):
+        delta = np.asarray(solution) - qe
+        if followup:
+            # A continuous -X plate uses constant J2+J3+J4 and J1-J5.
+            return (abs(sum(delta[1:4])) + abs(delta[0]-delta[4]), np.sum(abs(delta)))
+        return np.sum(abs(delta))
+    for q in sorted(solutions, key=rank):
         T = planner.coordinate_model.tcp(q)
         if detail['mode']==rp.TOOL_YZ_MODE:
             check = rp.check_tool_yz(goal,T,rel[:3,:3])

@@ -33,7 +33,7 @@ def validate_prepared(observation,scene,targets):
     upper=first['layer_measurement']['layer']=='UPPER'
     points=first['layered_points']
     if (faces not in ([['front']] if upper else [['top'],['front'],['top','front']])
-            or not 1<=len(points)<=3 or any(bool(p['receiver'])==upper for p in points)
+            or not 1<=len(points)<=3 or any(bool(p['receiver'])!=lr.transverse(first['layer_measurement']) for p in points)
             or len({((p['receiver'] or {}).get('id'),tuple(p['xy'])) for p in points})!=len(points)
             or any(p['receiver'] and p['receiver']['id'] not in ('layout_part_356','layout_part_387') for p in points)
             or (alternate and (alternate['id']!=first['id'] or alternate['layered_points']!=points
@@ -51,6 +51,35 @@ def frozen_faces(head,obs,box,setting):
 
 
 
+def front_top_edge(box):
+    """Comparable even when only the front was visible before a removal."""
+    m = box['measured_box']
+    points = np.asarray(m['corners_m'], float)
+    return np.array([points[:, 0].max(), m['pose'][1][3], points[:, 2].max()])
+
+
+def match_exposed_top(old, fresh, tolerance=.015):
+    """Associate a recorded reobservation for diagnostics, never transfer an old permit."""
+    edge = front_top_edge(old)
+    nearby = [b for b in fresh if np.linalg.norm(front_top_edge(b)-edge) <= tolerance]
+    if len(nearby)!=1 or top_grip.measured_top_z(nearby[0]) is None:
+        return None
+    return nearby[0]['detection_index']
+
+
+def release_margin(face, uncertainty_m, clearance_m):
+    """Upright release: compare the measured bottom with the full collision envelope."""
+    from .geometry import corners
+    m = face['measured_box']
+    T = np.asarray(m['pose'])
+    j = int(np.argmax(abs(T[2,:3])))
+    vertices = corners(np.linalg.inv(T) @ face['pose'], face['size_m'])
+    lowest = (vertices[:, j] * np.sign(T[2, j])).min()
+    extra = float(-m['size_m'][j]/2 - lowest)
+    return dict(face=face['grip_face'], bottom_extension_m=extra, uncertainty_m=uncertainty_m,
+                clearance_m=clearance_m, remaining_m=lr.GAP-extra-uncertainty_m-clearance_m)
+
+
 class LayerSession:
     """Persistent offline layer state. Scene is revalidated independently for every carton."""
     def __init__(self):
@@ -61,11 +90,12 @@ class LayerSession:
         self.sequence=0
         self.q=None
         self.taken=set()
+        self.removed=[]
         self.events=[]
 
     def select(self, faces, boxes, boundary, tolerance=.05):
         m=faces[0]['layer_measurement']
-        if m['layer']=='UPPER':
+        if not lr.transverse(m):
             self.layer=None;self.bottom=None;self.reading=None
             return
         if m['bottom_rest_m'] is None:
@@ -76,7 +106,7 @@ class LayerSession:
         for b in boxes:
             try:other=layered.measure(original_binding(b),boundary)
             except ValueError:continue
-            if abs(other['top_m']-m['top_m'])<=tolerance and other['layer']=='LOWER':
+            if abs(other['top_m']-m['top_m'])<=tolerance and other['layer']==m['layer']:
                 if other['bottom_rest_m'] is None:
                     raise ValueError('LAYER_BOTTOM_UNMEASURED_SINGLE_TOP_FACE')
                 group.append(other['bottom_rest_m'])
@@ -103,7 +133,7 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
                 scene_reconfirmation='SAME_FROZEN_OBSERVATION_AND_OBSTACLES_SIMULATED_LIFT_ONLY')
     world=[o for o in scene['world'] if o['category']!='site_layout_cad']
     identity=digest([scene['observation_id'],world,boxes,observation.q_start])
-    if measurement['layer']=='LOWER':
+    if lr.transverse(measurement):
         a,b=(lr.surfaces(height,h,policy) for h in (low,high))
         bottom=measurement['bottom_rest_m'] if session is None else session.bottom
         if bottom is None:raise ValueError('LAYER_BOTTOM_UNMEASURED_SINGLE_TOP_FACE')
@@ -128,10 +158,10 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
     case.update(request_mm=desired,initial_mm=initial)
     def check(lo,hi):
         return ll.sweep(planner,height,observation.q_start,lo,hi,boxes+faces,scene)
-    if measurement['layer']=='LOWER':
+    if lr.transverse(measurement):
         case['proposed_points']=proposed
     state,feedback=board.prepare(desired,height,check,cancelled)
-    if session is not None and measurement['layer']=='LOWER':
+    if session is not None and lr.transverse(measurement):
         session.reading=board.mm
     if cancelled():
         raise ValueError('CANCELLED')
@@ -139,7 +169,7 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
             box['id'] not in {b['id'] for b in boxes} or observation.frame.observation_id!=scene['observation_id']):
         raise ValueError('OBSERVATION_OR_TARGET_CHANGED')
     belts=lr.surfaces(height,state['h_m'],policy)
-    if measurement['layer']=='LOWER':
+    if lr.transverse(measurement):
         for b in belts:
             request=requests[b['id']]
             request['feedback_m']=b['top_z_m']
@@ -249,7 +279,7 @@ def run_cycle(planner,plan,board,confirm,case):
         if (np.linalg.norm(T[:3,3]-goal[:3,3])>rp.FK_POSITION_TOLERANCE_M or angle>rp.FK_AXIS_TOLERANCE_DEG):
             raise ValueError('RELEASE_FK_CHANGED')
         box=plan['target']
-        if box['layer_measurement']['layer']=='LOWER':
+        if lr.transverse(box['layer_measurement']):
             belt=next(p['receiver'] for p in box['layered_points'] if p['receiver']['id']==chosen.get('receiver')
                       and np.allclose(p['xy'],chosen['point']))
             m=box['measured_box']
@@ -284,10 +314,27 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
     if not setting:
         raise ValueError('LAYERED_PICK_DISABLED')
     faces,details=frozen_faces(head,obs,box,setting)
+    if (setting.get('upper_followup_transverse') and details['height']['layer']=='UPPER'
+            and case['preplan']):
+        details['height']['upper_followup_transverse']=True
     case.update(details)
     if not faces:
         raise ValueError('REQUIRED_MEASURED_FACE_UNAVAILABLE')
     height=ll.LiftHeight(planner.site,ROOT)
+    if details.get('height', {}).get('layer')=='LOWER':
+        if (setting.get('refresh_hidden_top') and session is not None
+                and not any(f['grip_face']=='top' for f in faces)
+                and any(abs(front_top_edge(b)[1]-front_top_edge(box)[1]) < .05
+                        and front_top_edge(b)[2]>details['height']['top_m']+.05 for b in session.removed)):
+            case.update(refresh_required='HIDDEN_TOP', initial_mm=session.board.mm if session.board else None)
+            raise ValueError('REOBSERVE_EXPOSED_TOP_BEFORE_FRONT_FALLBACK')
+        if setting.get('low_belt_transfer') and details['height']['bottom_rest_m'] is not None:
+            margins = [release_margin(f, height.sensor['uncertainty_m'], planner.site['pair_clearance']['clearance_m'])
+                       for f in faces]
+            case['release_margins'] = margins
+            if all(m['remaining_m'] <= 0 for m in margins):
+                case.update(refresh_required='BOTTOM_ENVELOPE', initial_mm=round(observation.lift_state['reading_m']*1000))
+                raise ValueError('REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP')
     layer_mode=setting.get('prepare_per_layer',False)
     if layer_mode:
         session = session or LayerSession()
@@ -330,6 +377,14 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
         if cancelled():
             raise ValueError('CANCELLED')
         board.confirm(height,ticket['state'],ticket['generation'])
+    original_policy = getattr(planner, 'cycle_policy', None)
+    if details.get('height', {}).get('upper_followup_transverse'):
+        # A vertical drop does not clear a side-facing lip. Use the existing
+        # audited linear withdrawal for this carton only, before empty return.
+        from . import cycle_structure
+        cycle = dict(planner.site['cycle_structure'], withdraw='LIN_OFF_RELEASED_CARTON',
+                     withdraw_basis='OFFLINE_YZ_CLEAR_THE_RELEASED_FRONT_BEFORE_EMPTY_RETURN')
+        planner.cycle_policy = cycle_structure.settings(dict(cycle_structure=cycle))
     locks.active=True
     try:
         confirm()
@@ -351,6 +406,8 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
         if layer_mode:
             session.q=list(case['simulation']['q_end'])
             session.taken.add(box['id'])
+            if setting.get('refresh_hidden_top'):
+                session.removed.append(box)
         case['total_virtual_s']=board.now-virtual_start
         case['serial_cycle_estimate_s']=case['planning_s']+case['total_virtual_s']
         return plan
@@ -359,3 +416,4 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
         case['total_wall_s']=time.monotonic()-started
         planner.authority.invalidate()
         locks.active=False
+        planner.cycle_policy=original_policy

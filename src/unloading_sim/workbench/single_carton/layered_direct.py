@@ -22,7 +22,8 @@ def context(planner, box, cancelled):
         if planner.deadline is not None and time.monotonic()>=planner.deadline:
             raise PlanningBudgetExhausted('DIRECT_POSE_DEADLINE')
         planner.preplan_stop_new_work('LAYERED_DIRECT_POSE',box['id'])
-    return dict(data=data,guard=guard,model=planner.coordinate_model)
+    return dict(data=data,guard=guard,model=planner.coordinate_model,
+                refine=(getattr(planner,'site',{}).get('layered_pick') or {}).get('refine_top_reach', False))
 
 
 def intervals(rings, R, center, uv, half, margin):
@@ -79,7 +80,42 @@ def reach_disk(model,R,center,face_center,uv,pre,n):
     return disks
 
 
-def choose(box,search,args,start,q6,bounds,slot,model):
+def elbow_disks(model, R, center, fc, uv, pre, n):
+    """Nominal ECO65 elbow plane at the face centre, including the lateral J4 offset.
+
+    J4 to J5 is perpendicular to the J4 axis and the flange axis. Use its
+    outward branch. Only J2-J3 and J3-J4 can be counted as free arm length.
+    """
+    joints = model.robot.joints
+    if len(joints) != 6:
+        return None
+    offsets = [j.origin[:3, 3] for j in joints]
+    shoulder = (model.world_from_base @ model.robot.base_transform @ joints[0].origin)[:3, 3]
+    flange = R @ model.tool.matrix[:3, :3].T
+    wrist = fc - R @ center - flange @ model.tool.matrix[:3, 3] - flange[:, 2] * offsets[5][1]
+    length = sum(np.linalg.norm(offsets[i][:2]) for i in (2, 3))
+    disks = []
+    for lift in (0., pre):
+        w = wrist + n * lift - shoulder
+        rho = np.linalg.norm(w[:2])
+        if rho <= abs(offsets[3][2]):
+            return None
+        phi = np.arctan2(w[1], w[0]) + np.arcsin(offsets[3][2] / rho)
+        radial = np.array([np.cos(phi), np.sin(phi), 0.])
+        tangent = np.array([radial[1], -radial[0], 0.])
+        extension = np.cross(tangent, flange[:, 2])
+        if np.linalg.norm(extension) < 1e-8:
+            return None
+        extension /= np.linalg.norm(extension)
+        w -= radial * abs(offsets[1][0]) + tangent * offsets[3][2] + extension * abs(offsets[4][1])
+        r2 = length**2 - float(w @ n)**2
+        if r2 <= 0:
+            return None
+        disks.append((-uv.T @ w, np.sqrt(r2)))
+    return disks
+
+
+def choose(box,search,args,start,q6,bounds,slot,model,refine=False):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree=args
     top=box['grip_face']=='top'
     face=geo.bound_top_face(box,search) if top else next((f for f in box['faces'] if f['observed'] and
@@ -104,7 +140,7 @@ def choose(box,search,args,start,q6,bounds,slot,model):
             rotations.append((lp.wrist_estimate(P,start,q6,bounds),'-' if sign<0 else '+',R,v))
         wrist,sign,R,axis=min(rotations,key=lambda x:(x[0],x[1]))
         groups=intervals(rings,R,center,uv,half,margin+.002)
-        disks=reach_disk(model,R,center,fc,uv,pre,n) if top and slot==1 else None
+        disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and slot==1 else None
         for count,lo,hi,gc,keys in groups:
             if not passive and count<len(ids):continue
             if top and count<policy['placement']['min_sealing_cups']:continue
@@ -115,6 +151,11 @@ def choose(box,search,args,start,q6,bounds,slot,model):
                     # Nearest point to the more restrictive wrist disk; one closed-form clamp.
                     dc,rad=min(disks,key=lambda d:d[1])
                     xy=np.clip(dc,lo,hi)
+                    if refine:
+                        # Pull towards the robot, but keep the cup plate centred
+                        # across the row so it doesn't overhang the next carton.
+                        across = int(np.argmax(abs(uv[1])))
+                        xy[across] = np.clip(0.,lo[across],hi[across])
                     if any(np.linalg.norm(xy-c)>r for c,r in disks):continue
                 score=(-count,float(np.linalg.norm(fc+uv@xy-R@center)),wrist,axis_name)
             else:
@@ -125,7 +166,7 @@ def choose(box,search,args,start,q6,bounds,slot,model):
                     k=int(np.argmax(abs(uv[1])));xy[k]=lo[k] if fc[1]>0 else hi[k]
                 score=(-count,axis_name!='Y',float(np.linalg.norm(xy+gc)),wrist)
             choices.append((score,R,axis,sign+axis_name,xy,count,keys,face,rings,pre,n,long,
-                            'ANALYTIC_WRIST_BOUND_INCONCLUSIVE' if slot==1 and top else 'CUP_GROUP_INTERVAL'))
+                            ('ELBOW_PLANE_INCONCLUSIVE' if refine else 'ANALYTIC_WRIST_BOUND_INCONCLUSIVE') if slot==1 and top else 'CUP_GROUP_INTERVAL'))
     if not choices:return None
     return min(choices,key=lambda x:x[0])
 
@@ -138,7 +179,7 @@ def candidates(box,search,args,start,q6,bounds,*,context):
         slotkey=[box['grip_face'],slot]
         if slotkey in data['slots'] or len(data['candidates'])>=3:continue
         data['slots'].append(slotkey)
-        t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'])
+        t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False))
         data['times']['direct']+=time.monotonic()-t
         if picked is None:continue
         _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked

@@ -81,7 +81,24 @@ def _line(a, b, step=SAMPLE_STEP_RAD):
     return [a+(b-a)*k/n for k in range(n+1)]
 
 
-def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False):
+def yz_transfer(a, b, step=SAMPLE_STEP_RAD):
+    """Advance J1 and J5 together to clear the stack while preserving the plate yaw.
+
+    The lead has zero slope at both ends. Its derivative magnitude is below
+    0.77, so both joints stay monotone and the 2x sampling bound suffices.
+    """
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    delta = b - a
+    count = max(2, int(np.ceil(2*np.max(np.abs(delta))/step)))
+    t = np.linspace(0., 1., count+1)[:, None]
+    states = a + t*delta
+    if delta[0]*delta[4] > 0:
+        lead = np.copysign(min(abs(delta[0]), abs(delta[4])), delta[0])
+        states[:, [0, 4]] += 4*lead*(t*(1-t))**2
+    return states
+
+
+def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False, yz=False):
     """Dense joint samples of straight part + turn + joint line, and where the turn starts and ends.
 
     ``straight_min_m``: the straight part may not end before this TCP distance
@@ -116,7 +133,7 @@ def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False
     n = max(8, int(np.ceil(polygon/SAMPLE_STEP_RAD)))
     x = np.linspace(0., 1., n+1)[1:, None]
     turn = (1-x)**3*B[0]+3*(1-x)**2*x*B[1]+3*(1-x)*x**2*B[2]+x**3*B[3]
-    line = np.asarray(_line(p2, qR))[1:]
+    line = (yz_transfer(p2, qR) if yz else np.asarray(_line(p2, qR)))[1:]
     samples = np.r_[straight, turn, line]
     split = len(straight)-1; joined = split+len(turn)
     corner = (1/8)*B[0]+(3/8)*B[1]+(3/8)*B[2]+(1/8)*B[3]

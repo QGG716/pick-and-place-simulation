@@ -15,7 +15,8 @@ def settings(config):
         return None
     if not isinstance(value, dict) or value.get('mode') != MODE:
         raise ValueError('LAYERED_PICK_MODE_INVALID')
-    for flag in ('lift_187_record_only','lift_transverse_record_only','prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals','direct_lazy_poses'):
+    for flag in ('lift_187_record_only','lift_transverse_record_only','prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals','direct_lazy_poses',
+                 'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top'):
         if flag in value and type(value[flag]) is not bool:
             raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
     z = value.get('upper_from_m')
