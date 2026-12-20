@@ -1,3 +1,24 @@
+# December 20: second-round offline layered pick and lift-only record contacts
+
+User task `codex_task_20261220_layered_second_round.md`, with the subsequent decision “横带的碰撞，只记录，不否决”
+confirmed as **lift motion only**. Branch `codex/eco65-layered-pick-20261219`, based on `ee2a7018`; native dev24 unchanged.
+
+- `layered_pick.lift_187_record_only` and `lift_transverse_record_only` (default false) apply only to offline lift sweep:
+  exact parts 187 / 356 / 387, including their `site_layout_` identities. Keep geometry and interval/sample findings;
+  continue checking other moving parts and the lift interior. No new permission in any arm stage.
+- `prepare_per_layer` fixes one confirmed height per measured 50 mm top band (minimum reliable bottom minus 50 mm,
+  existing maximum cap). Persistent simulated board and actual new simulated end joints; fresh per-carton feedback,
+  current scene and permit. Single-top-face placeholder thickness cannot supply a bottom. Effective travel bounds
+  apply independently of arrival tolerance.
+- `separate_preparation_budget` starts the unchanged motion budget after preparation. Cache immutable robot geometry
+  and identical mechanism subintervals within one sweep, never a verdict across changed joints/world/policies.
+- `second_top_reachable_max_seals` uses a bounded local URDF Jacobian estimate at approach and contact to choose the
+  second top representative by seals then distance. Numerical failure is INCONCLUSIVE; complete native checks remain.
+- Evidence and commands: `docs/evidence/20261220_layered/README.md`; viewer `tools/view_layered_review.py`.
+  OFFLINE_ONLY, physical acceptance NOT_RUN. No field tree/entry/config changes or firmware flashing. Firmware source
+  has 100 rpm and 10 rps/s but its debug_uart protocol is the old 0x83 absolute-move / 0x87 0.1-mm-height protocol,
+  unlike the host's December-15 0x83-query protocol. Installed source and allowable speed remain unverified; no physical speed change.
+
 # December 18: unresolved top face in the target order, batch preplan early end, release points in an in-order window (offline)
 
 User 2026-12-17 (run at 00:30 2026-12-18): "明天凌晨0点30分，开始改'回顾中发现、还没有任何会话做的事'，去改这里面的2、3、5这3条"

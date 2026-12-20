@@ -1,6 +1,7 @@
 """Offline preparation. No serial transport, executor, or UI entry point."""
 from copy import deepcopy
 from dataclasses import dataclass
+from types import SimpleNamespace
 import numpy as np
 
 from . import lift
@@ -76,16 +77,62 @@ def board_target(height,limits,m):
     return int(round(lo+(m-a)/(b-a)*(hi-lo)))
 
 
+_robot_models = {}
+def robot_sweep_model(urdf, model, fingerprint=None):
+    # Only immutable geometry/FK is cached. No sweep verdict or world is cached.
+    key=(urdf, fingerprint, None if model is None else np.asarray(model.world_from_base).tobytes(),
+         None if model is None else np.asarray(model.tool.matrix).tobytes())
+    if key not in _robot_models:
+        if len(_robot_models)>=4:_robot_models.pop(next(iter(_robot_models)))
+        _robot_models[key]=RobotSelfFilter(urdf,model,conservative_sweep=True)
+    return _robot_models[key]
+robot_sweep_model.cache_clear = _robot_models.clear
+
+
 def sweep(planner, height, q, start, end, boxes, scene):
     """Conservative interval boxes include the belt hinge, slider extremum and lift interior."""
     u = height.sensor['uncertainty_m']
     lo,hi = min(start,end)-u,max(start,end)+u
-    model = RobotSelfFilter(planner.init['parameters']['robot_description'],planner.coordinate_model,conservative_sweep=True)
+    model = robot_sweep_model(planner.init['parameters']['robot_description'],planner.coordinate_model,
+                             getattr(planner,'model_hash',None))
     solids = model.world_solids(np.asarray(q,float))
     if not solids:
         raise ValueError('SWEEP_ROBOT_SOLIDS_MISSING')
-    hit = swept_hit(height.mechanism,height.T_base_cad,lo,hi,solids)
-    record = dict(h_interval_m=[lo,hi],robot_solids=len(solids),robot_hit=hit)
+    settings = planner.site.get('layered_pick') or {}
+    record_only = settings.get('lift_187_record_only', False)
+    allowed = {'layout_part_187', 'site_layout_layout_part_187'} if record_only else set()
+    if settings.get('lift_transverse_record_only', False):
+        allowed.update({'layout_part_356','site_layout_layout_part_356',
+                        'layout_part_387','site_layout_layout_part_387'})
+    # The three record-only parts use the same subintervals as the blocking
+    # check. Construct each mechanism envelope once within this one sweep.
+    # This cache never outlives q, world, mechanism or the contact policy.
+    intervals={}
+    geometry_stats=dict(intervals_computed=0,intervals_reused=0)
+    def boxes_at(a,b):
+        key=(float(a),float(b))
+        if key not in intervals:
+            intervals[key]=height.mechanism.boxes(a,b)
+            geometry_stats['intervals_computed']+=1
+        else:geometry_stats['intervals_reused']+=1
+        return intervals[key]
+    def mechanism(only_allowed, identity=None):
+        return SimpleNamespace(boxes=lambda a,b: [x for x in boxes_at(a,b)
+            if (x['id'] in allowed) == only_allowed and (identity is None or x['id']==identity)])
+    robot_records=[]
+    for identity in sorted(allowed):
+        part=mechanism(True,identity)
+        finding=swept_hit(part,height.T_base_cad,lo,hi,solids)
+        if finding:
+            samples=[dict(stage=label,h_m=z,hit=swept_hit(part,height.T_base_cad,z,z,solids))
+                     for label,z in [('START',start),('MID',(start+end)/2),('END',end)]]
+            robot_records.append(dict(finding,samples=samples,checked_h_interval_m=[lo,hi],
+                                      method='INTERVAL_BOX_GRID_CONVEX_HALFSPACE',
+                                      scope='FIRST_HIT_PER_PART_AND_INTERVAL'))
+    hit = swept_hit(mechanism(False),height.T_base_cad,lo,hi,solids)
+    record = dict(h_interval_m=[lo,hi],robot_solids=len(solids),robot_hit=hit, record_only=[],
+                  record_only_robot=next(iter(robot_records),None),record_only_robot_findings=robot_records,
+                  method='CONSERVATIVE_INTERVAL_BOXES', allowed_parts=sorted(allowed),geometry_cache=geometry_stats)
     if hit:
         return dict(record,status='SWEEP_ROBOT_BLOCKED')
     # Only external obstacles. Fixed machine parts are the constraints of the one-DOF mechanism.
@@ -103,7 +150,7 @@ def sweep(planner, height, q, start, end, boxes, scene):
     halves = np.asarray([o['size'] for o in objects])/2
     bounds = np.einsum('nij,nj->ni',abs(poses[:,:3,:3]),halves)
     gap = planner.site['pair_clearance']['clearance_m']
-    for b in height.mechanism.boxes(lo,hi):
+    for b in boxes_at(lo,hi):
         if b['role']==FIXED:
             continue
         T = height.T_base_cad @ b['pose']
@@ -111,7 +158,18 @@ def sweep(planner, height, q, start, end, boxes, scene):
         near = np.all(abs(T[:3,3]-poses[:,:3,3])<=bounds+abs(T[:3,:3])@half+gap,axis=1)
         for i in np.flatnonzero(near):
             if obb_overlap_depth(T,half,poses[i],halves[i])>-gap:
-                return dict(record,status='SWEEP_STACK_BLOCKED',pair=[b['id'],objects[i]['id']])
+                finding = dict(pair=[b['id'],objects[i]['id']], h_interval_m=[lo,hi],
+                    overlap_bound_m=float(obb_overlap_depth(T,half,poses[i],halves[i])),
+                    method='OBB_SAT_INTERVAL_ENVELOPE')
+                if b['id'] in allowed:
+                    samples=[]
+                    for label,z in [('START',start),('MID',(start+end)/2),('END',end)]:
+                        part=next(x for x in boxes_at(z,z) if x['id']==b['id'])
+                        depth=obb_overlap_depth(height.T_base_cad@part['pose'],np.array(part['size'])/2,poses[i],halves[i])
+                        samples.append(dict(stage=label,h_m=z,overlap_bound_m=float(depth),hit=bool(depth>-gap)))
+                    record['record_only'].append(dict(finding,samples=samples))
+                    continue
+                return dict(record,status='SWEEP_STACK_BLOCKED',**finding)
     return dict(record,status='CLEAR',stack_obstacles=len(objects))
 
 
@@ -143,6 +201,7 @@ class FakeBoard:
         self.stuck = False
         self.events = []
         self.generation = 0
+        self.motion_s = self.feedback_wait_s = 0.
 
     def query(self):
         raw = bytes([self.state,self.result])+self.mm.to_bytes(2,'big')+self.goal.to_bytes(2,'big')
@@ -153,11 +212,19 @@ class FakeBoard:
             raise ValueError('LIFT_FAULT:'+str(r.result))
         return r
 
+    def check_range(self,height):
+        low,high = travel(height)['board_mm']
+        if not low <= self.mm <= high:
+            raise ValueError('LIFT_FEEDBACK_OUTSIDE_USABLE_RANGE')
+
     def settled(self,height):
+        self.check_range(height)
         rows = []
         for _ in range(3):
             self.now += height.sensor['stationary_window_s']*.55
+            self.feedback_wait_s += height.sensor['stationary_window_s']*.55
             r = self.query()
+            self.check_range(height)
             if r.state!=lift.READY:
                 raise ValueError('LIFT_NOT_SETTLED')
             rows.append(r)
@@ -190,6 +257,7 @@ class FakeBoard:
                     if cancelled():
                         raise ValueError('CANCELLED')
                     self.now+=self.control['poll_moving_s']
+                    self.motion_s+=self.control['poll_moving_s']
                     if self.now-began>=self.control['motion_timeout_s']:
                         raise ValueError('LIFT_MOTION_TIMEOUT')
                     if self.now-last>=self.control['progress_timeout_s']:
@@ -201,6 +269,7 @@ class FakeBoard:
                             self.state=lift.READY
                         last=self.now
                     self.query()
+                    self.check_range(height)
                 if abs(self.mm-mm)>tol:
                     raise ValueError('LIFT_NOT_AT_TARGET')
             except Exception:

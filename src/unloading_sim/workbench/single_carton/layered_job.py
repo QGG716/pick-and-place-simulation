@@ -50,7 +50,43 @@ def frozen_faces(head,obs,box,setting):
         return layered.bind(original,setting,points,valid,mask)
 
 
-def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled):
+
+class LayerSession:
+    """Persistent offline layer state. Scene is revalidated independently for every carton."""
+    def __init__(self):
+        self.board=None
+        self.layer=None
+        self.bottom=None
+        self.reading=None
+        self.sequence=0
+        self.q=None
+        self.taken=set()
+        self.events=[]
+
+    def select(self, faces, boxes, boundary, tolerance=.05):
+        m=faces[0]['layer_measurement']
+        if m['layer']=='UPPER':
+            self.layer=None;self.bottom=None;self.reading=None
+            return
+        if m['bottom_rest_m'] is None:
+            raise ValueError('LAYER_BOTTOM_UNMEASURED_SINGLE_TOP_FACE')
+        same=self.layer is not None and abs(m['top_m']-self.layer)<=tolerance
+        if same:return
+        group=[]
+        for b in boxes:
+            try:other=layered.measure(original_binding(b),boundary)
+            except ValueError:continue
+            if abs(other['top_m']-m['top_m'])<=tolerance and other['layer']=='LOWER':
+                if other['bottom_rest_m'] is None:
+                    raise ValueError('LAYER_BOTTOM_UNMEASURED_SINGLE_TOP_FACE')
+                group.append(other['bottom_rest_m'])
+        self.layer=m['top_m']
+        self.bottom=min(group+[m['bottom_rest_m']])
+        self.reading=None
+        self.sequence+=1
+        self.events.append(dict(kind='NEW_LAYER',sequence=self.sequence,top_m=self.layer,bottom_m=self.bottom))
+
+def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled,session=None):
     """The frozen returns are assumed static only in this simulation. Keep every RGB-D obstacle."""
     planner.authority.invalidate()
     board.locks.prepare()
@@ -69,7 +105,9 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
     identity=digest([scene['observation_id'],world,boxes,observation.q_start])
     if measurement['layer']=='LOWER':
         a,b=(lr.surfaces(height,h,policy) for h in (low,high))
-        requests={u['id']:ll.target(measurement['bottom_rest_m'],u['top_z_m'],v['top_z_m']) for u,v in zip(a,b)}
+        bottom=measurement['bottom_rest_m'] if session is None else session.bottom
+        if bottom is None:raise ValueError('LAYER_BOTTOM_UNMEASURED_SINGLE_TOP_FACE')
+        requests={u['id']:ll.target(bottom,u['top_z_m'],v['top_z_m']) for u,v in zip(a,b)}
         case['receivers']=requests
         usable=[x for x in a if requests[x['id']]['target_m'] is not None]
         if not usable:
@@ -80,12 +118,21 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
         first=proposed[0]['receiver']
         wanted=requests[first['id']]['target_m']
         desired=ll.board_target(height,limits,low+(wanted-first['top_z_m'])/height.T_base_cad[2,1])
+        if session is not None and session.reading is not None:
+            if board.mm!=session.reading:
+                raise ValueError('HEIGHT_CHANGED_REOBSERVE_REPLAN')
+            desired=session.reading
+        if session is not None:
+            case['layer_preparation']=dict(sequence=session.sequence,top_m=session.layer,bottom_m=session.bottom,
+                                          reuse=session.reading is not None)
     case.update(request_mm=desired,initial_mm=initial)
     def check(lo,hi):
         return ll.sweep(planner,height,observation.q_start,lo,hi,boxes+faces,scene)
     if measurement['layer']=='LOWER':
         case['proposed_points']=proposed
     state,feedback=board.prepare(desired,height,check,cancelled)
+    if session is not None and measurement['layer']=='LOWER':
+        session.reading=board.mm
     if cancelled():
         raise ValueError('CANCELLED')
     if (identity!=digest([scene['observation_id'],world,boxes,observation.q_start]) or
@@ -230,7 +277,7 @@ def run_cycle(planner,plan,board,confirm,case):
         raise ValueError('SIMULATED_CYCLE_STOPPED:'+cycle.reason)
 
 
-def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,deadline,cancelled=lambda:False):
+def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,deadline,cancelled=lambda:False,session=None):
     started=time.monotonic()
     planner.authority.invalidate()
     setting=layered.settings(planner.site)
@@ -241,12 +288,44 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
     if not faces:
         raise ValueError('REQUIRED_MEASURED_FACE_UNAVAILABLE')
     height=ll.LiftHeight(planner.site,ROOT)
+    layer_mode=setting.get('prepare_per_layer',False)
+    if layer_mode:
+        session = session or LayerSession()
+        if session.q is not None and not np.allclose(observation.q_start,session.q,atol=1e-10,rtol=0):
+            raise ValueError('STALE_CONTINUOUS_START_NOT_PREVIOUS_PLAN_END')
+        session.select(faces,boxes,setting['upper_from_m'])
     locks=ll.Interlocks(stationary=True,clear=True)
     board=ll.FakeBoard(round(observation.lift_state['reading_m']*1000),lift.settings(planner.site),locks)
+    if layer_mode and session.board is not None:
+        board=session.board
+        locks=board.locks
+        observation.lift_state=height.canonical(board.mm)
+    if layer_mode:session.board=board
+    old_events=len(board.events)
+    virtual_start=board.now
+    motion_start,wait_start=board.motion_s,board.feedback_wait_s
+    budget=max(0.,deadline-started)
+    prep_deadline=started+lift.settings(planner.site)['motion_timeout_s']
+    def prep_cancelled():
+        if time.monotonic()>prep_deadline:raise TimeoutError('LAYER_PREPARATION_TIMEOUT')
+        return cancelled()
     if height.canonical(board.mm)!=observation.lift_state:
         raise ValueError('INCONSISTENT_SIMULATED_START_HEIGHT')
-    frozen,rebound,rebuilt,ticket=prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled)
-    case['preparation_s']=time.monotonic()-started
+    try:
+        frozen,rebound,rebuilt,ticket=prepare(planner,observation,boxes,scene,box,faces,height,board,case,prep_cancelled,session if layer_mode else None)
+    finally:
+        case['preparation_s']=time.monotonic()-started
+        case['preparation_virtual_s']=board.now-virtual_start
+        case['lift_motion_virtual_s']=board.motion_s-motion_start
+        case['settle_wait_virtual_s']=board.feedback_wait_s-wait_start
+        case['board_events']=list(board.events[old_events:])
+        case['total_wall_s']=time.monotonic()-started
+    plan_started=time.monotonic()
+    if setting.get('separate_preparation_budget',False):
+        deadline=plan_started+budget
+    case['motion_budget_s']=budget
+    case['motion_budget_start_s']=plan_started
+    case['motion_deadline_s']=deadline
     def confirm():
         if cancelled():
             raise ValueError('CANCELLED')
@@ -266,9 +345,17 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
         else:
             plan=result
         case['planning_s']=time.monotonic()-started
+        case['motion_planning_s']=time.monotonic()-plan_started
         confirm()
         run_cycle(planner,plan,board,confirm,case)
+        if layer_mode:
+            session.q=list(case['simulation']['q_end'])
+            session.taken.add(box['id'])
+        case['total_virtual_s']=board.now-virtual_start
+        case['serial_cycle_estimate_s']=case['planning_s']+case['total_virtual_s']
         return plan
     finally:
+        case.setdefault('motion_planning_s',time.monotonic()-plan_started)
+        case['total_wall_s']=time.monotonic()-started
         planner.authority.invalidate()
         locks.active=False

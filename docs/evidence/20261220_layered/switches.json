@@ -1,0 +1,9 @@
+{
+  "layered_pick": {
+    "lift_187_record_only": true,
+    "lift_transverse_record_only": true,
+    "prepare_per_layer": true,
+    "separate_preparation_budget": true,
+    "second_top_reachable_max_seals": true
+  }
+}

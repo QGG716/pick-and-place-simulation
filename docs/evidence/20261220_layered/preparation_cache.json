@@ -1,0 +1,175 @@
+{
+  "rows": [
+    {
+      "key": "e324c69d-0",
+      "before_s": 7.240267576002225,
+      "after_s": 2.690823499000544,
+      "cache": [
+        {
+          "intervals_computed": 27,
+          "intervals_reused": 141
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "233b7ef0-1",
+      "before_s": 9.2285955940024,
+      "after_s": 4.364913639998122,
+      "cache": [
+        {
+          "intervals_computed": 28,
+          "intervals_reused": 147
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "17d0fe97-3",
+      "before_s": 2.079701856997417,
+      "after_s": 0.6786750100000063,
+      "cache": [
+        {
+          "intervals_computed": 11,
+          "intervals_reused": 51
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "17d0fe97-1",
+      "before_s": 2.009357122002257,
+      "after_s": 0.8366807980019075,
+      "cache": [
+        {
+          "intervals_computed": 11,
+          "intervals_reused": 51
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "c537b6c9-0",
+      "before_s": 2.2386808920018666,
+      "after_s": 0.772775109999202,
+      "cache": [
+        {
+          "intervals_computed": 11,
+          "intervals_reused": 51
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "53f19ce0-2",
+      "before_s": 4.796700734998012,
+      "after_s": 3.095951843999501,
+      "cache": [
+        {
+          "intervals_computed": 8,
+          "intervals_reused": 42
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "b3107332-1",
+      "before_s": 5.85647943100048,
+      "after_s": 3.2893335029984883,
+      "cache": [
+        {
+          "intervals_computed": 10,
+          "intervals_reused": 54
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "02c15f23-0",
+      "before_s": 5.442076014998747,
+      "after_s": 3.0904508720013837,
+      "cache": [
+        {
+          "intervals_computed": 10,
+          "intervals_reused": 54
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "02c15f23-2",
+      "before_s": 3.0662644279982487,
+      "after_s": 1.3714503689989215,
+      "cache": [
+        {
+          "intervals_computed": 10,
+          "intervals_reused": 54
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "43be78df-0",
+      "before_s": 2.5909793640021235,
+      "after_s": 0.9334130070019455,
+      "cache": [
+        {
+          "intervals_computed": 13,
+          "intervals_reused": 57
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "06e49d08-0",
+      "before_s": 8.69060707099925,
+      "after_s": 4.251329613001872,
+      "cache": [
+        {
+          "intervals_computed": 26,
+          "intervals_reused": 135
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "06e49d08-1",
+      "before_s": 6.727448407000338,
+      "after_s": 2.0008136389988067,
+      "cache": [
+        {
+          "intervals_computed": 26,
+          "intervals_reused": 135
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "470c5790-1",
+      "before_s": 12.693381089000468,
+      "after_s": 5.179590769002971,
+      "cache": [
+        {
+          "intervals_computed": 36,
+          "intervals_reused": 210
+        }
+      ],
+      "same_verdict_and_evidence": true
+    },
+    {
+      "key": "cf821db5-1",
+      "before_s": 11.93331426000077,
+      "after_s": 2.7453079180013447,
+      "cache": [
+        {
+          "intervals_computed": 40,
+          "intervals_reused": 219
+        }
+      ],
+      "same_verdict_and_evidence": true
+    }
+  ],
+  "before_median_s": 5.649277722999614,
+  "after_median_s": 2.7180657085009443,
+  "basis": "SAME_INPUT_PREPARATION_WALL_TIME_ONE_RUN_EACH_NOT_A_BENCHMARK_OR_REAL_LIFT_SPEED"
+}

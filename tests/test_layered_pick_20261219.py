@@ -204,7 +204,7 @@ def test_arrival_and_generation_and_pre_release_recheck(board):
 @pytest.mark.parametrize('fault,reason',[('stuck','STALLED'),('timeout','TIMEOUT'),('stale','STALE'),
                          ('sweep','SWEEP_ROBOT_BLOCKED'),('clear','NOT_CLEAR'),('held','INTERLOCK'),
                          ('moving','INTERLOCK'),('active','INTERLOCK'),('stop','CANCELLED'),('fault','LIFT_FAULT'),
-                         ('offset','NOT_AT_TARGET')])
+                         ('offset','OUTSIDE_USABLE_RANGE')])
 def test_board_fails_closed(board,fault,reason):
     b,h=board
     if fault=='stuck':b.stuck=True

@@ -2012,7 +2012,7 @@ class SinglePlanner(EmptyPlanner):
         except Exception as error:
             record.update(status='REQUEST_FAILED',error=str(error),replies=replies,last_cancellation=getattr(client or self.client,'last_cancellation',None),elapsed_s=time.monotonic()-started);raise
         finally:self.write_evidence(path,record,'ik-record:final')
-    def contact_candidates(self,box):
+    def contact_candidates(self,box,cancelled=None):
         """geometry.contact_candidates with candidate_generation_implementation (round 4 task 3.3; absent = PYTHON)."""
         from .geometry import CANDIDATE_GENERATION,candidate_generation_setting
         token=CANDIDATE_GENERATION.set(candidate_generation_setting(getattr(self,'site',None)))
@@ -2022,6 +2022,15 @@ class SinglePlanner(EmptyPlanner):
                 q=self.wrist_reference
                 lo,hi,_,_=self.limits.arrays()
                 opts['layered_start']=(self.coordinate_model.tcp(q),q[5],(lo[5],hi[5]))
+                if self.site['layered_pick'].get('second_top_reachable_max_seals'):
+                    from .layered_reach import Estimate
+                    def stop_estimate():
+                        if cancelled is not None and cancelled():return True
+                        if self.deadline is not None and time.monotonic()>=self.deadline:
+                            raise PlanningBudgetExhausted('LAYERED_REACH_ESTIMATE')
+                        return False
+                    estimate=Estimate(self.coordinate_model,q,(lo,hi),stop_estimate)
+                    opts['layered_start']+= (estimate,)
             return contact_candidates(box,self.source['tool'],self.site['topology'],self.site.get('contact_search'),**opts)
         finally:CANDIDATE_GENERATION.reset(token)
     def payload_world_blocked(self,failure,box,world):
@@ -6617,8 +6626,11 @@ class SinglePlanner(EmptyPlanner):
             self.search_counts[box['id']]=dict(candidates=None,phase='CANDIDATE_GENERATION',screened=0,considered=None)
         try:
             with timing.span('search.contact_candidates'):
-                candidates=self.contact_candidates(box)
-        except ValueError as e:failures.append(dict(target=box['id'],reason=str(e)));return None
+                candidates=(self.contact_candidates(box,cancelled) if getattr(self,'layered_active',False)
+                            else self.contact_candidates(box))
+        except ValueError as e:
+            if cancelled is not None and cancelled():raise
+            failures.append(dict(target=box['id'],reason=str(e)));return None
         if getattr(self,'layered_active',False):
             from .layered import search
             return search(self,q,world,box,candidates,folder,progress,cancelled,failures)

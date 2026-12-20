@@ -1,5 +1,5 @@
 """Bounded pick policy for the offline ECO65 job. Distances are in base_link metres."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import numpy as np
 
 from . import geometry as geo
@@ -15,6 +15,9 @@ def settings(config):
         return None
     if not isinstance(value, dict) or value.get('mode') != MODE:
         raise ValueError('LAYERED_PICK_MODE_INVALID')
+    for flag in ('lift_187_record_only','lift_transverse_record_only','prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals'):
+        if flag in value and type(value[flag]) is not bool:
+            raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
     z = value.get('upper_from_m')
     if type(z) not in (int, float) or not np.isfinite(z) or not 0 <= z <= 1:
         raise ValueError('LAYER_BOUNDARY_INVALID')
@@ -57,7 +60,11 @@ def measure(box, boundary):
         z, source = highest, 'MEASURED_BOX_HIGHEST_CORNER'
     if not np.isfinite(z) or z <= vertices[:,2].min():
         raise ValueError('LAYER_HEIGHT_UNRELIABLE')
-    return dict(top_m=z, bottom_rest_m=float(vertices[:,2].min()), highest_corner_m=highest,
+    bottom = float(vertices[:,2].min())
+    if tg.bound_face_kind(box)=='top' and (box.get('quality') or {}).get('depth_measured') is False:
+        bottom = None
+    return dict(top_m=z, bottom_rest_m=bottom, bottom_source='MEASURED_CORNERS' if bottom is not None else 'UNKNOWN_SINGLE_TOP_FACE',
+                highest_corner_m=highest,
                 corner_minus_centre_m=highest-z, source=source, upper_from_m=boundary,
                 layer='UPPER' if z >= boundary else 'LOWER', frame='base_link')
 
@@ -87,6 +94,7 @@ class Placement:
     offset: tuple
     seals: list
     wrist: tuple
+    reach: dict = field(default_factory=dict)
 
     @property
     def radius(self):
@@ -107,7 +115,7 @@ def wrist_estimate(pose, start, q6, bounds):
     return (-round(min(end-bounds[0],bounds[1]-end),7),round(abs(end-q6),7))
 
 
-def shortlist(rows, top, limit):
+def shortlist(rows, top, limit, estimate=None):
     """Collapse equivalent half turns geometrically. No endpoint or branch probe here."""
     unique = {}
     for r in rows:
@@ -125,6 +133,12 @@ def shortlist(rows, top, limit):
     if top:
         if not rest:
             return [first]
+        if estimate is not None:
+            for r in sorted(rest,key=primary):
+                r.reach = estimate(r.pose)
+                if r.reach['status']=='EXPECTED_REACHABLE':
+                    return [first,r][:limit]
+            # No numerical witness is not a proof of infeasibility.
         nearest = min(r.radius for r in rest)
         # Within one centimetre of the nearest point prefer additional sealing cups.
         second = min((r for r in rest if r.radius <= nearest+.010000001),
@@ -142,7 +156,7 @@ def shortlist(rows, top, limit):
     return result
 
 
-def candidates(box, search, args, start, q6, bounds):
+def candidates(box, search, args, start, q6, bounds, estimator=None):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree = args
     top = box['grip_face']=='top'
     if top:
@@ -172,6 +186,7 @@ def candidates(box, search, args, start, q6, bounds):
     long = int(np.argmax(np.ptp(projections[:,:2],axis=0)))
     batch = geo.ring_batch(rings)
     rows = []
+    geometry_samples = sealing_positions = 0
     for toward in (policy['long_side_toward'] if top else ['+Y','-Y','+Z','-Z']):
         axis = np.eye(3)['XYZ'.index(toward[1])]*(1 if toward[0]=='+' else -1)
         axis -= n*(axis@n)
@@ -188,6 +203,7 @@ def candidates(box, search, args, start, q6, bounds):
         offsets = [(float(a),float(b)) for a in span[0] for b in span[1]]
         poses = np.tile(T,(len(offsets),1,1))
         poses[:,:3,3] += np.asarray(offsets)@np.stack((u,v))
+        geometry_samples += len(poses)
         checks = geo.valid_cups_many(poses,face,rings,normal,margin,support_tree=tree,batch=batch,
                                      workers=(geo.CANDIDATE_GENERATION.get() or {}).get('kd_workers',1))
         best = {}
@@ -195,6 +211,7 @@ def candidates(box, search, args, start, q6, bounds):
             count = sum(ok.values())
             if count < minimum or (not passive and count<len(ids)):
                 continue
+            sealing_positions += 1
             r = Placement(pose,toward,axis,xy,[k for k,v_ in ok.items() if v_],wrist)
             if top:
                 rank = (r.radius,round(float(np.hypot(*xy)),9),xy)
@@ -205,10 +222,12 @@ def candidates(box, search, args, start, q6, bounds):
         rows.extend(r for _,r in best.values())
     limit = 2 if top else (3 if box['layer_measurement']['layer']=='UPPER' else 1)
     result = []
-    for r in shortlist(rows,top,limit):
+    for r in shortlist(rows,top,limit, (lambda pose: estimator(pose,pre)) if top and estimator else None):
         placement = dict(in_face_offset_m=list(r.offset),moved_from_face_centre_m=float(np.hypot(*r.offset)),
                          tcp_from_j1_axis_m=r.radius,sealing_cups=len(r.seals),grid_step_m=step,
-                         estimated_wrist_margin_rad=-r.wrist[0],estimated_wrist_travel_rad=r.wrist[1])
+                         estimated_wrist_margin_rad=-r.wrist[0],estimated_wrist_travel_rad=r.wrist[1],
+                         reach_estimate=r.reach, geometry_compared=geometry_samples,
+                         sealing_positions=sealing_positions,placement_representatives=len(rows))
         # Only selected geometries become full contact candidates. Reuse the exact lip and seal validation.
         candidate = geo.top_face_candidate(r.pose,r.pose[:3,:3],face,n,physical,long,r.axis,r.toward,
             {k:rings[k] for k in r.seals},passive,rings,ids,ring_lists,seal_lists,normal,margin,pre,
@@ -274,7 +293,9 @@ def search(planner,q,world,box,candidates,folder,progress,cancelled,failures):
     def record():
         planner.write_evidence(folder/(box['id']+'-layered-search.json'),
             dict(candidates=list(rows.values()),planning_order=tried,failures=[f for f in failures if f.get('target')==box['id']],
-                 points=box['layered_points'],height=box['layer_measurement']),'layered-search.json',ensure_ascii=False)
+                 points=box['layered_points'],height=box['layer_measurement'],
+                 counts=dict(formal_candidates=len(candidates),full_planning_dispatches=len(tried),
+                             screens=sum(r['screen']!='NOT_STARTED' for r in rows.values()))),'layered-search.json',ensure_ascii=False)
     try:
         for group in ([[i] for i in indices] if top else [indices]):
             screened = []

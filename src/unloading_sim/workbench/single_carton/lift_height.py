@@ -279,7 +279,8 @@ def swept_hit(mechanism, T_base_cad, h0, h1, solids, *, step_m=SWEEP_STEP_M, gri
                 if distance[i] <= clearance_m:
                     return dict(part=(box.get('name') or box['id']) if box['role'] != INTERIOR else '剪叉内部', part_id=box['id'],
                                 role=box['role'], h_interval_m=[float(a), float(b)], point_m=inside[i].tolist(),
-                                distance_bound_m=float(distance[i]))
+                                distance_bound_m=float(distance[i]),solid_id=solids[k].get('id'),
+                                pair=[box['id'],solids[k].get('id')])
     return None
 
 

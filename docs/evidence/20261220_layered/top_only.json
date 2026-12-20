@@ -1,0 +1,117 @@
+{
+  "source": "/home/jd/eco65-field/20261218-f09c4b1/outputs/single_carton/a7aece1c45c34196a86ed183c3222344/geometry.json",
+  "detection_index": 2,
+  "quality": {
+    "valid_depth_points": 7956,
+    "plane_inliers": 4589,
+    "plane_rms_m": 0.000981476850677878,
+    "face_coverage": 1.0,
+    "measured_face_size_m": [
+      0.1369733165171947,
+      0.20300236048965842
+    ],
+    "measured_thickness_m": null,
+    "depth_measured": false,
+    "placeholder_thickness_m": 0.001,
+    "surface_consistency": 0.9932126696832579,
+    "hidden_extent_measured": false,
+    "unseen_surfaces_observed": false,
+    "occluded_boundary_pixels": 36,
+    "thickness_evidence": {
+      "method": "NOT_OBSERVED_SINGLE_VISIBLE_FACE",
+      "policy": {
+        "mode": "BOUND_BY_MAX_CARTON_EXTENT",
+        "basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\"",
+        "thin_second_plane": "AS_SINGLE_FACE",
+        "thin_second_plane_basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\" (\"改成按单面处理\", field 1b7de01d)"
+      },
+      "placeholder_thickness_m": 0.001
+    },
+    "single_face_policy": {
+      "mode": "BOUND_BY_MAX_CARTON_EXTENT",
+      "basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\"",
+      "thin_second_plane": "AS_SINGLE_FACE",
+      "thin_second_plane_basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\" (\"改成按单面处理\", field 1b7de01d)"
+    },
+    "ambiguity": "180_DEGREE_FACE_SYMMETRY",
+    "all_dimensions_source": "RGBD_VISIBLE_FACE_BOUNDARIES_DEPTH_MAX_EXTENT",
+    "image_border": {
+      "policy": {
+        "mode": "CLIPPED_EDGE_AT_CARTON_TYPE",
+        "basis": "User decision 2026-12-08 on the bottom row cut by the image border (the camera on link_1 only turns with J1): \"截断边按箱型补全\". The clipped edges carry no boundary evidence and are completed as missing edges at the matched carton type; the space beyond the image is unobserved space the user confirmed clear (USER_CONFIRMED_CLEAR)"
+      },
+      "clipped_image_sides": [
+        "bottom"
+      ],
+      "rule": "CLIPPED_EDGES_ARE_MISSING_BOUNDARIES_AT_THE_CARTON_TYPE"
+    },
+    "envelope_side_points_not_connected_to_common_edge": 0,
+    "envelope_surface_depth_points": 5898,
+    "envelope_rejected_off_plane_depth_points": 2058,
+    "envelope_depth_source": "ACCEPTED_VISIBLE_PLANES",
+    "envelope_side_points_beyond_robust_far_end": 0,
+    "face_band_fattening_points_contained": 786,
+    "own_surface_points_off_fitted_planes": 3318,
+    "own_surface_points_in_front_beyond_face_band": 157,
+    "full_extent_bounded": true,
+    "coplanar_seam_policy": {
+      "mode": "MASK_RGB_EDGE_COINCIDENT",
+      "uncertainty_m": 0.005,
+      "basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\""
+    },
+    "stereo_shadow_boundary_policy": {
+      "mode": "INVALID_BAND_BEFORE_FARTHER_RETURN_IS_BACKGROUND",
+      "basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\""
+    },
+    "rgb_color_boundary_policy": {
+      "mode": "CARTON_COLOUR_DIFFERS_FROM_SURROUNDINGS",
+      "uncertainty_m": 0.005,
+      "basis": "CODE_DEFAULT_USER_DECISION_2026_11_25: \"所有的优化在代码里都把开关打开，而不是做到现场配置里\""
+    },
+    "non_interpenetration": {
+      "target_id": "c1e0cfe7-7885-4544-9381-58506f85f536-carton-2",
+      "other_instance_points": 25346,
+      "cuts": [
+        {
+          "axis": 0,
+          "side": -1,
+          "previous_outer_m": -0.10459121741559177,
+          "outer_m": -0.0778030697543646
+        }
+      ]
+    },
+    "adjacent_contact": {
+      "status": "EVALUATED",
+      "max_gap_m": 0.01,
+      "sides": [
+        {
+          "axis": 0,
+          "side": -1,
+          "points": 0,
+          "depth_window": "FRONT_FACE_BAND",
+          "applied": false
+        },
+        {
+          "axis": 0,
+          "side": 1,
+          "points": 0,
+          "depth_window": "FRONT_FACE_BAND",
+          "applied": false
+        }
+      ]
+    }
+  },
+  "measurement": {
+    "top_m": -0.1523860968763518,
+    "bottom_rest_m": null,
+    "bottom_source": "UNKNOWN_SINGLE_TOP_FACE",
+    "highest_corner_m": -0.1508484644921421,
+    "corner_minus_centre_m": 0.0015376323842097028,
+    "source": "MEASURED_TOP_CENTRE",
+    "upper_from_m": 0.33,
+    "layer": "LOWER",
+    "frame": "base_link"
+  },
+  "physical_acceptance": "NOT_RUN",
+  "rejection": "LAYER_BOTTOM_UNMEASURED_SINGLE_TOP_FACE"
+}

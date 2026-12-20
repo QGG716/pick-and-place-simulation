@@ -1,0 +1,127 @@
+{
+  "key": "e324c69d-0",
+  "basis": "GEOMETRY_AND_KINEMATIC_ESTIMATE_ONLY_NO_NATIVE_SCREEN_OR_PATH",
+  "elapsed_s": 4.803063960000145,
+  "candidates": [
+    {
+      "index": 0,
+      "seals": 12,
+      "tcp": [
+        [
+          -4.32786295101547e-05,
+          -0.9999818612700473,
+          -0.006022894474604397,
+          -0.5752586509985033
+        ],
+        [
+          -0.9999741839568927,
+          -2.876126585378193e-19,
+          0.007185500660798567,
+          -0.20023753269519334
+        ],
+        [
+          -0.007185370324942505,
+          0.0060230499659219535,
+          -0.9999560456952103,
+          0.2495621827330603
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "direction": "-Y",
+      "placement": {
+        "in_face_offset_m": [
+          0.05,
+          0.0
+        ],
+        "moved_from_face_centre_m": 0.05,
+        "tcp_from_j1_axis_m": 0.609112128,
+        "sealing_cups": 12,
+        "grid_step_m": 0.01,
+        "estimated_wrist_margin_rad": 4.8258385,
+        "estimated_wrist_travel_rad": 0.1072275,
+        "reach_estimate": {},
+        "geometry_compared": 3920,
+        "sealing_positions": 1604,
+        "placement_representatives": 34
+      }
+    },
+    {
+      "index": 1,
+      "seals": 8,
+      "tcp": [
+        [
+          -4.32786295101547e-05,
+          -0.9999818612700473,
+          -0.006022894474604397,
+          -0.5352836623950323
+        ],
+        [
+          -0.9999741839568927,
+          -2.876126585378193e-19,
+          0.007185500660798567,
+          -0.1988421685484738
+        ],
+        [
+          -0.007185370324942505,
+          0.0060230499659219535,
+          -0.9999560456952103,
+          0.24933143384266931
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "direction": "-Y",
+      "placement": {
+        "in_face_offset_m": [
+          0.09,
+          0.0
+        ],
+        "moved_from_face_centre_m": 0.09,
+        "tcp_from_j1_axis_m": 0.571022598,
+        "sealing_cups": 8,
+        "grid_step_m": 0.01,
+        "estimated_wrist_margin_rad": 4.8258385,
+        "estimated_wrist_travel_rad": 0.1072275,
+        "reach_estimate": {
+          "status": "EXPECTED_REACHABLE",
+          "method": "URDF_DAMPED_JACOBIAN_NO_COLLISIONS",
+          "position_tolerance_m": 0.0007,
+          "rotation_tolerance_rad": 0.004,
+          "approach_q": [
+            0.2559369995768013,
+            -0.7099885512419828,
+            -0.2835105362919442,
+            -0.5722992179770383,
+            1.5623801081808526,
+            -2.8835334191252686
+          ],
+          "contact_q": [
+            0.255693241453831,
+            -0.6246271759015578,
+            -0.5268655844221988,
+            -0.41525435117119947,
+            1.5623190171897183,
+            -2.8837690359217985
+          ],
+          "position_error_m": 0.0005501847270535712,
+          "contact_error_m": 1.7943271108154227e-05,
+          "estimates": 7,
+          "elapsed_s": 1.4989319749984134,
+          "not_an_execution_permit": true
+        },
+        "geometry_compared": 3920,
+        "sealing_positions": 1604,
+        "placement_representatives": 34
+      }
+    }
+  ]
+}

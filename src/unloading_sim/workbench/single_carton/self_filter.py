@@ -59,7 +59,7 @@ class RobotSelfFilter:
         for name,T,eq,bounds in self.solids:
             W=frame(name)@T;normals=eq[:,:3]@W[:3,:3].T
             center=W[:3,:3]@bounds.mean(0)+W[:3,3];half=abs(W[:3,:3])@((bounds[1]-bounds[0])/2)
-            result.append(dict(equations=np.c_[normals,eq[:,3]-normals@W[:3,3]],lower=center-half,upper=center+half))
+            result.append(dict(id=name,equations=np.c_[normals,eq[:,3]-normals@W[:3,3]],lower=center-half,upper=center+half))
         return result
     def contains(self,points,q,group_size=1):
         """Per group: all group_size points inside one robot solid at q.
