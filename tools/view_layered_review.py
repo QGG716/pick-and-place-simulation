@@ -23,13 +23,13 @@ def display_reports(folder):
 
 import tkinter as tk
 from tkinter import ttk
-p=argparse.ArgumentParser();p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',default='layered-r4-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',choices=['layered-r4-verified'],default='layered-r4-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
 config=ll.simulated_config(load(ROOT/'outputs/workbench/layered-r2.json'))
 height=ll.LiftHeight(config,ROOT)
 ins=Installation.load(config['execution']['installation']);model=CoordinateModel(URDF,URDF_SHA,ins.world_from_base,ins.tool)
 planner=SinglePlanner(config,load_mapping(config['execution']['mapping']),Authority('eco65_single_carton_segment_v1'),model)
 entries=[]
-for mode,label in [('layered-r4-verified','第四轮单箱'),('layered-r4-chain','第四轮连续'),('layered-r3-verified','第三轮直接选姿'),('layered-r3-chain','第三轮连续'),('layered-r3-preset','第三轮静态诊断'),('layered-r2-verified','第二轮含横带补充'),('layered-r2-cap','第二轮最高位'),('layered-r2-belts','包络复用前对照'),('layered-r2-final','仅187旧诊断'),('layered-r2-chain','第二轮连续'),('layered-r2-preset','第二轮静态诊断'),('layered','第一轮'),('base','基线'),('preset','第一轮静态诊断'),('cap_demo','最高位截断示例')]:
+for mode,label in [('layered-r4-verified','本轮单箱')]:
  for path in sorted((ROOT/'outputs'/mode).glob('*/result.json')):
   d=read(path)
   status='待重观测' if d.get('refresh_required') else '通过' if d['status']=='PLAN_READY' else '未通过'
@@ -37,7 +37,8 @@ for mode,label in [('layered-r4-verified','第四轮单箱'),('layered-r4-chain'
   entries.append((f"{label}  {d['key']}  {frame} 的 {d['target']} 号箱  {status}",path,d))
 entries.sort(key=lambda e: (not (e[2]['key']==(args.case or '79ad42bb-0') and args.group in str(e[1])),e[0]))
 root=tk.Tk();root.title('ECO65 第四轮抓放复核 · 2026-12-20 · 离线三维查看器');root.geometry('1580x1000')
-ttk.Label(root,text='分层抓放离线对照 · 红：碰撞对象 · 紫：已拒抓姿 · 橙：升降仅记录项 · 青：释放点',font=('',12)).pack(fill='x')
+passed=sum(d['status']=='PLAN_READY' for _,_,d in entries)
+ttk.Label(root,text=f'本轮共 {len(entries)} 箱 · 成功 {passed} · 未通过 {len(entries)-passed} · 离线三维复核',font=('',12)).pack(fill='x')
 bar=ttk.Frame(root);bar.pack(fill='x');choice=tk.StringVar(value=entries[0][0]);combo=ttk.Combobox(bar,textvariable=choice,values=[e[0] for e in entries],state='readonly',width=85);combo.pack(side='left')
 phase=tk.StringVar(value='起始高度');ph=ttk.Combobox(bar,textvariable=phase,values=['起始高度','目标高度'],state='readonly',width=14);ph.pack(side='left')
 failure_bar=ttk.Frame(root);failure_bar.pack(fill='x')
@@ -60,49 +61,34 @@ scene_gpu.task_objects=objects
 
 def details():
  w=tk.Toplevel(root);w.title('本轮审查与已知限制');w.geometry('1050x780');t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
- t.insert('end',(ROOT/'docs/evidence'/('20261220_layered_r4' if choice.get().startswith('第四轮') else '20261220_layered_r3' if choice.get().startswith('第三轮') else '20261220_layered')/'README.md').read_text()+'\n\n第一轮原始报告（历史口径）\n'+(ROOT/'docs/evidence/20261219_layered/README.md').read_text());t.configure(state='disabled')
-ttk.Button(bar,text='审查说明',command=details).pack(side='left')
+ t.insert('end',(ROOT/'docs/evidence/20261220_layered_r4/README.md').read_text());t.configure(state='disabled')
+ttk.Button(bar,text='本轮说明',command=details).pack(side='left')
 
-def comparisons():
- w=tk.Toplevel(root);w.title('成功案例：数量与耗时对照');w.geometry('1200x700')
- t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
- t.insert('end',(ROOT/'docs/evidence/20261220_layered/successful_comparison.md').read_text());t.configure(state='disabled')
-ttk.Button(bar,text='第二轮耗时',command=comparisons).pack(side='left')
-def third_round():
- w=tk.Toplevel(root);w.title('第三轮结果与重复测量');w.geometry('1400x850')
- t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',10));t.pack(fill='both',expand=True)
- for name in ['overview.md','cartons.md','quality.md','timing.md','selection_breakdown.md','README.md']:
-  f=ROOT/'docs/evidence/20261220_layered_r3'/name
-  if f.exists():t.insert('end',f.read_text()+'\n\n')
- t.configure(state='disabled')
-ttk.Button(bar,text='第三轮对照',command=third_round).pack(side='left')
-
-def timelines():
- w=tk.Toplevel(root);w.title('连续离线作业 · 每层准备与实际新轨迹终点');w.geometry('1420x620')
- ttk.Label(w,text='同层复用带高，下一箱沿用上一方案的模拟终点。第四轮换帧使用同一作业的历史观测。').pack(fill='x')
- columns=['组/目标','层','沿用','读数 mm','升降次数','准备 s','升降/停稳 s','规划 s / 预算 s','总周期估计 s','继承起点','结果']
- table=ttk.Treeview(w,columns=columns,show='headings',height=20)
+def overview():
+ w=tk.Toplevel(root);w.title('本轮 22 箱总览');w.geometry('1180x720')
+ ttk.Label(w,text='双击一行查看对应三维场景。绿色为完整通过，橙色为待重观测，红色为规划未通过。').pack(fill='x')
+ columns=['箱子','结果','吸法','附着盘数','释放位置','运动规划秒','原因']
+ table=ttk.Treeview(w,columns=columns,show='headings',height=22)
  for c in columns:table.heading(c,text=c);table.column(c,width=115,anchor='center')
- table.column(columns[0],width=220);table.pack(fill='both',expand=True)
+ table.column('箱子',width=150);table.column('原因',width=370)
+ table.pack(fill='both',expand=True)
+ for name,color in [('pass','#087248'),('refresh','#b45309'),('fail','#b42318')]:table.tag_configure(name,foreground=color)
  rows={}
+ for label,path,d in entries:
+  ok=d['status']=='PLAN_READY'; refresh=bool(d.get('refresh_required'))
+  receiver=(d.get('chosen') or {}).get('receiver')
+  reason='完整抓放和空返通过' if ok else '箱底包络占用释放余量，需要重观测' if refresh else '脱垛时持箱与支撑包络重叠'
+  seconds=d.get('motion_planning_s')
+  item=table.insert('',tk.END,values=[d['key'],'通过' if ok else '待重观测' if refresh else '未通过',
+      {'top':'顶吸','front':'正吸'}.get(d.get('grip'),'—'),d.get('seals','—'),
+      '横带 '+receiver.split('_')[-1] if receiver else '纵带' if ok else '—',
+      f'{seconds:.2f}' if seconds is not None else '—',reason],tags=['pass' if ok else 'refresh' if refresh else 'fail'])
+  rows[item]=label
  def jump(event):
   item=table.identify_row(event.y)
-  if item in rows:
-   choice.set(rows[item]);show();w.destroy()
+  if item in rows:choice.set(rows[item]);show();w.destroy()
  table.bind('<Double-1>',jump)
- ttk.Label(w,text='双击一行可在三维场景中查看本次抓放或停止原因。').pack(fill='x')
- def n(d,k):return '—' if k not in d else f"{d[k]:.2f}"
- for f in sorted((ROOT/'outputs'/('layered-r4-chain' if choice.get().startswith('第四轮') else 'layered-r3-chain' if choice.get().startswith('第三轮') else 'layered-r2-chain')).glob('*-timeline.json')):
-  data=read(f)
-  for d in data['events']:
-   layer=d.get('layer_preparation') or {}
-   count=sum(e.get('kind')=='SIMULATED_MOVE' for e in d.get('board_events',[]))
-   vals=[f"{Path(d['task']).name[:8]} · 箱 {d['target']}",layer.get('sequence','待复核' if d.get('refresh_required') else '上层'),layer.get('reuse','—'),f"{d.get('initial_mm','—')} → {d.get('request_mm','—')}",count,n(d,'preparation_s'),n(d,'lift_motion_virtual_s')+'/'+n(d,'settle_wait_virtual_s'),n(d,'motion_planning_s')+'/'+f"{d['budget']:.2f}",n(d,'serial_cycle_estimate_s'),'上一新终点' if d.get('chain_start_source') else '首帧记录','待重观测' if d.get('refresh_required') else d['status']]
-   item=table.insert('',tk.END,values=vals)
-   entry=next((label for label,folder,data in entries if folder.parent.parent==f.parent and data['key']==d['key']),None)
-   if entry:rows[item]=entry
-  if not data['events']:table.insert('',tk.END,values=[f.stem,'无合格目标'])
-ttk.Button(bar,text='逐层时间线',command=timelines).pack(side='left')
+ttk.Button(bar,text='22 箱总览',command=overview).pack(side='left')
 
 def show(*_):
  _,path,d=next(e for e in entries if e[0]==choice.get());obs,scene,boxes,head=inputs(d)

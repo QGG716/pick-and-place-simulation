@@ -16,10 +16,10 @@
 
 ## 三维查看器
 
-在已准备的工程根目录运行以下命令。下拉菜单可切换单箱和连续记录，双击“逐层时间线”中的一行可切到对应三维场景。
+查看器只展示本轮主对照的 22 箱，其中 20 箱完整通过、1 箱待重观测、1 箱脱垛未通过。下拉菜单和“22 箱总览”可选择任意一箱，双击总览中的一行可打开对应三维场景。历史轮次和连续回放保留在证据文件中。
 
 ```bash
-.venv-workbench/bin/python tools/view_layered_review.py --group layered-r4-chain --case 6264ddda-0-chain-1 --at-release
+.venv-workbench/bin/python tools/view_layered_review.py --case 470c5790-1 --at-release
 .venv-workbench/bin/python tools/view_layered_review.py --group layered-r4-verified --case 02c15f23-0
 ```
 
