@@ -16,9 +16,16 @@ def settings(config):
     if not isinstance(value, dict) or value.get('mode') != MODE:
         raise ValueError('LAYERED_PICK_MODE_INVALID')
     for flag in ('lift_187_record_only','lift_transverse_record_only','prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals','direct_lazy_poses',
-                 'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top'):
+                 'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top',
+                 'defer_first_top','compact_candidates','batch_lift_envelope','omit_lift_diagnostics',
+                 'reuse_identical_audits','direct_layer_pair'):
         if flag in value and type(value[flag]) is not bool:
             raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
+    if (value.get('compact_candidates') or value.get('defer_first_top')) and not value.get('direct_lazy_poses'):
+        raise ValueError('LAZY_POSES_REQUIRED')
+    if value.get('direct_layer_pair') and (not value.get('prepare_per_layer') or
+            config.get('cycle_structure',{}).get('loaded_motion')!='DETACH_TRANSFER_ONE_SEGMENT'):
+        raise ValueError('DIRECT_PAIR_REQUIRES_PREPARED_LAYER_AND_MERGED_TRANSFER')
     z = value.get('upper_from_m')
     if type(z) not in (int, float) or not np.isfinite(z) or not 0 <= z <= 1:
         raise ValueError('LAYER_BOUNDARY_INVALID')

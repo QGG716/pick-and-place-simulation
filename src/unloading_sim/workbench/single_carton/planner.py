@@ -2778,9 +2778,13 @@ class SinglePlanner(EmptyPlanner):
             out=dict(policy=dict(self.target_cup_setting()),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
         self.write_evidence(folder/(record+'-target-cup-contact.json'),out,'target-cup-contact.json')
         return out
+    def drop_stages(self):
+        if getattr(self,'conditional_layer_detach',False):
+            return ('approach','contact')
+        return PRE_GATE_STAGES
     def context(self,q,world,box,candidate,stage,attachment=None,supports=()):
         drop=self.drop_obstacle
-        if drop is not None and stage in PRE_GATE_STAGES:world=list(world)+[drop['object']]
+        if drop is not None and stage in self.drop_stages():world=list(world)+[drop['object']]
         # The withdraw LIN off a released carton (START_RELEASE_SEPARATE) is the
         # contact stage reversed and keeps exactly its permissions and guards.
         loaded=attachment is not None;contact=stage in ('contact','withdraw')
@@ -3028,7 +3032,10 @@ class SinglePlanner(EmptyPlanner):
     def job_cache_end(self,reason='JOB_ENDED'):
         cache=getattr(self,'job_cache',None)
         return None if cache is None or cache.scope is None else cache.end(reason)
-    def native_call(self,request,folder,name,timeout,cancelled=None,client=None,record_view=None):
+    def native_call(self,request,folder,name,timeout,cancelled=None,client=None,record_view=None,audit_interval=None):
+        if audit_interval is not None:
+            from .layered_audit import validate
+            return validate(self,request,audit_interval,folder,name,timeout,cancelled,client,record_view)
         if self.enabled('scene_handles'):request=self.with_scene_handle(request,client or self.client,folder,cancelled)
         cache=getattr(self,'job_cache',None)
         if cache is not None:
@@ -4076,6 +4083,8 @@ class SinglePlanner(EmptyPlanner):
         # one probe path, each checked in its own context (stage rules); every
         # part gets at least one chunk, the chunks share the part boundary state.
         parts=segment.get('audit_parts')
+        checks=getattr(self,'layered_checks',None)
+        compare_transfer=checks is not None and checks.eligible(record,context,parts)
         if parts:
             spans=[(int(x['start_state']),int(x['end_state'])) for x in parts]
             if spans[0][0]!=0 or spans[-1][1]!=len(path)-1 or any(spans[k][1]!=spans[k+1][0] or spans[k][0]>=spans[k][1] for k in range(len(spans)-1)):
@@ -4088,8 +4097,10 @@ class SinglePlanner(EmptyPlanner):
                 shares[k]+=1
             plan=[];methods=[]
             for part,(a0,b0),n in zip(parts,spans,shares):
-                cuts=np.linspace(a0,b0,n+1).round().astype(int)
                 method=self.audit_method(part['context']);methods.append(method)
+                if compare_transfer and part['stage']=='transfer':
+                    n=checks.transfer_count(record,part['context'],path,a0,b0,method,n)
+                cuts=np.linspace(a0,b0,n+1).round().astype(int)
                 plan+=[(int(cuts[k]),int(cuts[k+1]),part,method,n,k) for k in range(n)]
             audit='SAMPLED' if 'SAMPLED' in methods else 'ADAPTIVE_CONTACT' if 'ADAPTIVE_CONTACT' in methods else 'ADAPTIVE'
         else:
@@ -4105,7 +4116,10 @@ class SinglePlanner(EmptyPlanner):
                 # adaptive_rule_transforms (2026-11-23): skipped samples update link transforms only (same rule inputs).
                 if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
             chunk_view=None if view is None else (lambda request,a=a,b=b:view(dict(request,_chunk=(a,b))))
-            chunks.append((a,b,name,check,{} if chunk_view is None else dict(record_view=chunk_view)))
+            extra={} if chunk_view is None else dict(record_view=chunk_view)
+            if compare_transfer and part['stage']=='transfer':
+                extra['audit_interval']=(a,b,len(path),method)
+            chunks.append((a,b,name,check,extra))
         return audit,chunks
     def sent_check_finish(self,segment,folder,audit,parts,started):
         """Combine the chunk replies of one segment's audit; sets its evidence or raises SegmentRejected."""
@@ -4746,6 +4760,23 @@ class SinglePlanner(EmptyPlanner):
                 after=r.get('return_retry_after'),planner='MIRRORED_VIA_POINTS' if return_via is not None else 'OMPL_SAME_GOAL')
             if self.cycle_policy is not None:out.update(withdrawal=r['empty']['withdrawal'],empty_return=r['empty']['empty_return'])
             return out
+        # R5: retry only a path rejected against this exact previous landing.
+        # Approach/contact stay bound to the occupied scene. The merged
+        # segment is executable only behind the cycle's receiver gate.
+        if (getattr(self,'layered_active',False) and self.drop_obstacle and
+                self.site['layered_pick'].get('direct_layer_pair') and
+                self.drop_obstacle.get('offline_layer_pair') and not self.conditional_layer_detach):
+            identity = self.drop_obstacle['object']['id']
+            blocked = [x for x in r['rejected'] if identity in x['reason']]
+            if blocked:
+                if cancelled():raise ValueError('CANCELLED')
+                self.preplan_stop_new_work('CONDITIONAL_DETACH',box['id'])
+                self.conditional_layer_detach=True
+                self.drop_conflicts=blocked
+                r['rejected']=[x for x in r['rejected'] if x not in blocked]
+                r['region_tried']=[x for x in r.get('region_tried',[]) if x['profile'] not in {y['profile'] for y in blocked}]
+                return self._plan_candidate_chain(q,world,box,candidate,sub,screened,progress,cancelled,clients,r,
+                                                  concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool)
         raise SegmentRejected('detach','detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
     @property
     def payload_layout_policy(self):
@@ -5029,7 +5060,10 @@ class SinglePlanner(EmptyPlanner):
             if error is not None:raise DetachAuditRejected(error)
         # release_pose transverse_belts (user 2026-12-11): the belt points after the region's (absent = region points only).
         layered=getattr(self,'layered_active',False)
+        compact=layered and (self.site.get('layered_pick') or {}).get('compact_candidates')
         if layered:
+            if compact and len(box['layered_points'])>2:
+                raise ValueError('DIRECT_RELEASE_POINT_LIMIT')
             points=[v['xy'] for v in box['layered_points']]
             receivers={tuple(np.round(v['xy'],6)):v['receiver'] for v in box['layered_points'] if v['receiver']}
         else:points,receivers=rp.release_points(self.release_policy)
@@ -5105,6 +5139,12 @@ class SinglePlanner(EmptyPlanner):
             """region_release_option of one point (a belt point: footprint on its belt); None with the row rejected."""
             receiver=receivers.get((round(float(key[0]),6),round(float(key[1]),6)))
             if layered:
+                if compact:
+                    detach_failed()
+                    hook=getattr(self,'segment_audit_rejection',None)
+                    for segment in (r.get('approach'),r.get('contact')):
+                        error=hook(segment) if hook is not None and segment is not None else None
+                        if error is not None:raise error
                 from .layered_release import option as layered_option
                 if receiver:row['receiver']=receiver['id']
                 option=layered_option(self,box,T_contact,r['actual'],key,receiver,qe,sub,tag,client,cancelled,row)
@@ -5216,7 +5256,7 @@ class SinglePlanner(EmptyPlanner):
                 if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
-        grouped=(concurrent_native_checks(getattr(self,'site',None))=='REGION_POINT_AND_DETACH_END'
+        grouped=(not compact and concurrent_native_checks(getattr(self,'site',None))=='REGION_POINT_AND_DETACH_END'
                  and not cycle_structure.withdraws(self.cycle_policy))
         precheck_holder={}
         def screen_group(k,key,client):
@@ -5464,7 +5504,7 @@ class SinglePlanner(EmptyPlanner):
             row.update(result='CHOSEN');chosen=(row,returning,option_r,found['goal'],empty);return True
         # release_region_point_dispatch IN_ORDER_WINDOW (2026-12-18): plain screens, no 5f group, no profile switch, no job cache.
         job_cache_on=getattr(getattr(self,'job_cache',None),'scope',None) is not None
-        window=(release_region_point_dispatch(getattr(self,'site',None)) is not None and not grouped and not chained
+        window=(not compact and release_region_point_dispatch(getattr(self,'site',None)) is not None and not grouped and not chained
                 and switch_k is None and not job_cache_on and len(workers)>1)
         dispatch=dict(mode=REGION_POINT_DISPATCH_MODE if window else 'BATCHES',workers=len(workers))
         if window:dispatch['batches_first']=release_region_point_dispatch(getattr(self,'site',None)).get('batches_first',REGION_POINT_BATCHES_FIRST)
@@ -5483,7 +5523,7 @@ class SinglePlanner(EmptyPlanner):
                 # The first pending point (normally the configured one) alone:
                 # in a parallel batch it waited for the others and shared the
                 # Python time of their screens (~1 s on the field records).
-                size=1 if i==0 else len(workers)
+                size=1 if compact or i==0 else len(workers)
                 batch=pending[i:i+size];i+=len(batch)
                 if pool is None or len(batch)==1:results=[screen(k,key,workers[0]) for k,key in batch]
                 else:results=list(pool.map(lambda a:screen(*a),[(k,key,workers[j]) for j,(k,key) in enumerate(batch)]))
@@ -6893,14 +6933,20 @@ class SinglePlanner(EmptyPlanner):
         from .lifecycle import run_task
         return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize)
     def plan_cycle_isolated(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None,finalize=None,
-                            fast_only=False):
+                            fast_only=False,layer_drop=None,layer_cycle=None):
         """Task 2026-12-03 step 6a: the same planning task in its own context while
         another plan may execute; returns a lifecycle.PrePlan (promote/discard)."""
         from .lifecycle import run_task
         # in_batch_preplan: plan_cycle_isolated plans only in-batch cartons (runtime.preplan, plan_process); read by
         # preplan_early_end.
+        options=dict(fast_only=bool(fast_only),in_batch_preplan=True,preplan_folder=folder)
+        if layer_drop is not None:
+            from .layered import settings
+            if not (settings(self.site) or {}).get('direct_layer_pair') or not layer_drop.get('offline_layer_pair'):
+                raise ValueError('PREDICTED_DROP_OFFLINE_ONLY')
+            options.update(next_drop_obstacle=layer_drop,cycle_policy=layer_cycle)
         return run_task(self,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=True,
-                        options=dict(fast_only=bool(fast_only),in_batch_preplan=True,preplan_folder=folder))
+                        options=options)
     def _plan_cycle(self,observation,boxes,folder,progress=lambda _:None,selected=None,cancelled=lambda:False,scene=None,deadline=None):
         """Full search and permit registration; ``deadline`` is the optional absolute
         time.monotonic() planning deadline (None keeps the original behaviour)."""
@@ -6922,8 +6968,11 @@ class SinglePlanner(EmptyPlanner):
             from .layered_job import validate_prepared
             validate_prepared(observation,scene,selected_targets(boxes,selected))
             self.layered_blocked=set()
+            from .layered_audit import IdenticalChecks
+            self.layered_checks=IdenticalChecks() if self.site['layered_pick'].get('reuse_identical_audits') else None
             if self.site['layered_pick'].get('direct_lazy_poses'):
                 self.direct_observation_id=scene['observation_id']
+        self.conditional_layer_detach=False
         self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
         # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
         # audits still hold its workers; they finish before this task takes them. On their own
@@ -7184,9 +7233,11 @@ class SinglePlanner(EmptyPlanner):
                     plan['target_time_share']={k:v for k,v in self.time_share_record.items() if k!='share_ends'}
                 if self.multi_target_record is not None:plan['multi_target_planning']=self.multi_target_record
                 if self.drop_obstacle is not None:
-                    plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(PRE_GATE_STAGES),
-                        stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in PRE_GATE_STAGES],
+                    plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(self.drop_stages()),
+                        stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in self.drop_stages()],
                         gate='TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME',basis=self.drop_obstacle.get('basis'))
+                    if self.conditional_layer_detach:
+                        plan['receiver_drop_assumption'].update(conditional_detach=True,conflicts=self.drop_conflicts)
                 if self.release_side() is not None:
                     side=self.release_side();back=next((s for s in segments if s['stage']=='return_empty'),None)
                     if back is not None and not cycle_structure.withdraws(self.cycle_policy):

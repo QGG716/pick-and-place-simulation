@@ -1,3 +1,27 @@
+# December 20: fifth-round layered offline planning and one-carton look-ahead (default OFF)
+
+User task codex_task_20261220_eco65_layered_fifth_round.md, on 8c488107.
+Six independent layered_pick flags, generated only for the simulation by
+docs/evidence/20261220_layered_r5/make_variant.py. defer_first_top parks only the first
+top approach_IK_NOT_FOUND precheck. Resume it at most once with the original index and
+screen. compact_candidates uses projected cup intervals and a shared 2-pose, 2-receiver,
+4-combination ledger. batch_lift_envelope preserves the scalar spacing and conservative
+bounds. omit_lift_diagnostics suppresses only extra record-only samples. reuse_identical_audits
+checks exact probe slices and policy on the same task. All veto audits remain in place.
+
+direct_layer_pair is for the simulated LayerSession only. A staged successor starts from
+the audited release or the mandatory withdrawal end. The previous landing remains during
+approach and contact. An explicit detach conflict may use an empty receiver only behind
+the simulated clearance gate. No global PRE_GATE_STAGES change. The cost reference uses
+the same frozen frame and starting conditions. Keep the audited return or stop if stale.
+
+Evidence docs/evidence/20261220_layered_r5/ includes controls, repeated timings and the
+read-only viewer. Same 20/22, 02c15-0 awaits measurement and 17d0-3 fails detach. The
+four chains retain 11 successful actions, with three direct transitions. 6264 keeps the
+return before raising the lift, then YZ placement and withdrawal. Retain R4 debug and
+record-only limitations. The 50 mm transverse check does not qualify the longitudinal
+receiver. No field tree, hardware, firmware, native or speed changes. Physical acceptance NOT_RUN.
+
 # December 20: fourth-round layered replay and reobservation (offline, default OFF)
 
 User review of scissor/stack, 53f19, 6264, b310, 02c15 and 470c5. Additional layered_pick flags in

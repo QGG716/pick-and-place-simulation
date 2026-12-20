@@ -173,7 +173,7 @@ class LiftMechanism:
             return translation(self.lower + [0., h, 0.]) @ R @ translation(-self.lower)
         raise ValueError('SITE_MECHANISM_ROLE_NOT_MOVABLE:' + role)
 
-    def boxes(self, h, h_high=None, pad_target_m=1e-4):
+    def boxes(self, h, h_high=None, pad_target_m=1e-4, *, batch=False, cancelled=None):
         """Collision boxes in the CAD frame: every retained part as its oriented
         analytic AABB moved with its group; interior parts as one envelope.
 
@@ -213,7 +213,7 @@ class LiftMechanism:
                 pose = translation([0., 0., (s_lo + s_hi) / 2]) @ pose0
                 grown = size + np.abs(R0.T @ [0., 0., s_hi - s_lo])
             else:
-                pose, grown = self._swept_belt_box(pose0, size, lo_h, hi_h, pad_target_m)
+                pose, grown = self._swept_belt_box(pose0, size, lo_h, hi_h, pad_target_m, batch=batch, cancelled=cancelled)
             out.append(dict(id=part['id'], role=role, name=part.get('body_name', ''), pose=pose.tolist(),
                             size=np.asarray(grown).tolist(), part_ids=[part['id']], box_kind=kind))
         lo, hi = self.interior_xz
@@ -226,7 +226,7 @@ class LiftMechanism:
                         basis='Interior parts stay between the plates for every h in the physical lift range'))
         return out
 
-    def _swept_belt_box(self, pose0, size, lo_h, hi_h, pad_target_m):
+    def _swept_belt_box(self, pose0, size, lo_h, hi_h, pad_target_m, *, batch=False, cancelled=None):
         """Box in the belt frame at the mid height containing the part box at
         every h in [lo_h, hi_h]. A point moves with speed |dp/dh| <= 1 + r/dz
         (translation plus rotation, d(angle)/dh = -1/dz), so samples spaced
@@ -242,6 +242,35 @@ class LiftMechanism:
         mid = (lo_h + hi_h) / 2
         frame = self.transform('BELT_INCLINED', mid) @ pose0
         inv = np.linalg.inv(frame)
+        if batch:
+            # Identical sample count and spacing. Keep matrix products in scalar
+            # order, including the two hinge translations. At most 256x4x8
+            # projected coordinates per block, no (parts x heights) tensor.
+            fixed = np.c_[corners, np.ones(8)].T
+            origin = translation(-self.lower)
+            lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+            stride = (hi_h-lo_h)/steps
+            for i in range(0, steps+1, 256):
+                if cancelled is not None and cancelled():
+                    raise ValueError('CANCELLED')
+                h = lo_h + np.arange(i,min(i+256,steps+1),dtype=float)*stride
+                if i+len(h)==steps+1:
+                    h[-1]=hi_h
+                dy = self.dy0-h
+                angle = self.angle0_rad-np.arctan2(dy, np.sqrt(self.length_m**2-dy**2))
+                c, n = np.cos(angle), np.sin(angle)
+                rot = np.broadcast_to(np.eye(4),(len(h),4,4)).copy()
+                rot[:,1,1], rot[:,2,2] = c,c
+                rot[:,1,2], rot[:,2,1] = -n,n
+                shift = np.broadcast_to(translation(self.lower),(len(h),4,4)).copy()
+                shift[:,1,3] += h
+                samples = (inv @ (shift @ rot @ origin) @ fixed)[:,:3,:]
+                lo = np.minimum(lo, samples.min(axis=(0,2)))
+                hi = np.maximum(hi, samples.max(axis=(0,2)))
+            # Outward rounding covers last-bit differences of vector libm.
+            guard = 1.e-12
+            lo, hi = lo-pad-guard, hi+pad+guard
+            return frame @ translation((lo+hi)/2), hi-lo
         local = []
         for h in np.linspace(lo_h, hi_h, steps + 1):
             T = self.transform('BELT_INCLINED', h)

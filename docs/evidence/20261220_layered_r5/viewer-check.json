@@ -1,0 +1,44 @@
+{
+  "第五轮单箱": {
+    "not_executed": 2,
+    "complete": 20,
+    "rejected_support_paths": 4
+  },
+  "同层衔接 53f19ce0": {
+    "complete": 4,
+    "not_executed": 2,
+    "direct": 1,
+    "observed_again": 3
+  },
+  "同层衔接 6264ddda": {
+    "complete": 2,
+    "withdraw": 1
+  },
+  "同层衔接 b3107332": {
+    "direct": 1,
+    "complete": 3,
+    "observed_again": 1,
+    "not_executed": 1
+  },
+  "同层衔接 e324c69d": {
+    "direct": 1,
+    "complete": 2
+  },
+  "空返对照 53f19ce0": {
+    "complete": 4,
+    "not_executed": 3,
+    "observed_again": 3
+  },
+  "空返对照 6264ddda": {
+    "complete": 2,
+    "withdraw": 1
+  },
+  "空返对照 b3107332": {
+    "complete": 3,
+    "not_executed": 2,
+    "observed_again": 1
+  },
+  "空返对照 e324c69d": {
+    "complete": 2
+  }
+}

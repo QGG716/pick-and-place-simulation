@@ -827,7 +827,7 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
     centers = np.array([p.mean(0) for p in rings.values()])
     projections = (centers-center)@physical
     offsets = [np.zeros(3)]
-    if passive:
+    if passive and layered_direct is None:
         # Align centres of contiguous cup groups, not independent valve commands.
         xx = np.unique(np.round(projections[:,0],7)); yy = np.unique(np.round(projections[:,1],7))
         xs = sorted(set([0., *xx, *((xx[:-1]+xx[1:])/2)]))

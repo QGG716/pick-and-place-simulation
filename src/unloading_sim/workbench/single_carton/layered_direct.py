@@ -1,32 +1,70 @@
-"""Offline R3: analytical cup-group intervals, one registered pose at a time.
+"""Offline layered planning with one registered pose at a time.
 
-No support queries, numerical IK or TCP position enumeration in placement selection.
-Rectangular cup subsets are dimension calculations, not sampled contact poses.
+Placement uses projected opening contours and analytical bounds. Only the
+selected transform reaches point support, sealing and native IK.
 """
+import threading
 import time
 import numpy as np
 from . import geometry as geo, layered as lp
 
 
+_ledger_lock = threading.RLock()
+
+
 def context(planner, box, cancelled):
     # Shared by shallow task contexts; survives repeated planning of a frozen target.
-    store=getattr(planner,'direct_pose_ledgers',None)
-    if store is None:store=planner.direct_pose_ledgers={}
-    key=(planner.direct_observation_id,box['id'])
-    data=store.setdefault(key,dict(candidates=[],slots=[],geometry_compared=0,grid_scans=0,
-        numerical_reach_estimates=0,seal_batches=[],rechecks=0,times=dict(direct=0.,seal=0.,precheck=0.,full=0.),
-        planning_order=[],points=box['layered_points']))
-    def guard():
+    setting = getattr(planner, 'site', {}).get('layered_pick') or {}
+    observation = planner.direct_observation_id
+    key = observation, box['id']
+    with _ledger_lock:
+        store = vars(planner).setdefault('direct_pose_ledgers', {})
+        data = store.setdefault(key, dict(candidates=[], slots=[], seal_batches=[], events=[],
+            times=dict(direct=0., seal=0., precheck=0., full=0.), planning_order=[], points=box['layered_points']))
+    def valid():
         from .planner import PlanningBudgetExhausted
-        if cancelled is not None and cancelled():raise ValueError('CANCELLED')
-        if planner.deadline is not None and time.monotonic()>=planner.deadline:
+        if cancelled is not None and cancelled():
+            raise ValueError('CANCELLED')
+        if planner.direct_observation_id != observation:
+            raise RuntimeError('STALE_DIRECT_OBSERVATION')
+        if planner.deadline is not None and time.monotonic() >= planner.deadline:
             raise PlanningBudgetExhausted('DIRECT_POSE_DEADLINE')
+    def guard():
+        valid()
         planner.preplan_stop_new_work('LAYERED_DIRECT_POSE',box['id'])
-    return dict(data=data,guard=guard,model=planner.coordinate_model,
-                refine=(getattr(planner,'site',{}).get('layered_pick') or {}).get('refine_top_reach', False))
+    return dict(data=data, guard=guard, valid=valid, model=planner.coordinate_model,
+                refine=setting.get('refine_top_reach', False), compact=setting.get('compact_candidates',False),
+                defer=setting.get('defer_first_top',False), observation=observation)
 
 
-def intervals(rings, R, center, uv, half, margin):
+def reserve_release(ctx, box, nominal, point, belt):
+    data = ctx['data']
+    with _ledger_lock:
+        ctx['valid']()
+        receiver = belt['id'] if belt else None
+        xy = list(map(float, np.round(point,6)))
+        key = [receiver, xy]
+        points = data.setdefault('used_points', [])
+        combinations = data.setdefault('release_combinations', [])
+        pair = dict(tcp=np.round(nominal,7).tolist(), point=xy, belt=receiver, face=box['grip_face'])
+        limit = 2 if ctx['compact'] else 3
+        if ctx['compact']:
+            if not any(r['face']==box['grip_face'] and np.allclose(r['tcp'],nominal,rtol=0,atol=1e-7)
+                       for r in data['candidates']):
+                raise ValueError('UNREGISTERED_GRIP_POSE')
+            if not any([(p['receiver'] or {}).get('id'),list(np.round(p['xy'],6))]==key for p in data['points']):
+                raise ValueError('UNREGISTERED_RELEASE_POINT')
+        if ((key not in points and len(points)>=limit) or
+                (pair not in combinations and len(combinations)>=limit**2)):
+            raise ValueError('DIRECT_RELEASE_COMBINATION_LIMIT')
+        if key not in points:
+            points.append(key)
+        if pair not in combinations:
+            combinations.append(pair)
+        data['events'].append(dict(event='RELEASE_CHECK', pose=pair['tcp'], receiver=receiver, point=xy))
+
+
+def intervals(rings, R, center, uv, half, margin, stats=None):
     """Cup row/column subsets and the exact interval containing every opening contour.
 
     Translation t satisfies -half+margin-min(contours) <= t <= half-margin-max(contours).
@@ -42,6 +80,7 @@ def intervals(rings, R, center, uv, half, margin):
       for b in range(a,len(axes[0])):
        for c in range(len(axes[1])):
         for d in range(c,len(axes[1])):
+         if stats is not None:stats["interval_loops"]+=1
          ids=np.flatnonzero((centers[:,0]>=axes[0][a]-.0005)&(centers[:,0]<=axes[0][b]+.0005)&
                            (centers[:,1]>=axes[1][c]-.0005)&(centers[:,1]<=axes[1][d]+.0005))
          identity=tuple(ids)
@@ -49,7 +88,47 @@ def intervals(rings, R, center, uv, half, margin):
          seen.add(identity)
          pts=np.concatenate([projections[i] for i in ids]);lo=-half+margin-pts.min(0);hi=half-margin-pts.max(0)
          if np.all(lo<=hi+1e-10):out.append((len(ids),lo,hi,centers[ids].mean(0),[keys[i] for i in ids]))
+    if stats is not None:stats["unique_intervals"]+=len(out)
     return out
+
+
+def intersection_groups(rings, R, center, uv, half, margin, stats):
+    """Intersect the per-opening translation rectangles without enumerating poses.
+
+    The masks preserve the original 0.5 mm grouping on *projected* centres.
+    Intersecting them (not row/column indices on the plate) retains irregular
+    subsets on oblique faces. Stable ordering resolves equal scores as in R4.
+    """
+    keys = list(rings)
+    projected = [(r-center) @ R.T @ uv for r in rings.values()]
+    centres = np.array([p.mean(0) for p in projected])
+    lower = -half+margin-np.array([p.min(0) for p in projected])
+    upper = half-margin-np.array([p.max(0) for p in projected])
+    bits = 1 << np.arange(len(keys), dtype=np.int64)
+
+    def unique_in_order(values):
+        return values[np.sort(np.unique(values, return_index=True)[1])]
+
+    def windows(c):
+        cuts = np.unique(np.round(c/.0005)*.0005)
+        i, j = np.triu_indices(len(cuts))
+        inside = (c >= cuts[i,None]-.0005) & (c <= cuts[j,None]+.0005)
+        stats['interval_loops'] += len(i)
+        return unique_in_order(inside @ bits)
+
+    u, v = map(windows, centres.T)
+    masks = unique_in_order((u[:,None] & v).ravel())
+    masks = masks[masks!=0]
+    stats['mask_intersections'] = stats.get('mask_intersections',0) + len(u)*len(v)
+    members = (masks[:,None] & bits)!=0
+    lo = np.where(members[:,:,None], lower, -np.inf).max(1)
+    hi = np.where(members[:,:,None], upper, np.inf).min(1)
+    possible = np.flatnonzero(np.all(lo<=hi+1e-10,axis=1))
+    stats['unique_intervals'] += len(possible)
+    counts = members.sum(1)
+    for k in possible[np.argsort(-counts[possible],kind='stable')]:
+        indices = np.flatnonzero(members[k])
+        yield len(indices),lo[k],hi[k],centres[indices].mean(0),[keys[i] for i in indices]
 
 
 def reach_disk(model,R,center,face_center,uv,pre,n):
@@ -115,7 +194,7 @@ def elbow_disks(model, R, center, fc, uv, pre, n):
     return disks
 
 
-def choose(box,search,args,start,q6,bounds,slot,model,refine=False):
+def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree=args
     top=box['grip_face']=='top'
     face=geo.bound_top_face(box,search) if top else next((f for f in box['faces'] if f['observed'] and
@@ -130,6 +209,8 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False):
     long=int(np.argmax(np.ptp(projections[:,:2],axis=0)))
     choices=[]
     for axis_name in ('X','Y') if top else ('Y','Z'):
+        if compact and not top and slot==1 and axis_name==previous:
+            continue
         axis=np.eye(3)['XYZ'.index(axis_name)];axis=axis-n*(axis@n);axis/=np.linalg.norm(axis)
         rotations=[]
         for sign in (-1,1):
@@ -139,11 +220,14 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False):
             P=np.eye(4);P[:3,:3]=R
             rotations.append((lp.wrist_estimate(P,start,q6,bounds),'-' if sign<0 else '+',R,v))
         wrist,sign,R,axis=min(rotations,key=lambda x:(x[0],x[1]))
-        groups=intervals(rings,R,center,uv,half,margin+.002)
+        groups=(intersection_groups if compact else intervals)(rings,R,center,uv,half,margin+.002,stats)
         disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and slot==1 else None
         for count,lo,hi,gc,keys in groups:
+            if compact and choices and count < max(item[5] for item in choices):
+                break  # Descending geometric upper bound, including across orientations.
             if not passive and count<len(ids):continue
             if top and count<policy['placement']['min_sealing_cups']:continue
+            if stats is not None:stats["scored"]+=1
             if top:
                 preferred=uv.T@(-fc+R@center)
                 xy=np.clip(preferred,lo,hi)
@@ -156,11 +240,12 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False):
                         # across the row so it doesn't overhang the next carton.
                         across = int(np.argmax(abs(uv[1])))
                         xy[across] = np.clip(0.,lo[across],hi[across])
+                    if stats is not None:stats["reach_checks"]+=1
                     if any(np.linalg.norm(xy-c)>r for c,r in disks):continue
                 score=(-count,float(np.linalg.norm(fc+uv@xy-R@center)),wrist,axis_name)
             else:
                 xy=np.clip(-gc,lo,hi)
-                if slot==1 and axis_name!='Z':continue
+                if slot==1 and not compact and axis_name!='Z':continue
                 if slot==2:
                     # Single endpoint of the horizontal admissible interval, away from nearest side wall.
                     k=int(np.argmax(abs(uv[1])));xy[k]=lo[k] if fc[1]>0 else hi[k]
@@ -171,27 +256,57 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False):
     return min(choices,key=lambda x:x[0])
 
 
+_active_ledgers = set()
+
+
 def candidates(box,search,args,start,q6,bounds,*,context):
+    data = context['data']
+    if not context['compact']:
+        yield from _generate(box,search,args,start,q6,bounds,context=context)
+        return
+    # A second caller cannot open a backup while the first search is
+    # suspended at yield, including during its asynchronous path checks.
+    with _ledger_lock:
+        context['guard']()
+        if id(data) in _active_ledgers or any(r.get('result')=='FULL_PLAN_PASSED' for r in data['candidates']):
+            return
+        _active_ledgers.add(id(data))
+    try:
+        yield from _generate(box,search,args,start,q6,bounds,context=context)
+    finally:
+        with _ledger_lock:
+            _active_ledgers.discard(id(data))
+
+
+def _generate(box,search,args,start,q6,bounds,*,context):
     data=context['data'];guard=context['guard'];top=box['grip_face']=='top';upper=box['layer_measurement']['layer']=='UPPER'
     slots=range(2) if top else range(3) if upper else [2]
     for slot in slots:
         guard()
         slotkey=[box['grip_face'],slot]
-        if slotkey in data['slots'] or len(data['candidates'])>=3:continue
-        data['slots'].append(slotkey)
-        t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False))
-        data['times']['direct']+=time.monotonic()-t
-        if picked is None:continue
-        _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked
-        ids,_,ring_lists,lip_points,center,normal,physical,projections,passive,margin,_,face_tree=args
-        T=np.eye(4);T[:3,:3]=R;T[:3,3]=np.array(face['center_m'])+np.stack([face['u'],face['v']],axis=1)@xy-R@center
-        if any(r['face']==box['grip_face'] and np.allclose(T,r['tcp'],atol=1e-7,rtol=0) for r in data['candidates']):continue
+        # Allocate slot and pose under the same lock, before support or exact sealing.
+        # Never hold the lock across a yield or any planning / IPC operation.
+        with _ledger_lock:
+            guard()
+            if slotkey in data['slots'] or len(data['candidates']) >= (2 if context['compact'] else 3):continue
+            data['slots'].append(slotkey)
+            t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False),
+                data.setdefault('geometry_work',dict(interval_loops=0,unique_intervals=0,scored=0,reach_checks=0)),context['compact'],
+                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None))
+            data['times']['direct']+=time.monotonic()-t
+            if picked is None:continue
+            _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked
+            ids,_,ring_lists,lip_points,center,normal,physical,projections,passive,margin,_,face_tree=args
+            T=np.eye(4);T[:3,:3]=R;T[:3,3]=np.array(face['center_m'])+np.stack([face['u'],face['v']],axis=1)@xy-R@center
+            if any(r['face']==box['grip_face'] and np.allclose(T,r['tcp'],atol=1e-7,rtol=0) for r in data['candidates']):continue
+            guard()
+            row=dict(axis=toward[-1],index=len(data['candidates']),slot=slot,face=box['grip_face'],tcp=T.tolist(),
+                     anticipated_seals=anticipated,seals=None,vacuum='NOT_MEASURED',screen='NOT_STARTED',basis=basis,
+                     placement=dict(placement=dict(in_face_offset_m=xy.tolist(),tcp_from_j1_axis_m=float(np.linalg.norm(T[:2,3])),reach_estimate={'status':'INCONCLUSIVE'})))
+            data['candidates'].append(row) # Registration precedes EVERY concrete pose check, including rejection.
+            data['seal_batches'].append(1)
+            data['events'].append(dict(event='REGISTER',index=row['index'],face=row['face'],slot=slot))
         guard()
-        row=dict(index=len(data['candidates']),slot=slot,face=box['grip_face'],tcp=T.tolist(),
-                 anticipated_seals=anticipated,seals=None,vacuum='NOT_MEASURED',screen='NOT_STARTED',basis=basis,
-                 placement=dict(placement=dict(in_face_offset_m=xy.tolist(),tcp_from_j1_axis_m=float(np.linalg.norm(T[:2,3])),reach_estimate={'status':'INCONCLUSIVE'})))
-        data['candidates'].append(row) # Registration precedes EVERY concrete pose check, including rejection.
-        data['seal_batches'].append(1)
         t=time.monotonic();tree=face_tree(face)
         ok=geo.valid_cups(T,face,rings,normal,margin,support_tree=tree)
         sealing={k:rings[k] for k,v in ok.items() if v};row['seals']=len(sealing)
@@ -201,7 +316,6 @@ def candidates(box,search,args,start,q6,bounds,*,context):
         skipped=[]
         candidate=None
         if len(sealing)>=minimum:
-            data['rechecks']+=2 # seal_check + contact check inside top_face_candidate, same registered pose.
             candidate=geo.top_face_candidate(T,R,face,n,physical,long,axis,toward,sealing,passive,rings,ids,
                 ring_lists,{k:p.tolist() for k,p in rings.items()},normal,margin,pre,
                 {k:v for k,v in search.items() if k not in ('single_contact','top_contact')},search['top_contact'],placement,tree,lip_points,skipped)
@@ -227,9 +341,30 @@ def search(planner,q,world,box,candidates,folder,progress,cancelled,failures):
     def record():
         data['counts']=dict(concrete_poses=len(data['candidates']),formal_candidates=len(data['candidates']),
             full_planning_dispatches=len(data['planning_order']),screens=sum(r['screen']!='NOT_STARTED' for r in data['candidates']),
-            seal_batch_poses=sum(data['seal_batches']),grid_scans=0,numerical_reach_estimates=0)
+            seal_batch_poses=sum(data['seal_batches']))
         counts.update(candidates=len(data['candidates']),considered=[r['index'] for r in data['candidates']])
         planner.write_evidence(folder/(box['id']+'-layered-search.json'),data,'layered-search.json',ensure_ascii=False)
+    def dispatch(item, resume=False):
+        row, c, sub, result = item
+        guard()
+        i = row['index']
+        with _ledger_lock:
+            guard()
+            if i in data['planning_order']:
+                raise RuntimeError('DUPLICATE_DIRECT_DISPATCH')
+            data['planning_order'].append(i)
+            data['events'].append(dict(event='RESUME' if resume else 'DISPATCH', index=i))
+        record()
+        t=time.monotonic()
+        try:
+            found=pipelined_candidates(planner,q,world,box,[(i,c,sub,result)],progress,cancelled,failures)
+        finally:
+            data['times']['full']+=time.monotonic()-t
+        ctx['valid']()
+        row['result']='FULL_PLAN_PASSED' if found else 'FULL_PLAN_FAILED'
+        return found
+
+    deferred = None
     try:
         for row,c in candidates:
             record();guard()
@@ -241,20 +376,29 @@ def search(planner,q,world,box,candidates,folder,progress,cancelled,failures):
             passive=policy(planner.site)
             if passive is not None:c['passive_cup_neighbour']=facing(c,world,box,passive)
             if not capacity['valid'] and enforced(planner.site):row['result']='HOLDING_CAPACITY_INSUFFICIENT';continue
-            guard();row['screen']='STARTED';counts['screened']+=1;t=time.monotonic()
+            guard();data["events"].append(dict(event="PRECHECK",index=i));row['screen']='STARTED';counts['screened']+=1;t=time.monotonic()
             try:result=planner.screen_candidate(q,world,box,c,sub,cancelled,[],planner.checkers()[0])
             except TargetBlocked:raise
             except ValueError as exc:
-                if cancelled():raise
+                ctx['valid']()
+                if str(exc)=='CANCELLED':raise
                 row.update(screen='REJECTED',reason=str(exc));failures.append(dict(target=box['id'],candidate=i,reason=str(exc)));continue
             finally:data['times']['precheck']+=time.monotonic()-t
             row.update(screen=result['screen']['conclusion'],screen_reason=result['screen'].get('reason'))
-            guard();data['planning_order'].append(i);record();t=time.monotonic()
-            try:found=pipelined_candidates(planner,q,world,box,[(i,c,sub,result)],progress,cancelled,failures)
-            finally:data['times']['full']+=time.monotonic()-t
-            if cancelled():raise ValueError('CANCELLED')
-            row['result']='FULL_PLAN_PASSED' if found else 'FULL_PLAN_FAILED'
-            if found:return found
+            ctx['valid']()
+            if (ctx['defer'] and row.get('face')=='top' and row.get('slot')==0 and
+                    row['screen']=='NOT_CONCLUSIVE' and row['screen_reason']=='approach_IK_NOT_FOUND'):
+                deferred=(row,c,sub,result)
+                row.update(result='DEFERRED', deferred_observation=ctx['observation'])
+                data['events'].append(dict(event='DEFER',index=i,reason=row['screen_reason'],
+                                           observation=ctx['observation']))
+                continue
+            found=dispatch((row,c,sub,result))
+            if found:
+                if deferred:deferred[0]['result']='DEFERRED_NOT_NEEDED'
+                return found
+        if deferred:
+            return dispatch(deferred,resume=True)
     except TargetBlocked as exc:
         planner.layered_blocked.add(box['id']);failures.append(dict(target=box['id'],reason=str(exc),whole_carton=True))
     finally:record()

@@ -69,6 +69,7 @@ RECORD_ONLY_RESULT='CYCLE_COMPLETE_PRESSURE_RECORDED_NOT_GATED'
 # return runs as before) or WAIT. A grip-failed round always returns. None = unchanged.
 WAIT_NEXT='WAIT_NEXT_CARTON_AT_RELEASE'
 DIRECT_END='RELEASE_POSE_DIRECT_TO_NEXT_CARTON'
+WITHDRAW_END='WITHDRAW_END_DIRECT_TO_NEXT_CARTON'
 NEXT_ACTIONS=('DIRECT','RETURN','WAIT')
 
 
@@ -115,6 +116,7 @@ class Cycle:
         self.transfer_gate=None;self.gate_index=None;self.release_s=None
         self.rest_samples=None;self.on_transition=None
         # Direct start of the next carton from the release pose (2026-12-09); None = unchanged.
+        self.after_withdraw=None
         self.after_release=None;self.ended_at=None;self.q_end=None;self.next_decision=None
         # arrival_rule LAST_COMMAND_SENT_TRACKING (user decision 2026-12-14 "到位规则取消"): a segment ends at its last
         # command with the arm still closing on it, so the at-end / at-rest guards below (release pose, return
@@ -318,6 +320,7 @@ class Cycle:
         """Where the planned round ends: the observation arm (return_to), the
         tool-down release of the four-segment cycle, or q_start."""
         plan=self.plan or {}
+        if self.ended_at==WITHDRAW_END:return np.asarray(self.q_end,float)
         if self.ended_at==DIRECT_END:return np.asarray(self.q_release,float)   # the arm stays at the release pose
         if plan.get('q_return') is not None:return np.asarray(plan['q_return'],float)
         if self.q_release is None and getattr(self,'legacy_release',None) is not None:return self.legacy_release
@@ -350,7 +353,7 @@ class Cycle:
             self.vacuum.unclaim(released=True);self.release_confirmed=True;self.release_s=self.clock()
             self.record(kind='release_assumed_at_release_pose' if assumed else 'release_confirmed_at_release_pose',cycle_task_id=self.task_id,
                         release_pressure=pressure,q_actual=q.tolist())
-            if self.after_release is not None:
+            if self.after_release is not None and self.movements[self.release_segment+1]=='RETURN_EMPTY':
                 # 2026-12-09: empty at rest here until the job decides (direct to the next carton or the return).
                 self.transition(WAIT_NEXT,next_segment=self.release_segment+1,grip_failed=self.grip_failed);return
             self._motion(self.release_segment+1)
@@ -413,6 +416,11 @@ class Cycle:
                     else:
                         self.transition('ESTABLISH_VACUUM');self.vacuum.establish(self.task_id)
                         self.vacuum_after_s=self.clock()
+                elif self.state=='WITHDRAW_EMPTY' and self.after_withdraw is not None and not self.physical_io:
+                    end=self.plan['segments'][self.release_segment+1]['package']['prepared']['points'][-1]['q']
+                    if not self.release_confirmed or self.vacuum.holding or np.max(abs(q-end))>self.at_end_rad:
+                        raise ValueError('WITHDRAW_END_NOT_CONFIRMED')
+                    self.transition(WAIT_NEXT,next_segment=self.release_segment+2,after_withdraw=True)
                 elif self.state in ('DETACH','WITHDRAW_EMPTY'):self._advance(self.movements.index(self.state)+1)
                 elif self.state=='RETURN_EMPTY':
                     # Separate cycle: back at the start (or the observation arm,
@@ -447,20 +455,29 @@ class Cycle:
                 self._motion(self.gate_index)
             elif self.state==WAIT_NEXT:
                 # Empty, valve released and confirmed, at rest at the release pose (2026-12-09).
-                if np.max(abs(q-self.release_q()))>self.at_end_rad:raise ValueError('ROBOT_MOVED_WHILE_WAITING_AT_RELEASE')
-                try:decision=dict(self.after_release(self,q) or {})
-                except Exception as e:decision=dict(action='RETURN',reason=f'DECISION_ERROR:{type(e).__name__}:{e}'[:300])
+                withdrew=self.movements[self.release_segment+1]=='WITHDRAW_EMPTY'
+                expected=(self.plan['segments'][self.release_segment+1]['package']['prepared']['points'][-1]['q']
+                          if withdrew else self.release_q())
+                if np.max(abs(q-expected))>self.at_end_rad:raise ValueError('ROBOT_MOVED_WHILE_WAITING_AT_RELEASE')
+                if self.vacuum.holding or not self.release_confirmed:raise ValueError('RELEASE_NOT_CONFIRMED')
+                decide=self.after_withdraw if withdrew else self.after_release
+                try:decision=dict(decide(self,q) or {})
+                except Exception as e:
+                    # A stale scene, height, authorization or pressure signal can
+                    # invalidate BOTH choices. Only an explicit RETURN is safe here.
+                    if getattr(self,'guarded_layer_link',False):raise
+                    decision=dict(action='RETURN',reason=f'DECISION_ERROR:{type(e).__name__}:{e}'[:300])
                 action=decision.get('action')
                 if action not in NEXT_ACTIONS:decision=dict(decision,action='RETURN',reason='DECISION_INVALID:'+str(action));action='RETURN'
                 if action=='DIRECT' and self.grip_failed:decision=dict(decision,action='RETURN',reason='GRIP_FAILED_ALWAYS_RETURNS');action='RETURN'
                 if action=='WAIT':return
                 self.next_decision=dict(decision,waited_s=now-self.entered,q_actual=q.tolist())
                 if action=='DIRECT':
-                    self.ended_at=DIRECT_END;self.q_end=q.copy()
-                    self._complete(ended_at=DIRECT_END,q_ended=q.tolist(),next_carton=self.next_decision)
+                    self.ended_at=WITHDRAW_END if withdrew else DIRECT_END;self.q_end=q.copy()
+                    self._complete(ended_at=self.ended_at,q_ended=q.tolist(),next_carton=self.next_decision)
                     return
                 self.record(kind='next_carton_start_decision',cycle_task_id=self.task_id,**self.next_decision)
-                self._motion(self.release_segment+1)
+                self._motion(self.release_segment+(2 if withdrew else 1))
             elif self.state=='GRIP_FAILED_RELEASE':
                 # Grip not confirmed (record-and-continue): the release rule must
                 # hold at the contact pose before anything moves.

@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from types import SimpleNamespace
 import numpy as np
+import time
 
 from . import lift
 from .lift_height import LiftHeight, swept_hit
@@ -89,7 +90,7 @@ def robot_sweep_model(urdf, model, fingerprint=None):
 robot_sweep_model.cache_clear = _robot_models.clear
 
 
-def sweep(planner, height, q, start, end, boxes, scene):
+def sweep(planner, height, q, start, end, boxes, scene, cancelled=None):
     """Conservative interval boxes include the belt hinge, slider extremum and lift interior."""
     u = height.sensor['uncertainty_m']
     lo,hi = min(start,end)-u,max(start,end)+u
@@ -108,11 +109,33 @@ def sweep(planner, height, q, start, end, boxes, scene):
     # check. Construct each mechanism envelope once within this one sweep.
     # This cache never outlives q, world, mechanism or the contact policy.
     intervals={}
-    geometry_stats=dict(intervals_computed=0,intervals_reused=0)
+    batch = settings.get('batch_lift_envelope', False)
+    diagnostics = not settings.get('omit_lift_diagnostics',False)
+    stats = {k:dict(records=0,samples=0) for k in ('LIFT_PART','LIFT_STACK','ROBOT')}
+    geometry_stats=dict(intervals_computed=0,intervals_reused=0,cpu_s=0.,diagnostics=stats)
+    def check():
+        if cancelled is not None and cancelled():
+            raise ValueError('CANCELLED')
+    def sample_heights(kind):
+        stats[kind]['records']+=1
+        if diagnostics:
+            for label,h in [('START',start),('MID',(start+end)/2),('END',end)]:
+                check()
+                stats[kind]['samples']+=1
+                yield label,h
+    def diagnostic(samples):
+        if diagnostics:
+            return dict(samples=samples)
+        return dict(diagnostic_sampling='NOT_SAMPLED')
+
     def boxes_at(a,b):
+        check()
         key=(float(a),float(b))
         if key not in intervals:
-            intervals[key]=height.mechanism.boxes(a,b)
+            cpu=time.thread_time()
+            kwargs = dict(batch=True,cancelled=cancelled) if batch else {}
+            intervals[key]=height.mechanism.boxes(a,b,**kwargs)
+            geometry_stats['cpu_s']+=time.thread_time()-cpu
             geometry_stats['intervals_computed']+=1
         else:geometry_stats['intervals_reused']+=1
         return intervals[key]
@@ -125,8 +148,8 @@ def sweep(planner, height, q, start, end, boxes, scene):
         finding=swept_hit(part,height.T_base_cad,lo,hi,solids)
         if finding:
             samples=[dict(stage=label,h_m=z,hit=swept_hit(part,height.T_base_cad,z,z,solids))
-                     for label,z in [('START',start),('MID',(start+end)/2),('END',end)]]
-            robot_records.append(dict(finding,samples=samples,checked_h_interval_m=[lo,hi],
+                     for label,z in sample_heights('ROBOT')]
+            robot_records.append(dict(finding,**diagnostic(samples),checked_h_interval_m=[lo,hi],
                                       method='INTERVAL_BOX_GRID_CONVEX_HALFSPACE',
                                       scope='FIRST_HIT_PER_PART_AND_INTERVAL'))
     hit = swept_hit(mechanism(False),height.T_base_cad,lo,hi,solids)
@@ -151,6 +174,7 @@ def sweep(planner, height, q, start, end, boxes, scene):
     bounds = np.einsum('nij,nj->ni',abs(poses[:,:3,:3]),halves)
     gap = planner.site['pair_clearance']['clearance_m']
     for b in boxes_at(lo,hi):
+        check()
         if b['role']==FIXED:
             continue
         T = height.T_base_cad @ b['pose']
@@ -170,11 +194,11 @@ def sweep(planner, height, q, start, end, boxes, scene):
                 if b['id'] in allowed or stack:
                     finding.update(category=category, policy='LIFT_PART' if b['id'] in allowed else 'LIFT_STACK')
                     samples=[]
-                    for label,z in [('START',start),('MID',(start+end)/2),('END',end)]:
+                    for label,z in sample_heights(finding['policy']):
                         part=next(x for x in boxes_at(z,z) if x['id']==b['id'])
                         depth=obb_overlap_depth(height.T_base_cad@part['pose'],np.array(part['size'])/2,poses[i],halves[i])
                         samples.append(dict(stage=label,h_m=z,overlap_bound_m=float(depth),hit=bool(depth>-gap)))
-                    record['record_only'].append(dict(finding,samples=samples))
+                    record['record_only'].append(dict(finding,**diagnostic(samples)))
                     continue
                 return dict(record,status='SWEEP_STACK_BLOCKED',**finding)
     return dict(record,status='CLEAR',stack_obstacles=len(objects))

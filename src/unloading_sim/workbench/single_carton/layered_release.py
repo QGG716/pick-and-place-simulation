@@ -37,12 +37,13 @@ def transverse(measurement):
     return measurement['layer']=='LOWER' or measurement.get('upper_followup_transverse', False)
 
 
-def points(bindings, policy, belts):
+def points(bindings, policy, belts, *, compact=False):
+    limit = 2 if compact else 3
     if not transverse(bindings[0]['layer_measurement']):
         region = policy['position_region']
         a,b = region['x_m']
         y = float(np.mean(region['y_m']))
-        return [dict(xy=[x,y],receiver=None,coordinates='TCP') for x in dict.fromkeys(((a+b)/2,a,b))]
+        return [dict(xy=[x,y],receiver=None,coordinates='TCP') for x in dict.fromkeys(((a+b)/2,a) if compact else ((a+b)/2,a,b))]
     fits = []
     for belt in belts:
         extent = np.array([belt['x_m'],belt['y_m']])
@@ -78,14 +79,16 @@ def points(bindings, policy, belts):
         axis = int(np.argmax(room))
         if room[axis] > .002:
             for sign in (-1, 1):
+                if len(result)>=limit:break
                 add(b, xy + sign*np.eye(2)[axis]*(room[axis]-.002))
         return result
     for b,xy,_ in fits:
+        if len(result)>=limit:return result
         add(b,xy)
     b,xy,room = max(fits,key=lambda f:(min(f[2]),max(f[2])))
     axis = int(np.argmax(room))
     for sign in (-1,1):
-        if len(result)==3:
+        if len(result)>=limit:
             break
         if room[axis]>.002:
             add(b,xy+sign*np.eye(2)[axis]*(room[axis]-.001))
@@ -147,12 +150,8 @@ def yz_seed(model, goal, qe):
 
 def option(planner,box,nominal,actual,point,belt,qe,sub,tag,client,cancelled,row):
     if (getattr(planner,'site',{}).get('layered_pick') or {}).get('direct_lazy_poses'):
-        from .layered_direct import context
-        data=context(planner,box,cancelled)['data']
-        pair=dict(tcp=np.round(nominal,7).tolist(),point=list(point),belt=None if belt is None else belt['id'])
-        combinations=data.setdefault('release_combinations',[])
-        if pair not in combinations:combinations.append(pair)
-        if len(combinations)>9:raise ValueError('DIRECT_RELEASE_COMBINATION_LIMIT')
+        from .layered_direct import context, reserve_release
+        reserve_release(context(planner,box,cancelled),box,nominal,point,belt)
     goal,rel,detail = goal_for(box,nominal,actual,point,belt,planner.release_policy['start_height_m'])
     row['layered_goal'] = detail
     if goal is None:

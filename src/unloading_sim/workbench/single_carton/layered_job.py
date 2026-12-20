@@ -33,7 +33,7 @@ def validate_prepared(observation,scene,targets):
     upper=first['layer_measurement']['layer']=='UPPER'
     points=first['layered_points']
     if (faces not in ([['front']] if upper else [['top'],['front'],['top','front']])
-            or not 1<=len(points)<=3 or any(bool(p['receiver'])!=lr.transverse(first['layer_measurement']) for p in points)
+            or not 1<=len(points)<=(2 if ticket.get('compact') else 3) or any(bool(p['receiver'])!=lr.transverse(first['layer_measurement']) for p in points)
             or len({((p['receiver'] or {}).get('id'),tuple(p['xy'])) for p in points})!=len(points)
             or any(p['receiver'] and p['receiver']['id'] not in ('layout_part_356','layout_part_387') for p in points)
             or (alternate and (alternate['id']!=first['id'] or alternate['layered_points']!=points
@@ -116,13 +116,15 @@ class LayerSession:
         self.sequence+=1
         self.events.append(dict(kind='NEW_LAYER',sequence=self.sequence,top_m=self.layer,bottom_m=self.bottom))
 
-def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled,session=None):
+def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelled,session=None,*,predict=False):
     """The frozen returns are assumed static only in this simulation. Keep every RGB-D obstacle."""
-    planner.authority.invalidate()
-    board.locks.prepare()
+    if not predict:
+        planner.authority.invalidate()
+        board.locks.prepare()
     if cancelled():
         raise ValueError('CANCELLED')
     config=planner.site
+    compact=config["layered_pick"].get("compact_candidates",False)
     limits=ll.travel(height)
     policy=planner.release_policy
     low,high=limits['h_m']
@@ -142,7 +144,7 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
         usable=[x for x in a if requests[x['id']]['target_m'] is not None]
         if not usable:
             raise ValueError('BELOW_MINIMUM_PENDING')
-        proposed=lr.points(faces,policy,usable)
+        proposed=lr.points(faces,policy,usable,compact=compact)
         if not proposed:
             raise ValueError('NO_TRANSVERSE_FOOTPRINT_FITS')
         first=proposed[0]['receiver']
@@ -157,10 +159,16 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
                                           reuse=session.reading is not None)
     case.update(request_mm=desired,initial_mm=initial)
     def check(lo,hi):
-        return ll.sweep(planner,height,observation.q_start,lo,hi,boxes+faces,scene)
+        return ll.sweep(planner,height,observation.q_start,lo,hi,boxes+faces,scene,cancelled)
     if lr.transverse(measurement):
         case['proposed_points']=proposed
-    state,feedback=board.prepare(desired,height,check,cancelled)
+    if predict:
+        if desired!=initial:
+            raise ValueError('HEIGHT_CHANGE_REQUIRES_EMPTY_RETURN')
+        state,feedback=height.canonical(initial),None
+        case.update(simulated_clearance='PREVIOUS_LANDING_OCCUPIED',board_events=[])
+    else:
+        state,feedback=board.prepare(desired,height,check,cancelled)
     if session is not None and lr.transverse(measurement):
         session.reading=board.mm
     if cancelled():
@@ -175,7 +183,7 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
             request['feedback_m']=b['top_z_m']
         belts=[b for b in belts if requests[b['id']]['target_m'] is not None and
                abs(b['top_z_m']-requests[b['id']]['target_m'])<=board.control['arrival_tolerance_mm']/1000+1e-8]
-    points=lr.points(faces,policy,belts)
+    points=lr.points(faces,policy,belts,compact=compact)
     if not points:
         raise ValueError('NO_TRANSVERSE_POINT_AT_CONFIRMED_HEIGHT')
     case.update(points=points,feedback=feedback,simulated_state=state)
@@ -185,6 +193,7 @@ def prepare(planner,observation,boxes,scene,box,faces,height,board,case,cancelle
     rebound=[chosen[0] if b['id']==box['id'] else b for b in boxes]
     ticket=dict(target=box['id'],observation=scene['observation_id'],start=list(observation.q_start),state=state,
                 geometry=digest(chosen[0]),generation=board.generation)
+    if compact:ticket['compact']=True
     frozen=SimpleNamespace(**vars(observation))
     frozen.lift_state=state
     frozen.simulated_preparation=True
@@ -223,6 +232,8 @@ class SimulatedIO:
         self.board.locks.stationary=False
         for row in package['prepared']['points']:
             self.q=row['q']
+        if hasattr(self,'on_motion'):
+            self.on_motion(package['prepared']['send_duration_s'])
         self.board.now+=package['prepared']['send_duration_s']
         self.board.locks.stationary=True
         return self.task
@@ -239,6 +250,7 @@ class SimulatedIO:
 
     def establish(self,task):
         self.confirm()
+        if hasattr(self,'before_grip'):self.before_grip()
         self.valves.append('SIMULATED_GRIP')
         self.holding=self.board.locks.holding=True
 
@@ -257,9 +269,16 @@ class SimulatedIO:
                     kpa=-65. if self.valves[-1:]==['SIMULATED_GRIP'] else 0.)
 
 
-def run_cycle(planner,plan,board,confirm,case):
+def run_cycle(planner,plan,board,confirm,case,*,link=None,gate=None,actual_start=None):
     from . import release_pose as rp
+    drop=plan.get('receiver_drop_assumption') or {}
+    if (drop.get('previous_drop') or {}).get('offline_layer_pair') and gate is None:
+        raise ValueError('MISSING_PREVIOUS_RECEIVER_GATE')
     io=SimulatedIO(planner,plan,board,confirm)
+    if actual_start is not None:
+        io.q=list(actual_start)
+    if link is not None:
+        io.on_motion=link.motion
     chosen=plan['release_pose']['evidence']['release_region']['chosen']
     case['chosen']=chosen
     record=case['simulation']=dict(valves=io.valves,states=[],physical='NOT_RUN',pressure_source='SIMULATED')
@@ -292,6 +311,17 @@ def run_cycle(planner,plan,board,confirm,case):
                 raise ValueError('RELEASE_GAP_OR_FOOTPRINT_CHANGED')
         record['authorized']=True
     cycle=Cycle(io,io,planner.site['vacuum'],lambda **e:None,contact,release,clock=lambda:board.now)
+    if link is not None:
+        cycle.guarded_layer_link=True
+        if plan['segments'][-2]['stage']=='withdraw':
+            cycle.after_withdraw=link.decide
+        else:
+            cycle.after_release=link.decide
+    if gate is not None:
+        cycle.transfer_gate=dict(remaining_s=gate.remaining,evidence=gate.evidence)
+        # Bound the wait before suction. The Cycle checks the gate again
+        # immediately before submitting the merged segment.
+        io.before_grip=gate.before_grip
     cycle.ready(case['key'],plan)
     cycle.start()
     for _ in range(200):
@@ -300,7 +330,9 @@ def run_cycle(planner,plan,board,confirm,case):
             break
         board.now+=.1
         cycle.tick()
-    record.update(state=cycle.state,reason=cycle.reason,pressure=cycle.pressure_evidence(),may_hold=io.holding,
+    record.update(release_s=cycle.release_s,release_confirmed=cycle.release_confirmed,
+                  ended_at=cycle.ended_at,decision=cycle.next_decision,
+                  state=cycle.state,reason=cycle.reason,pressure=cycle.pressure_evidence(),may_hold=io.holding,
                   release_attempted=cycle.release_attempted,release_sent=cycle.release_sent,
                   q_end=list(io.q),tracking='SIMULATED_EXACT_PREPARED_SAMPLES')
     if cycle.state!='COMPLETE' or not record.get('authorized'):
@@ -402,13 +434,31 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
         case['planning_s']=time.monotonic()-started
         case['motion_planning_s']=time.monotonic()-plan_started
         confirm()
-        run_cycle(planner,plan,board,confirm,case)
+        link=getattr(session,'link',None) if setting.get('direct_layer_pair') else None
+        if link is not None:
+            link.arm(planner,plan,board,confirm,case,session,observation,boxes,scene,head,obs,height,log,cancelled)
+        try:
+            if link is None:
+                run_cycle(planner,plan,board,confirm,case)
+            else:
+                run_cycle(planner,plan,board,confirm,case,link=link)
+        except BaseException:
+            if link is not None:link.close()
+            raise
         if layer_mode:
             session.q=list(case['simulation']['q_end'])
             session.taken.add(box['id'])
             if setting.get('refresh_hidden_top'):
                 session.removed.append(box)
         case['total_virtual_s']=board.now-virtual_start
+        if link is not None:
+            try:
+                link.finish()
+                case['link'].update(total_virtual_s=board.now-virtual_start,
+                    feedback_virtual_s=board.feedback_wait_s-wait_start,
+                    lift_virtual_s=board.motion_s-motion_start)
+            finally:
+                link.close()
         case['serial_cycle_estimate_s']=case['planning_s']+case['total_virtual_s']
         return plan
     finally:

@@ -192,7 +192,9 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         try:
             guard('BEFORE_DISPATCH')
             result=task._plan_cycle(observation,boxes,folder,task_progress,selected,
-                lambda:stop.is_set() or cancelled() or owner.closed or owner.task_generation!=generation,scene,deadline)
+                lambda:stop.is_set() or cancelled() or owner.closed or owner.task_generation!=generation
+                       or (bool((owner.site.get('layered_pick') or {}).get('direct_lazy_poses'))
+                           and owner.authority.session!=session),scene,deadline)
             guard('PLAN_EVIDENCE_COMPLETE')
             if finalize is not None:finalize(result,guard)
             guard('FINALIZE_COMPLETE')

@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 os.environ.setdefault('M710_MOVEIT_INSTALL_PREFIX',str(ROOT/'install/moveit-dev24'))
-sys.path[:0]=[str(ROOT/'src'),str(ROOT/'docs/evidence/20261219_layered'),str(ROOT/'tools')]
+sys.path[:0]=[str(ROOT/'src'),str(ROOT/'docs/evidence/20261220_layered_r3'),str(ROOT/'tools')]
 from replay import inputs,read
 from unloading_sim.workbench import plan_record
 from unloading_sim.workbench.single_carton.config import load
@@ -15,6 +15,8 @@ from unloading_sim.workbench.controlled.trajectory import Authority
 from unloading_sim.workbench.ui import load_mapping,URDF,URDF_SHA
 from unloading_sim.workbench.coordinates import Installation,CoordinateModel
 import viewer_failure_paths as FP
+import layered_review_records as review
+import time
 
 def display_reports(folder):
  reports=[read(f) for f in folder.rglob('*layered-search.json')]
@@ -23,23 +25,42 @@ def display_reports(folder):
 
 import tkinter as tk
 from tkinter import ttk
-p=argparse.ArgumentParser();p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',choices=['layered-r4-verified'],default='layered-r4-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
-config=ll.simulated_config(load(ROOT/'outputs/workbench/layered-r2.json'))
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path);p.add_argument('--sequence');p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',choices=['layered-r4-verified'],default='layered-r4-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
+config=ll.simulated_config(load(ROOT/'outputs/workbench'/('layered-r5.json' if args.root else 'layered-r2.json')))
 height=ll.LiftHeight(config,ROOT)
 ins=Installation.load(config['execution']['installation']);model=CoordinateModel(URDF,URDF_SHA,ins.world_from_base,ins.tool)
 planner=SinglePlanner(config,load_mapping(config['execution']['mapping']),Authority('eco65_single_carton_segment_v1'),model)
+collections=review.groups(args.root,ROOT/'outputs'/args.group)
+if not collections:p.error('找不到离线回放结果')
 entries=[]
-for mode,label in [('layered-r4-verified','本轮单箱')]:
- for path in sorted((ROOT/'outputs'/mode).glob('*/result.json')):
+groups={}
+previous={}
+for label,files in collections.items():
+ rows=groups[label]=[]
+ last=None
+ for path in files:
   d=read(path)
   status='待重观测' if d.get('refresh_required') else '通过' if d['status']=='PLAN_READY' else '未通过'
   frame=Path(d['task']).name[:8]
-  entries.append((f"{label}  {d['key']}  {frame} 的 {d['target']} 号箱  {status}",path,d))
-entries.sort(key=lambda e: (not (e[2]['key']==(args.case or '79ad42bb-0') and args.group in str(e[1])),e[0]))
-root=tk.Tk();root.title('ECO65 第四轮抓放复核 · 2026-12-20 · 离线三维查看器');root.geometry('1580x1000')
-passed=sum(d['status']=='PLAN_READY' for _,_,d in entries)
-ttk.Label(root,text=f'本轮共 {len(entries)} 箱 · 成功 {passed} · 未通过 {len(entries)-passed} · 离线三维复核',font=('',12)).pack(fill='x')
-bar=ttk.Frame(root);bar.pack(fill='x');choice=tk.StringVar(value=entries[0][0]);combo=ttk.Combobox(bar,textvariable=choice,values=[e[0] for e in entries],state='readonly',width=85);combo.pack(side='left')
+  item=(f"{label}  {d['key']}  {frame} 的 {d['target']} 号箱  {status}",path,d)
+  rows.append(item);entries.append(item)
+  if last and last.get('executed'):previous[path]=last
+  last=d.get('link')
+main=next(iter(groups.values()))
+selected=next((name for name,rows in groups.items() if (not args.sequence or args.sequence in name)
+               and (not args.case or any(e[2]['key']==args.case for e in rows))),None)
+if selected is None:p.error('未找到所选箱或组')
+start=next((e for e in groups[selected] if e[2]['key']==(args.case or '79ad42bb-0')),groups[selected][0])
+root=tk.Tk();root.title('ECO65 分层抓放复核 · 2026-12-20 · 离线三维查看器');root.geometry('1580x1000')
+passed=sum(d['status']=='PLAN_READY' for _,_,d in main)
+ttk.Label(root,text=f'单箱对照 {len(main)} 箱 · 通过 {passed} · 未通过 {len(main)-passed} · 连续记录单独计数 · 离线模拟',font=('',12)).pack(fill='x')
+bar=ttk.Frame(root);bar.pack(fill='x')
+group=tk.StringVar(value=selected)
+group_selector=ttk.Combobox(bar,textvariable=group,values=list(groups),state='readonly',width=21)
+group_selector.pack(side='left')
+choice=tk.StringVar(value=start[0])
+combo=ttk.Combobox(bar,textvariable=choice,values=[e[0] for e in groups[selected]],state='readonly',width=65)
+combo.pack(side='left')
 phase=tk.StringVar(value='起始高度');ph=ttk.Combobox(bar,textvariable=phase,values=['起始高度','目标高度'],state='readonly',width=14);ph.pack(side='left')
 failure_bar=ttk.Frame(root);failure_bar.pack(fill='x')
 ttk.Label(failure_bar,text='失败线路（曾被拒绝，未下发）').pack(side='left')
@@ -56,12 +77,18 @@ def objects(manager,hide=None):
  for obj in orig(manager,hide):
   if obj[0] in state['hits']:obj=(*obj[:4],(1,.08,.08,.30))
   out.append(obj)
+ drop=state.get('drop')
+ if drop:
+  motion=state['view'].motion if state['view'] else None
+  entry=motion.timeline.entry(motion.t) if motion and motion.timeline else None
+  if not entry or entry['stage'] in ('approach','contact'):
+   out.append((drop['id'],'上一箱落箱包络',np.array(drop['pose']),np.array(drop['size'])/2,(.16,.65,1.,.45)))
  return out+state['extras']
 scene_gpu.task_objects=objects
 
 def details():
  w=tk.Toplevel(root);w.title('本轮审查与已知限制');w.geometry('1050x780');t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
- t.insert('end',(ROOT/'docs/evidence/20261220_layered_r4/README.md').read_text());t.configure(state='disabled')
+ t.insert('end',(ROOT/'docs/evidence'/('20261220_layered_r5' if args.root else '20261220_layered_r4')/'README.md').read_text());t.configure(state='disabled')
 ttk.Button(bar,text='本轮说明',command=details).pack(side='left')
 
 def overview():
@@ -74,10 +101,10 @@ def overview():
  table.pack(fill='both',expand=True)
  for name,color in [('pass','#087248'),('refresh','#b45309'),('fail','#b42318')]:table.tag_configure(name,foreground=color)
  rows={}
- for label,path,d in entries:
+ for label,path,d in main:
   ok=d['status']=='PLAN_READY'; refresh=bool(d.get('refresh_required'))
   receiver=(d.get('chosen') or {}).get('receiver')
-  reason='完整抓放和空返通过' if ok else '箱底包络占用释放余量，需要重观测' if refresh else '脱垛时持箱与支撑包络重叠'
+  reason='完整抓放和空返通过' if ok else '箱底包络占用释放余量，需要重观测' if refresh else d.get('error','未通过')[:65]
   seconds=d.get('motion_planning_s')
   item=table.insert('',tk.END,values=[d['key'],'通过' if ok else '待重观测' if refresh else '未通过',
       {'top':'顶吸','front':'正吸'}.get(d.get('grip'),'—'),d.get('seals','—'),
@@ -86,13 +113,16 @@ def overview():
   rows[item]=label
  def jump(event):
   item=table.identify_row(event.y)
-  if item in rows:choice.set(rows[item]);show();w.destroy()
+  if item in rows:group.set(next(iter(groups)));select_group();choice.set(rows[item]);show();w.destroy()
  table.bind('<Double-1>',jump)
 ttk.Button(bar,text='22 箱总览',command=overview).pack(side='left')
 
 def show(*_):
  _,path,d=next(e for e in entries if e[0]==choice.get());obs,scene,boxes,head=inputs(d)
  planpath=path.parent/'plan/complete-plan-NOT-EXECUTABLE.json';plan=plan_record.load(planpath) if planpath.exists() else None
+ plan=review.executed(plan,d)
+ state['drop']=((previous.get(path) or {}).get('condition',{}).get('previous_drop',{})).get('object')
+ notes=review.annotations(d,previous.get(path))
  mm=d.get('request_mm') if phase.get()=='目标高度' else d.get('initial_mm')
  if plan is not None or d.get('simulated_state'):liftstate=d.get('simulated_state') or d.get('frozen_lift');mm=None
  else:liftstate=height.canonical(mm) if mm is not None else d.get('frozen_lift')
@@ -128,6 +158,9 @@ def show(*_):
   link=d['recorded_refresh']
   reason+=f"  换帧 {link['source'][:8]} → {link['destination'][:8]}，旧→新编号 {link['matched_indices']}"
  diagnosis_line.configure(foreground='#087248' if d['status']=='PLAN_READY' else '#b45309' if d.get('refresh_required') else '#b42318')
+ if (d.get('link') or {}).get('executed'):
+  reason=reason.replace('抓放与返回全部通过','抓放通过，已直达下一箱')
+ if notes:reason+=' · '+notes[0]
  diagnosis.set(reason)
 
  for event in d.get('board_events',[]):
@@ -178,6 +211,8 @@ def show(*_):
                  np.array(observed['pose']),np.array(observed['size_m'])/2+.003,(1,.2,.05,.48)))
  if native.exists():
   scene=read(native)
+ if state['drop']:
+  scene=dict(scene,world=[o for o in scene['world'] if o['id']!=state['drop']['id']])
  if d.get('chain_prediction'):
   taken=set(d['chain_prediction'].get('taken',[]));boxes=[b for b in boxes if b['id'] not in taken]
  views=[]
@@ -189,6 +224,21 @@ def show(*_):
     failure=record['result'].get('path_failure') or record['result'].get('failure') or {}
     v['hit_ids']=failure.get('pair',v['hit_ids']);views.append(v)
  views.sort(key=lambda v:v['kind']!='COLLISION')
+ # A support rejection has a support ID and a contact state, but no generic
+ # pair. Show the earliest recorded failing edge of each complete probe path.
+ support=[]
+ for hit in review.support_failures(path.parent/'plan',target['id']):
+  folder=path.parent/'plan'/hit['search']
+  rec=read(folder/hit['file'])
+  q=rec['request']
+  detail=rec['result']['path_failure']
+  title='脱垛段 · 持箱与下层支撑包络重叠'
+  progress=FP._progress(folder,q,detail)
+  support.append(dict(kind='COLLISION',stage='detach',target=target['id'],attachment=q.get('attachment'),
+      hit_ids=[hit['support']],world=q.get('world'),path=FP._until_failure(folder,q,detail),
+      label=f"{title} · {hit['profile']} · 抓姿索引 {hit['search'].rsplit('-',1)[-1]}",
+      text=f"{title} · 检查路径 {progress:.2%} 处，采样边位置 {hit['index']:g}"))
+ views=support+views
  labels=['观测/升降结果']+[f"{i+1}. {v['label']}" for i,v in enumerate(views)]
  failure_combo.configure(values=labels)
  if state.get('selected_path')!=path:
@@ -217,16 +267,18 @@ def show(*_):
    margin=d['release_margins'][0]
    lines.append(f"保留落差 50 mm · 带高误差 {margin['uncertainty_m']*1000:.1f} mm · 碰撞间隙 {margin['clearance_m']*1000:.1f} mm")
   source_frames={Path(row['task']).name[:8] for _,folder,row in entries if
-                 folder.parent.parent.name=='layered-r4-chain' and row.get('refresh_required') and
+                 folder.parent.parent.name in ('linked','layered-r4-chain') and row.get('refresh_required') and
                  read(Path(row['task'])/'observation.json')['observation_id']==obs['observation_id']}
   links=[(row['recorded_refresh'],row) for _,folder,row in entries if
-         folder.parent.parent.name=='layered-r4-chain' and row.get('recorded_refresh') and
+         folder.parent.parent.name in ('linked','layered-r4-chain') and row.get('recorded_refresh') and
          row['recorded_refresh']['source'][:8] in source_frames]
   for link,row in links:
    if [d['target'],row['target']] in link['matched_indices'] and row['status']=='PLAN_READY':
-    lines.append(f"同作业后续观测 {link['destination'][:8]} · 箱 {row['target']} · {row['seals']} 盘 · 完整通过。选择第四轮连续 {row['key']} 查看。")
+    lines.append(f"同作业后续观测 {link['destination'][:8]} · 箱 {row['target']} · {row['seals']} 盘 · 完整通过。选择同层衔接 {row['key']} 查看。")
     break
- if chosen_failure:lines.insert(1,chosen_failure['text']+'；这条记录被拒绝，未下发。')
+ if chosen_failure:
+  lines[1]=f"目标箱 {d['target']} · 起始读数 {d.get('initial_mm')} mm → 请求 {d.get('request_mm')} mm"
+  lines.insert(1,chosen_failure['text']+'。这条记录被拒绝，未下发。')
  if d.get('counterfactual'):lines.insert(1,'独立假设诊断：预设到位或修改模拟上限，不能证明从现场起点升降可行。')
  for ev in d.get('board_events',[]):
   if ev.get('pair'):lines.append('升降拒绝对象 '+ ' 与 '.join(ev['pair']))
@@ -251,14 +303,24 @@ def show(*_):
  direct_start=len(lines)
  for rd in display_reports(path.parent/'plan'):
   if 'seal_batches' in rd:
-   lines.append(f"本次搜索：具体抓姿 {len(rd['candidates'])}/3；网格 {rd['grid_scans']}；数值可达估计 {rd['numerical_reach_estimates']}；密封批次 {rd['seal_batches']}；完整派发 {len(rd['planning_order'])}；共享点 {len(rd['points'])}；组合 {len(rd.get('release_combinations',[]))}；选姿 {rd['times']['direct']+rd['times']['seal']:.3f}s / 预检 {rd['times']['precheck']:.3f}s / 完整规划 {rd['times']['full']:.3f}s")
+   cap=2 if (d.get('layered_configuration') or {}).get('compact_candidates') else 3
+   actual=len(rd.get('used_points',[])) if 'events' in rd else len(rd['points'])
+   lines.append(f"抓姿 {len(rd['candidates'])}/{cap} · 密封批次 {rd['seal_batches']} · 完整派发 {len(rd['planning_order'])} · 释放点 {actual} · 组合 {len(rd.get('release_combinations',[]))} · 选姿 {rd['times']['direct']+rd['times']['seal']:.3f}s / 预检 {rd['times']['precheck']:.3f}s / 完整规划 {rd['times']['full']:.3f}s")
    lines.extend(f"姿态 {r['index']+1} {r['face']}：预计 {r['anticipated_seals']} / 精确 {r['seals']} 盘，真空未测；{r.get('result',r['screen'])}；{r['basis']}" for r in rd['candidates'])
-   state['caption'].append(f"实际抓姿 {len(rd['candidates'])}/3 · 网格0 / 数值估计0 · 完整派发 {len(rd['planning_order'])} · 未生成名额 {3-len(rd['candidates'])}")
-   slots=[('front',i) for i in range(3)] if d.get('height',{}).get('layer')=='UPPER' else [('top',0),('top',1),('front',2)]
+   state['caption'].append(f"实际抓姿 {len(rd['candidates'])}/{cap} · 完整派发 {len(rd['planning_order'])} · 未生成名额 {cap-len(rd['candidates'])}")
+   slots=[('front',i) for i in range(cap)] if d.get('height',{}).get('layer')=='UPPER' else [('top',0),('top',1),('front',2)]
    for face,slot in slots:
     if not any(r['face']==face and r['slot']==slot for r in rd['candidates']):
-     lines.append(f"{face} 后备 {slot+1}："+('区间为空或重复，未检查具体姿态' if [face,slot] in rd['slots'] else '尚未生成；密封、逆解、派发均为0'))
+     if face=='front' and slot==2 and cap==2:
+      if len(rd['candidates'])<cap:
+       lines.append('正吸补位 · 仅在顶吸名额未用完且正面可靠时可用')
+     else:
+      name='顶吸' if face=='top' else '正吸'
+      lines.append(f"{name} {slot+1} · "+('区间为空或重复，未检查具体姿态' if [face,slot] in rd['slots'] else '尚未生成'))
  direct_lines=lines[direct_start:];lines=lines[:direct_start];lines[1:1]=direct_lines
+ lines[1:1]=notes
+ if any(x.get('diagnostic_sampling')=='NOT_SAMPLED' for e in d.get('board_events',[]) for x in e.get('record_only',[])+e.get('record_only_robot_findings',[])):
+  lines.insert(1,'升降已检查完整区间，额外三点诊断未采样。')
  lines.append('绿：旧版运动学见证或完整通过；紫：已拒绝抓姿；红：碰撞对象；黄：实际尝试；蓝：旧版预接触见证。冻结画面、假板卡、接收区清空均为仿真假设。')
  text.configure(state='normal');text.delete('1.0','end');text.insert('end','\n'.join(lines));text.configure(state='disabled')
  if state['view'] is None:
@@ -282,7 +344,36 @@ def show(*_):
  if chosen_failure:
   view.motion.sync(manager)
   if view.motion.timeline is not None:view.motion.seek(view.motion.timeline.total)
-combo.bind('<<ComboboxSelected>>',show);ph.bind('<<ComboboxSelected>>',show);failure_combo.bind('<<ComboboxSelected>>',show)
+def select_group(*_):
+ state['sequence']=False
+ rows=groups[group.get()]
+ combo.configure(values=[e[0] for e in rows])
+ choice.set(rows[0][0]);show()
+def select_one(*_):
+ state['sequence']=False
+ show()
+def play_entry(i):
+ rows=groups[group.get()]
+ if i>=len(rows):
+  state['sequence']=False
+  return
+ state.update(sequence=True,index=i)
+ choice.set(rows[i][0]);show()
+ view=state['view']
+ view.motion.sync(view.manager)
+ if rows[i][2]['status']=='PLAN_READY' and view.motion.timeline:
+  state['until']=None
+  view.play_plan()
+ else:
+  state['until']=time.monotonic()+2.
+def toggle_sequence():
+ if state.get('sequence'):
+  state['sequence']=False
+  state['view'].motion.pause()
+ else:play_entry(0)
+ttk.Button(bar,text='整组播放 / 停止',command=toggle_sequence).pack(side='left')
+group_selector.bind('<<ComboboxSelected>>',select_group)
+combo.bind('<<ComboboxSelected>>',select_one);ph.bind('<<ComboboxSelected>>',select_one);failure_combo.bind('<<ComboboxSelected>>',select_one)
 show()
 def tick():
  view=state['view']
@@ -293,6 +384,11 @@ def tick():
    entry=next((e for e in view.motion.timeline.entries if e['kind']=='release'),None)
    if entry is not None:view.motion.seek((entry['t0']+entry['t1'])/2)
    state['initial_release_shown']=True
+ if state.get('sequence'):
+  until=state['until']
+  if ((until is not None and time.monotonic()>=until) or
+      (until is None and view.motion.timeline and view.motion.t>=view.motion.timeline.total)):
+   play_entry(state['index']+1)
  view.refresh();root.after(200,tick)
 tick()
 if args.capture:
