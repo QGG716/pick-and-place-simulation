@@ -1,3 +1,22 @@
+# December 20: third-round direct lazy poses (offline, default OFF)
+
+User task `codex_task_20261220_layered_third_round.md`, on local second-round `e40ea7bf`.
+`layered_pick.direct_lazy_poses` defaults false, takes precedence over the second-round numerical estimate.
+New implementation in `layered_direct.py`: cup-group dimension intervals, a single registered TCP before exact
+sealing, lazy upper front / lower top-top-front search, at most three distinct poses per frozen observation/target.
+Rejected seals spend a slot. Same planner/task copies and grip faces share the ledger; a fresh benchmark session
+is an independent experiment. No face grid or numerical reach estimator in this mode. Old mode remains for comparison.
+Analytical wrist cross-sections are INCONCLUSIVE, never an execution permit. All native checks and motion budgets remain.
+
+Evidence `docs/evidence/20261220_layered_r3/`: 22 main targets, 13 complete vs second-round 14; upper remains 8/8.
+Regression `06e49d08-1`: new second top is 9 cups but no approach IK, old second 6 cups succeeds. Keep the new mode OFF
+for field use. `06e49d08-0` retains second top 6 cups. Separate e324 preset at simulated 639 mm retains 8 cups / belt356;
+main e324 still lift-blocked. Four continuous groups: 9 attempts / 5 complete. Repeated timing and full quality tables
+are in the evidence folder; fewer poses does not guarantee faster complete planning (horizontal vs vertical front grip).
+Viewer `tools/view_layered_review.py` includes both rounds, attempted/rejected/passed/ungenerated states and timings;
+it never generates backups for display. Physical acceptance NOT_RUN. No device connection, field-tree/entry/firmware
+change, speed increase, native change (dev24), or deployment.
+
 # December 20: second-round offline layered pick and lift-only record contacts
 
 User task `codex_task_20261220_layered_second_round.md`, with the subsequent decision “横带的碰撞，只记录，不否决”

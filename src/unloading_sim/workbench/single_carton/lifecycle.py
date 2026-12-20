@@ -151,6 +151,8 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         owner.task_generation+=1;generation=owner.task_generation
         if not isolated:owner.authority.invalidate()
         session=owner.authority.session
+        if (owner.site.get('layered_pick') or {}).get('direct_lazy_poses') and not hasattr(owner,'direct_pose_ledgers'):
+            owner.direct_pose_ledgers={}
         task=copy.copy(owner)
         # A drop obstacle handed to this task (planner.next_drop_obstacle, decision L)
         # is consumed by it, never left on the owner for a later task.

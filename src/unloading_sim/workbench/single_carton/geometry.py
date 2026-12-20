@@ -797,7 +797,7 @@ def bound_top_face(box,search):
     return None
 
 
-def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, precontact_m=.03, layered_start=None):
+def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, precontact_m=.03, layered_start=None, layered_direct=None):
     search=contact_search_settings(search)
     if search and 'precontact_m' in search:precontact_m=float(search['precontact_m'])
     ids = topology.get('connected_cup_ids')
@@ -842,6 +842,10 @@ def contact_candidates(box, tool, topology, search=None, *, margin_m=.003, preco
         return trees[id(face)][1]
     if layered_start is not None:
         from .layered import candidates as layered_candidates
+        if layered_direct is not None:
+            from .layered_direct import candidates
+            return candidates(box,search,(ids,rings,ring_lists,lip_points,center,normal,physical,projections,
+                              passive,margin_m,precontact_m,face_tree),*layered_start,context=layered_direct)
         return layered_candidates(box,search,(ids,rings,ring_lists,lip_points,center,normal,physical,projections,
                                               passive,margin_m,precontact_m,face_tree),*layered_start)
     top_face=bound_top_face(box,search)

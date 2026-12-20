@@ -1602,6 +1602,10 @@ class SinglePlanner(EmptyPlanner):
             # Resident worker: cancel this request by id at the deadline; the
             # worker replies and stays usable for later tasks.
             stop=lambda:(cancelled is not None and cancelled()) or time.monotonic()>=deadline
+        direct=getattr(self,'direct_dispatch_ledger',None)
+        if direct is not None:
+            direct.setdefault('native_dispatches',[]).append(dict(name=name,operation=payload.get('op',payload.get('operation')),
+                seed_count=len(payload.get('ik_seeds',payload.get('seeds',[])))))
         future=entry[1].submit(timing.native_request,client,payload,timeout=min(timeout,left+DEADLINE_IPC_GRACE_S),
                                cancelled=stop,record=name)
         try:return future.result(timeout=max(0.,deadline-time.monotonic()))
@@ -2022,7 +2026,10 @@ class SinglePlanner(EmptyPlanner):
                 q=self.wrist_reference
                 lo,hi,_,_=self.limits.arrays()
                 opts['layered_start']=(self.coordinate_model.tcp(q),q[5],(lo[5],hi[5]))
-                if self.site['layered_pick'].get('second_top_reachable_max_seals'):
+                if self.site['layered_pick'].get('direct_lazy_poses'):
+                    from .layered_direct import context
+                    opts['layered_direct']=context(self,box,cancelled)
+                elif self.site['layered_pick'].get('second_top_reachable_max_seals'):
                     from .layered_reach import Estimate
                     def stop_estimate():
                         if cancelled is not None and cancelled():return True
@@ -6633,6 +6640,8 @@ class SinglePlanner(EmptyPlanner):
             failures.append(dict(target=box['id'],reason=str(e)));return None
         if getattr(self,'layered_active',False):
             from .layered import search
+            if self.site['layered_pick'].get('direct_lazy_poses'):
+                from .layered_direct import search
             return search(self,q,world,box,candidates,folder,progress,cancelled,failures)
         if self.release_policy is not None and (self.cycle_policy is None or observation_cycle(self)) and candidates:
             # The release orientation follows this target's contact orientation
@@ -6890,6 +6899,8 @@ class SinglePlanner(EmptyPlanner):
             from .layered_job import validate_prepared
             validate_prepared(observation,scene,selected_targets(boxes,selected))
             self.layered_blocked=set()
+            if self.site['layered_pick'].get('direct_lazy_poses'):
+                self.direct_observation_id=scene['observation_id']
         self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
         # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
         # audits still hold its workers; they finish before this task takes them. On their own

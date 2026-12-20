@@ -1,0 +1,5749 @@
+[
+  {
+    "group": "e324c69d-0-timeline",
+    "stop": "LAYER_PREPARATION_REJECTED",
+    "layers": [
+      {
+        "kind": "NEW_LAYER",
+        "sequence": 1,
+        "top_m": 0.24985061884604892,
+        "bottom_m": 0.12291103021904429
+      }
+    ],
+    "moves": 0,
+    "remaining": [
+      0,
+      1,
+      3,
+      7,
+      8
+    ],
+    "cases": [
+      {
+        "key": "e324c69d-0-chain-0",
+        "status": "NO_PLAN",
+        "error": "ValueError: SWEEP_STACK_BLOCKED",
+        "layer": "LOWER",
+        "preparation_s": 2.688100208004471,
+        "motion_s": null,
+        "total_s": 2.690459221994388,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": null,
+        "virtual_s": null,
+        "lift_virtual_s": 0.0,
+        "settle_virtual_s": 1.6500000000000001,
+        "candidates": [],
+        "first_hit": false,
+        "counts": {
+          "poses": 0,
+          "screens": 0,
+          "full": 0,
+          "points": 0,
+          "ik_request_records": 0,
+          "ik_seed_replies": 0,
+          "returned_ik_branches": 0,
+          "detach_records": 0
+        },
+        "native_records": [],
+        "failure_pairs": []
+      }
+    ]
+  },
+  {
+    "group": "b3107332-1-timeline",
+    "stop": "ALL_VISIBLE_TARGETS_ATTEMPTED",
+    "layers": [
+      {
+        "kind": "NEW_LAYER",
+        "sequence": 1,
+        "top_m": -0.04209054433288273,
+        "bottom_m": -0.1738089332373074
+      }
+    ],
+    "moves": 1,
+    "remaining": [
+      0
+    ],
+    "cases": [
+      {
+        "key": "b3107332-1-chain-0",
+        "status": "PLAN_READY",
+        "error": null,
+        "layer": "LOWER",
+        "preparation_s": 3.0352767779986607,
+        "motion_s": 4.896531953003432,
+        "total_s": 7.9318122870026855,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": 47.93681228700269,
+        "virtual_s": 40.005,
+        "lift_virtual_s": 2.0,
+        "settle_virtual_s": 3.3,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "top",
+            "tcp": [
+              [
+                -0.9999985150231835,
+                -2.8761965664114356e-19,
+                -0.001723354701712545,
+                -0.5938025264985027
+              ],
+              [
+                -1.871629238815088e-05,
+                0.9999410242996986,
+                0.010860367036624229,
+                -0.1103894423494036
+              ],
+              [
+                0.0017232530656621436,
+                0.010860383164041447,
+                -0.9999395394104595,
+                -0.04195751408915153
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 12,
+            "seals": 12,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.024454166475524536,
+                  0.016261197156450434
+                ],
+                "tcp_from_j1_axis_m": 0.6039762159706434,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "first_hit": true,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 3,
+          "native_dispatched": 47,
+          "ik_batch_dispatches": 5,
+          "detach_path_dispatches": 2,
+          "ik_request_records": 5,
+          "ik_seed_replies": 261,
+          "returned_ik_branches": 19,
+          "detach_records": 16
+        },
+        "times": {
+          "direct": 0.03322180800023489,
+          "seal": 0.004151429006014951,
+          "precheck": 0.6410097900006804,
+          "full": 3.5752809519981383
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-vias-0-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-vias-0-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via1-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via2-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-blend-40",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-turn-20mm",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull-native.json",
+            "status": "NATIVE_PLANNING_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/release-region-ik-top_grip_front_pull_060mm-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-transfer-sent-transfer-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/release-region-ik-top_grip_front_pull_060mm-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-transfer-sent-detach-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/release-region-ik-top_grip_front_pull_060mm-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-transfer-turn-20mm-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-sent-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-transfer-sent-detach-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-transfer-sent-transfer-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 2,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-transfer-sent-detach-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/detach-top_grip_front_pull_060mm-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-1-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          }
+        ],
+        "failure_pairs": [
+          [
+            "part_002_rigid",
+            "site_layout_layout_part_072"
+          ]
+        ],
+        "choice": {
+          "holding": {
+            "status": "PASS",
+            "minimum_margin": 9.301760406064114,
+            "hardware_validation": "NOT_RUN"
+          },
+          "index": 0,
+          "face": "top",
+          "seals": 12,
+          "contact_tcp": [
+            [
+              -0.9999985150231835,
+              -2.8761965664114356e-19,
+              -0.001723354701712545,
+              -0.5938025264985027
+            ],
+            [
+              -1.871629238815088e-05,
+              0.9999410242996986,
+              0.010860367036624229,
+              -0.1103894423494036
+            ],
+            [
+              0.0017232530656621436,
+              0.010860383164041447,
+              -0.9999395394104595,
+              -0.04195751408915153
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "direction": "-X",
+          "radius_m": 0.6039762159706434,
+          "receiver": "layout_part_356",
+          "xy": [
+            -0.3416,
+            0.0105
+          ],
+          "release_tcp": [
+            [
+              -0.004871447152387006,
+              0.9999881344309249,
+              1.9477472768648843e-18,
+              -0.32533880298587275
+            ],
+            [
+              0.9999881344309248,
+              0.004871447152386983,
+              3.278597004302218e-19,
+              -0.013954179497984264
+            ],
+            [
+              9.681766289441997e-20,
+              2.95088475099384e-18,
+              -1.0,
+              -0.04330796315781088
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "points": 3,
+          "full_audit": true,
+          "q_return": [
+            1.6062614171954213,
+            1.0471975511965976,
+            -1.9198621771937625,
+            0.5235987755982988,
+            1.5707963267948966,
+            -1.5236724369910497
+          ],
+          "landing": {
+            "rule": "RELEASED_CARTON_DROPPED_STRAIGHT_DOWN",
+            "drop_m": 0.012512128060778144,
+            "support_id": "site_layout_layout_part_356",
+            "landing_top_z_m": -0.2190752702594407,
+            "release_bottom_z_m": -0.20656314219866256
+          },
+          "coordinates": "MEASURED_FOOTPRINT_CENTRE",
+          "belt_footprint": {
+            "belt": "layout_part_356",
+            "inside": true,
+            "shortfall_m": {
+              "x_minus": 0.0,
+              "x_plus": 0.0,
+              "y_minus": 0.0,
+              "y_plus": 0.0
+            },
+            "footprint_x_m": [
+              -0.4111892472152434,
+              -0.27201033010429265
+            ],
+            "footprint_y_m": [
+              -0.08967246645602,
+              0.11067262651588014
+            ],
+            "carton_bottom_z_m": -0.17410114819946548,
+            "belt_top_z_m": -0.22410116843630576,
+            "drop_to_belt_m": 0.050000020236840276
+          }
+        }
+      },
+      {
+        "key": "b3107332-1-chain-1",
+        "status": "NO_PLAN",
+        "error": "PlanningBudgetExhausted: PLANNING_BUDGET_EXHAUSTED:SEARCH_STEP_RUNNING_AT_DEADLINE",
+        "layer": "LOWER",
+        "preparation_s": 0.5101922989997547,
+        "motion_s": 10.10153190499841,
+        "total_s": 10.611943497999164,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": null,
+        "virtual_s": null,
+        "lift_virtual_s": 0.0,
+        "settle_virtual_s": 3.3000000000000043,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "top",
+            "tcp": [
+              [
+                -0.9999738852071479,
+                -2.876125726113927e-19,
+                -0.0072269567399970815,
+                -0.5943606725395958
+              ],
+              [
+                -0.00033660475195593996,
+                0.9989147362281138,
+                0.04657506246435692,
+                -0.25423688282018375
+              ],
+              [
+                0.007219113585666174,
+                0.04657627879422946,
+                -0.9988886497767003,
+                -0.04378893976093262
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 12,
+            "seals": 11,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.026206301351435604,
+                  0.015364995734304832
+                ],
+                "tcp_from_j1_axis_m": 0.6464526290826301,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null
+          }
+        ],
+        "first_hit": false,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 3,
+          "native_dispatched": 109,
+          "ik_batch_dispatches": 21,
+          "detach_path_dispatches": 11,
+          "ik_request_records": 21,
+          "ik_seed_replies": 1237,
+          "returned_ik_branches": 100,
+          "detach_records": 51
+        },
+        "times": {
+          "direct": 0.09984485399763798,
+          "seal": 0.0036200649992679246,
+          "precheck": 0.6363601019984344,
+          "full": 8.933965718999389
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-vias-0-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-vias-0-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via1-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via2-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-blend-40",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-diagonal_45-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-diagonal_45-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-diagonal_45-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-diagonal_45-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-diagonal_45-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-diagonal_45-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-diagonal_45-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-diagonal_45-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-diagonal_45-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-lift_first-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-lift_first-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-lift_first-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-lift_first-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-lift_first-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-lift_first-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-lift_first-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-lift_first-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-lift_first-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_clearance-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_clearance-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_clearance-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-vertical_clearance-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-vertical_clearance-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-vertical_clearance-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-vertical_clearance-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-vertical_clearance-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-vertical_clearance-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_full_height-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_full_height-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_full_height-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-vertical_full_height-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-vertical_full_height-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-vertical_full_height-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-vertical_full_height-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-vertical_full_height-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-vertical_full_height-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-vertical_full_height-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-sent-detach-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-sent-detach-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-sent-detach-lift",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-sent-detach-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-side_outward-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-side_outward-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-side_outward-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-side_outward-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-side_outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-side_outward-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik-alt1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via-alt1s-0-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via-alt1s-0-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via1-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-via2-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-blend-40",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-lift_first-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-lift-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_clearance-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-top_grip_front_pull_060mm-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-diagonal_45-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-side_outward-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_full_height-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-side_outward-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-lift_first-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-top_grip_front_pull_060mm-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_clearance-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_full_height-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-sent-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-top_grip_front_pull_060mm-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-outward-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_clearance-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-sent-p1-native.json",
+            "status": "PLANNING_BUDGET_EXHAUSTED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-lift-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-sent-detach-lift-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-native.json",
+            "status": "NATIVE_PLANNING_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-diagonal_45-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-step-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-vertical_full_height-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-lift_first-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_clearance-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-side_outward-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-outward-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-sent-detach-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-step-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-step-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_full_height-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-sent-p2-native.json",
+            "status": "PLANNING_BUDGET_EXHAUSTED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-sent-detach-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-diagonal_45-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-lift_first-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_full_height-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-diagonal_45-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-sent-p0-native.json",
+            "status": "PLANNING_BUDGET_EXHAUSTED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-sent-detach-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-vertical_clearance-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-vertical_full_height-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 2,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-vertical_clearance-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-diagonal_45-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-diagonal_45-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-step-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-vertical_full_height-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-endpoint-alt1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-vertical_clearance-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/contact-endpoint-ik-alt1-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-outward-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-lift_first-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-top_grip_front_pull_060mm-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-diagonal_45-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-lift_first-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-lift-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-lift_first-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/release-region-ik-vertical_full_height-0-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0-0/detach-side-outward-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          }
+        ],
+        "failure_pairs": [
+          [
+            "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0",
+            "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2"
+          ],
+          [
+            "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0",
+            "rgbd_observed_7_17_18_s0"
+          ],
+          [
+            "link_2",
+            "site_layout_layout_part_211"
+          ],
+          [
+            "part_002_rigid",
+            "site_layout_layout_part_072"
+          ],
+          [
+            "",
+            ""
+          ],
+          [
+            "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-0",
+            "site_layout_layout_part_285"
+          ]
+        ]
+      },
+      {
+        "key": "b3107332-1-chain-2",
+        "status": "PLAN_READY",
+        "error": null,
+        "layer": "LOWER",
+        "preparation_s": 0.5187640570002259,
+        "motion_s": 4.708148555000662,
+        "total_s": 5.226916141997208,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": 43.24191614199709,
+        "virtual_s": 38.01499999999988,
+        "lift_virtual_s": 0.0,
+        "settle_virtual_s": 3.3000000000000043,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "top",
+            "tcp": [
+              [
+                -0.9996720901436199,
+                -2.875257702899453e-19,
+                -0.025606877745759496,
+                -0.5939087616352574
+              ],
+              [
+                -5.975304955819254e-05,
+                0.9999972774398145,
+                0.002332711412041838,
+                0.008951001359196712
+              ],
+              [
+                0.02560680802949367,
+                0.002333476582012712,
+                -0.9996693684761887,
+                -0.03917525736443755
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 12,
+            "seals": 11,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.026612761688767847,
+                  -0.007770201396040171
+                ],
+                "tcp_from_j1_axis_m": 0.5939762096014094,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "first_hit": true,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 3,
+          "native_dispatched": 43,
+          "ik_batch_dispatches": 5,
+          "detach_path_dispatches": 2,
+          "ik_request_records": 5,
+          "ik_seed_replies": 261,
+          "returned_ik_branches": 20,
+          "detach_records": 16
+        },
+        "times": {
+          "direct": 0.09887348499614745,
+          "seal": 0.0036621969993575476,
+          "precheck": 0.5563144499974442,
+          "full": 3.3259815710043767
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-turn-20mm",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull-native.json",
+            "status": "NATIVE_PLANNING_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/release-region-ik-top_grip_front_pull_060mm-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-sent-transfer-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull_060mm-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/release-region-ik-top_grip_front_pull_060mm-0-native.json",
+            "status": "REPLIED",
+            "solutions": 5,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-sent-detach-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/release-region-ik-top_grip_front_pull_060mm-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-turn-20mm-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull_060mm-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-sent-detach-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull_060mm-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull_060mm-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-sent-transfer-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 2,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-sent-transfer-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-transfer-sent-detach-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull_060mm-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/detach-top_grip_front_pull_060mm-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "89f59be5-2d78-4f96-8320-14beeb9273d5-carton-2-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          }
+        ],
+        "failure_pairs": [
+          [
+            "part_002_rigid",
+            "site_layout_layout_part_072"
+          ]
+        ],
+        "choice": {
+          "holding": {
+            "status": "PASS",
+            "minimum_margin": 8.174235818712189,
+            "hardware_validation": "NOT_RUN"
+          },
+          "index": 0,
+          "face": "top",
+          "seals": 11,
+          "contact_tcp": [
+            [
+              -0.9996720901436199,
+              -2.875257702899453e-19,
+              -0.025606877745759496,
+              -0.5939087616352574
+            ],
+            [
+              -5.975304955819254e-05,
+              0.9999972774398145,
+              0.002332711412041838,
+              0.008951001359196712
+            ],
+            [
+              0.02560680802949367,
+              0.002333476582012712,
+              -0.9996693684761887,
+              -0.03917525736443755
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "direction": "-X",
+          "radius_m": 0.5939762096014094,
+          "receiver": "layout_part_356",
+          "xy": [
+            -0.3416,
+            0.0105
+          ],
+          "release_tcp": [
+            [
+              -0.014945872368221633,
+              0.9998883042116019,
+              -1.6440904225611772e-19,
+              -0.3493702028153522
+            ],
+            [
+              0.9998883042116019,
+              0.014945872368221636,
+              1.782714422379967e-18,
+              -0.01611277584896758
+            ],
+            [
+              8.381278695259184e-19,
+              -1.2437970100349799e-19,
+              -1.0,
+              -0.04365968977187079
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "points": 3,
+          "full_audit": true,
+          "q_return": [
+            1.606261417195424,
+            1.0471975511965976,
+            -1.9198621771937625,
+            0.5235987755982988,
+            1.5707963267948966,
+            -1.5236724369910497
+          ],
+          "landing": {
+            "rule": "RELEASED_CARTON_DROPPED_STRAIGHT_DOWN",
+            "drop_m": 0.012793912658469075,
+            "support_id": "site_layout_layout_part_356",
+            "landing_top_z_m": -0.21907725384592514,
+            "release_bottom_z_m": -0.20628334118745606
+          },
+          "coordinates": "MEASURED_FOOTPRINT_CENTRE",
+          "belt_footprint": {
+            "belt": "layout_part_356",
+            "inside": true,
+            "shortfall_m": {
+              "x_minus": 0.0,
+              "x_plus": 0.0,
+              "y_minus": 0.0,
+              "y_plus": 0.0
+            },
+            "footprint_x_m": [
+              -0.4105633000585305,
+              -0.27263671594778927
+            ],
+            "footprint_y_m": [
+              -0.0922777565637744,
+              0.11327780146259872
+            ],
+            "carton_bottom_z_m": -0.174101199626376,
+            "belt_top_z_m": -0.22410116843630576,
+            "drop_to_belt_m": 0.04999996880992977
+          }
+        }
+      }
+    ]
+  },
+  {
+    "group": "53f19ce0-2-timeline",
+    "stop": "ALL_VISIBLE_TARGETS_ATTEMPTED",
+    "layers": [
+      {
+        "kind": "NEW_LAYER",
+        "sequence": 1,
+        "top_m": 0.11981838248223796,
+        "bottom_m": -0.04435778410919579
+      },
+      {
+        "kind": "NEW_LAYER",
+        "sequence": 2,
+        "top_m": -0.03814695130359967,
+        "bottom_m": -0.17243511240835896
+      }
+    ],
+    "moves": 2,
+    "remaining": [
+      5
+    ],
+    "cases": [
+      {
+        "key": "53f19ce0-2-chain-0",
+        "status": "PLAN_READY",
+        "error": null,
+        "layer": "LOWER",
+        "preparation_s": 2.8699929190042894,
+        "motion_s": 5.378977578002377,
+        "total_s": 8.248974219000957,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": 46.81897421900096,
+        "virtual_s": 38.57,
+        "lift_virtual_s": 1.25,
+        "settle_virtual_s": 3.3,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "top",
+            "tcp": [
+              [
+                -0.9999934543749635,
+                -2.943944646751131e-19,
+                0.003618177335064578,
+                -0.5931350090407179
+              ],
+              [
+                5.5938465706894535e-05,
+                0.9998804808870312,
+                0.015460297927512941,
+                -0.11635121151444384
+              ],
+              [
+                -0.0036177448937189266,
+                0.015460399125488532,
+                -0.9998739360443218,
+                0.12014668784387669
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 12,
+            "seals": 11,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.036113440606829916,
+                  0.01155946636992241
+                ],
+                "tcp_from_j1_axis_m": 0.6044391974141083,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "first_hit": true,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 1,
+          "native_dispatched": 36,
+          "ik_batch_dispatches": 3,
+          "detach_path_dispatches": 1,
+          "ik_request_records": 3,
+          "ik_seed_replies": 131,
+          "returned_ik_branches": 9,
+          "detach_records": 16
+        },
+        "times": {
+          "direct": 0.12147158000152558,
+          "seal": 0.003513164003379643,
+          "precheck": 0.7428375259987661,
+          "full": 3.5149791410003672
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-turn-20mm",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-transfer-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-detach-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-sent-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-turn-20mm-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-detach-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-transfer-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 2,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-transfer-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-top_grip_front_pull-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-detach-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/release-region-ik-top_grip_front_pull-0-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-2-0/detach-transfer-sent-detach-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          }
+        ],
+        "failure_pairs": [],
+        "choice": {
+          "holding": {
+            "status": "PASS",
+            "minimum_margin": 8.142792775140721,
+            "hardware_validation": "NOT_RUN"
+          },
+          "index": 0,
+          "face": "top",
+          "seals": 11,
+          "contact_tcp": [
+            [
+              -0.9999934543749635,
+              -2.943944646751131e-19,
+              0.003618177335064578,
+              -0.5931350090407179
+            ],
+            [
+              5.5938465706894535e-05,
+              0.9998804808870312,
+              0.015460297927512941,
+              -0.11635121151444384
+            ],
+            [
+              -0.0036177448937189266,
+              0.015460399125488532,
+              -0.9998739360443218,
+              0.12014668784387669
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "direction": "-X",
+          "radius_m": 0.6044391974141083,
+          "receiver": "layout_part_356",
+          "xy": [
+            -0.3416,
+            0.0105
+          ],
+          "release_tcp": [
+            [
+              0.03708549983417783,
+              0.9993120962452368,
+              8.164318815776418e-20,
+              -0.33004053223489627
+            ],
+            [
+              0.9993120962452369,
+              -0.037085499834177874,
+              3.16828033624508e-19,
+              -0.02561346138473091
+            ],
+            [
+              6.912958503016644e-19,
+              1.1776945674903822e-18,
+              -1.0,
+              0.11859457454864196
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "points": 3,
+          "full_audit": true,
+          "q_return": [
+            1.6063137770729812,
+            1.0471975511965976,
+            -1.9198621771937625,
+            0.5235987755982988,
+            1.5707963267948966,
+            -1.5236724369910497
+          ],
+          "landing": {
+            "rule": "RELEASED_CARTON_DROPPED_STRAIGHT_DOWN",
+            "drop_m": 0.037478000293571706,
+            "support_id": "site_layout_layout_part_356",
+            "landing_top_z_m": -0.08907501073007422,
+            "release_bottom_z_m": -0.05159701043650251
+          },
+          "coordinates": "MEASURED_FOOTPRINT_CENTRE",
+          "belt_footprint": {
+            "belt": "layout_part_356",
+            "inside": true,
+            "shortfall_m": {
+              "x_minus": 0.0,
+              "x_plus": 0.0,
+              "y_minus": 0.0,
+              "y_plus": 0.0
+            },
+            "footprint_x_m": [
+              -0.4086317711742366,
+              -0.274568228664867
+            ],
+            "footprint_y_m": [
+              -0.10273584419222144,
+              0.12373584357972313
+            ],
+            "carton_bottom_z_m": -0.044101170875498294,
+            "belt_top_z_m": -0.09410117071520577,
+            "drop_to_belt_m": 0.049999999839707474
+          }
+        }
+      },
+      {
+        "key": "53f19ce0-2-chain-1",
+        "status": "NO_PLAN",
+        "error": "ValueError: LAYERED_POLICY_EXHAUSTED: detach:ALL_PROFILES_REJECTED × 1；ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5: 已搜索 1，未搜索 0；detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_5', 'site_layout_layout_part_211'], 'q_rad': [0.3757671533060821, -1.3592332839440642, -2.336381332287063, 0.5679223124351331, -1.1943178278126811, -3.1445755894432823], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'INTERSECTION_OR_CONTACT', 'required_pair_c\"}]",
+        "layer": "LOWER",
+        "preparation_s": 3.367670261999592,
+        "motion_s": 2.577121870002884,
+        "total_s": 5.9450736549988505,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": null,
+        "virtual_s": null,
+        "lift_virtual_s": 3.25,
+        "settle_virtual_s": 3.3000000000000043,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 2,
+            "face": "front",
+            "tcp": [
+              [
+                0.0007479902802572536,
+                -0.012931370116906024,
+                -0.9999161065696663,
+                -0.5147110609392931
+              ],
+              [
+                0.9999997202084444,
+                2.8762000327662927e-19,
+                0.0007480528276936755,
+                -0.1336442308617582
+              ],
+              [
+                -9.673347981904758e-06,
+                -0.9999163863378276,
+                0.012931366498817862,
+                -0.10411722075788105
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 9,
+            "seals": 9,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  -0.005202412198105202,
+                  -9.858527045003253e-05
+                ],
+                "tcp_from_j1_axis_m": 0.5317783905875488,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "first_hit": false,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 0,
+          "native_dispatched": 26,
+          "ik_batch_dispatches": 2,
+          "detach_path_dispatches": 1,
+          "ik_request_records": 2,
+          "ik_seed_replies": 66,
+          "returned_ik_branches": 2,
+          "detach_records": 10
+        },
+        "times": {
+          "direct": 0.03714599200611701,
+          "seal": 0.003232080001907889,
+          "precheck": 0.819111595999857,
+          "full": 0.822036676996504
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p6",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-sent-p2-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-sent-p5-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-sent-p1-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-sent-p3-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-sent-p4-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/detach-sent-p0-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "other-face-front/ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-5-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          }
+        ],
+        "failure_pairs": [
+          [
+            "link_5",
+            "site_layout_layout_part_211"
+          ]
+        ]
+      },
+      {
+        "key": "53f19ce0-2-chain-2",
+        "status": "PLAN_READY",
+        "error": null,
+        "layer": "LOWER",
+        "preparation_s": 0.41611316300259205,
+        "motion_s": 6.197770038001181,
+        "total_s": 6.613886878003541,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": 43.06888687800342,
+        "virtual_s": 36.45499999999988,
+        "lift_virtual_s": 0.0,
+        "settle_virtual_s": 3.3000000000000043,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "top",
+            "tcp": [
+              [
+                -0.9996893750657583,
+                -3.010832689367672e-19,
+                -0.02492294887515333,
+                -0.5938928199158499
+              ],
+              [
+                -6.270708967669669e-05,
+                0.9999968347710554,
+                0.0025152565856115384,
+                0.009854018812836882
+              ],
+              [
+                0.024922869988314163,
+                0.002516038129790154,
+                -0.9996862108200129,
+                -0.039294778869561266
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 12,
+            "seals": 12,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.026412733420700676,
+                  -0.006761555972439671
+                ],
+                "tcp_from_j1_axis_m": 0.5939745644675063,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "first_hit": true,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 3,
+          "native_dispatched": 47,
+          "ik_batch_dispatches": 5,
+          "detach_path_dispatches": 2,
+          "ik_request_records": 5,
+          "ik_seed_replies": 261,
+          "returned_ik_branches": 20,
+          "detach_records": 17
+        },
+        "times": {
+          "direct": 0.1058380260001286,
+          "seal": 0.0036504529998637736,
+          "precheck": 0.6976828510014457,
+          "full": 4.334917744999984
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-top_grip_front_pull_060mm-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-turn-20mm",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-top_grip_front_pull_060mm-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-detach-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-sent-transfer-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-top_grip_front_pull_060mm-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull-native.json",
+            "status": "NATIVE_PLANNING_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/release-region-ik-top_grip_front_pull_060mm-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-sent-transfer-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/release-region-ik-top_grip_front_pull_060mm-0-native.json",
+            "status": "REPLIED",
+            "solutions": 5,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-sent-detach-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/release-region-ik-top_grip_front_pull_060mm-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-turn-20mm-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-sent-detach-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-sent-transfer-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 2,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-sent-transfer-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-transfer-sent-detach-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/detach-top_grip_front_pull_060mm-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "ccacc1e8-8ba5-4184-b447-868e4a1173d5-carton-0-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          }
+        ],
+        "failure_pairs": [
+          [
+            "part_002_rigid",
+            "site_layout_layout_part_072"
+          ]
+        ],
+        "choice": {
+          "holding": {
+            "status": "PASS",
+            "minimum_margin": 9.205256896995765,
+            "hardware_validation": "NOT_RUN"
+          },
+          "index": 0,
+          "face": "top",
+          "seals": 12,
+          "contact_tcp": [
+            [
+              -0.9996893750657583,
+              -3.010832689367672e-19,
+              -0.02492294887515333,
+              -0.5938928199158499
+            ],
+            [
+              -6.270708967669669e-05,
+              0.9999968347710554,
+              0.0025152565856115384,
+              0.009854018812836882
+            ],
+            [
+              0.024922869988314163,
+              0.002516038129790154,
+              -0.9996862108200129,
+              -0.039294778869561266
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "direction": "-X",
+          "radius_m": 0.5939745644675063,
+          "receiver": "layout_part_356",
+          "xy": [
+            -0.3416,
+            0.0105
+          ],
+          "release_tcp": [
+            [
+              -0.01645576592216013,
+              0.9998645947166622,
+              2.908862578260398e-19,
+              -0.34836155739136065
+            ],
+            [
+              0.9998645947166621,
+              0.016455765922160127,
+              -3.243266618205757e-21,
+              -0.015912747591174344
+            ],
+            [
+              3.9258380284392617e-19,
+              1.2223119511619844e-19,
+              -1.0,
+              -0.04095324534980671
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "points": 3,
+          "full_audit": true,
+          "q_return": [
+            1.6063137770729632,
+            1.0471975511965976,
+            -1.9198621771937625,
+            0.5235987755982988,
+            1.5707963267948966,
+            -1.5236724369910497
+          ],
+          "landing": {
+            "rule": "RELEASED_CARTON_DROPPED_STRAIGHT_DOWN",
+            "drop_m": 0.013513270482980372,
+            "support_id": "site_layout_layout_part_356",
+            "landing_top_z_m": -0.2170770410070331,
+            "release_bottom_z_m": -0.20356377052405272
+          },
+          "coordinates": "MEASURED_FOOTPRINT_CENTRE",
+          "belt_footprint": {
+            "belt": "layout_part_356",
+            "inside": true,
+            "shortfall_m": {
+              "x_minus": 0.0,
+              "x_plus": 0.0,
+              "y_minus": 0.0,
+              "y_plus": 0.0
+            },
+            "footprint_x_m": [
+              -0.41046367889250496,
+              -0.2727363342110963
+            ],
+            "footprint_y_m": [
+              -0.0921440915192596,
+              0.11314412771940323
+            ],
+            "carton_bottom_z_m": -0.17210119325818415,
+            "belt_top_z_m": -0.2221011684713658,
+            "drop_to_belt_m": 0.04999997521318164
+          }
+        }
+      }
+    ]
+  },
+  {
+    "group": "6264ddda-0-timeline",
+    "stop": "NO_COMPLETE_PLAN_IN_CURRENT_LAYER",
+    "layers": [],
+    "moves": 0,
+    "remaining": [
+      1,
+      6,
+      7
+    ],
+    "cases": [
+      {
+        "key": "6264ddda-0-chain-0",
+        "status": "PLAN_READY",
+        "error": null,
+        "layer": "UPPER",
+        "preparation_s": 0.4258410210022703,
+        "motion_s": 9.363945624994813,
+        "total_s": 9.789790274000552,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": 48.63979027400055,
+        "virtual_s": 38.85,
+        "lift_virtual_s": 0.0,
+        "settle_virtual_s": 3.3,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "front",
+            "tcp": [
+              [
+                -0.025668997038908948,
+                -0.02561858644988713,
+                -0.9993421789453931,
+                -0.5133035612347034
+              ],
+              [
+                0.999670280574928,
+                2.875252498216466e-19,
+                -0.025677424622507872,
+                -0.1984761147557813
+              ],
+              [
+                0.0006578193225021786,
+                -0.9996717901533031,
+                0.025610139504291717,
+                0.30583532812613284
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 8,
+            "seals": 9,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  -0.00043254286368118317,
+                  0.017034141168705996
+                ],
+                "tcp_from_j1_axis_m": 0.550339271817648,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "first_hit": true,
+        "counts": {
+          "poses": 1,
+          "screens": 1,
+          "full": 1,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1
+          ],
+          "same_pose_rechecks": 2,
+          "combinations": 3,
+          "native_dispatched": 53,
+          "ik_batch_dispatches": 5,
+          "detach_path_dispatches": 1,
+          "ik_request_records": 5,
+          "ik_seed_replies": 261,
+          "returned_ik_branches": 26,
+          "detach_records": 24
+        },
+        "times": {
+          "direct": 0.11507119700399926,
+          "seal": 0.0030736629996681586,
+          "precheck": 1.0607700000036857,
+          "full": 6.682340979998116
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p7",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p6",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p8",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-outward-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p9",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-outward-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-loaded-outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-return-line-outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-turn-20mm",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-detach-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-transfer-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-transfer-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-transfer-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-detach-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-detach-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-transfer-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-transfer-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-transfer-region-1-sent-transfer-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "return_empty-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p9-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p6-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p5-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p7-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p8-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/release-region-ik-outward-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-transfer-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-transfer-p5-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/release-region-ik-outward-0-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/release-region-ik-outward-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-turn-20mm-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-detach-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-detach-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 7,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-transfer-p4-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-transfer-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p4-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-transfer-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-transfer-p3-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0-0/detach-transfer-region-1-sent-detach-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          }
+        ],
+        "failure_pairs": [
+          [
+            "6e52514c-9956-497f-9acc-7161279a9fcb-carton-0",
+            "site_layout_layout_part_072"
+          ]
+        ],
+        "choice": {
+          "holding": {
+            "status": "PASS",
+            "minimum_margin": 4.813335313719952,
+            "hardware_validation": "NOT_RUN"
+          },
+          "index": 0,
+          "face": "front",
+          "seals": 9,
+          "contact_tcp": [
+            [
+              -0.025668997038908948,
+              -0.02561858644988713,
+              -0.9993421789453931,
+              -0.5133035612347034
+            ],
+            [
+              0.999670280574928,
+              2.875252498216466e-19,
+              -0.025677424622507872,
+              -0.1984761147557813
+            ],
+            [
+              0.0006578193225021786,
+              -0.9996717901533031,
+              0.025610139504291717,
+              0.30583532812613284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "direction": "+Y",
+          "radius_m": 0.550339271817648,
+          "receiver": "longitudinal",
+          "xy": [
+            -0.16,
+            -0.3
+          ],
+          "release_tcp": [
+            [
+              0.029606904810366274,
+              0.9995616195050459,
+              -2.863280432630052e-16,
+              -0.16
+            ],
+            [
+              0.9995616195050457,
+              -0.02960690481036636,
+              2.3599471113827518e-17,
+              -0.3
+            ],
+            [
+              -7.511822845597299e-17,
+              -3.5730788616168176e-16,
+              -1.0,
+              0.2
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "points": 3,
+          "full_audit": true,
+          "q_return": [
+            1.7130581141249543,
+            1.0471975511965976,
+            -1.9198621771937625,
+            0.5235987755982988,
+            1.5707963267948966,
+            -1.5236724369910497
+          ],
+          "coordinates": "TCP"
+        }
+      },
+      {
+        "key": "6264ddda-0-chain-1",
+        "status": "NO_PLAN",
+        "error": "ValueError: LAYERED_POLICY_EXHAUSTED: detach:ALL_PROFILES_REJECTED × 3；6e52514c-9956-497f-9acc-7161279a9fcb-carton-1: 已搜索 3，未搜索 0；detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"6e52514c-9956-497f-9acc-7161279a9fcb-carton-1\\\\\\\", \\\\\\\"site_layout_layout_part_125\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.2561225840614244, \\\\\\\"surface_distance_m\\\\\\\": 0.0014704089958360324, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.16, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"6e52514c-9956-497f-9acc-7161279a9fcb-carton-1\\\\\\\", \\\\\\\"site_layout_layout_part_125\\\\\\\"], \\\\\\\"surfac",
+        "layer": "UPPER",
+        "preparation_s": 0.48087441099778516,
+        "motion_s": 14.929494834999787,
+        "total_s": 15.410731271003897,
+        "physical": "NOT_RUN",
+        "cycle_estimate_s": null,
+        "virtual_s": null,
+        "lift_virtual_s": 0.0,
+        "settle_virtual_s": 3.3000000000000043,
+        "candidates": [
+          {
+            "index": 0,
+            "slot": 0,
+            "face": "front",
+            "tcp": [
+              [
+                -0.0451065029961051,
+                -0.02422909358312437,
+                -0.9986883169495889,
+                -0.5148120568911767
+              ],
+              [
+                0.9989815855550177,
+                5.041676017994425e-19,
+                -0.04511974869148866,
+                -0.06701782122882166
+              ],
+              [
+                0.0010932106134931322,
+                -0.9997064324211086,
+                0.02420441832423048,
+                0.30748502142931117
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 9,
+            "seals": 9,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.00012735335637437348,
+                  0.022499639577615978
+                ],
+                "tcp_from_j1_axis_m": 0.5191558940075539,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "index": 1,
+            "slot": 1,
+            "face": "front",
+            "tcp": [
+              [
+                0.024179753737767876,
+                -0.04513297129126706,
+                -0.9986883169495889,
+                -0.5152829087494893
+              ],
+              [
+                0.0010924173173493125,
+                0.9989809882587464,
+                -0.04511974869148866,
+                -0.04451615616419339
+              ],
+              [
+                0.9997070301511266,
+                5.043762542349315e-19,
+                0.02420441832423048,
+                0.3300030268465151
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 9,
+            "seals": 9,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.02249948686012343,
+                  -0.00015195733326088304
+                ],
+                "tcp_from_j1_axis_m": 0.5172022469102096,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "index": 2,
+            "slot": 2,
+            "face": "front",
+            "tcp": [
+              [
+                -0.0451065029961051,
+                -0.02422909358312437,
+                -0.9986883169495889,
+                -0.51428162307847
+              ],
+              [
+                0.9989815855550177,
+                5.041676017994425e-19,
+                -0.04511974869148866,
+                -0.0788012578883188
+              ],
+              [
+                0.0010932106134931322,
+                -0.9997064324211086,
+                0.02420441832423048,
+                0.3074053810468161
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "anticipated_seals": 9,
+            "seals": 9,
+            "vacuum": "NOT_MEASURED",
+            "screen": "CLEAR",
+            "basis": "CUP_GROUP_INTERVAL",
+            "placement": {
+              "placement": {
+                "in_face_offset_m": [
+                  0.00012735335637437348,
+                  0.034295277844728425
+                ],
+                "tcp_from_j1_axis_m": 0.5202837937904724,
+                "reach_estimate": {
+                  "status": "INCONCLUSIVE"
+                }
+              }
+            },
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "first_hit": false,
+        "counts": {
+          "poses": 3,
+          "screens": 3,
+          "full": 3,
+          "points": 3,
+          "grid_scans": 0,
+          "numeric_estimates": 0,
+          "seal_batches": [
+            1,
+            1,
+            1
+          ],
+          "same_pose_rechecks": 6,
+          "combinations": 6,
+          "native_dispatched": 119,
+          "ik_batch_dispatches": 13,
+          "detach_path_dispatches": 16,
+          "ik_request_records": 13,
+          "ik_seed_replies": 589,
+          "returned_ik_branches": 55,
+          "detach_records": 45
+        },
+        "times": {
+          "direct": 0.1733940410122159,
+          "seal": 0.007863407998229377,
+          "precheck": 2.9119286660061334,
+          "full": 10.597385522996774
+        },
+        "native_dispatches": [
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik-alt1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p6",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p7",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-outward-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-outward-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint-alt1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint-ik",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-endpoint",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-line",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-pilz",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "contact-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p4",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p5",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p6",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p3",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "approach-sent-p7",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-end-precheck-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-sent-p2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-0",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-line-outward-0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-1",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-ik-outward-2",
+            "operation": "sc_ik_batch",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-outward-2",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "release-region-transfer-coarse-outward-1",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-lift-sent",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-outward-pilz-ladder",
+            "operation": "plan",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p0",
+            "operation": "validate",
+            "seed_count": 0
+          },
+          {
+            "name": "detach-side-step-sent-p1",
+            "operation": "validate",
+            "seed_count": 0
+          }
+        ],
+        "native_records": [
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-lift-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/release-region-ik-outward-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-outward-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-lift-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/release-region-ik-outward-0-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-step-sent-p0-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/release-region-ik-outward-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-outward-native.json",
+            "status": "INVALID_START_CLEARANCE",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-step-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-step-sent-p1-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 4,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-step-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-endpoint-alt1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/contact-endpoint-ik-alt1-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-0/detach-side-lift-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-lift-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-outward-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-lift-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-native.json",
+            "status": "NATIVE_PLANNING_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-step-sent-p0-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-outward-native.json",
+            "status": "INVALID_START_CLEARANCE",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-step-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-step-sent-p1-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-step-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-1/detach-side-lift-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-lift-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-sent-p2-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-endpoint-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/release-region-ik-outward-1-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-outward-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-lift-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/release-region-ik-outward-0-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-step-sent-p0-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/release-region-ik-outward-2-native.json",
+            "status": "REPLIED",
+            "solutions": 6,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-outward-native.json",
+            "status": "INVALID_START_CLEARANCE",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-step-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-step-sent-p1-native.json",
+            "status": "REQUEST_FAILED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-sent-p1-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-pilz-ladder-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/approach-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 5,
+            "seeds": 65,
+            "replied_seeds": 65
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-step-native.json",
+            "status": "SUCCESS",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-end-precheck-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-sent-p0-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/contact-endpoint-ik-native.json",
+            "status": "REPLIED",
+            "solutions": 1,
+            "seeds": 1,
+            "replied_seeds": 1
+          },
+          {
+            "file": "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1-2/detach-side-lift-sent-native.json",
+            "status": "REPLIED",
+            "solutions": 0,
+            "seeds": 0,
+            "replied_seeds": 0
+          }
+        ],
+        "failure_pairs": [
+          [
+            "part_018_lip",
+            "rgbd_observed_12_13_26_s0"
+          ],
+          [
+            "6e52514c-9956-497f-9acc-7161279a9fcb-carton-1",
+            "site_layout_layout_part_125"
+          ],
+          [
+            "link_2",
+            "part_040"
+          ],
+          [
+            "part_020_lip",
+            "rgbd_observed_12_13_26_s0"
+          ]
+        ]
+      }
+    ]
+  }
+]

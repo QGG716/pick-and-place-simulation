@@ -112,6 +112,13 @@ def goal_for(box, nominal, actual, point, belt, start_z):
 
 
 def option(planner,box,nominal,actual,point,belt,qe,sub,tag,client,cancelled,row):
+    if (getattr(planner,'site',{}).get('layered_pick') or {}).get('direct_lazy_poses'):
+        from .layered_direct import context
+        data=context(planner,box,cancelled)['data']
+        pair=dict(tcp=np.round(nominal,7).tolist(),point=list(point),belt=None if belt is None else belt['id'])
+        combinations=data.setdefault('release_combinations',[])
+        if pair not in combinations:combinations.append(pair)
+        if len(combinations)>9:raise ValueError('DIRECT_RELEASE_COMBINATION_LIMIT')
     goal,rel,detail = goal_for(box,nominal,actual,point,belt,planner.release_policy['start_height_m'])
     row['layered_goal'] = detail
     if goal is None:

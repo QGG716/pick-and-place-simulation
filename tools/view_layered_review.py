@@ -15,20 +15,26 @@ from unloading_sim.workbench.controlled.trajectory import Authority
 from unloading_sim.workbench.ui import load_mapping,URDF,URDF_SHA
 from unloading_sim.workbench.coordinates import Installation,CoordinateModel
 import viewer_failure_paths as FP
+
+def display_reports(folder):
+ reports=[read(f) for f in folder.rglob('*layered-search.json')]
+ direct=[r for r in reports if 'seal_batches' in r]
+ return [max(direct,key=lambda r:len(r['candidates']))] if direct else reports
+
 import tkinter as tk
 from tkinter import ttk
-p=argparse.ArgumentParser();p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',default='layered-r2-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',default='layered-r3-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
 config=ll.simulated_config(load(ROOT/'outputs/workbench/layered-r2.json'))
 height=ll.LiftHeight(config,ROOT)
 ins=Installation.load(config['execution']['installation']);model=CoordinateModel(URDF,URDF_SHA,ins.world_from_base,ins.tool)
 planner=SinglePlanner(config,load_mapping(config['execution']['mapping']),Authority('eco65_single_carton_segment_v1'),model)
 entries=[]
-for mode,label in [('layered-r2-verified','第二轮含横带补充'),('layered-r2-cap','第二轮最高位'),('layered-r2-belts','包络复用前对照'),('layered-r2-final','仅187旧诊断'),('layered-r2-chain','第二轮连续'),('layered-r2-preset','第二轮静态诊断'),('layered','第一轮'),('base','基线'),('preset','第一轮静态诊断'),('cap_demo','最高位截断示例')]:
+for mode,label in [('layered-r3-verified','第三轮直接选姿'),('layered-r3-chain','第三轮连续'),('layered-r3-preset','第三轮静态诊断'),('layered-r2-verified','第二轮含横带补充'),('layered-r2-cap','第二轮最高位'),('layered-r2-belts','包络复用前对照'),('layered-r2-final','仅187旧诊断'),('layered-r2-chain','第二轮连续'),('layered-r2-preset','第二轮静态诊断'),('layered','第一轮'),('base','基线'),('preset','第一轮静态诊断'),('cap_demo','最高位截断示例')]:
  for path in sorted((ROOT/'outputs'/mode).glob('*/result.json')):
   d=read(path);entries.append((f"{label}  {d['key']}  {'通过' if d['status']=='PLAN_READY' else '未通过'}",path,d))
-entries.sort(key=lambda e: (not (e[2]['key']==(args.case or 'e324c69d-0') and args.group in str(e[1])),e[0]))
-root=tk.Tk();root.title('ECO65 第二轮最终结果 · 2026-12-20 · 离线三维查看器');root.geometry('1580x1000')
-ttk.Label(root,text='第二轮分层抓放 · 红色为实际拒绝对象 · 橙色为187及横带仅记录扫掠 · 青色为释放候选 · 离线记录',font=('',12)).pack(fill='x')
+entries.sort(key=lambda e: (not (e[2]['key']==(args.case or '79ad42bb-0') and args.group in str(e[1])),e[0]))
+root=tk.Tk();root.title('ECO65 第三轮直接选姿 · 2026-12-20 · 离线三维查看器');root.geometry('1580x1000')
+ttk.Label(root,text='分层抓放离线对照 · 红：碰撞对象 · 紫：已拒抓姿 · 橙：187及横带仅记录扫掠 · 青：释放点',font=('',12)).pack(fill='x')
 bar=ttk.Frame(root);bar.pack(fill='x');choice=tk.StringVar(value=entries[0][0]);combo=ttk.Combobox(bar,textvariable=choice,values=[e[0] for e in entries],state='readonly',width=85);combo.pack(side='left')
 phase=tk.StringVar(value='起始高度');ph=ttk.Combobox(bar,textvariable=phase,values=['起始高度','目标高度'],state='readonly',width=14);ph.pack(side='left')
 failure_bar=ttk.Frame(root);failure_bar.pack(fill='x')
@@ -50,14 +56,22 @@ scene_gpu.task_objects=objects
 
 def details():
  w=tk.Toplevel(root);w.title('本轮审查与已知限制');w.geometry('1050x780');t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
- t.insert('end',(ROOT/'docs/evidence/20261220_layered/README.md').read_text()+'\n\n第一轮原始报告（历史口径）\n'+(ROOT/'docs/evidence/20261219_layered/README.md').read_text());t.configure(state='disabled')
+ t.insert('end',(ROOT/'docs/evidence'/('20261220_layered_r3' if choice.get().startswith('第三轮') else '20261220_layered')/'README.md').read_text()+'\n\n第一轮原始报告（历史口径）\n'+(ROOT/'docs/evidence/20261219_layered/README.md').read_text());t.configure(state='disabled')
 ttk.Button(bar,text='审查说明',command=details).pack(side='left')
 
 def comparisons():
  w=tk.Toplevel(root);w.title('成功案例：数量与耗时对照');w.geometry('1200x700')
  t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
  t.insert('end',(ROOT/'docs/evidence/20261220_layered/successful_comparison.md').read_text());t.configure(state='disabled')
-ttk.Button(bar,text='成功耗时对照',command=comparisons).pack(side='left')
+ttk.Button(bar,text='第二轮耗时',command=comparisons).pack(side='left')
+def third_round():
+ w=tk.Toplevel(root);w.title('第三轮结果与重复测量');w.geometry('1400x850')
+ t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',10));t.pack(fill='both',expand=True)
+ for name in ['overview.md','cartons.md','quality.md','timing.md','selection_breakdown.md','README.md']:
+  f=ROOT/'docs/evidence/20261220_layered_r3'/name
+  if f.exists():t.insert('end',f.read_text()+'\n\n')
+ t.configure(state='disabled')
+ttk.Button(bar,text='第三轮对照',command=third_round).pack(side='left')
 
 def timelines():
  w=tk.Toplevel(root);w.title('连续离线作业 · 每层准备与实际新轨迹终点');w.geometry('1420x620')
@@ -67,7 +81,7 @@ def timelines():
  for c in columns:table.heading(c,text=c);table.column(c,width=115,anchor='center')
  table.column(columns[0],width=220);table.pack(fill='both',expand=True)
  def n(d,k):return '—' if k not in d else f"{d[k]:.2f}"
- for f in sorted((ROOT/'outputs/layered-r2-chain').glob('*-timeline.json')):
+ for f in sorted((ROOT/'outputs'/('layered-r3-chain' if choice.get().startswith('第三轮') else 'layered-r2-chain')).glob('*-timeline.json')):
   data=read(f)
   for d in data['events']:
    layer=d.get('layer_preparation') or {}
@@ -95,7 +109,7 @@ def show(*_):
    reason='停在升降准备：'+' 与 '.join(names)+' 冲突；尚未开始抓取。橙色187/横带已只记录，红色才是本次否决对象。'
   elif error.startswith('PlanningBudgetExhausted:'):
    reason=f"运动规划预算 {d['budget']:.0f} 秒用完；不是已证明不可达。失败线路仅显示搜索中被拒绝的尝试。"
-  else:reason='抓取候选已用尽；下方自动显示一条被拒绝线路，其他原因可在失败线路中切换。'
+  else:reason='本轮候选用尽，未证明整箱无解；下方显示一条被拒绝线路，其他原因可切换查看。'
  diagnosis.set(reason)
 
  for event in d.get('board_events',[]):
@@ -115,12 +129,23 @@ def show(*_):
   b=pt['receiver'];z=b['top_z_m'] if b else config['release_pose']['start_height_m'];
   if b and 'points' not in d:z=(d.get('receivers',{}).get(b['id'],{}).get('target_m') or z)
   T=np.eye(4);T[:3,3]=[*pt['xy'],z];extras.append((f'point{i}',f'释放候选{i+1}',T,np.array([.009]*3),(0,1,1,1)))
- for f in (path.parent/'plan').rglob('*layered-search.json'):
-  for r in read(f)['candidates']:
+ for report in display_reports(path.parent/'plan'):
+  for r in report['candidates']:
    reach=(r['placement'].get('placement') or {}).get('reach_estimate') or {}
    good=reach.get('status')=='EXPECTED_REACHABLE'
-   extras.append((f"candidate{r['index']}",f"候选{r['index']+1}·{r['seals']}盘",np.array(r['tcp']),np.array([.012,.012,.003]),(.2,1,.4,.9) if good else (1,.85,.1,.9)))
+   extras.append((f"candidate{r['index']}",f"候选{r['index']+1}·{r['seals']}盘",np.array(r['tcp']),np.array([.012,.012,.003]),(.2,1,.4,.9) if good or r.get('result')=='FULL_PLAN_PASSED' else (.9,.1,.9,.9) if r.get('result') in ('SEAL_REJECTED','FULL_PLAN_FAILED') or r.get('screen')=='REJECTED' else (1,.85,.1,.9)))
    if good:extras.append((f"pre{r['index']}",'预计可达预接触点',model.tcp(reach['approach_q']),np.array([.008]*3),(.3,.7,1,.8)))
+ if d['status']!='PLAN_READY' and 'SWEEP_' not in d.get('error',''):
+  records=[read(f) for f in (path.parent/'plan').rglob('*layered-search.json')]
+  direct=[r for r in records if 'seal_batches' in r]
+  if direct:
+   rd=max(direct,key=lambda r:len(r['candidates']))
+   detail=[]
+   for c in rd['candidates']:
+    why={'approach_IK_NOT_FOUND':'接近逆解未找到','FULL_PLAN_FAILED':'完整路径未通过','SEAL_REJECTED':'密封或接触检查未过','FULL_PLAN_PASSED':'完整通过'}.get(c.get('screen_reason') or c.get('result'),'尚无完整结果')
+    detail.append(f"{dict(top='顶吸',front='正吸')[c['face']]}{c['slot']+1} {c['seals']}盘：{why}")
+   reason+=' '+ '；'.join(detail)
+   diagnosis.set(reason)
  state.update(extras=extras,hits=hits,caption=[choice.get(), '离线冻结场景 · 物理验收 NOT_RUN', '红：实际否决对象；橙：187 / 横带升降只记录；青：释放点'])
  if d['status']!='PLAN_READY':state['caption'][2]=reason
  if (d.get('simulation') or {}).get('gap_m') is not None:
@@ -172,13 +197,24 @@ def show(*_):
  lines.append(f"准备 {d.get('preparation_s','—')} s · 运动规划 {d.get('motion_planning_s','—')} s · 原预算 {d.get('motion_budget_s',d.get('budget'))} s")
  for ev in d.get('board_events',[]):
   if ev.get('record_only'):lines.append('升降仅记录 '+str(len(ev['record_only']))+' 对（187 / 横带），继续检查其他零件')
- for f in (path.parent/'plan').rglob('*layered-search.json'):
-  for r in read(f)['candidates']:
+ for report in display_reports(path.parent/'plan'):
+  for r in report['candidates']:
    placement=(r['placement'].get('placement') or {})
    reach=placement.get('reach_estimate') or {}
    lines.append(f"候选 {r['index']+1} · {r['face']} · {r['seals']} 盘 · TCP半径 {placement.get('tcp_from_j1_axis_m',0)*1000:.1f} mm · {reach.get('status','首选/无估计')} · {r['screen']}")
  lines.append(f"反馈 {((d.get('feedback') or {}).get('reading_m',0)*1000):.1f} mm · 有效行程 {(d.get('limits') or {}).get('board_mm')} mm · 假板升降 {d.get('lift_motion_virtual_s','—')} s · 停稳等待 {d.get('settle_wait_virtual_s','—')} s")
- lines.append('绿色选点有运动学见证，蓝点为其预接触位置；不代表碰撞/路径通过。冻结画面、假板卡、接收区清空均为仿真假设。')
+ direct_start=len(lines)
+ for rd in display_reports(path.parent/'plan'):
+  if 'seal_batches' in rd:
+   lines.append(f"第三轮内部工作：具体抓姿 {len(rd['candidates'])}/3；网格 {rd['grid_scans']}；数值可达估计 {rd['numerical_reach_estimates']}；密封批次 {rd['seal_batches']}；完整派发 {len(rd['planning_order'])}；共享点 {len(rd['points'])}；组合 {len(rd.get('release_combinations',[]))}；选姿 {rd['times']['direct']+rd['times']['seal']:.3f}s / 预检 {rd['times']['precheck']:.3f}s / 完整规划 {rd['times']['full']:.3f}s")
+   lines.extend(f"姿态 {r['index']+1} {r['face']}：预计 {r['anticipated_seals']} / 精确 {r['seals']} 盘，真空未测；{r.get('result',r['screen'])}；{r['basis']}" for r in rd['candidates'])
+   state['caption'].append(f"实际抓姿 {len(rd['candidates'])}/3 · 网格0 / 数值估计0 · 完整派发 {len(rd['planning_order'])} · 未生成名额 {3-len(rd['candidates'])}")
+   slots=[('front',i) for i in range(3)] if d.get('height',{}).get('layer')=='UPPER' else [('top',0),('top',1),('front',2)]
+   for face,slot in slots:
+    if not any(r['face']==face and r['slot']==slot for r in rd['candidates']):
+     lines.append(f"{face} 后备 {slot+1}："+('区间为空或重复，未检查具体姿态' if [face,slot] in rd['slots'] else '尚未生成；密封、逆解、派发均为0'))
+ direct_lines=lines[direct_start:];lines=lines[:direct_start];lines[1:1]=direct_lines
+ lines.append('绿：旧版运动学见证或第三轮完整通过；紫：已拒绝抓姿；红：碰撞对象；黄：实际尝试；蓝：旧版预接触见证。冻结画面、假板卡、接收区清空均为仿真假设。')
  text.configure(state='normal');text.delete('1.0','end');text.insert('end','\n'.join(lines));text.configure(state='disabled')
  if state['view'] is None:
   view=scene_gpu.make_scene_view(root,config=config,planner=planner,model=model,manager=manager,backend=NS(joint=None),standalone=True);view.pack(fill='both',expand=True);view.load();state['view']=view
@@ -189,7 +225,7 @@ def show(*_):
   old_overlay=view._overlay
   def overlay(img,q,source):
    old_overlay(img,q,source)
-   y=img.height-105
+   y=img.height-(42+21*len(state['caption']))
    for line in state['caption']:
     scene_gpu._put(img,line,14,(255,224,140),(16,y));y+=21
   view._overlay=overlay
