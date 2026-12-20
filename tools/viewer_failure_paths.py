@@ -61,7 +61,7 @@ def _kind(name):
         words = {'outward': '外拉', 'vertical': '竖直', 'top_grip_front_pull': '顶吸外拉'}.get(profile, profile)
         return 'transfer', f"转运直线（{words}方案，各释放点）", 'transfer-line-' + profile
     branch = '（另一关节分支）' if re.search(r'-(b\d|alt\d)(-|$)', n) else ''
-    table = [('approach-observation-via', 'approach', '接近段经观测位中转'), ('approach-line', 'approach', '接近段直连线'),
+    table = [('release-region-return-line', 'return', '释放后的空载返回直线'), ('approach-observation-via', 'approach', '接近段经观测位中转'), ('approach-line', 'approach', '接近段直连线'),
              ('approach-sent-p', 'approach', '接近段 Pilz 计划的下发路径'), ('approach-after-pilz-audit', 'approach', '接近段避让搜索（OMPL）'),
              ('contact-pilz-ladder', 'contact', '压入直线（Pilz LIN）'), ('contact-sent-p', 'contact', '压入段下发路径'),
              ('detach-end-precheck', 'detach', '脱垛终点预查'), ('detach-sent-p', 'detach', '脱垛下发路径'),

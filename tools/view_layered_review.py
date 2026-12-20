@@ -35,6 +35,8 @@ failure_bar=ttk.Frame(root);failure_bar.pack(fill='x')
 ttk.Label(failure_bar,text='失败线路（曾被拒绝，未下发）').pack(side='left')
 failure_choice=tk.StringVar(value='观测/升降结果')
 failure_combo=ttk.Combobox(failure_bar,textvariable=failure_choice,state='readonly',width=110);failure_combo.pack(side='left')
+diagnosis=tk.StringVar()
+ttk.Label(root,textvariable=diagnosis,foreground='#b42318',font=('Noto Sans CJK SC',13,'bold'),wraplength=1700).pack(fill='x')
 text=tk.Text(root,height=11,wrap='word',font=('Noto Sans CJK SC',10));text.pack(fill='x')
 state={'view':None,'extras':[],'hits':set()}
 orig=scene_gpu.task_objects
@@ -50,6 +52,12 @@ def details():
  w=tk.Toplevel(root);w.title('本轮审查与已知限制');w.geometry('1050x780');t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
  t.insert('end',(ROOT/'docs/evidence/20261220_layered/README.md').read_text()+'\n\n第一轮原始报告（历史口径）\n'+(ROOT/'docs/evidence/20261219_layered/README.md').read_text());t.configure(state='disabled')
 ttk.Button(bar,text='审查说明',command=details).pack(side='left')
+
+def comparisons():
+ w=tk.Toplevel(root);w.title('成功案例：数量与耗时对照');w.geometry('1200x700')
+ t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
+ t.insert('end',(ROOT/'docs/evidence/20261220_layered/successful_comparison.md').read_text());t.configure(state='disabled')
+ttk.Button(bar,text='成功耗时对照',command=comparisons).pack(side='left')
 
 def timelines():
  w=tk.Toplevel(root);w.title('连续离线作业 · 每层准备与实际新轨迹终点');w.geometry('1420x620')
@@ -77,6 +85,19 @@ def show(*_):
  else:liftstate=height.canonical(mm) if mm is not None else d.get('frozen_lift')
  if liftstate is None:liftstate=height.canonical(300)
  extras=[];hits=set();shown_record=set()
+ reason='完整抓放与返回通过（离线）'
+ if d['status']!='PLAN_READY':
+  error=d.get('error','')
+  if 'SWEEP_' in error:
+   event=next((e for e in d.get('board_events',[]) if (e.get('status') or '').startswith('SWEEP_')), {})
+   pair=event.get('pair') or (event.get('robot_hit') or {}).get('pair') or []
+   names=[('剪叉内部包络' if x=='lift_interior_envelope' else '下层支撑包络' if x.startswith('rgbd_resting_support_') else '升降布局件 '+x if x.startswith('layout_part_') else FP.object_name(x,{o['id']:o for o in scene['world']})) for x in pair]
+   reason='停在升降准备：'+' 与 '.join(names)+' 冲突；尚未开始抓取。橙色187/横带已只记录，红色才是本次否决对象。'
+  elif error.startswith('PlanningBudgetExhausted:'):
+   reason=f"运动规划预算 {d['budget']:.0f} 秒用完；不是已证明不可达。失败线路仅显示搜索中被拒绝的尝试。"
+  else:reason='抓取候选已用尽；下方自动显示一条被拒绝线路，其他原因可在失败线路中切换。'
+ diagnosis.set(reason)
+
  for event in d.get('board_events',[]):
   for finding in event.get('record_only',[]):
    lo,hi=finding['h_interval_m']
@@ -101,6 +122,7 @@ def show(*_):
    extras.append((f"candidate{r['index']}",f"候选{r['index']+1}·{r['seals']}盘",np.array(r['tcp']),np.array([.012,.012,.003]),(.2,1,.4,.9) if good else (1,.85,.1,.9)))
    if good:extras.append((f"pre{r['index']}",'预计可达预接触点',model.tcp(reach['approach_q']),np.array([.008]*3),(.3,.7,1,.8)))
  state.update(extras=extras,hits=hits,caption=[choice.get(), '离线冻结场景 · 物理验收 NOT_RUN', '红：实际否决对象；橙：187 / 横带升降只记录；青：释放点'])
+ if d['status']!='PLAN_READY':state['caption'][2]=reason
  if (d.get('simulation') or {}).get('gap_m') is not None:
   state['caption'][2]=f"模拟箱底到带面 {d['simulation']['gap_m']*1000:.2f} mm · 当前板卡读数 {d.get('simulated_state',{}).get('reading_m',0)*1000:.0f} mm"
  target=next(b for b in boxes if b['detection_index']==d['target'])
@@ -121,7 +143,7 @@ def show(*_):
  labels=['观测/升降结果']+[f"{i+1}. {v['label']}" for i,v in enumerate(views)]
  failure_combo.configure(values=labels)
  if state.get('selected_path')!=path:
-  failure_choice.set(labels[args.failure] if args.failure is not None and args.failure<len(labels) else labels[0])
+  failure_choice.set(labels[args.failure] if args.failure is not None and args.failure<len(labels) else labels[1] if views and not d.get('error','').startswith('PlanningBudgetExhausted:') else labels[0])
   state['selected_path']=path
  if failure_choice.get() not in labels:failure_choice.set(labels[0])
  chosen_failure=None
@@ -133,7 +155,8 @@ def show(*_):
    existing={o['id'] for o in scene['world']}
    boxes=[b for b in boxes if b['id'] not in existing]
   hits.update(chosen_failure['hit_ids'])
-  state['caption']=[choice.get(),'被拒绝轨迹 · 仅显示，未下发 · 物理验收 NOT_RUN',chosen_failure['label']]
+  state['caption']=[choice.get(),'被拒绝轨迹 · 仅显示，未下发 · 物理验收 NOT_RUN',chosen_failure['text']]
+  diagnosis.set(reason+'\n当前线路：'+chosen_failure['text'])
   for part in height.mechanism.boxes(liftstate['h_m']):
    if 'site_layout_'+part['id'] in hits:
     extras.append(('hit_native_'+part['id'],'实际拒绝布局件',height.T_base_cad@np.array(part['pose']),np.array(part['size'])/2,(1,.08,.08,.35)))
