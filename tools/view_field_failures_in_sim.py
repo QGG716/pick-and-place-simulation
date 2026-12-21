@@ -587,6 +587,8 @@ def main():
 
     def target_world(item, target):
         """The world the target's own search used, when the record has it (else None)."""
+        if item.get('review_world') is not None:
+            return item['review_world']
         f = item['dir']/f'native-scene-{target}.json' if target else None
         return (M.read_json(f, {}) or {}).get('world') if f is not None and f.exists() else None
 
@@ -798,6 +800,13 @@ def main():
             lines = review_paths(lines)
         line = min(line, max(len(lines) - 1, 0)); state['line'] = line
         current = lines[line] if lines else None
+        if current and current.get('landed'):
+            # The empty-return request contains the settled envelope. Showing
+            # this carton back on the stack would hide a time-zero collision.
+            from unloading_sim.workbench.single_carton.geometry import corners
+            landed = current['landed']
+            vertices = corners(landed['pose'], landed['size_m']).tolist()
+            boxes = [dict(b, **landed, corners_m=vertices) if b['id']==target else b for b in boxes]
         pbox.configure(values=[v['label'] for v in lines])
         pvar.set('离线检查 · 仅播放脱垛' if sel and sel[2]=='PARTIAL' else current['label'] if current else ('（成功箱：看上面的计划回放）' if sel and sel[2] == 'PLANNED' else '（这一箱没有失败线路记录）'))
         neighbour = FP.neighbour_info(item['dir'], target, item.get('recheck')) if sel and sel[2] == 'PLANNED' and target else None
@@ -946,6 +955,21 @@ def main():
                 if entry is not None:
                     jvar.set(entry['title']); by_label.clear(); by_label.update({item_label(i): i for i in entry_items})
                 show(item, k, new_job=True)
+                if args.review_set:
+                    # Switching measured heights rebuilds the STEP model
+                    # asynchronously. Never capture its empty loading frame.
+                    deadline = time.monotonic() + 300
+                    while (getattr(view, '_loading', False) or
+                           (getattr(view, '_built', None) is not None and view.display is None)):
+                        if time.monotonic() > deadline:
+                            raise TimeoutError('REVIEW_SCENE_LOAD_TIMEOUT')
+                        root.update()
+                        time.sleep(.05)
+                    root.update()
+                    if hasattr(view, 'renderer') and view.display is None:
+                        raise RuntimeError('REVIEW_SCENE_NOT_LOADED')
+                    view._sig = None
+                    view.refresh()
                 tl = getattr(getattr(view, 'motion', None), 'timeline', None)
                 if r[2] == 'FAILED' and tl is not None and tl.plan.get('display_only_failure'):
                     view.motion.seek(tl.total); view._sig = None; view.refresh()    # the failing state

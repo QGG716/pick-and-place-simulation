@@ -1,0 +1,2403 @@
+{
+  "landing": {
+    "frame": "base_link",
+    "nominal_belt": {
+      "belt": "layout_part_387",
+      "inside": true,
+      "shortfall_m": {
+        "x_minus": 0.0,
+        "x_plus": 0.0,
+        "y_minus": 0.0,
+        "y_plus": 0.0
+      },
+      "footprint_x_m": [
+        -0.4519249536746378,
+        -0.23117506658654793
+      ],
+      "footprint_y_m": [
+        -0.3735551963295854,
+        -0.2124448216203349
+      ],
+      "carton_bottom_z_m": -0.09215643640629254,
+      "belt_top_z_m": -0.14215642376949789,
+      "drop_to_belt_m": 0.04999998736320535
+    },
+    "landing": {
+      "rule": "RELEASED_CARTON_DROPPED_STRAIGHT_DOWN",
+      "drop_m": 0.0036936157899058464,
+      "support_id": "site_layout_layout_part_387",
+      "landing_top_z_m": -0.13713540248312833,
+      "release_bottom_z_m": -0.13344178669322249
+    },
+    "measured_and_envelope": {
+      "envelope_landed": {
+        "pose": [
+          [
+            0.9999999999999869,
+            2.4570835139970452e-11,
+            1.6047134129589807e-07,
+            -0.3422211526454448
+          ],
+          [
+            -2.4594173369501406e-11,
+            0.9999999999999895,
+            1.455598648941256e-07,
+            -0.2994417991858787
+          ],
+          [
+            -1.6047134133591747e-07,
+            -1.4555986492293443e-07,
+            0.9999999999999768,
+            -0.0520536601434973
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size_m": [
+          0.25083613914846914,
+          0.18353436573361714,
+          0.17016341771201682
+        ],
+        "min_z_m": -0.13713540248312833,
+        "max_z_m": 0.033028082196133735
+      },
+      "envelope_release": {
+        "pose": [
+          [
+            0.9999999999999869,
+            2.4570835139970452e-11,
+            1.6047134129589807e-07,
+            -0.3422211526454448
+          ],
+          [
+            -2.4594173369501406e-11,
+            0.9999999999999895,
+            1.455598648941256e-07,
+            -0.2994417991858787
+          ],
+          [
+            -1.6047134133591747e-07,
+            -1.4555986492293443e-07,
+            0.9999999999999768,
+            -0.04836004435359145
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size_m": [
+          0.25083613914846914,
+          0.18353436573361714,
+          0.17016341771201682
+        ],
+        "min_z_m": -0.13344178669322249,
+        "max_z_m": 0.03672169798603958
+      },
+      "measured_landed": {
+        "pose": [
+          [
+            0.9999999999999868,
+            2.4570835741756048e-11,
+            1.6047134129915039e-07,
+            -0.34155001013059255
+          ],
+          [
+            -2.4594176332218933e-11,
+            0.9999999999999896,
+            1.4555986489139783e-07,
+            -0.29300000897496004
+          ],
+          [
+            -1.6047134133731062e-07,
+            -1.4555986492486897e-07,
+            0.9999999999999767,
+            -0.033408862955124796
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size_m": [
+          0.22074986704410082,
+          0.1611103565259695,
+          0.12488231960692119
+        ],
+        "min_z_m": -0.09585005219619844,
+        "max_z_m": 0.029032326285948838
+      },
+      "measured_release": {
+        "pose": [
+          [
+            0.9999999999999868,
+            2.4570835741756048e-11,
+            1.6047134129915039e-07,
+            -0.34155001013059255
+          ],
+          [
+            -2.4594176332218933e-11,
+            0.9999999999999896,
+            1.4555986489139783e-07,
+            -0.29300000897496004
+          ],
+          [
+            -1.6047134133731062e-07,
+            -1.4555986492486897e-07,
+            0.9999999999999767,
+            -0.02971524716521895
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size_m": [
+          0.22074986704410082,
+          0.1611103565259695,
+          0.12488231960692119
+        ],
+        "min_z_m": -0.09215643640629259,
+        "max_z_m": 0.032725942075854685
+      }
+    },
+    "lip_min_z_m": {
+      "part_002_seal": 0.03272585326130648,
+      "part_004_seal": 0.03272584587617246,
+      "part_006_seal": 0.03272583849103843,
+      "part_008_seal": 0.03272585963391757,
+      "part_010_seal": 0.03272585224878354,
+      "part_012_seal": 0.03272584486364952,
+      "part_014_seal": 0.03272586600652865,
+      "part_016_seal": 0.03272585862139463,
+      "part_018_seal": 0.0327258512362606,
+      "part_020_seal": 0.03272587237913974,
+      "part_022_seal": 0.03272586499400571,
+      "part_024_seal": 0.032725857608871686
+    },
+    "part_002_plane_gap_m": -0.00030222893482725194,
+    "hit": {
+      "edge": 0,
+      "fraction": 0.0,
+      "numerical_gap_tolerance_m": 1e-09,
+      "pair": [
+        "part_002_lip",
+        "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+      ],
+      "q_rad": [
+        0.7283240764054756,
+        -0.024017025160174333,
+        -2.3189691937110415,
+        0.7721901088283852,
+        1.5707926528740408,
+        0.7174280652702404
+      ],
+      "query_range_m": 0.0025,
+      "query_scope": "robot_tool_payload_to_world",
+      "reason": "INTERSECTION_OR_CONTACT",
+      "required_pair_clearance_m": 0.0015,
+      "surface_distance_m": -1.0
+    },
+    "margin": {
+      "face": "top",
+      "bottom_extension_m": 0.0412853472862851,
+      "uncertainty_m": 0.005,
+      "clearance_m": 0.0015,
+      "remaining_m": 0.002214652713714903
+    },
+    "predicted_lip": {
+      "envelope_above_lip_m": 0.003995750818810498,
+      "predicted_lip_gap_m": -0.000281098105095595,
+      "remaining_m": -0.001781098105095595
+    },
+    "alternate_detach_failure": {
+      "edge": 0,
+      "fraction": 0.0,
+      "numerical_gap_tolerance_m": 1e-09,
+      "pair": [
+        "link_2",
+        "part_000"
+      ],
+      "q_rad": [
+        0.763065606003895,
+        -1.0425860419980195,
+        1.716821302684236,
+        -2.245120268515196,
+        1.541548575075928,
+        0.7654065151051981
+      ],
+      "query_range_m": 0.006,
+      "query_scope": "self_including_robot_tool_and_payload",
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "required_pair_clearance_m": 0.005,
+      "surface_distance_m": 0.0018230880161112996
+    }
+  },
+  "trials": {
+    "field": [
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1"
+          ],
+          "edge": 0,
+          "fraction": 0.42864966358942264,
+          "surface_distance_m": 0.001477483924220516,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "part_002_lip",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "RETURN_EMPTY_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "rgbd_observed_12_14_19_s6"
+          ],
+          "edge": 0,
+          "fraction": 0.18849918433931484,
+          "surface_distance_m": 0.0014843382452469633,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "part_002_lip",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "RETURN_EMPTY_LINE"
+      }
+    ],
+    "straight/third1": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s14"
+          ],
+          "edge": 0,
+          "fraction": 0.38068472151251914,
+          "surface_distance_m": 0.0014814645963770348,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.458316361167685,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_18_15_s21"
+          ],
+          "edge": 0,
+          "fraction": 0.20774794825427736,
+          "surface_distance_m": 0.001485926543376019,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.25003716366879736,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      }
+    ],
+    "straight/predicted": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s14"
+          ],
+          "edge": 0,
+          "fraction": 0.38068472151251914,
+          "surface_distance_m": 0.0014814645963770348,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_12_13_19_s16"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.541683638832315,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_18_15_s21"
+          ],
+          "edge": 0,
+          "fraction": 0.20774794825427736,
+          "surface_distance_m": 0.001485926543376019,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_14_19_s19"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.3333581091125316,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "side_outward",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": null,
+        "result": "REJECTED",
+        "reason": "CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "side_outward",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": null,
+        "result": "CHOSEN",
+        "reason": ""
+      }
+    ],
+    "p2/third0": [
+      {
+        "candidate": "0-0",
+        "profile": "outward",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": null,
+        "result": "CHOSEN",
+        "reason": ""
+      }
+    ],
+    "p2/third1": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": null,
+        "result": "CHOSEN",
+        "reason": ""
+      }
+    ],
+    "p2/predicted": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": null,
+        "result": "CHOSEN",
+        "reason": ""
+      }
+    ],
+    "controls/more0": [
+      {
+        "candidate": "0-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "rgbd_observed_11_16_19_s23"
+          ],
+          "edge": 0,
+          "fraction": 0.4218918502541981,
+          "surface_distance_m": 0.001496672296947842,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "part_002_lip",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "RETURN_EMPTY_LINE"
+      },
+      {
+        "candidate": "0-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "rgbd_observed_12_13_19_s44"
+          ],
+          "edge": 0,
+          "fraction": 0.18130016051364367,
+          "surface_distance_m": 0.0014788178111425632,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "part_002_lip",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "RETURN_EMPTY_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "lift_first",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "lift_first",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.041652082604130204,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "rgbd_observed_11_16_19_s14"
+          ],
+          "edge": 0,
+          "fraction": 0.4156534954407295,
+          "surface_distance_m": 0.001498252664893025,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "part_002_lip",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "RETURN_EMPTY_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "rgbd_observed_12_13_19_s44"
+          ],
+          "edge": 0,
+          "fraction": 0.176121997471555,
+          "surface_distance_m": 0.0014825794204600395,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "part_002_lip",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "RETURN_EMPTY_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "vertical_clearance",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1"
+          ],
+          "edge": 0,
+          "fraction": 0.0,
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "0-1",
+        "profile": "vertical_clearance",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.041651008392834775,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      }
+    ],
+    "controls/e1_predfront": [
+      {
+        "candidate": "1-0",
+        "profile": "outward",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": null,
+        "result": "REJECTED",
+        "reason": "CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "outward",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_12_12_18_s37"
+          ],
+          "surface_distance_m": 0.000924885327832518,
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "edge": 0,
+          "fraction": 0.5416458437447943,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "side_outward",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": null,
+        "result": "REJECTED",
+        "reason": "CARRIED_CARTON_FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "side_outward",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_11_22_s10"
+          ],
+          "surface_distance_m": 0.0006112271800514956,
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "edge": 0,
+          "fraction": 0.3749630941836433,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      }
+    ],
+    "controls/e1_long": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_140mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s39"
+          ],
+          "edge": 0,
+          "fraction": 0.4379209556487483,
+          "surface_distance_m": 0.0014981789415330286,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_140mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.5,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      }
+    ],
+    "controls/e1_top2": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s14"
+          ],
+          "edge": 0,
+          "fraction": 0.38068472151251914,
+          "surface_distance_m": 0.0014814645963770348,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.458316361167685,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_18_15_s21"
+          ],
+          "edge": 0,
+          "fraction": 0.20774794825427736,
+          "surface_distance_m": 0.001485926543376019,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.25003716366879736,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s39"
+          ],
+          "edge": 0,
+          "fraction": 0.44585425430859005,
+          "surface_distance_m": 0.0014999035564824204,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": 0.000291621782359822,
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "edge": 0,
+          "fraction": 0.5416309012875536,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_18_15_s21"
+          ],
+          "edge": 0,
+          "fraction": 0.23279292557111275,
+          "surface_distance_m": 0.0014959321129065126,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0"
+          ],
+          "surface_distance_m": 0.00043637452752432604,
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "edge": 0,
+          "fraction": 0.25,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      }
+    ],
+    "controls/e1_predtop": [
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s39"
+          ],
+          "edge": 0,
+          "fraction": 0.44585425430859005,
+          "surface_distance_m": 0.0014999035564824204,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_12_12_18_s31"
+          ],
+          "edge": 0,
+          "fraction": 0.6332618025751073,
+          "surface_distance_m": 0.0014858932820963201,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_18_15_s21"
+          ],
+          "edge": 0,
+          "fraction": 0.23279292557111275,
+          "surface_distance_m": 0.0014959321129065126,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-0",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_14_19_s18"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.37496097408679363,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_20_15_s14"
+          ],
+          "edge": 0,
+          "fraction": 0.38068472151251914,
+          "surface_distance_m": 0.0014814645963770348,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_12_13_19_s16"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.541683638832315,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.3416,
+          0.0105
+        ],
+        "belt": "layout_part_356",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_18_15_s21"
+          ],
+          "edge": 0,
+          "fraction": 0.20774794825427736,
+          "surface_distance_m": 0.001485926543376019,
+          "reason": "CLEARANCE_INSUFFICIENT"
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      },
+      {
+        "candidate": "1-1",
+        "profile": "top_grip_front_pull_060mm",
+        "point_m": [
+          -0.34155,
+          -0.293
+        ],
+        "belt": "layout_part_387",
+        "first_failure": {
+          "pair": [
+            "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+            "rgbd_observed_11_14_19_s19"
+          ],
+          "surface_distance_m": -1.0,
+          "reason": "INTERSECTION_OR_CONTACT",
+          "edge": 0,
+          "fraction": 0.3333581091125316,
+          "coarse": true
+        },
+        "result": "REJECTED",
+        "reason": "TRANSFER_LINE"
+      }
+    ]
+  },
+  "contact_piece": [
+    {
+      "original_id": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+      "target_id": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "clipped_m": 0.011296233266493289,
+      "extended_m": 0.0,
+      "plane_side": [
+        1,
+        1
+      ],
+      "rule": "MEASURED_NEIGHBOUR_ADJACENT_CONTACT_2026_11_26"
+    }
+  ],
+  "adjacent_id": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0_adj_for_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1_0",
+  "prediction": {
+    "taken": [
+      "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0"
+    ],
+    "removed_geometry_only": [
+      "rgbd_observed_11_12_22_s2",
+      "rgbd_observed_11_13_19_s6",
+      "rgbd_observed_11_13_19_s17",
+      "rgbd_observed_11_13_19_s18",
+      "rgbd_observed_11_14_19_s9",
+      "rgbd_observed_11_14_19_s10",
+      "rgbd_observed_11_14_19_s33",
+      "rgbd_observed_11_14_19_s45",
+      "rgbd_observed_11_14_19_s57",
+      "rgbd_observed_12_13_19_s35",
+      "rgbd_observed_12_13_19_s47",
+      "rgbd_observed_12_14_19_s7",
+      "rgbd_observed_12_14_19_s8",
+      "rgbd_observed_12_14_19_s14",
+      "rgbd_observed_12_14_19_s15"
+    ],
+    "hidden_volumes": [],
+    "basis": "User decision 2026-12-06 (relayed by the session \"连续作业1和2的改动展示\"): \"第 1 箱背后那块原帧没看到的空间被剔除，我认为是合理的，原因是看不到就无法正确估计，而错误的估计会影响接下来其余箱的规划\", scope \"整块不加，且箱间复核先不做\"; merged and put into the field tree on the user decision 2026-12-08 \"其余都合并并建树\"",
+    "rule": "TAKEN_ENVELOPES_REMOVED_UNSEEN_SPACE_BEHIND_NOT_ADDED",
+    "hidden_behind_taken": "NOT_ADDED",
+    "recheck": "UNCHANGED_NOT_EXTENDED_TO_THE_UNSEEN_SPACE",
+    "unseen_behind_taken": [
+      {
+        "id": "batch_hidden_behind_f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+        "behind_taken_carton": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+        "pose": [
+          [
+            0.9997066555977836,
+            0.013446149992765803,
+            0.02014457256599027,
+            -0.9629336135600117
+          ],
+          [
+            -0.013018879255369036,
+            0.9996906286282704,
+            -0.021193296481379794,
+            -0.21923698927943058
+          ],
+          [
+            -0.0204233086552724,
+            0.02092481978860481,
+            0.9995724287816196,
+            0.17640340692083512
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.4,
+          0.18353436573361714,
+          0.17016341771201682
+        ],
+        "status": "NOT_ADDED_NOT_SENSOR_FREE_SPACE"
+      }
+    ],
+    "taken_support_bodies": [],
+    "taken_support_rule": "CLIPPED_LATERALLY_TO_TAKEN_ENVELOPE_FOOTPRINT",
+    "taken_shared_lower_rule": "SHARED_LOWER_WORLD_WITH_TAKEN_CARTONS_AS_OTHER_UPPERS",
+    "taken_shared_lower_basis": "User decision 2026-12-05 \"可以，按共用下层箱裁\" (0f with the footprint clip: 7/25 second cartons still rejected by the 7 mm strip of the taken carton's clipped support body, carrying the taken carton's support plane): inside a batch a taken carton stays an other upper of the same lower for the 11-26 shared-lower rule (stack_support.shared_lower_world): its support body is kept only on its own side of the next target's adjacent contact plane facing it (else the target envelope's lateral side) and is the target's adjacent contact there (payload only, detach only, 0.4 mm)",
+    "taken_carton_pieces": {
+      "mode": "REMOVED_WITH_TAKEN_CARTON",
+      "max_distance_m": 0.01,
+      "basis": "User decision 2026-12-10 \"一是删掉已取箱的残块，二是若一层只有两箱，那就先左后右\" (item 1; offline replays of the 12-09 field frames 466f306f / 5303a106: the last carton's transfer was rejected at 6 % of every direct line by a 6 x 2 x 7 mm piece of observed returns in the seam with the middle carton taken earlier in the batch, bound to the target as its adjacent contact): in the batch predicted scene an adjacent-contact piece of observed returns whose nearest other measured carton is a taken one (within max_distance_m of its envelope) is removed with it. 0.01 m is the implementer's value",
+      "rule": "OBSERVED_ADJACENT_PIECES_NEAREST_A_TAKEN_CARTON_REMOVED",
+      "removed": []
+    }
+  },
+  "raw_depth_units_m": 0.001,
+  "raw_depth": {
+    "rgbd_observed_11_11_22_s10": {
+      "object": {
+        "id": "rgbd_observed_11_11_22_s10",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5350633947706736
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.3394872442855752
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.1119228807265252
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.015402946778146132,
+          0.015623936673932026,
+          0.009834779585245312
+        ],
+        "category": "observed"
+      },
+      "count": 104,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 90,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        179,
+        367,
+        193,
+        377
+      ],
+      "sample_uv_raw": [
+        186,
+        371,
+        563
+      ],
+      "sample_xyz_m": [
+        -0.5361116802204947,
+        -0.33979852185267234,
+        0.11210120337715623
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_14_19_s18": {
+      "object": {
+        "id": "rgbd_observed_11_14_19_s18",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5262785027451966
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.20631659497350294
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.04586461774502243
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.011128377644097687,
+          0.01263318994700574,
+          0.015778195063965827
+        ],
+        "category": "observed"
+      },
+      "count": 74,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 21,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        286,
+        397,
+        296,
+        406
+      ],
+      "sample_uv_raw": [
+        292,
+        400,
+        592
+      ],
+      "sample_xyz_m": [
+        -0.5270905018376333,
+        -0.20606892702907872,
+        0.04617197855665928
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_14_19_s19": {
+      "object": {
+        "id": "rgbd_observed_11_14_19_s19",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5261436697123909
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.20644242291383502
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.055610704855929366
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.010575986528513881,
+          0.01288484582766991,
+          0.015100215252263294
+        ],
+        "category": "observed"
+      },
+      "count": 53,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 21,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        284,
+        392,
+        295,
+        401
+      ],
+      "sample_uv_raw": [
+        290,
+        397,
+        585
+      ],
+      "sample_xyz_m": [
+        -0.5249789336809371,
+        -0.20628271210737237,
+        0.0558568291624823
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_16_19_s14": {
+      "object": {
+        "id": "rgbd_observed_11_16_19_s14",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5249091558241277
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.14516695836291302
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.05092545643380886
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.007929534263200866,
+          0.015312228979806608,
+          0.015371399033190736
+        ],
+        "category": "observed"
+      },
+      "count": 74,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 0,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        328,
+        392,
+        339,
+        399
+      ],
+      "sample_uv_raw": [
+        333,
+        396,
+        589
+      ],
+      "sample_xyz_m": [
+        -0.5256864272371395,
+        -0.14549343780959273,
+        0.050439500777588575
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_16_19_s23": {
+      "object": {
+        "id": "rgbd_observed_11_16_19_s23",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5253728626019811
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.13502571049570794
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.05099794144784972
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.00910694189576089,
+          0.0157817129729991,
+          0.014607664631179629
+        ],
+        "category": "observed"
+      },
+      "count": 80,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 0,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        334,
+        392,
+        346,
+        399
+      ],
+      "sample_uv_raw": [
+        340,
+        395,
+        588
+      ],
+      "sample_xyz_m": [
+        -0.5253744330554504,
+        -0.1350741075264039,
+        0.05196148353579988
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_18_15_s21": {
+      "object": {
+        "id": "rgbd_observed_11_18_15_s21",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5290906277183827
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.05497722128810335
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.08056289267591421
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.007525504415531459,
+          0.015786495495407137,
+          0.014362406785303539
+        ],
+        "category": "observed"
+      },
+      "count": 72,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 72,
+        "mask_4": 0,
+        "mask_5": 0,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        388,
+        372,
+        399,
+        378
+      ],
+      "sample_uv_raw": [
+        394,
+        376,
+        577
+      ],
+      "sample_xyz_m": [
+        -0.5293662961113296,
+        -0.05449724833542378,
+        0.07980124460907478
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_20_15_s14": {
+      "object": {
+        "id": "rgbd_observed_11_20_15_s14",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5268310379719653
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.006490112507284769
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.05218192787962295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.008185972293762278,
+          0.012980225014569538,
+          0.014904930735359145
+        ],
+        "category": "observed"
+      },
+      "count": 65,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 65,
+        "mask_4": 0,
+        "mask_5": 0,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        433,
+        383,
+        442,
+        390
+      ],
+      "sample_uv_raw": [
+        438,
+        387,
+        591
+      ],
+      "sample_xyz_m": [
+        -0.5274232998895801,
+        0.006970877321951034,
+        0.05169727229322596
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_11_20_15_s39": {
+      "object": {
+        "id": "rgbd_observed_11_20_15_s39",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5260644976987714
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.01553889589003316
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.052484387792571946
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.008463545179680954,
+          0.014840657657386184,
+          0.015508945250894357
+        ],
+        "category": "observed"
+      },
+      "count": 81,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 81,
+        "mask_4": 0,
+        "mask_5": 0,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        439,
+        383,
+        449,
+        390
+      ],
+      "sample_uv_raw": [
+        444,
+        387,
+        589
+      ],
+      "sample_xyz_m": [
+        -0.5257445120323959,
+        0.01558493344069637,
+        0.0529118015184763
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_12_12_18_s31": {
+      "object": {
+        "id": "rgbd_observed_12_12_18_s31",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5156342239644378
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.29487526561775645
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.010644290771657627
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.008621555775492284,
+          0.01559403624575234,
+          0.014718262730085467
+        ],
+        "category": "observed"
+      },
+      "count": 70,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 70,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        229,
+        423,
+        242,
+        429
+      ],
+      "sample_uv_raw": [
+        236,
+        426,
+        601
+      ],
+      "sample_xyz_m": [
+        -0.5158931718321835,
+        -0.29417062898325447,
+        0.010670856637944315
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_12_12_18_s37": {
+      "object": {
+        "id": "rgbd_observed_12_12_18_s37",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5164264631829274
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.2948756953694538
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.09012947238635557
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.00714707363414524,
+          0.015646271969788683,
+          0.015177687572101639
+        ],
+        "category": "observed"
+      },
+      "count": 96,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 96,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 96,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        211,
+        387,
+        225,
+        395
+      ],
+      "sample_uv_raw": [
+        218,
+        391,
+        559
+      ],
+      "sample_xyz_m": [
+        -0.516660953030026,
+        -0.29545922351036785,
+        0.08978029402613213
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_12_13_19_s16": {
+      "object": {
+        "id": "rgbd_observed_12_13_19_s16",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5173736052387279
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.2649584143534933
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.015982111770270646
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.005252789522544377,
+          0.014629040677743232,
+          0.01552796867885297
+        ],
+        "category": "observed"
+      },
+      "count": 61,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 61,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        250,
+        418,
+        261,
+        424
+      ],
+      "sample_uv_raw": [
+        255,
+        421,
+        601
+      ],
+      "sample_xyz_m": [
+        -0.5186470351081036,
+        -0.26569103292606244,
+        0.015395753346625907
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_12_13_19_s44": {
+      "object": {
+        "id": "rgbd_observed_12_13_19_s44",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.517829418389272
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.24631388371187632
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.05626700713621932
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.004341163221456057,
+          0.012627767423752656,
+          0.014092305514047443
+        ],
+        "category": "observed"
+      },
+      "count": 56,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 56,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        255,
+        399,
+        266,
+        405
+      ],
+      "sample_uv_raw": [
+        261,
+        402,
+        579
+      ],
+      "sample_xyz_m": [
+        -0.519013798274527,
+        -0.24585672019557211,
+        0.057081841712820824
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    },
+    "rgbd_observed_12_14_19_s6": {
+      "object": {
+        "id": "rgbd_observed_12_14_19_s6",
+        "pose": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.5179337525303427
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.23377053018220267
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.060759208498553624
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "size": [
+          0.004132494939314779,
+          0.012458939635594607,
+          0.014301900205058782
+        ],
+        "category": "observed"
+      },
+      "count": 37,
+      "mask_counts": {
+        "mask_0": 0,
+        "mask_1": 0,
+        "mask_2": 0,
+        "mask_3": 0,
+        "mask_4": 0,
+        "mask_5": 37,
+        "mask_6": 0,
+        "mask_7": 0
+      },
+      "measured_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "envelope_counts": {
+        "0": 0,
+        "1": 0,
+        "6": 0,
+        "7": 0
+      },
+      "pixel_box_uv": [
+        264,
+        396,
+        273,
+        402
+      ],
+      "sample_uv_raw": [
+        269,
+        400,
+        578
+      ],
+      "sample_xyz_m": [
+        -0.5193977320305602,
+        -0.23392072213308654,
+        0.05971386761240244
+      ],
+      "in_original_search": true,
+      "in_predicted_search": true
+    }
+  },
+  "unknown_ids": [],
+  "interpretation": "AABB membership of raw pixels is spatial evidence only, not a carton label."
+}

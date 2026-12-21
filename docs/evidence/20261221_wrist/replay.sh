@@ -13,8 +13,14 @@ export ROS_LOG_DIR="$out/roslogs"
 mkdir -p "$ROS_LOG_DIR"
 function replay_wrist_case() {
   local name=$1 src=$2 obs=$3 target=$4
-  test ! -e "$out/$name"
-  grep -q "\"observation_id\": \"$obs-" "$src/observation.json"
+  if test -e "$out/$name" || test -e "$out/$name.log"; then
+    echo "Skipped $name, output exists" | tee -a "$out/errors.log" >&2
+    return 0
+  fi
+  if ! grep -q "\"observation_id\": \"$obs-" "$src/observation.json"; then
+    echo "Skipped $name, missing or mismatched capture $obs" | tee -a "$out/errors.log" >&2
+    return 0
+  fi
   echo "$(date +%T) $name"
   .venv/bin/python tools/replay_single_carton_record.py "$src" --config "$cfg" --frozen-scene --prewarm-workers --plan-cycle-entry --planning-deadline-s 90 --targets "$target" --output "$out/$name" "${@:5}" >"$out/$name.log" 2>&1 || tail -c 800 "$out/$name.log"
   .venv/bin/python - "$out/$name/replay-report.json" <<'PY' || echo "missing report $name"

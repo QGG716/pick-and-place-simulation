@@ -1,0 +1,1008 @@
+{
+  "next": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.989874451996002,
+    "journal_span_s": 19.980681367000216,
+    "deadline_margin_s": 0.009193084995786194,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:NATIVE_DEADLINE:approach-vias-150-1",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    }
+  },
+  "escape": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.992044087004615,
+    "journal_span_s": 19.978722275998734,
+    "deadline_margin_s": 0.01332181100588059,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:NATIVE_DEADLINE:approach-vias-135-1",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.15723163833816,
+      -11.780883770705604,
+      -121.2464832249208,
+      9.033064827113401,
+      30.70784486911872,
+      -146.69224407316588
+    ],
+    "via_status": "APPROACH_VIA_REJECTED",
+    "leg_failures": [
+      null,
+      {
+        "pair": [
+          "link_5",
+          "site_layout_layout_part_072"
+        ],
+        "edge": 0,
+        "fraction": 0.1579144385026738,
+        "surface_distance_m": 0.00149793306403374,
+        "reason": "CLEARANCE_INSUFFICIENT"
+      }
+    ]
+  },
+  "escape72": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.991068865005218,
+    "journal_span_s": 20.00707560400042,
+    "deadline_margin_s": -0.016006738995201886,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:TASK_WAIT",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ]
+  },
+  "pair1": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.99175107499468,
+    "journal_span_s": 18.40680357000383,
+    "deadline_margin_s": 1.5849475049908506,
+    "reason": null,
+    "result": "planning",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ],
+    "planning_s": 18.41471627199644,
+    "total_with_export_s": 19.27935165600502,
+    "route": "DIRECT",
+    "prewarm_s": 20.269431241002167,
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.21054712713365,
+          116.99079700293048,
+          98.68187886696286,
+          63.51941602239682,
+          90.69752073850427,
+          110.22491020795023
+        ],
+        "j5_range_deg": [
+          -1.218700201355813,
+          89.47882053714845
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 213.3083506985524
+      },
+      "full": {
+        "joints_deg": [
+          186.15605125956847,
+          295.4802291535168,
+          235.62671494576418,
+          200.2128652152024,
+          91.35228982049277,
+          216.25002081962037
+        ],
+        "j5_range_deg": [
+          -1.218700201355813,
+          89.99999999999969
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 416.18522768142816
+      },
+      "duration_s": 19.015
+    },
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.023743277000903618,
+          "seal": 0.004651809998904355,
+          "precheck": 4.666057485999772,
+          "full": 9.427674257000035
+        }
+      }
+    },
+    "gate": {
+      "previous_drop": {
+        "object": {
+          "id": "previous-release-head",
+          "size": [
+            0.17016341771201682,
+            0.18353436573361714,
+            0.24246059010977372
+          ],
+          "pose": [
+            [
+              3.2360533426644526e-07,
+              -7.581338355396235e-09,
+              0.9999999999999474,
+              -0.34790714407968254
+            ],
+            [
+              -1.0697030554619925e-07,
+              -0.9999999999999946,
+              -7.581303761555776e-09,
+              -0.2994417849836151
+            ],
+            [
+              0.9999999999999417,
+              -1.0697030296210644e-07,
+              -3.236053349906324e-07,
+              -0.05205407887617703
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "category": "released_carton"
+        },
+        "source_task_id": "head",
+        "source_object_id": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+        "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD",
+        "field_layer_pair": true
+      },
+      "stages_with_previous_drop": [
+        "approach",
+        "contact",
+        "detach"
+      ],
+      "stages_previous_drop_cleared": [
+        "detach_transfer",
+        "return_empty"
+      ],
+      "gate": "TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME",
+      "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD"
+    },
+    "identical_to_serial": [
+      880,
+      254,
+      2177,
+      496
+    ]
+  },
+  "pair2": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.990123467003286,
+    "journal_span_s": 20.024449590004224,
+    "deadline_margin_s": -0.034326123000937514,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:SEARCH_STEP_RUNNING_AT_DEADLINE",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ]
+  },
+  "pair3": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.9896276609943,
+    "journal_span_s": 20.00863584400213,
+    "deadline_margin_s": -0.01900818300782703,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:TASK_WAIT",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ]
+  },
+  "parallel1": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.991155452000385,
+    "journal_span_s": 19.86374754999997,
+    "deadline_margin_s": 0.12740790200041374,
+    "reason": null,
+    "result": "planning",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ],
+    "planning_s": 19.872207804000936,
+    "total_with_export_s": 20.880491267998877,
+    "route": "DIRECT",
+    "prewarm_s": 24.24573340999632,
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.21054712713365,
+          116.99079700293048,
+          98.68187886696286,
+          63.51941602239682,
+          90.69752073850427,
+          110.22491020795023
+        ],
+        "j5_range_deg": [
+          -1.218700201355813,
+          89.47882053714845
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 213.3083506985524
+      },
+      "full": {
+        "joints_deg": [
+          186.15605125956847,
+          295.4802291535168,
+          235.62671494576418,
+          200.2128652152024,
+          91.35228982049277,
+          216.25002081962037
+        ],
+        "j5_range_deg": [
+          -1.218700201355813,
+          89.99999999999969
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 416.18522768142816
+      },
+      "duration_s": 19.015
+    },
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.017942179001693148,
+          "seal": 0.006293836995610036,
+          "precheck": 3.562434449995635,
+          "full": 11.530218523002986
+        }
+      }
+    },
+    "gate": {
+      "previous_drop": {
+        "object": {
+          "id": "previous-release-head",
+          "size": [
+            0.17016341771201682,
+            0.18353436573361714,
+            0.24246059010977372
+          ],
+          "pose": [
+            [
+              3.2360533426644526e-07,
+              -7.581338355396235e-09,
+              0.9999999999999474,
+              -0.34790714407968254
+            ],
+            [
+              -1.0697030554619925e-07,
+              -0.9999999999999946,
+              -7.581303761555776e-09,
+              -0.2994417849836151
+            ],
+            [
+              0.9999999999999417,
+              -1.0697030296210644e-07,
+              -3.236053349906324e-07,
+              -0.05205407887617703
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "category": "released_carton"
+        },
+        "source_task_id": "head",
+        "source_object_id": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+        "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD",
+        "field_layer_pair": true
+      },
+      "stages_with_previous_drop": [
+        "approach",
+        "contact",
+        "detach"
+      ],
+      "stages_previous_drop_cleared": [
+        "detach_transfer",
+        "return_empty"
+      ],
+      "gate": "TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME",
+      "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD"
+    },
+    "identical_to_serial": [
+      880,
+      254,
+      2177,
+      496
+    ]
+  },
+  "parallel2": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.990098898000724,
+    "journal_span_s": 20.27086219299963,
+    "deadline_margin_s": -0.2807632949989056,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:TASK_WAIT",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ]
+  },
+  "parallel3": {
+    "observation": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      88.78151021282792,
+      -50.43212887800861,
+      -127.30228188449351,
+      -2.256823342902457,
+      -1.218700201355813,
+      -178.672683189486
+    ],
+    "budget_at_entry_s": 19.989547602999664,
+    "journal_span_s": 20.07927597699745,
+    "deadline_margin_s": -0.08972837399778655,
+    "reason": "PLANNING_BUDGET_EXHAUSTED:PLANNING_BUDGET_EXHAUSTED:TASK_WAIT",
+    "result": "rejected",
+    "direct_failure": {
+      "pair": [
+        "part_024_lip",
+        "previous-release-head"
+      ],
+      "edge": 0,
+      "fraction": 0.07369168578608107,
+      "surface_distance_m": 0.0014845895868519398,
+      "reason": "CLEARANCE_INSUFFICIENT"
+    },
+    "via_deg": [
+      89.55442285959182,
+      29.07900391415758,
+      -114.84463892765818,
+      20.96808946398731,
+      64.45876394362037,
+      -112.88435129305608
+    ],
+    "via_status": "PASS",
+    "leg_failures": [
+      null,
+      null
+    ]
+  },
+  "next5": {
+    "observation": "6efe0083-a3a2-490f-a56b-28ed1e96c65d",
+    "remaining": [
+      2,
+      3
+    ],
+    "q_start_deg": [
+      -8.161604228396495,
+      12.652329585579933,
+      -143.7333882501634,
+      41.08105841253086,
+      89.99978920243895,
+      -7.9508712404746085
+    ],
+    "budget_at_entry_s": 19.996448760997737,
+    "journal_span_s": 7.918066001002444,
+    "deadline_margin_s": 12.078382759995293,
+    "reason": null,
+    "result": "planning",
+    "planning_s": 7.921247972997662,
+    "total_with_export_s": 8.52476688400202,
+    "route": "DIRECT",
+    "prewarm_s": 22.23644533100014,
+    "plan": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-3",
+      "face": "top",
+      "axis": "+X",
+      "seals": 12,
+      "profile": "BASE_Z_THEN_BASE_X",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.3701507053757926,
+        "pull_m": 0.3901507053757926
+      },
+      "rise_setting_m": null,
+      "release_tcp_m": [
+        -0.35456275298551,
+        -0.015077805169630842,
+        0.014909925399317292
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          3.0705747271734047,
+          62.396019139999844,
+          71.45549571456128,
+          8.705274646632969,
+          0.1890139577043939,
+          92.98275125319017
+        ],
+        "j5_range_deg": [
+          89.99978920243895,
+          90.18880316014335
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 89.91251550565951
+      },
+      "full": {
+        "joints_deg": [
+          107.63822646166639,
+          222.73619596383764,
+          187.41592805481298,
+          90.29193555872237,
+          0.4322361004939868,
+          451.23740384385366
+        ],
+        "j5_range_deg": [
+          89.9997884383376,
+          90.21576121457399
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 528.4492498589375
+      },
+      "duration_s": 21.225
+    },
+    "search": {
+      "3": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "+X",
+            "axis": "X",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-zx-lift-pilz-ladder",
+          "detach-zx-outward-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 12,
+            "Y": 9
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.020036513997183647,
+          "seal": 0.0058348839957034215,
+          "precheck": 0.6877357150005992,
+          "full": 3.4270059019982
+        }
+      }
+    }
+  },
+  "alt4": {
+    "observation": "81db0e1e-0f3d-4bff-b495-05576d8773c2",
+    "remaining": [
+      1
+    ],
+    "q_start_deg": [
+      34.38819960728883,
+      -4.581457534019413,
+      -120.54964501611254,
+      35.13110338849101,
+      89.99977957945866,
+      -54.42281187368401
+    ],
+    "budget_at_entry_s": 19.995428469002945,
+    "journal_span_s": 8.717434054000478,
+    "deadline_margin_s": 11.277994415002468,
+    "reason": null,
+    "result": "planning",
+    "planning_s": 8.721634613000788,
+    "total_with_export_s": 9.405151751998346,
+    "route": "DIRECT",
+    "prewarm_s": 23.70039819199883,
+    "plan": {
+      "target": "81db0e1e-0f3d-4bff-b495-05576d8773c2-carton-1",
+      "face": "top",
+      "axis": "-X",
+      "seals": 12,
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.29288991945700504,
+        "pull_m": 0.31288991945700506
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.32998192771462925,
+        -0.023645009637387727,
+        0.06405376199568202
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          41.69745751168958,
+          50.45546272082824,
+          86.25640028548248,
+          37.329240632916466,
+          0.22089608472293365,
+          42.76624852099286
+        ],
+        "j5_range_deg": [
+          89.99977943219251,
+          90.22067506445028
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 74.7567362506627
+      },
+      "full": {
+        "joints_deg": [
+          150.07964260063622,
+          184.25182557586035,
+          204.57838312233042,
+          94.36513003250244,
+          0.44212981389225803,
+          222.03880495671999
+        ],
+        "j5_range_deg": [
+          89.99977943219251,
+          90.22074639018344
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 342.09584277374023
+      },
+      "duration_s": 16.515
+    },
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-X",
+            "axis": "X",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull_060mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 12,
+            "Y": 9
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.012663214998610783,
+          "seal": 0.005474176003190223,
+          "precheck": 1.7883084240020253,
+          "full": 3.300944578004419
+        }
+      }
+    }
+  }
+}

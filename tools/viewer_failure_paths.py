@@ -132,12 +132,14 @@ def _coarse_failure(d):
     return dict(request, probe_path=[a.tolist(), b.tolist()]), dict(d['result'], path_failure=failure)
 
 
-def failure_views(carton_dir, target, world=None):
+def failure_views(carton_dir, target, world=None, *, search_dir=None):
     """[view] for one searched target in one carton folder (batch_feasibility carton-k or a task record)."""
     carton_dir = Path(carton_dir)
     world_by_id = {o['id']: o for o in world or []}
     groups = collections.OrderedDict(); totals = collections.Counter()
     for folder in sorted(p for p in carton_dir.glob(f'{target}-*') if p.is_dir()):
+        if search_dir is not None and folder != search_dir:
+            continue
         for f in sorted(folder.glob('*-native.json'), key=lambda p: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', p.name)]):
             d = _json(f)
             if not isinstance(d, dict) or not isinstance(d.get('result'), dict) or not isinstance(d.get('request'), dict):

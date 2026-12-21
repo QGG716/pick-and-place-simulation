@@ -1,0 +1,5486 @@
+{
+  "field/evening1": {
+    "outcome": "PLAN_READY",
+    "wall_s": 9.772169009000208,
+    "observation_build_s": 8.629655624998122,
+    "warm_s": null,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.008473020003293641,
+          "seal": 0.013497853997250786,
+          "precheck": 1.7382691250022617,
+          "full": 5.723321474000841
+        }
+      }
+    },
+    "plan": {
+      "target": "9c057210-b721-41e4-8a75-91c2eafe5778-carton-1",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22417675846969062,
+        "pull_m": 0.2441767584696906
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          80.75950639021522,
+          42.9894949319115,
+          3.3575089270078777,
+          118.99692498983684,
+          169.8678870595718,
+          92.78842321702412
+        ],
+        "j5_range_deg": [
+          -79.86788705957201,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 288.59001198784824
+      },
+      "full": {
+        "joints_deg": [
+          165.41053561763073,
+          158.7745211476397,
+          42.18819975978114,
+          289.22399927250166,
+          343.62625834463057,
+          303.2478965490579
+        ],
+        "j5_range_deg": [
+          -81.81312917231529,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 650.2794922596152
+      },
+      "duration_s": 17.419999999999998
+    }
+  },
+  "base/evening1": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "98ca5a9f626e4758bca2ecac4b44a348",
+    "wall_s": 15.474001911003143,
+    "warm_s": 12.807282778994704,
+    "frozen_load_s": 9.28,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.002404682003543712,
+          "seal": 0.0046089200041024014,
+          "precheck": 1.7316258380014915,
+          "full": 9.256122479993792
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "9c057210-b721-41e4-8a75-91c2eafe5778-carton-1",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22417675846969062,
+        "pull_m": 0.2441767584696906
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          80.75950639021522,
+          42.9894949319115,
+          3.3575089270078777,
+          118.99692498983684,
+          169.8678870595718,
+          92.78842321702412
+        ],
+        "j5_range_deg": [
+          -79.86788705957201,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 288.59001198784824
+      },
+      "full": {
+        "joints_deg": [
+          165.41053561763073,
+          158.7745211476397,
+          42.18819975978114,
+          289.22399927250166,
+          343.62625834463057,
+          303.2478965490579
+        ],
+        "j5_range_deg": [
+          -81.81312917231529,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 650.2794922596152
+      },
+      "duration_s": 17.419999999999998
+    }
+  },
+  "final/evening1": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "98ca5a9f626e4758bca2ecac4b44a348",
+    "wall_s": 11.880185538997466,
+    "warm_s": 15.550660599998082,
+    "frozen_load_s": 7.66,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-outward_rise_090mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.007414915999106597,
+          "seal": 0.010476875999302138,
+          "precheck": 1.2406846130033955,
+          "full": 5.3294871779944515
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "9c057210-b721-41e4-8a75-91c2eafe5778-carton-1",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD_RISE_090MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.24174687006583837,
+        "pull_m": 0.26174687006583836
+      },
+      "rise_setting_m": 0.09,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          85.8930308799439,
+          67.82726944543084,
+          30.787575800396723,
+          119.9705708664523,
+          4.99994806535604,
+          2.6925413503800506
+        ],
+        "j5_range_deg": [
+          85.00005193464396,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 92.8902301710185
+      },
+      "full": {
+        "joints_deg": [
+          173.76264020345914,
+          232.19482505444202,
+          109.72849320631697,
+          314.71259236698126,
+          37.278229390034454,
+          63.344614426469846
+        ],
+        "j5_range_deg": [
+          72.34891585864021,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 287.5039732335454
+      },
+      "duration_s": 14.945
+    },
+    "identical_to_p0": [
+      655,
+      442,
+      1608,
+      288
+    ]
+  },
+  "field/evening0": {
+    "outcome": "PLAN_READY",
+    "wall_s": 21.629837896001845,
+    "observation_build_s": 9.684620281001116,
+    "warm_s": null,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 262,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 3,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.042281791000277735,
+          "seal": 0.04798669400042854,
+          "precheck": 2.072774460000801,
+          "full": 15.940161748996616
+        }
+      }
+    },
+    "plan": {
+      "target": "22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22599654376731818,
+        "pull_m": 0.24599654376731817
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.76988635293181,
+          58.77560258673474,
+          15.451307550077004,
+          114.24439738314557,
+          146.6028563838052,
+          93.9076010481035
+        ],
+        "j5_range_deg": [
+          -56.60285638380527,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.30509808763145
+      },
+      "full": {
+        "joints_deg": [
+          126.1661728624305,
+          138.02727470225736,
+          55.764237778884805,
+          241.53311144751896,
+          303.3395788921654,
+          311.8763112631833
+        ],
+        "j5_range_deg": [
+          -61.669789446082945,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 638.1988303479257
+      },
+      "duration_s": 17.025000000000002
+    }
+  },
+  "base/evening0": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "8039146c416046c4851e1ff684268f57",
+    "wall_s": 18.536534666003718,
+    "warm_s": 16.488407862001623,
+    "frozen_load_s": 10.27,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 262,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 3,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.00475024899787968,
+          "seal": 0.005096458000480197,
+          "precheck": 1.3877402099969913,
+          "full": 11.063677389000077
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22599654376731818,
+        "pull_m": 0.24599654376731817
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.76988635293181,
+          58.77560258673474,
+          15.451307550077004,
+          114.24439738314557,
+          146.6028563838052,
+          93.9076010481035
+        ],
+        "j5_range_deg": [
+          -56.60285638380527,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.30509808763145
+      },
+      "full": {
+        "joints_deg": [
+          126.1661728624305,
+          138.02727470225736,
+          55.764237778884805,
+          241.53311144751896,
+          303.3395788921654,
+          311.8763112631833
+        ],
+        "j5_range_deg": [
+          -61.669789446082945,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 638.1988303479257
+      },
+      "duration_s": 17.025000000000002
+    }
+  },
+  "final/evening0": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "8039146c416046c4851e1ff684268f57",
+    "wall_s": 11.709101788001135,
+    "warm_s": 13.922834853001405,
+    "frozen_load_s": 8.44,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 196,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 2,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.005252361996099353,
+          "seal": 0.005290431996400002,
+          "precheck": 0.8987864810042083,
+          "full": 6.772026999002264
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22599654376781106,
+        "pull_m": 0.24599654376781105
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.16,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.16,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          60.15647420071454,
+          79.88176751248675,
+          14.787436431227247,
+          117.01339403191034,
+          30.013502757685167,
+          3.7533536297646455
+        ],
+        "j5_range_deg": [
+          59.98649724231483,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 92.02081005307411
+      },
+      "full": {
+        "joints_deg": [
+          144.27070208905866,
+          173.82383632990906,
+          104.20367639823465,
+          321.0003914147526,
+          125.89197003802306,
+          113.43429620025361
+        ],
+        "j5_range_deg": [
+          31.839970608411484,
+          90.0000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 302.2242662421087
+      },
+      "duration_s": 16.155
+    },
+    "identical_to_p0": [
+      642,
+      442,
+      1803,
+      348
+    ]
+  },
+  "field/afternoon1": {
+    "outcome": "PLAN_READY",
+    "wall_s": 14.755226149001828,
+    "observation_build_s": 10.054468628000905,
+    "warm_s": null,
+    "search": {},
+    "plan": {
+      "target": "fb2de2fc-fe48-46b9-b3a8-a01247cc0b86-carton-1",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "SIDE_OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.3894810483641382,
+        "pull_m": 0.40948104836413823
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          88.85277173966054,
+          69.68329184293164,
+          28.281003133738906,
+          118.93757743826372,
+          3.561795585739785,
+          2.6390366329980828
+        ],
+        "j5_range_deg": [
+          86.43820441426021,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 94.31115890539604
+      },
+      "full": {
+        "joints_deg": [
+          179.0671381156571,
+          177.61817751510378,
+          125.86149933747319,
+          322.7954330525151,
+          114.51274099399399,
+          64.53984746918773
+        ],
+        "j5_range_deg": [
+          33.4243274439397,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 291.6346074333292
+      },
+      "duration_s": 19.015
+    }
+  },
+  "base/afternoon1": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "e8461be08b4f4322bc98704960649741",
+    "wall_s": 24.378985771996668,
+    "warm_s": 17.928356951997557,
+    "frozen_load_s": 10.4,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 196,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-side-lift-pilz-ladder",
+          "detach-side-step-pilz-ladder",
+          "detach-side-outward-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 2,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.029769694003334735,
+          "seal": 0.008750906999921426,
+          "precheck": 1.6746597169985762,
+          "full": 15.585325748994364
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "fb2de2fc-fe48-46b9-b3a8-a01247cc0b86-carton-1",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "SIDE_OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.38949043105016146,
+        "pull_m": 0.4094904310501615
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.16,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.16,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          95.10772887419017,
+          75.47860957893619,
+          31.102198963698743,
+          127.55325611374786,
+          2.692251061457711,
+          87.4906321340712
+        ],
+        "j5_range_deg": [
+          90.0,
+          92.69225106145771
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 138.7454725342759
+      },
+      "full": {
+        "joints_deg": [
+          190.9496228442892,
+          181.66785828267044,
+          141.26021537023328,
+          337.4859099375549,
+          109.60299337559397,
+          174.98129430771584
+        ],
+        "j5_range_deg": [
+          37.89163298140772,
+          92.69225106145801
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 371.8446029618534
+      },
+      "duration_s": 19.525000000000002
+    }
+  },
+  "final/afternoon1": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "e8461be08b4f4322bc98704960649741",
+    "wall_s": 11.592741694999859,
+    "warm_s": 13.393937762004498,
+    "frozen_load_s": 7.62,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-outward_rise_090mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.005797321995487437,
+          "seal": 0.008762114004639443,
+          "precheck": 1.378918641996279,
+          "full": 5.53394022500288
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "fb2de2fc-fe48-46b9-b3a8-a01247cc0b86-carton-1",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD_RISE_090MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.24417001065534225,
+        "pull_m": 0.26417001065534224
+      },
+      "rise_setting_m": 0.09,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          89.97704292422166,
+          69.43350131801817,
+          28.615597325193544,
+          119.0213745426432,
+          2.4376884347838925,
+          2.6198016279499172
+        ],
+        "j5_range_deg": [
+          87.5623115652161,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 94.33401355775356
+      },
+      "full": {
+        "joints_deg": [
+          180.88699952302554,
+          237.9043786728683,
+          109.75978250314294,
+          312.8141996616873,
+          16.593743232024178,
+          64.53248219715677
+        ],
+        "j5_range_deg": [
+          82.16951724923204,
+          90.0000000000003
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 290.2501107807965
+      },
+      "duration_s": 14.99
+    },
+    "identical_to_p0": [
+      650,
+      442,
+      1622,
+      288
+    ]
+  },
+  "field/afternoon0": {
+    "outcome": "PLAN_READY",
+    "wall_s": 23.435076890000346,
+    "observation_build_s": 9.776187068997388,
+    "warm_s": null,
+    "search": {},
+    "plan": {
+      "target": "34f2a4c7-70f5-4dae-8662-0ff2ef0079a1-carton-0",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2251571398225479,
+        "pull_m": 0.2451571398225479
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          67.21431346327618,
+          76.65895594166726,
+          14.716139975203943,
+          90.00070065640907,
+          18.539294002461748,
+          1.8024037053772093
+        ],
+        "j5_range_deg": [
+          67.77170599753826,
+          86.311
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 85.72153195851816
+      },
+      "full": {
+        "joints_deg": [
+          142.0415638851127,
+          168.51620608837388,
+          113.44313136202884,
+          296.13345868551806,
+          101.42306408026039,
+          59.85121865828527
+        ],
+        "j5_range_deg": [
+          41.249536569609376,
+          89.99999999999915
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 279.36622106878826
+      },
+      "duration_s": 15.135
+    }
+  },
+  "base/afternoon0": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "7e34913e01674a4bab46d225a39cc8b6",
+    "wall_s": 17.211483137005416,
+    "warm_s": 17.740740181994624,
+    "frozen_load_s": 14.5,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 196,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 2,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.006250831997022033,
+          "seal": 0.005843621998792514,
+          "precheck": 1.5764071289959247,
+          "full": 10.260670194998966
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "34f2a4c7-70f5-4dae-8662-0ff2ef0079a1-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2251571398222389,
+        "pull_m": 0.24515713982223888
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.16,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.16,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          61.25223217815603,
+          85.19625063775521,
+          10.356825937136882,
+          94.24209248082278,
+          24.499860069515726,
+          91.62058566787952
+        ],
+        "j5_range_deg": [
+          61.81113993048429,
+          86.311
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 123.73142990807177
+      },
+      "full": {
+        "joints_deg": [
+          143.96269454433474,
+          182.64712593631785,
+          107.03564396930228,
+          312.5282509367658,
+          115.96576811338028,
+          288.14203014666447
+        ],
+        "j5_range_deg": [
+          34.68059431164726,
+          89.99999999999997
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 409.1554469639773
+      },
+      "duration_s": 17.76
+    }
+  },
+  "final/afternoon0": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "7e34913e01674a4bab46d225a39cc8b6",
+    "wall_s": 9.827800094994018,
+    "warm_s": 13.74934557099914,
+    "frozen_load_s": 7.33,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.004230806000123266,
+          "seal": 0.0043967349993181415,
+          "precheck": 0.9201397509968956,
+          "full": 5.000210295998841
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "34f2a4c7-70f5-4dae-8662-0ff2ef0079a1-carton-0",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2251571398224714,
+        "pull_m": 0.2451571398224714
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          65.04496976735014,
+          77.77726553790613,
+          12.97854049469458,
+          89.40216690843569,
+          20.708103324386872,
+          1.7499697672854184
+        ],
+        "j5_range_deg": [
+          65.60289667561314,
+          86.311
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 85.72137646212383
+      },
+      "full": {
+        "joints_deg": [
+          138.25835719182354,
+          170.3699979601523,
+          108.45655155558785,
+          295.90927713687176,
+          107.07599486637677,
+          59.76454729927839
+        ],
+        "j5_range_deg": [
+          38.70071879038223,
+          89.99999999999972
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 279.7334073318202
+      },
+      "duration_s": 15.160000000000002
+    },
+    "identical_to_p0": [
+      519,
+      441,
+      1788,
+      288
+    ]
+  },
+  "field/upper": {
+    "outcome": "PLAN_READY",
+    "wall_s": 9.38751785200293,
+    "observation_build_s": 8.929910504000873,
+    "warm_s": null,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.013004263997572707,
+          "seal": 0.026436283998918952,
+          "precheck": 1.1663172799999302,
+          "full": 5.628567627998564
+        }
+      }
+    },
+    "plan": {
+      "target": "e34b9d66-37bc-4d87-874c-99a9a6fb5a55-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2128294706812176,
+        "pull_m": 0.2328294706812176
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          78.54955061844659,
+          50.14883648290905,
+          17.276975448553873,
+          87.76595303495426,
+          11.84499863422051,
+          87.35651214499926
+        ],
+        "j5_range_deg": [
+          78.15500136577948,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 137.2945970610196
+      },
+      "full": {
+        "joints_deg": [
+          161.62831055761268,
+          176.47608664258757,
+          90.15557948130942,
+          252.23794807012854,
+          65.5744569787767,
+          174.7385460815101
+        ],
+        "j5_range_deg": [
+          59.47733585811617,
+          90.00000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 366.31312255122333
+      },
+      "duration_s": 14.265
+    }
+  },
+  "clean/upper": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "c6f2107f50704e0a91e1039c66fe80ff",
+    "wall_s": 10.937927900995419,
+    "warm_s": 14.346588890999556,
+    "frozen_load_s": 8.12,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.006549449004523922,
+          "seal": 0.004276305000530556,
+          "precheck": 1.2840359229958267,
+          "full": 5.211752435003291
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "e34b9d66-37bc-4d87-874c-99a9a6fb5a55-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2128294706812176,
+        "pull_m": 0.2328294706812176
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          78.54955061844659,
+          50.14883648290905,
+          17.276975448553873,
+          87.76595303495426,
+          11.84499863422051,
+          87.35651214499926
+        ],
+        "j5_range_deg": [
+          78.15500136577948,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 137.2945970610196
+      },
+      "full": {
+        "joints_deg": [
+          161.62831055761268,
+          176.47608664258757,
+          90.15557948130942,
+          252.23794807012854,
+          65.5744569787767,
+          174.7385460815101
+        ],
+        "j5_range_deg": [
+          59.47733585811617,
+          90.00000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 366.31312255122333
+      },
+      "duration_s": 14.265
+    }
+  },
+  "final/upper": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "c6f2107f50704e0a91e1039c66fe80ff",
+    "wall_s": 10.722932772005151,
+    "warm_s": 14.316209511001944,
+    "frozen_load_s": 7.54,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.006780090996471699,
+          "seal": 0.007502761000068858,
+          "precheck": 1.1584528059975128,
+          "full": 5.002612461001263
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "e34b9d66-37bc-4d87-874c-99a9a6fb5a55-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2128294706812176,
+        "pull_m": 0.2328294706812176
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          78.54955061844659,
+          50.14883648290905,
+          17.276975448553873,
+          87.76595303495426,
+          11.84499863422051,
+          87.35651214499926
+        ],
+        "j5_range_deg": [
+          78.15500136577948,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 137.2945970610196
+      },
+      "full": {
+        "joints_deg": [
+          161.62831055761268,
+          176.47608664258757,
+          90.15557948130942,
+          252.23794807012854,
+          65.5744569787767,
+          174.7385460815101
+        ],
+        "j5_range_deg": [
+          59.47733585811617,
+          90.00000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 366.31312255122333
+      },
+      "duration_s": 14.265
+    },
+    "identical_to_p0": [
+      512,
+      441,
+      1521,
+      383
+    ]
+  },
+  "field/third": {
+    "outcome": "NO_PLAN",
+    "wall_s": 48.6653440049995,
+    "observation_build_s": 5.674825907000923,
+    "warm_s": null,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [],
+        "combinations": 0,
+        "point_visits": 0,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.08434019699780038,
+          "seal": 0.04620170299676829,
+          "precheck": 2.40571626900055,
+          "full": 7.590652131002571
+        }
+      },
+      "0": {
+        "candidates": [
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 1,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 392,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ],
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 4,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.02237580499786418,
+          "seal": 0.0230898209993029,
+          "precheck": 1.4361051750020124,
+          "full": 31.83999502900042
+        }
+      }
+    },
+    "plan": null
+  },
+  "clean/third": {
+    "outcome": "NO_PLAN",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 55.41058448400145,
+    "warm_s": 13.966017221995571,
+    "frozen_load_s": 8.1,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [],
+        "combinations": 0,
+        "point_visits": 0,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.6508682220082846,
+          "seal": 0.04401117300585611,
+          "precheck": 2.432633160002297,
+          "full": 8.457367482995323
+        }
+      },
+      "0": {
+        "candidates": [
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 1,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 392,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ],
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 4,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.012614469000254758,
+          "seal": 0.010953732999041677,
+          "precheck": 1.5155846800043946,
+          "full": 31.790094329000567
+        }
+      }
+    },
+    "reject": "ValueError: LAYERED_POLICY_EXHAUSTED: detach:ALL_PROFILES_REJECTED × 2；approach:NATIVE_SOLVER_BUDGET_EXHAUSTED × 2；f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0: 已搜索 2，未搜索 0；f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1: 已搜索 2，未搜索 0；detach:ALL_PROFILES_REJECTED:[{\"profile\": \"TOP_GRIP_FRONT_PULL\", \"reason\": \"detach:SENT",
+    "plan": null
+  },
+  "final/third": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 21.68683945099474,
+    "warm_s": 14.530364965001354,
+    "frozen_load_s": 8.89,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 133,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [
+          {
+            "candidate": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0-0",
+            "stage": "detach",
+            "approach_q": "[0.5765979094191006, -0.9384212842290346, -2.066962365139115, 3.0299566240169744, 0.9813197300041157, -0.011272403718671775]",
+            "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]"
+          }
+        ],
+        "reach": null,
+        "times_s": {
+          "direct": 0.005812499002786353,
+          "seal": 0.005433719001302961,
+          "precheck": 2.025023513000633,
+          "full": 14.399411058002443
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 12,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2828929049320707,
+        "pull_m": 0.3028929049320707
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.22967684048325343,
+        -0.2971165664710393,
+        -0.021694654005789474
+      ],
+      "receiver": "layout_part_387",
+      "release_xy_m": [
+        -0.34155,
+        -0.293
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "withdraw",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.81837394439104,
+          66.75182793710127,
+          3.9217483369765382,
+          87.87471072361748,
+          146.2334806226821,
+          93.29410124434581
+        ],
+        "j5_range_deg": [
+          -56.22548062268214,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.2336089693936
+      },
+      "full": {
+        "joints_deg": [
+          123.86131246324014,
+          293.02976820228326,
+          72.25193721923634,
+          190.831327152589,
+          302.6806048069341,
+          194.28280682569888
+        ],
+        "j5_range_deg": [
+          -61.33630240346794,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 522.1657977193798
+      },
+      "duration_s": 20.02
+    },
+    "identical_to_p2": [
+      771,
+      441,
+      1744,
+      441,
+      612
+    ]
+  },
+  "clean/third0": {
+    "outcome": "NO_PLAN",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 50.18484785599867,
+    "warm_s": 15.785813099995721,
+    "frozen_load_s": 11.71,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 1,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 392,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ],
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 4,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.10552809699584031,
+          "seal": 0.0452109410034609,
+          "precheck": 6.668627186998492,
+          "full": 32.83572924300097
+        }
+      }
+    },
+    "reject": "ValueError: LAYERED_POLICY_EXHAUSTED: detach:ALL_PROFILES_REJECTED × 1；approach:NATIVE_SOLVER_BUDGET_EXHAUSTED × 1；f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0: 已搜索 2，未搜索 0；detach:ALL_PROFILES_REJECTED:[{\"profile\": \"TOP_GRIP_FRONT_PULL\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_",
+    "plan": null
+  },
+  "final/third0": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 23.5928267700001,
+    "warm_s": 14.259953246997611,
+    "frozen_load_s": 8.43,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 133,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [
+          {
+            "candidate": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0-0",
+            "stage": "detach",
+            "approach_q": "[0.5765979094191006, -0.9384212842290346, -2.066962365139115, 3.0299566240169744, 0.9813197300041157, -0.011272403718671775]",
+            "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]"
+          }
+        ],
+        "reach": null,
+        "times_s": {
+          "direct": 0.024105027005134616,
+          "seal": 0.01083622300211573,
+          "precheck": 2.488116294996871,
+          "full": 16.571748239002773
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 12,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2828929049320707,
+        "pull_m": 0.3028929049320707
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.22967684048325343,
+        -0.2971165664710393,
+        -0.021694654005789474
+      ],
+      "receiver": "layout_part_387",
+      "release_xy_m": [
+        -0.34155,
+        -0.293
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "withdraw",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.81837394439104,
+          66.75182793710127,
+          3.9217483369765382,
+          87.87471072361748,
+          146.2334806226821,
+          93.29410124434581
+        ],
+        "j5_range_deg": [
+          -56.22548062268214,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.2336089693936
+      },
+      "full": {
+        "joints_deg": [
+          123.86131246324014,
+          293.02976820228326,
+          72.25193721923634,
+          190.831327152589,
+          302.6806048069341,
+          194.28280682569888
+        ],
+        "j5_range_deg": [
+          -61.33630240346794,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 522.1657977193798
+      },
+      "duration_s": 20.02
+    },
+    "identical_to_p2": [
+      771,
+      441,
+      1744,
+      441,
+      612
+    ]
+  },
+  "clean/third1": {
+    "outcome": "NO_PLAN",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 23.24107472600008,
+    "warm_s": 13.462482789000205,
+    "frozen_load_s": 7.27,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "front",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [],
+        "combinations": 0,
+        "point_visits": 0,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.015752002997032832,
+          "seal": 0.01762566099932883,
+          "precheck": 7.161567487004504,
+          "full": 10.308300068994868
+        }
+      }
+    },
+    "reject": "ValueError: LAYERED_POLICY_EXHAUSTED: approach:NATIVE_SOLVER_BUDGET_EXHAUSTED × 1；detach:ALL_PROFILES_REJECTED × 1；f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1: 已搜索 2，未搜索 0；approach:NATIVE_REJECTED:NATIVE_SOLVER_BUDGET_EXHAUSTED",
+    "plan": null
+  },
+  "final/third1": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 13.128639609996753,
+    "warm_s": 13.295544533000793,
+    "frozen_load_s": 8.22,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.01480377899861196,
+          "seal": 0.006679145997622982,
+          "precheck": 1.425489787994593,
+          "full": 6.854750537000655
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.34974797383498,
+          91.81697370467609,
+          81.38959698246953,
+          60.96678918148483,
+          0.5291794628517371,
+          93.02078812552173
+        ],
+        "j5_range_deg": [
+          89.47882053714825,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 93.34416970100132
+      },
+      "full": {
+        "joints_deg": [
+          186.29525210626977,
+          270.3064058552625,
+          218.33443306127108,
+          197.66023837429069,
+          1.1839485448400375,
+          199.04589873719195
+        ],
+        "j5_range_deg": [
+          89.41202572757983,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 296.22104618374806
+      },
+      "duration_s": 17.290000000000003
+    },
+    "identical_to_p2": [
+      535,
+      254,
+      2177,
+      496
+    ]
+  },
+  "minusZ": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "7e34913e01674a4bab46d225a39cc8b6",
+    "wall_s": 14.194148408001638,
+    "warm_s": 9.858464676995936,
+    "frozen_load_s": 10.07,
+    "workers": 4,
+    "auditors": 2,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": null,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.004973508999682963,
+          "seal": 0.005559498000366148,
+          "precheck": 1.202307302999543,
+          "full": 6.1205873809958575
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "34f2a4c7-70f5-4dae-8662-0ff2ef0079a1-carton-0",
+      "face": "front",
+      "axis": "-Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2251571398224711,
+        "pull_m": 0.2451571398224711
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          65.04496976745784,
+          77.77726538373257,
+          12.978540534464617,
+          89.40216665806271,
+          20.708103324121094,
+          178.25003015741896
+        ],
+        "j5_range_deg": [
+          65.60289667587892,
+          86.311
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 200.03010123635954
+      },
+      "full": {
+        "joints_deg": [
+          138.25835719226652,
+          170.36999769912597,
+          108.45655157626928,
+          295.90927639425746,
+          107.07599486448946,
+          416.2646077440657
+        ],
+        "j5_range_deg": [
+          38.70071879165029,
+          90.00000000000007
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 521.8089963415143
+      },
+      "duration_s": 20.98
+    }
+  },
+  "p1/third0": {
+    "outcome": "PLAN_READY",
+    "source": "96d036b94bf2595d942986a3c1897b82f9e8e373",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 28.802594273001887,
+    "warm_s": 14.989767959996243,
+    "frozen_load_s": 20.18,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 133,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.009779575004358776,
+          "seal": 0.013079525997454766,
+          "precheck": 3.4102302989995223,
+          "full": 19.176226978997875
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 12,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2828929049320707,
+        "pull_m": 0.3028929049320707
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.22967684048325343,
+        -0.2971165664710393,
+        -0.021694654005789474
+      ],
+      "receiver": "layout_part_387",
+      "release_xy_m": [
+        -0.34155,
+        -0.293
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "withdraw",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.81837394439104,
+          66.75182793710127,
+          3.9217483369765382,
+          87.87471072361748,
+          146.2334806226821,
+          93.29410124434581
+        ],
+        "j5_range_deg": [
+          -56.22548062268214,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.2336089693936
+      },
+      "full": {
+        "joints_deg": [
+          123.86131246324014,
+          293.02976820228326,
+          72.25193721923634,
+          190.831327152589,
+          302.6806048069341,
+          194.28280682569888
+        ],
+        "j5_range_deg": [
+          -61.33630240346794,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 522.1657977193798
+      },
+      "duration_s": 20.02
+    }
+  },
+  "p1/third1": {
+    "outcome": "PLAN_READY",
+    "source": "96d036b94bf2595d942986a3c1897b82f9e8e373",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 14.593295113998465,
+    "warm_s": 13.84493831400323,
+    "frozen_load_s": 8.39,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": "approach_IK_NOT_FOUND",
+            "result": "DEFERRED_NOT_NEEDED"
+          },
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 1,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 196,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.023771279003995005,
+          "seal": 0.01573590299813077,
+          "precheck": 1.3857331170001999,
+          "full": 6.7140902940009255
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.34974797383498,
+          91.81697370467609,
+          81.38959698246953,
+          60.96678918148483,
+          0.5291794628517371,
+          93.02078812552173
+        ],
+        "j5_range_deg": [
+          89.47882053714825,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 93.34416970100132
+      },
+      "full": {
+        "joints_deg": [
+          186.29525210626977,
+          270.3064058552625,
+          218.33443306127108,
+          197.66023837429069,
+          1.1839485448400375,
+          199.04589873719195
+        ],
+        "j5_range_deg": [
+          89.41202572757983,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 296.22104618374806
+      },
+      "duration_s": 17.290000000000003
+    }
+  },
+  "straight/third1": {
+    "outcome": "NO_PLAN",
+    "source": "05d7e8519908dd2192bb38f00f1f45652ec9a666",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 33.50484633400629,
+    "warm_s": 17.639414304001548,
+    "frozen_load_s": 13.8,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 393,
+        "complete_chain_starts": 3,
+        "contact_lin_attempts": 3,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ],
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 4,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.02641787100583315,
+          "seal": 0.01872250100132078,
+          "precheck": 4.187497441002051,
+          "full": 23.65335254600359
+        }
+      }
+    },
+    "reject": "ValueError: LAYERED_POLICY_EXHAUSTED: detach:ALL_PROFILES_REJECTED × 2；f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1: 已搜索 2，未搜索 0；detach:ALL_PROFILES_REJECTED:[{\"profile\": \"TOP_GRIP_FRONT_PULL\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['link_2', 'par",
+    "plan": null
+  },
+  "straight/predicted": {
+    "outcome": "PLAN_READY",
+    "source": "b9c33153b587ecb44770563b923fa608ac218d09",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 69.14700735700171,
+    "warm_s": 14.95123429600062,
+    "frozen_load_s": 18.17,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 459,
+        "complete_chain_starts": 3,
+        "contact_lin_attempts": 3,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-side-lift-pilz-ladder",
+          "detach-side-step-pilz-ladder",
+          "detach-side-outward-pilz-ladder",
+          "detach-top_grip_front_pull-pilz-ladder",
+          "detach-top_grip_front_pull_060mm-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-diagonal_45-pilz-ladder",
+          "detach-lift_first-pilz-ladder",
+          "detach-vertical_clearance-pilz-ladder",
+          "detach-vertical_full_height-pilz-ladder",
+          "detach-side-lift-pilz-ladder",
+          "detach-side-step-pilz-ladder",
+          "detach-side-outward-pilz-ladder",
+          "detach-pilz-ladder",
+          "detach-side-lift-pilz-ladder",
+          "detach-side-step-pilz-ladder",
+          "detach-side-outward-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ],
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 4,
+        "point_visits": 6,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.1265670630018576,
+          "seal": 0.042457667004782706,
+          "precheck": 3.80428831899917,
+          "full": 58.07208983799501
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 12,
+      "profile": "SIDE_OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.442633763460894,
+        "pull_m": 0.462633763460894
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.2296253892842841,
+        -0.2980063454248101,
+        -0.01935197348762925
+      ],
+      "receiver": "layout_part_387",
+      "release_xy_m": [
+        -0.34155,
+        -0.293
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "withdraw",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          91.51413220244748,
+          46.54675119420335,
+          17.559099136716984,
+          97.30267066969552,
+          182.5893744877803,
+          92.56864238718632
+        ],
+        "j5_range_deg": [
+          -92.58137448778042,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 297.0727533227941
+      },
+      "full": {
+        "joints_deg": [
+          183.03308557603359,
+          305.4527154338875,
+          93.50504497743238,
+          241.0485967249477,
+          365.17556859974565,
+          192.00164765681862
+        ],
+        "j5_range_deg": [
+          -92.58137448778054,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 545.512639013437
+      },
+      "duration_s": 24.37
+    }
+  },
+  "final/predicted": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 10.95855444100016,
+    "warm_s": 13.732147998998698,
+    "frozen_load_s": 7.33,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.011619323995546438,
+          "seal": 0.005924134005908854,
+          "precheck": 1.0808149829972535,
+          "full": 5.644321173000208
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.34974797383498,
+          91.81697370467609,
+          81.38959698246953,
+          60.96678918148483,
+          0.5291794628517371,
+          93.02078812552173
+        ],
+        "j5_range_deg": [
+          89.47882053714825,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 93.34416970100132
+      },
+      "full": {
+        "joints_deg": [
+          186.29525210626977,
+          270.3064058552625,
+          218.33443306127108,
+          197.66023837429069,
+          1.1839485448400375,
+          199.04589873719195
+        ],
+        "j5_range_deg": [
+          89.41202572757983,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 296.22104618374806
+      },
+      "duration_s": 17.290000000000003
+    },
+    "identical_to_p2": [
+      535,
+      254,
+      2177,
+      496
+    ]
+  },
+  "final/fourth": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "0ae40a67547b44c88affce8ddf6ea3c1",
+    "wall_s": 6.2998167050027405,
+    "warm_s": 13.538150836000568,
+    "frozen_load_s": 7.12,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "4": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-X",
+            "axis": "X",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull_060mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 12,
+            "Y": 9
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.013994529996125493,
+          "seal": 0.0055665279942331836,
+          "precheck": 0.5470208909973735,
+          "full": 2.7315361309956643
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "9d0e08e9-1fde-4ffb-8a20-39dde0b914ac-carton-4",
+      "face": "top",
+      "axis": "-X",
+      "seals": 12,
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.29271092749473016,
+        "pull_m": 0.3127109274947302
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.33011424312784265,
+        -0.023663485769144836,
+        0.06537197389683877
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          97.19944774980239,
+          100.36186306216274,
+          62.031705290335985,
+          32.41714619589871,
+          0.02509641156873381,
+          9.922574962785179
+        ],
+        "j5_range_deg": [
+          90.0,
+          90.02509641156874
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 114.26801423764891
+      },
+      "full": {
+        "joints_deg": [
+          205.280479084749,
+          233.55850620938398,
+          180.03882366963398,
+          88.54550469468093,
+          0.1452464648067668,
+          188.56967002129042
+        ],
+        "j5_range_deg": [
+          89.95248407990861,
+          90.02510731231142
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 381.2660924303877
+      },
+      "duration_s": 16.035
+    },
+    "identical_to_priority": [
+      568,
+      254,
+      1841,
+      548
+    ]
+  },
+  "final/fifth": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "1bebf2416f6346b3a24c794dd30bc9e3",
+    "wall_s": 7.95723690399609,
+    "warm_s": 13.690439534999314,
+    "frozen_load_s": 7.08,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-X",
+            "axis": "X",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 196,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-zx-lift-pilz-ladder",
+          "detach-zx-outward-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ],
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 2,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.0026427430057083257,
+          "seal": 0.0053055239986861125,
+          "precheck": 0.725425898002868,
+          "full": 4.2014284149991
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-1",
+      "face": "top",
+      "axis": "-X",
+      "seals": 12,
+      "profile": "BASE_Z_THEN_BASE_X",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.38247258994482575,
+        "pull_m": 0.40247258994482576
+      },
+      "rise_setting_m": null,
+      "release_tcp_m": [
+        -0.3250769924728609,
+        -0.01285927386986622,
+        0.03622637560581918
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          83.5282817772753,
+          112.13501919634177,
+          41.68281671972774,
+          1.2302751774824185,
+          1.208715885537295,
+          3.730691431232536
+        ],
+        "j5_range_deg": [
+          88.79328930219681,
+          90.0020025559102
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 143.9042756650853
+      },
+      "full": {
+        "joints_deg": [
+          207.39190158572976,
+          242.32479698298866,
+          162.76956150064353,
+          62.3079989263806,
+          2.554452715130242,
+          158.7776936226734
+        ],
+        "j5_range_deg": [
+          88.72431654225828,
+          90.0020025559102
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 414.8228538094737
+      },
+      "duration_s": 19.545
+    },
+    "identical_to_priority": [
+      970,
+      254,
+      2132,
+      557
+    ]
+  },
+  "p0/evening1": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "98ca5a9f626e4758bca2ecac4b44a348",
+    "wall_s": 19.969721692999883,
+    "warm_s": 14.592860853001184,
+    "frozen_load_s": 12.81,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-outward_rise_090mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.016592444000707474,
+          "seal": 0.025022955000167713,
+          "precheck": 5.340839844000584,
+          "full": 6.611852003996319
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "9c057210-b721-41e4-8a75-91c2eafe5778-carton-1",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD_RISE_090MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.24174687006583837,
+        "pull_m": 0.26174687006583836
+      },
+      "rise_setting_m": 0.09,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          85.8930308799439,
+          67.82726944543084,
+          30.787575800396723,
+          119.9705708664523,
+          4.99994806535604,
+          2.6925413503800506
+        ],
+        "j5_range_deg": [
+          85.00005193464396,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 92.8902301710185
+      },
+      "full": {
+        "joints_deg": [
+          173.76264020345914,
+          232.19482505444202,
+          109.72849320631697,
+          314.71259236698126,
+          37.278229390034454,
+          63.344614426469846
+        ],
+        "j5_range_deg": [
+          72.34891585864021,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 287.5039732335454
+      },
+      "duration_s": 14.945
+    }
+  },
+  "p0/evening0": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "8039146c416046c4851e1ff684268f57",
+    "wall_s": 13.601091566000832,
+    "warm_s": 14.782714266999392,
+    "frozen_load_s": 10.14,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 196,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 2,
+        "point_visits": 2,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.00791692000348121,
+          "seal": 0.007438144995830953,
+          "precheck": 0.9293694060033886,
+          "full": 8.407691822998459
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22599654376781106,
+        "pull_m": 0.24599654376781105
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.16,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.16,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          60.15647420071454,
+          79.88176751248675,
+          14.787436431227247,
+          117.01339403191034,
+          30.013502757685167,
+          3.7533536297646455
+        ],
+        "j5_range_deg": [
+          59.98649724231483,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 92.02081005307411
+      },
+      "full": {
+        "joints_deg": [
+          144.27070208905866,
+          173.82383632990906,
+          104.20367639823465,
+          321.0003914147526,
+          125.89197003802306,
+          113.43429620025361
+        ],
+        "j5_range_deg": [
+          31.839970608411484,
+          90.0000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 302.2242662421087
+      },
+      "duration_s": 16.155
+    }
+  },
+  "p0/afternoon1": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "e8461be08b4f4322bc98704960649741",
+    "wall_s": 16.121833138997317,
+    "warm_s": 14.319682421002653,
+    "frozen_load_s": 8.75,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-outward_rise_090mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.21280039400153328,
+          "seal": 0.005997343992930837,
+          "precheck": 1.6539063500022166,
+          "full": 7.139573204003682
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "fb2de2fc-fe48-46b9-b3a8-a01247cc0b86-carton-1",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD_RISE_090MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.24417001065534225,
+        "pull_m": 0.26417001065534224
+      },
+      "rise_setting_m": 0.09,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          89.97704292422166,
+          69.43350131801817,
+          28.615597325193544,
+          119.0213745426432,
+          2.4376884347838925,
+          2.6198016279499172
+        ],
+        "j5_range_deg": [
+          87.5623115652161,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 94.33401355775356
+      },
+      "full": {
+        "joints_deg": [
+          180.88699952302554,
+          237.9043786728683,
+          109.75978250314294,
+          312.8141996616873,
+          16.593743232024178,
+          64.53248219715677
+        ],
+        "j5_range_deg": [
+          82.16951724923204,
+          90.0000000000003
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 290.2501107807965
+      },
+      "duration_s": 14.99
+    }
+  },
+  "p0/afternoon0": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "7e34913e01674a4bab46d225a39cc8b6",
+    "wall_s": 12.645059798996954,
+    "warm_s": 15.859113956001238,
+    "frozen_load_s": 13.46,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.009081314005015884,
+          "seal": 0.009023494996654335,
+          "precheck": 1.143591820000438,
+          "full": 5.698708989999432
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "34f2a4c7-70f5-4dae-8662-0ff2ef0079a1-carton-0",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2251571398224714,
+        "pull_m": 0.2451571398224714
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          65.04496976735014,
+          77.77726553790613,
+          12.97854049469458,
+          89.40216690843569,
+          20.708103324386872,
+          1.7499697672854184
+        ],
+        "j5_range_deg": [
+          65.60289667561314,
+          86.311
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 85.72137646212383
+      },
+      "full": {
+        "joints_deg": [
+          138.25835719182354,
+          170.3699979601523,
+          108.45655155558785,
+          295.90927713687176,
+          107.07599486637677,
+          59.76454729927839
+        ],
+        "j5_range_deg": [
+          38.70071879038223,
+          89.99999999999972
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 279.7334073318202
+      },
+      "duration_s": 15.160000000000002
+    }
+  },
+  "p0/upper": {
+    "outcome": "PLAN_READY",
+    "source": "f980184fa74548d2fa8abcb893444220ccd924c1",
+    "task_id": "c6f2107f50704e0a91e1039c66fe80ff",
+    "wall_s": 19.494532249002077,
+    "warm_s": 15.284973939000338,
+    "frozen_load_s": 10.19,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.007391972998448182,
+          "seal": 0.008540258997527417,
+          "precheck": 1.3019094080009381,
+          "full": 12.447368629997072
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "e34b9d66-37bc-4d87-874c-99a9a6fb5a55-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2128294706812176,
+        "pull_m": 0.2328294706812176
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          78.54955061844659,
+          50.14883648290905,
+          17.276975448553873,
+          87.76595303495426,
+          11.84499863422051,
+          87.35651214499926
+        ],
+        "j5_range_deg": [
+          78.15500136577948,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 137.2945970610196
+      },
+      "full": {
+        "joints_deg": [
+          161.62831055761268,
+          176.47608664258757,
+          90.15557948130942,
+          252.23794807012854,
+          65.5744569787767,
+          174.7385460815101
+        ],
+        "j5_range_deg": [
+          59.47733585811617,
+          90.00000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 366.31312255122333
+      },
+      "duration_s": 14.265
+    }
+  },
+  "p2/third": {
+    "outcome": "PLAN_READY",
+    "source": "05d7e8519908dd2192bb38f00f1f45652ec9a666",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 30.53714656399825,
+    "warm_s": 17.172370560001582,
+    "frozen_load_s": 8.15,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 133,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.006309447999228723,
+          "seal": 0.006221737996384036,
+          "precheck": 2.3785974720012746,
+          "full": 17.701866829993378
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 12,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2828929049320707,
+        "pull_m": 0.3028929049320707
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.22967684048325343,
+        -0.2971165664710393,
+        -0.021694654005789474
+      ],
+      "receiver": "layout_part_387",
+      "release_xy_m": [
+        -0.34155,
+        -0.293
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "withdraw",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.81837394439104,
+          66.75182793710127,
+          3.9217483369765382,
+          87.87471072361748,
+          146.2334806226821,
+          93.29410124434581
+        ],
+        "j5_range_deg": [
+          -56.22548062268214,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.2336089693936
+      },
+      "full": {
+        "joints_deg": [
+          123.86131246324014,
+          293.02976820228326,
+          72.25193721923634,
+          190.831327152589,
+          302.6806048069341,
+          194.28280682569888
+        ],
+        "j5_range_deg": [
+          -61.33630240346794,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 522.1657977193798
+      },
+      "duration_s": 20.02
+    }
+  },
+  "p2/third0": {
+    "outcome": "PLAN_READY",
+    "source": "05d7e8519908dd2192bb38f00f1f45652ec9a666",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 22.395672348000517,
+    "warm_s": 13.9658205789965,
+    "frozen_load_s": 7.33,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 2,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 133,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_387",
+            [
+              -0.34155,
+              -0.293
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": null,
+        "times_s": {
+          "direct": 0.006089333001000341,
+          "seal": 0.005962294999335427,
+          "precheck": 2.193766399999731,
+          "full": 15.711694458994316
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 12,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.2828929049320707,
+        "pull_m": 0.3028929049320707
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.22967684048325343,
+        -0.2971165664710393,
+        -0.021694654005789474
+      ],
+      "receiver": "layout_part_387",
+      "release_xy_m": [
+        -0.34155,
+        -0.293
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "withdraw",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          56.81837394439104,
+          66.75182793710127,
+          3.9217483369765382,
+          87.87471072361748,
+          146.2334806226821,
+          93.29410124434581
+        ],
+        "j5_range_deg": [
+          -56.22548062268214,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 274.2336089693936
+      },
+      "full": {
+        "joints_deg": [
+          123.86131246324014,
+          293.02976820228326,
+          72.25193721923634,
+          190.831327152589,
+          302.6806048069341,
+          194.28280682569888
+        ],
+        "j5_range_deg": [
+          -61.33630240346794,
+          90.008
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 522.1657977193798
+      },
+      "duration_s": 20.02
+    }
+  },
+  "p2/third1": {
+    "outcome": "PLAN_READY",
+    "source": "05d7e8519908dd2192bb38f00f1f45652ec9a666",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 12.111264681996545,
+    "warm_s": 15.318291750001663,
+    "frozen_load_s": 9.86,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.028698217996861786,
+          "seal": 0.005770924995886162,
+          "precheck": 1.2898095280033886,
+          "full": 6.41563754100207
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.34974797383498,
+          91.81697370467609,
+          81.38959698246953,
+          60.96678918148483,
+          0.5291794628517371,
+          93.02078812552173
+        ],
+        "j5_range_deg": [
+          89.47882053714825,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 93.34416970100132
+      },
+      "full": {
+        "joints_deg": [
+          186.29525210626977,
+          270.3064058552625,
+          218.33443306127108,
+          197.66023837429069,
+          1.1839485448400375,
+          199.04589873719195
+        ],
+        "j5_range_deg": [
+          89.41202572757983,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 296.22104618374806
+      },
+      "duration_s": 17.290000000000003
+    }
+  },
+  "p2/predicted": {
+    "outcome": "PLAN_READY",
+    "source": "b9c33153b587ecb44770563b923fa608ac218d09",
+    "task_id": "d585e1f609e541ac967203203388e04a",
+    "wall_s": 22.686125293002988,
+    "warm_s": 14.2813446020009,
+    "frozen_load_s": 9.74,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.9087145650046295,
+          "seal": 0.02400691499497043,
+          "precheck": 7.589922909995948,
+          "full": 7.721423975999642
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.34974797383498,
+          91.81697370467609,
+          81.38959698246953,
+          60.96678918148483,
+          0.5291794628517371,
+          93.02078812552173
+        ],
+        "j5_range_deg": [
+          89.47882053714825,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 93.34416970100132
+      },
+      "full": {
+        "joints_deg": [
+          186.29525210626977,
+          270.3064058552625,
+          218.33443306127108,
+          197.66023837429069,
+          1.1839485448400375,
+          199.04589873719195
+        ],
+        "j5_range_deg": [
+          89.41202572757983,
+          90.008
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 296.22104618374806
+      },
+      "duration_s": 17.290000000000003
+    }
+  },
+  "pair1": {
+    "check": {
+      "diagnostic_budget": null,
+      "elapsed_s": 19.27935165600502,
+      "release": {
+        "distance_m": 1.868096640762911e-15,
+        "angle_deg": 1.7075472925031877e-06,
+        "gap_m": 0.04999999855126985,
+        "receiver": "layout_part_356"
+      },
+      "stages": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "physical_acceptance": "NOT_RUN",
+      "route_if_ready": "DIRECT",
+      "saving_s": 1.2997994156594643
+    },
+    "plan": {
+      "target": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-1",
+      "face": "top",
+      "axis": "-Y",
+      "seals": 8,
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.34412265682776394,
+        "pull_m": 0.36412265682776396
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.34160000137798324,
+        -0.09233780593849295,
+        0.037718319529064015
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          90.21054712713365,
+          116.99079700293048,
+          98.68187886696286,
+          63.51941602239682,
+          90.69752073850427,
+          110.22491020795023
+        ],
+        "j5_range_deg": [
+          -1.218700201355813,
+          89.47882053714845
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 213.3083506985524
+      },
+      "full": {
+        "joints_deg": [
+          186.15605125956847,
+          295.4802291535168,
+          235.62671494576418,
+          200.2128652152024,
+          91.35228982049277,
+          216.25002081962037
+        ],
+        "j5_range_deg": [
+          -1.218700201355813,
+          89.99999999999969
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 416.18522768142816
+      },
+      "duration_s": 19.015
+    },
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 8,
+            "basis": "ELBOW_CHORD_REGION",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 8,
+            "Y": 8
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.023743277000903618,
+          "seal": 0.004651809998904355,
+          "precheck": 4.666057485999772,
+          "full": 9.427674257000035
+        }
+      }
+    },
+    "gate": {
+      "previous_drop": {
+        "object": {
+          "id": "previous-release-head",
+          "size": [
+            0.17016341771201682,
+            0.18353436573361714,
+            0.24246059010977372
+          ],
+          "pose": [
+            [
+              3.2360533426644526e-07,
+              -7.581338355396235e-09,
+              0.9999999999999474,
+              -0.34790714407968254
+            ],
+            [
+              -1.0697030554619925e-07,
+              -0.9999999999999946,
+              -7.581303761555776e-09,
+              -0.2994417849836151
+            ],
+            [
+              0.9999999999999417,
+              -1.0697030296210644e-07,
+              -3.236053349906324e-07,
+              -0.05205407887617703
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "category": "released_carton"
+        },
+        "source_task_id": "head",
+        "source_object_id": "f39cb1a3-8ec0-4c8b-a737-b9b72bd91f53-carton-0",
+        "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD",
+        "field_layer_pair": true
+      },
+      "stages_with_previous_drop": [
+        "approach",
+        "contact",
+        "detach"
+      ],
+      "stages_previous_drop_cleared": [
+        "detach_transfer",
+        "return_empty"
+      ],
+      "gate": "TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME",
+      "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD"
+    }
+  },
+  "next5": {
+    "check": {
+      "diagnostic_budget": null,
+      "elapsed_s": 8.52476688400202,
+      "release": {
+        "distance_m": 2.9448838120135395e-12,
+        "angle_deg": 2.4148365394514667e-06,
+        "gap_m": 0.05000000005657684,
+        "receiver": "layout_part_356"
+      },
+      "stages": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "physical_acceptance": "NOT_RUN",
+      "route_if_ready": "DIRECT",
+      "saving_s": 1.1436778668927232
+    },
+    "plan": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-3",
+      "face": "top",
+      "axis": "+X",
+      "seals": 12,
+      "profile": "BASE_Z_THEN_BASE_X",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.3701507053757926,
+        "pull_m": 0.3901507053757926
+      },
+      "rise_setting_m": null,
+      "release_tcp_m": [
+        -0.35456275298551,
+        -0.015077805169630842,
+        0.014909925399317292
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          3.0705747271734047,
+          62.396019139999844,
+          71.45549571456128,
+          8.705274646632969,
+          0.1890139577043939,
+          92.98275125319017
+        ],
+        "j5_range_deg": [
+          89.99978920243895,
+          90.18880316014335
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 89.91251550565951
+      },
+      "full": {
+        "joints_deg": [
+          107.63822646166639,
+          222.73619596383764,
+          187.41592805481298,
+          90.29193555872237,
+          0.4322361004939868,
+          451.23740384385366
+        ],
+        "j5_range_deg": [
+          89.9997884383376,
+          90.21576121457399
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 528.4492498589375
+      },
+      "duration_s": 21.225
+    },
+    "search": {
+      "3": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "+X",
+            "axis": "X",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-zx-lift-pilz-ladder",
+          "detach-zx-outward-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 12,
+            "Y": 9
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.020036513997183647,
+          "seal": 0.0058348839957034215,
+          "precheck": 0.6877357150005992,
+          "full": 3.4270059019982
+        }
+      }
+    },
+    "gate": {
+      "previous_drop": {
+        "object": {
+          "id": "previous-release-head",
+          "size": [
+            0.2432486709540559,
+            0.15376739864481737,
+            0.16649807829759056
+          ],
+          "pose": [
+            [
+              1.1377396956127477e-09,
+              0.9999999999999981,
+              -6.348057828016234e-08,
+              -0.3425634250335217
+            ],
+            [
+              -0.999999999999997,
+              1.1377445557781848e-09,
+              7.692748479640992e-08,
+              0.012886460063924462
+            ],
+            [
+              7.692748476412346e-08,
+              6.348057836420994e-08,
+              0.9999999999999951,
+              -0.05582620207680852
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "category": "released_carton"
+        },
+        "source_task_id": "head",
+        "source_object_id": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-1",
+        "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD",
+        "field_layer_pair": true
+      },
+      "stages_with_previous_drop": [
+        "approach",
+        "contact"
+      ],
+      "stages_previous_drop_cleared": [
+        "detach_transfer",
+        "return_empty"
+      ],
+      "gate": "TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME",
+      "basis": "USER_DECISION_L_2026_12_03_PREVIOUS_DROP_ENVELOPE_UNTIL_THE_TRANSFER_GATE_SAME_AS_ITS_RETURN_WORLD",
+      "conditional_detach": true,
+      "conflicts": [
+        {
+          "profile": "BASE_Z_THEN_BASE_X",
+          "reason": "detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'numerical_gap_tolerance_m': 1e-09, 'pair': ['6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-3', 'previous-release-head'], 'q_rad': [-0.17566599509347294, 0.41602437540198867, -2.504920955606852, 0.5239732272124799, 1.5746153089503718, 1.3972765397981828], 'query_range_m': 0.0025, 'query_scope': 'robot_tool_payload_to_world', 'reason': 'INTERSECT"
+        }
+      ]
+    },
+    "identical_to_priority": [
+      535,
+      254,
+      2179,
+      1281
+    ]
+  },
+  "left5": {
+    "reason": "REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP",
+    "margins": [
+      {
+        "face": "top",
+        "bottom_extension_m": 0.057498230908428836,
+        "uncertainty_m": 0.005,
+        "clearance_m": 0.0015,
+        "remaining_m": -0.013998230908428834
+      },
+      {
+        "face": "front",
+        "bottom_extension_m": 0.05749823090842885,
+        "uncertainty_m": 0.005,
+        "clearance_m": 0.0015,
+        "remaining_m": -0.013998230908428848
+      }
+    ]
+  },
+  "generic/evening1": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "98ca5a9f626e4758bca2ecac4b44a348",
+    "wall_s": 14.65205398699618,
+    "warm_s": 14.099176132003777,
+    "frozen_load_s": 7.57,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          },
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 1,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 197,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [
+          {
+            "candidate": "9c057210-b721-41e4-8a75-91c2eafe5778-carton-1-1",
+            "stage": "detach",
+            "approach_q": "[0.06914940600732068, -0.13725739508675602, -2.457328916665657, 2.6174802427150565, 1.4835307706257015, -1.5706661488012754]",
+            "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED\"}]"
+          }
+        ],
+        "reach": null,
+        "times_s": {
+          "direct": 0.005973056999209803,
+          "seal": 0.010579319998214487,
+          "precheck": 2.5392454829925555,
+          "full": 7.784616526994796
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "9c057210-b721-41e4-8a75-91c2eafe5778-carton-1",
+      "face": "front",
+      "axis": "+Y",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22417675846969062,
+        "pull_m": 0.2441767584696906
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.1,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.1,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          80.75950639021522,
+          42.9894949319115,
+          3.3575089270078777,
+          118.99692498983684,
+          169.8678870595718,
+          92.78842321702412
+        ],
+        "j5_range_deg": [
+          -79.86788705957201,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 288.59001198784824
+      },
+      "full": {
+        "joints_deg": [
+          165.41053561763073,
+          158.7745211476397,
+          42.18819975978114,
+          289.22399927250166,
+          343.62625834463057,
+          303.2478965490579
+        ],
+        "j5_range_deg": [
+          -81.81312917231529,
+          90.0
+        ],
+        "j5_crossed": true,
+        "tcp_rotation_deg": 650.2794922596152
+      },
+      "duration_s": 17.419999999999998
+    }
+  },
+  "generic/evening0": {
+    "outcome": "PLAN_READY",
+    "source": "467f3cc7880c30920fb7ea769dcb63c00c28dd2b",
+    "task_id": "8039146c416046c4851e1ff684268f57",
+    "wall_s": 14.149880379001843,
+    "warm_s": 14.251498220997746,
+    "frozen_load_s": 7.48,
+    "workers": 12,
+    "auditors": 10,
+    "permits_invalidated": true,
+    "source_unchanged": true,
+    "search": {
+      "0": {
+        "candidates": [
+          {
+            "face": "front",
+            "toward": "+Y",
+            "axis": "Y",
+            "slot": 0,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_FAILED"
+          },
+          {
+            "face": "front",
+            "toward": "+Z",
+            "axis": "Z",
+            "slot": 1,
+            "seals": 9,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 2,
+        "branch_resumes": 0,
+        "approach_seeds": 130,
+        "all_batched_ik_seeds": 392,
+        "complete_chain_starts": 2,
+        "contact_lin_attempts": 2,
+        "detach_lin_attempts": [
+          "detach-pilz-ladder",
+          "detach-pilz-ladder"
+        ],
+        "points": [
+          [
+            null,
+            [
+              -0.1,
+              -0.3
+            ]
+          ],
+          [
+            null,
+            [
+              -0.16,
+              -0.3
+            ]
+          ]
+        ],
+        "combinations": 4,
+        "point_visits": 4,
+        "branch_failures": [
+          {
+            "candidate": "22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0-0",
+            "stage": "detach",
+            "approach_q": "[0.5773568896199146, -0.47418039165032627, -2.121161917205281, 2.6378503713535766, 0.9879062386739019, -0.021072610100385525]",
+            "reason": "detach:ALL_PROFILES_REJECTED:[{\"profile\": \"OUTWARD\", \"reason\": \"transfer:NO_RELEASE_REGION_POINT_PASSED:[{\\\"point\\\": [-0.1, -0.3], \\\"reason\\\": \\\"TRANSFER_LINE:{\\\\\\\"pair\\\\\\\": [\\\\\\\"22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0\\\\\\\", \\\\\\\"site_layout_layout_part_072\\\\\\\"], \\\\\\\"edge\\\\\\\": 0, \\\\\\\"fraction\\\\\\\": 0.351723759332455, \\\\\\\"surface_distance_m\\\\\\\": 0.0014975359239570033, \\\\\\\"reason\\\\\\\": \\\\\\\"CLEARANCE_INSUFFICIENT\\\\\\\"}\\\"}, {\\\"point\\\": [-0.16, -0.3]"
+          }
+        ],
+        "reach": null,
+        "times_s": {
+          "direct": 0.01075224800297292,
+          "seal": 0.010940711996227037,
+          "precheck": 1.6519471240026178,
+          "full": 8.742379975992662
+        }
+      }
+    },
+    "reject": "",
+    "plan": {
+      "target": "22c584a3-c8dc-47d9-8ff3-8720123c202f-carton-0",
+      "face": "front",
+      "axis": "+Z",
+      "seals": 9,
+      "profile": "OUTWARD",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.22599654376781106,
+        "pull_m": 0.24599654376781105
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.16,
+        -0.3,
+        0.2
+      ],
+      "receiver": "longitudinal",
+      "release_xy_m": [
+        -0.16,
+        -0.3
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          60.15647420071454,
+          79.88176751248675,
+          14.787436431227247,
+          117.01339403191034,
+          30.013502757685167,
+          3.7533536297646455
+        ],
+        "j5_range_deg": [
+          59.98649724231483,
+          90.0
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 92.02081005307411
+      },
+      "full": {
+        "joints_deg": [
+          144.27070208905866,
+          173.82383632990906,
+          104.20367639823465,
+          321.0003914147526,
+          125.89197003802306,
+          113.43429620025361
+        ],
+        "j5_range_deg": [
+          31.839970608411484,
+          90.0000000000001
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 302.2242662421087
+      },
+      "duration_s": 16.155
+    }
+  },
+  "alt4": {
+    "check": {
+      "diagnostic_budget": null,
+      "elapsed_s": 9.405151751998346,
+      "release": {
+        "distance_m": 1.1405564907149067e-10,
+        "angle_deg": 2.9575586669421963e-06,
+        "gap_m": 0.04999999341474408,
+        "receiver": "layout_part_356"
+      },
+      "stages": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "physical_acceptance": "NOT_RUN",
+      "route_if_ready": "DIRECT",
+      "saving_s": 1.566818774702842
+    },
+    "search": {
+      "1": {
+        "candidates": [
+          {
+            "face": "top",
+            "toward": "-X",
+            "axis": "X",
+            "slot": 0,
+            "seals": 12,
+            "basis": "CUP_GROUP_INTERVAL",
+            "screen_reason": null,
+            "result": "FULL_PLAN_PASSED"
+          }
+        ],
+        "full_dispatches": 1,
+        "branch_resumes": 0,
+        "approach_seeds": 65,
+        "all_batched_ik_seeds": 131,
+        "complete_chain_starts": 1,
+        "contact_lin_attempts": 1,
+        "detach_lin_attempts": [
+          "detach-top_grip_front_pull_060mm-pilz-ladder"
+        ],
+        "points": [
+          [
+            "layout_part_356",
+            [
+              -0.3416,
+              0.0105
+            ]
+          ]
+        ],
+        "combinations": 1,
+        "point_visits": 1,
+        "branch_failures": [],
+        "reach": {
+          "precontact_m": 0.02,
+          "nominal_seals": 12,
+          "reachable_by_axis": {
+            "X": 12,
+            "Y": 9
+          },
+          "estimate": "ROW_CHORD_NOT_IK"
+        },
+        "times_s": {
+          "direct": 0.012663214998610783,
+          "seal": 0.005474176003190223,
+          "precheck": 1.7883084240020253,
+          "full": 3.300944578004419
+        }
+      }
+    },
+    "plan": {
+      "target": "81db0e1e-0f3d-4bff-b495-05576d8773c2-carton-1",
+      "face": "top",
+      "axis": "-X",
+      "seals": 12,
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "turn": {
+        "back_m": 0.02,
+        "straight_m": 0.29288991945700504,
+        "pull_m": 0.31288991945700506
+      },
+      "rise_setting_m": 0.01,
+      "release_tcp_m": [
+        -0.32998192771462925,
+        -0.023645009637387727,
+        0.06405376199568202
+      ],
+      "receiver": "layout_part_356",
+      "release_xy_m": [
+        -0.3416,
+        0.0105
+      ],
+      "sent_path_pass": [
+        "approach",
+        "contact",
+        "detach_transfer",
+        "return_empty"
+      ],
+      "approach": {
+        "joints_deg": [
+          41.69745751168958,
+          50.45546272082824,
+          86.25640028548248,
+          37.329240632916466,
+          0.22089608472293365,
+          42.76624852099286
+        ],
+        "j5_range_deg": [
+          89.99977943219251,
+          90.22067506445028
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 74.7567362506627
+      },
+      "full": {
+        "joints_deg": [
+          150.07964260063622,
+          184.25182557586035,
+          204.57838312233042,
+          94.36513003250244,
+          0.44212981389225803,
+          222.03880495671999
+        ],
+        "j5_range_deg": [
+          89.99977943219251,
+          90.22074639018344
+        ],
+        "j5_crossed": false,
+        "tcp_rotation_deg": 342.09584277374023
+      },
+      "duration_s": 16.515
+    },
+    "identical_to_priority": [
+      661,
+      254,
+      1844,
+      548
+    ]
+  }
+}
