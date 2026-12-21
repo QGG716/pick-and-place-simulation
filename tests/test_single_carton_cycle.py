@@ -181,3 +181,52 @@ def test_dry_run_policy_invalid(value):
     from unloading_sim.workbench.single_carton.cycle import dry_run_policy
     with pytest.raises(ValueError):dry_run_policy(dict(dry_run_no_vacuum=value))
     assert dry_run_policy({}) is None and dry_run_policy(dict(dry_run_no_vacuum=dict(mode='DISABLED'))) is None
+
+
+def test_alarm_clear_reconciles_stop_without_motion_or_release():
+    c,t,r,v,events,_=attached()
+    c.stop('LIVE_ROBOT_STALE_DISCONNECTED_OR_FAULT')
+    r.alarm=True;r.stopped=True;r.state='FAILED'
+    t.step(2.1);c.tick()
+    assert c.state=='STOP_UNCONFIRMED'
+    calls=list(r.calls);commands=list(v.commands)
+    assert not c.refresh_stop_confirmation()
+    r.alarm=False
+    assert c.refresh_stop_confirmation()
+    assert c.state=='FAILED' and v.holding
+    assert r.calls==calls and v.commands==commands
+    assert events[-1]['recovery']=='FRESH_HEALTHY_CONTROLLER_CONFIRMED_STOP'
+    with pytest.raises(ValueError):c.start()
+
+
+@pytest.mark.parametrize('fault', ['stale','moving','nan','other_task','no_stop','disabled'])
+def test_alarm_recovery_requires_current_confirmed_stop(fault):
+    c,t,r,v,_,_=attached()
+    c.stop('controller fault');r.alarm=True;t.step(2.1);c.tick()
+    r.alarm=False;r.stopped=True;r.state='FAILED'
+    sample=r.snapshot();status=r.feedback()
+    if fault=='stale':sample['received_s']-=1
+    if fault=='moving':sample['velocity']=[.1]*6
+    if fault=='nan':sample['velocity']=[float('nan')]*6
+    if fault=='other_task':status['task_id']='different'
+    if fault=='no_stop':status['stop_confirmed']=False
+    if fault=='disabled':sample['enabled']=False
+    r.snapshot=lambda:sample;r.feedback=lambda:status
+    assert not c.refresh_stop_confirmation()
+    assert c.state=='STOP_UNCONFIRMED' and v.holding
+
+
+def test_manager_polls_terminal_stop_and_marks_reason_historical():
+    import threading
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton.runtime import TaskManager
+    c,t,r,v,_,_=attached()
+    c.stop('CONTROLLER_ALARM_OR_DISABLED')
+    r.alarm=True;r.stopped=True;r.state='FAILED';t.step(2.1);c.tick()
+    r.alarm=False
+    manager=SimpleNamespace(cycle=c,stop_event=threading.Event(),busy=False,
+                            _save_result=lambda *args:None)
+    TaskManager._monitor_once(manager,[None])
+    assert manager.phase=='FAILED'
+    assert '历史停机原因' in manager.reason
+    assert v.holding and v.commands==['grip']

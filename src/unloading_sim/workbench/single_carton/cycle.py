@@ -362,6 +362,31 @@ class Cycle:
             if self.grip_failed:
                 self.transition('COMPLETE',result=GRIP_FAILED_RESULT,release_pressure=pressure,grip_failure=self.grip_failure_evidence);return
             self._complete(release_pressure=pressure)
+    def refresh_stop_confirmation(self):
+        """Reconcile a terminal stop with fresh controller feedback; never resume."""
+        if self.state != 'STOP_UNCONFIRMED':
+            return False
+        try:
+            status = self._rpc('feedback', self.robot.feedback)
+            sample = self._rpc('snapshot', self.robot.snapshot)
+            validate_robot(sample, self.clock())
+            velocity = np.asarray(sample.get('velocity'), float)
+            if (status.get('task_id') != (self.last_feedback or {}).get('task_id')
+                    or not status.get('task_id') or not status.get('stop_confirmed')
+                    or status.get('state') not in {'FAILED', 'CANCELLED'}
+                    or velocity.shape != (6,) or not np.isfinite(velocity).all()
+                    or np.max(abs(velocity)) > np.deg2rad(.5)):
+                return False
+        except Exception:
+            return False
+        self.last_feedback = status
+        self.vacuum.unclaim()
+        self.transition('CANCELLED' if self.cancelled else 'FAILED',
+                        reason=self.reason, stop_confirmed=True,
+                        recovery='FRESH_HEALTHY_CONTROLLER_CONFIRMED_STOP',
+                        sample=sample)
+        return True
+
     def tick(self):
         if not timing.ENABLED:return self._tick()
         # Fixed-size aggregates only: a 50 Hz tick must not grow retained state.

@@ -1353,6 +1353,10 @@ class TaskManager:
                     if writer is not None and not writer.alive:c.stop('LOG_WRITE_FAILED:'+str(writer.error))
             except Exception as e:c.stop(f'SUPERVISOR_ERROR:{type(e).__name__}:{e}')
             c.tick();self.phase=c.state;self.reason=c.reason
+        if c and c.state=='STOP_UNCONFIRMED' and not self.busy:
+            if c.refresh_stop_confirmation():
+                self.phase=c.state
+                self.reason='历史停机原因（控制器已恢复，停止已确认）：'+c.reason
         self._save_result(c,saved)
     def _save_result(self,c,saved):
         """Write each terminal cycle state once; saved[0] holds the last written key."""
