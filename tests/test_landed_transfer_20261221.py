@@ -78,3 +78,32 @@ def test_retreat_order_only_for_previous_landing_collision():
     assert not landing_escape_needed(site,box,dict(failure=None))
     assert not landing_escape_needed(site,dict(box,grip_face='front'),conflict)
     assert not landing_escape_needed(site,box,dict(failure=dict(pair=['link_5','layout_part_072'])))
+
+
+@pytest.mark.parametrize('reject,cancel',[(False,False),(True,False),(False,True)])
+def test_landing_via_checks_cover_both_legs_and_propagate_errors(reject,cancel):
+    from types import SimpleNamespace
+    from unloading_sim.workbench.single_carton.planner import SinglePlanner
+    q,via,goal=np.zeros(6),np.ones(6),np.arange(6.)-3
+    workers=list(range(6))
+    seen={}
+    def check(context,a,b,folder,tag,cancelled,worker):
+        assert context=='occupied' and cancelled is marker
+        seen[worker]=(a,b)
+        if cancel and worker==1:raise ValueError('CANCELLED')
+        if reject and worker in (1,3):
+            return dict(clear=False,failure=dict(fraction=.5,pair=['lip','previous-release-head']))
+        return dict(clear=True,failure=None)
+    marker=object()
+    planner=SimpleNamespace(context=lambda *args:'occupied',joint_line_check=check)
+    args=(planner,q,via,goal,[],{},None,None,'test',marker,workers)
+    if cancel:
+        with pytest.raises(ValueError,match='CANCELLED'):SinglePlanner.landing_via_checks(*args)
+        return
+    first,second=SinglePlanner.landing_via_checks(*args)
+    assert first['clear']!=reject and second['clear']
+    if reject:assert first['failure']['fraction']==pytest.approx(.375)
+    for i in range(5):np.testing.assert_array_equal(seen[i][1],seen[i+1][0])
+    np.testing.assert_array_equal(seen[0][0],q)
+    np.testing.assert_array_equal(seen[3][1],via)
+    np.testing.assert_array_equal(seen[5][1],goal)

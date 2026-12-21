@@ -76,6 +76,9 @@ def main(src,review,dest,stage='p0'):
     settings['wrist_across_poses']=True
     if stage!='generic':
         settings[wp.KEY]=refs
+    if stage=='parallel':
+        settings['parallel_landing_via']=True
+        stage='final'
     if stage=='final':
         settings['landing_escape_first']=True
         stage='p2'

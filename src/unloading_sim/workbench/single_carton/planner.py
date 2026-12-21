@@ -2339,6 +2339,35 @@ class SinglePlanner(EmptyPlanner):
         if isinstance(failure,dict):failure={k:failure[k] for k in ('pair','edge','fraction','surface_distance_m','reason') if k in failure}
         return dict(clear=clear,conclusion='PASS' if clear else 'APPROACH_JOINT_LINE_REJECTED',audit_method=audit,
                     failure=failure,wall_s=time.monotonic()-started)
+    def landing_via_checks(self,q,via,qa,world,box,candidate,folder,tag,cancelled,workers):
+        """Validate the two contiguous joint lines on the idle precheck pool.
+
+        Only called before the first single-pose dispatch. Adjacent chunks share
+        a checked endpoint. No sampling, policy or deadline overrides. Retain
+        the first failure in path order, independent of worker completion.
+        """
+        knots=(q,via,qa)
+        jobs=[]
+        # The first leg sweeps past the occupied drop. Give it four workers
+        # and the second leg two. Never grow the native pool.
+        for leg,count in enumerate((4,2)):
+            a,b=knots[leg:leg+2]
+            context=self.context(a,world,box,candidate,'approach')
+            cuts=np.linspace(a,b,count+1)
+            for k in range(count):
+                jobs.append((context,cuts[k],cuts[k+1],folder,f'{tag}-{leg+1}-part{k}',cancelled,workers[len(jobs)]))
+        with ThreadPoolExecutor(max_workers=len(jobs),thread_name_prefix='landing-via') as pool:
+            futures=[pool.submit(self.joint_line_check,*job) for job in jobs]
+            rows=[f.result() for f in futures]
+        def combine(parts):
+            k=next((i for i,row in enumerate(parts) if not row['clear']),0)
+            result=dict(parts[k],chunks=parts)
+            failure=result.get('failure')
+            if isinstance(failure,dict) and failure.get('fraction') is not None:
+                result['failure']=dict(failure,fraction=(k+failure['fraction'])/len(parts))
+            return result
+        return combine(rows[:4]),combine(rows[4:])
+
     def endpoint_precheck(self,q,world,box,candidate,attachment,folder,cancelled=None,solutions=None,
                           branches_override=None,label='',client=None):
         """Classify a candidate's task endpoints before any path search.
@@ -2438,8 +2467,15 @@ class SinglePlanner(EmptyPlanner):
                             escape=np.asarray(q)+.72*(np.asarray(self.return_goal(q))-q)
                             vias.insert(0,('TOWARD_HOME','-escape',0.,escape.tolist()))
                         for wrist,mark,back,v in vias:
-                            first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}{mark}-{back:g}-1',cancelled,client)
-                            second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}{mark}-{back:g}-2',cancelled,client) if first['clear'] else None
+                            workers=(self.checkers() if wrist=='TOWARD_HOME' and branches_override is None
+                                     and client is self.client and (self.site.get('layered_pick') or {}).get('parallel_landing_via')
+                                     else [])
+                            if len(workers)>=6:
+                                first,second=self.landing_via_checks(q,v,qa,world,box,candidate,folder,
+                                    f'{tag}{mark}-{back:g}',cancelled,workers)
+                            else:
+                                first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}{mark}-{back:g}-1',cancelled,client)
+                                second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}{mark}-{back:g}-2',cancelled,client) if first['clear'] else None
                             clear=bool(first['clear'] and second and second['clear'])
                             record.append(dict(stage='approach_via',q=qa,via=v,arm_back_deg=back,via_wrist=wrist,first=first,second=second,
                                                conclusion='PASS' if clear else 'APPROACH_VIA_REJECTED'))
