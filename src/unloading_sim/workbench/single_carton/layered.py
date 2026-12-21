@@ -19,7 +19,7 @@ def settings(config):
     for flag in ('lift_187_record_only','lift_transverse_record_only','prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals','direct_lazy_poses',
                  'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top',
                  'defer_first_top','compact_candidates','batch_lift_envelope','omit_lift_diagnostics',
-                 'reuse_identical_audits','direct_layer_pair','rolling_layer','streamline_planning','strict_pose_budget'):
+                 'reuse_identical_audits','direct_layer_pair','rolling_layer','streamline_planning','strict_pose_budget','wrist_across_poses'):
         if flag in value and type(value[flag]) is not bool:
             raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
     if (value.get('compact_candidates') or value.get('defer_first_top')) and not value.get('direct_lazy_poses'):
@@ -61,6 +61,11 @@ def settings(config):
     if 'measured_detach_priority' in value:
         from .detach_priority import validate
         validate(value)
+    from . import wrist_priority
+    if wrist_priority.KEY in value:
+        wrist_priority.validate(value)
+    if (wrist_priority.KEY in value or value.get('wrist_across_poses')) and not value.get('strict_pose_budget'):
+        raise ValueError('WRIST_REQUIRES_STRICT_POSE_BUDGET')
     tg.envelope_settings(value['rebound_face_envelope'])
     return value
 

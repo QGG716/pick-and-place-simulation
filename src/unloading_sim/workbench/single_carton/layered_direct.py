@@ -6,7 +6,7 @@ selected transform reaches point support, sealing and native IK.
 import threading
 import time
 import numpy as np
-from . import geometry as geo, layered as lp
+from . import geometry as geo, layered as lp, wrist_priority as wrist
 
 
 _ledger_lock = threading.RLock()
@@ -33,6 +33,9 @@ def context(planner, box, cancelled):
         valid()
         planner.preplan_stop_new_work('LAYERED_DIRECT_POSE',box['id'])
     return dict(data=data, guard=guard, valid=valid, model=planner.coordinate_model,
+                reference=wrist.match(setting.get(wrist.KEY),box,getattr(planner,'wrist_reference',None)),
+                across=setting.get('wrist_across_poses',False) and box.get('grip_face')=='front'
+                       and box.get('layer_measurement',{}).get('layer')=='UPPER',
                 refine=setting.get('refine_top_reach', False), compact=setting.get('compact_candidates',False),
                 defer=setting.get('defer_first_top',False), strict=setting.get('strict_pose_budget',False), observation=observation)
 
@@ -227,7 +230,7 @@ def registered_reach(row,xy,disks):
     return all(np.linalg.norm(xy-c)<=r+1e-12 for c,r in disks)
 
 
-def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False):
+def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False,reference=None):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree=args
     top=box['grip_face']=='top'
     face=geo.bound_top_face(box,search) if top else next((f for f in box['faces'] if f['observed'] and
@@ -252,7 +255,8 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
             # Rotation only; no contact location checked for this equivalent flip.
             P=np.eye(4);P[:3,:3]=R
             rotations.append((lp.wrist_estimate(P,start,q6,bounds),'-' if sign<0 else '+',R,v))
-        wrist,sign,R,axis=min(rotations,key=lambda x:(x[0],x[1]))
+        wanted = reference['axis'] if reference and not top else None
+        wrist,sign,R,axis=min(rotations,key=lambda x:(x[1]+axis_name!=wanted,x[0],x[1]))
         groups=(intersection_groups if compact else intervals)(rings,R,center,uv,half,margin+.002,stats)
         disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and slot==1 else None
         if strict:
@@ -282,7 +286,7 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                 pref=preferred if top else -gc
                 gap=region_score(lo,hi,pref)
                 rank=((-count,gap+plane_distance,wrist,axis_name) if top else
-                      (-count,axis_name!='Y',gap,wrist))
+                      (-count,sign+axis_name!=wanted,axis_name!='Y',gap,wrist))
                 choices.append((rank,R,axis,sign+axis_name,(pref,lo,hi),count,keys,face,rings,pre,n,long,
                                 'ELBOW_CHORD_REGION' if disks else 'CUP_GROUP_INTERVAL'))
                 continue
@@ -360,7 +364,7 @@ def _generate(box,search,args,start,q6,bounds,*,context):
             data['slots'].append(slotkey)
             t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False),
                 data.setdefault('geometry_work',dict(interval_loops=0,unique_intervals=0,scored=0,reach_checks=0)),context['compact'],
-                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None),strict=context.get('strict',False))
+                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None),strict=context.get('strict',False),reference=context.get('reference'))
             data['times']['direct']+=time.monotonic()-t
             if picked is None:continue
             _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked
@@ -371,6 +375,9 @@ def _generate(box,search,args,start,q6,bounds,*,context):
             row=dict(axis=toward[-1],index=len(data['candidates']),slot=slot,face=box['grip_face'],tcp=T.tolist(),
                      anticipated_seals=anticipated,seals=None,vacuum='NOT_MEASURED',screen='NOT_STARTED',basis=basis,
                      placement=dict(placement=dict(in_face_offset_m=xy.tolist(),tcp_from_j1_axis_m=float(np.linalg.norm(T[:2,3])),reach_estimate={'status':'INCONCLUSIVE'})))
+            row['toward']=toward
+            if context.get('reference'):
+                row['geometry_reference']=context['reference']['source']
             data['candidates'].append(row) # Registration precedes EVERY concrete pose check, including rejection.
             data['events'].append(dict(event='REGISTER',index=row['index'],face=row['face'],slot=slot))
             if basis=='ELBOW_CHORD_REGION':
@@ -419,16 +426,19 @@ def search(planner,q,world,box,candidates,folder,progress,cancelled,failures):
             seal_batch_poses=sum(data['seal_batches']))
         counts.update(candidates=len(data['candidates']),considered=[r['index'] for r in data['candidates']])
         planner.write_evidence(folder/(box['id']+'-layered-search.json'),data,'layered-search.json',ensure_ascii=False)
-    def dispatch(item, resume=False):
+    def dispatch(item, resume=False, branch_retry=False):
         row, c, sub, result = item
         guard()
         i = row['index']
         with _ledger_lock:
             guard()
-            if i in data['planning_order']:
+            if i in data['planning_order'] and not branch_retry:
                 raise RuntimeError('DUPLICATE_DIRECT_DISPATCH')
-            data['planning_order'].append(i)
-            data['events'].append(dict(event='RESUME' if resume else 'DISPATCH', index=i))
+            if not branch_retry:
+                data['planning_order'].append(i)
+            else:
+                data['branch_resumes']=data.get('branch_resumes',0)+1
+            data['events'].append(dict(event='RESUME_BRANCH' if branch_retry else 'RESUME' if resume else 'DISPATCH', index=i))
         record()
         t=time.monotonic()
         try:
@@ -436,10 +446,27 @@ def search(planner,q,world,box,candidates,folder,progress,cancelled,failures):
         finally:
             data['times']['full']+=time.monotonic()-t
         ctx['valid']()
+        if found and ctx['across'] and 'segments' in found:
+            row['sent_motion']=wrist.score(found['segments'],planner.posture_policy)
+            ctx['valid']()
         row['result']='FULL_PLAN_PASSED' if found else 'FULL_PLAN_FAILED'
         return found
 
     deferred = None
+    parked = []
+
+    def restore():
+        while parked:
+            item,branches=parked.pop(0)
+            row=item[0]
+            guard()
+            resolved=wrist.resolve(planner,q,world,box,item,branches,guard,cancelled)
+            if resolved:
+                found=dispatch(resolved,resume=True,branch_retry=row['index'] in data['planning_order'])
+                if found:
+                    return found
+        return None
+
     try:
         for row,c in candidates:
             record();guard()
@@ -468,10 +495,27 @@ def search(planner,q,world,box,candidates,folder,progress,cancelled,failures):
                 data['events'].append(dict(event='DEFER',index=i,reason=row['screen_reason'],
                                            observation=ctx['observation']))
                 continue
-            found=dispatch((row,c,sub,result))
+            item=(row,c,sub,result)
+            if ctx['across']:
+                if parked and len(c['active_ids']) < len(parked[0][0][1]['active_ids']):
+                    found=restore()
+                    if found:return found
+                now,later=wrist.partition(q,result)
+                row['branch_checks']=[]
+                if later:
+                    parked.append((item,later))
+                    data['events'].append(dict(event='DEFER_WRIST',index=i,risks=[x[2] for x in later]))
+                    row['result']='WRIST_DEFERRED'
+                if now is not None:
+                    item=wrist.resolve(planner,q,world,box,item,now,guard,cancelled)
+                    if item is None:continue
+            found=dispatch(item)
             if found:
+                for other,_ in parked:
+                    other[0]['wrist_backup']='NOT_NEEDED'
                 if deferred:deferred[0]['result']='DEFERRED_NOT_NEEDED'
                 return found
+        if parked:return restore()
         if deferred:
             return dispatch(deferred,resume=True)
     except TargetBlocked as exc:

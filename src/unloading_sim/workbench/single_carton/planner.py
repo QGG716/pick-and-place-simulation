@@ -4566,8 +4566,13 @@ class SinglePlanner(EmptyPlanner):
         approach_future=empty_future=None
         approach_ompl=bool(screened.get('approach_ompl'))
         via=None if approach_ompl else (screened.get('screen') or {}).get('approach_via')
+        layered_options=self.site.get('layered_pick') or {}
+        trace=getattr(self,'direct_dispatch_ledger',None) if layered_options.get('wrist_across_poses') else None
         if reuse is None:
             screen=screened['screen'];known=screen.get('approach_q');approach=None
+            if trace is not None:
+                trace.setdefault('branches',[]).append(dict(candidate=sub.name,approach_q=known,
+                    screened_contact_q=screen.get('contact_q'),ompl=approach_ompl))
             if approach_ompl and known is None:raise ValueError('OMPL_ONLY_APPROACH_REQUIRES_JOINT_GOAL')
             if concurrent and known is not None and len(clients)>2:
                 approach_future=pool.submit(on(clients[2]),self.context(q,world,box,candidate,'approach'),list(known),'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
@@ -4599,6 +4604,7 @@ class SinglePlanner(EmptyPlanner):
                                   if self.release_policy is not None and self.cycle_policy is None else (self.release_pose(q),None,[]))
             reuse=dict(approach=approach,known=known,qpre=qpre,contact=contact,qc=qc,actual=actual,seal=seal,attachment=attachment,
                        release=self.release_check(q_rel,attachment,box,world),original=self.detach_supports(world,box),rejected=[],
+                       screened_contact_q=screen.get('contact_q'),
                        capacity_box=box,capacity_candidate=candidate,q_release=list(map(float,q_rel)),release_grasp_branch=rebranch,
                        release_queue=list(queue))
             if concurrent and not observation_cycle(self):
@@ -4615,6 +4621,13 @@ class SinglePlanner(EmptyPlanner):
         from . import detach_priority
         match=retry_path=None
         if getattr(self,'layered_active',False):
+            from . import wrist_priority
+            if layered_options.get(wrist_priority.KEY):
+                preferred=wrist_priority.promote(self.site,profiles,q,box,candidate,
+                    dict(contact_q=r.get('screened_contact_q')),r['qc'],r['actual'])
+                if preferred:
+                    r['front_preference']=preferred
+                    if trace is not None:trace.setdefault('front_matches',[]).append(preferred)
             zx=low_detach(self.site['layered_pick'],box)
             if zx is not None:
                 profiles.insert(0,(LOW_DETACH,zx))
@@ -4635,6 +4648,9 @@ class SinglePlanner(EmptyPlanner):
             # Each profile uses fresh native LINs in the same scene with the full
             # attached box; the first whose whole chain passes is used.
             record='detach' if name=='OUTWARD' else 'detach-'+name.lower()
+            if trace is not None:
+                trace.setdefault('profiles',[]).append(dict(candidate=sub.name,profile=name,
+                    contact_q=list(r['qc']),goal=goal.tolist() if isinstance(goal,np.ndarray) else None))
             try:
                 if name==LOW_DETACH and retry_zx is not None and self.conditional_layer_detach:
                     # The occupied-scene audit actually failed on this landing.
@@ -6349,10 +6365,18 @@ class SinglePlanner(EmptyPlanner):
         """Detach profile and rejected profiles on the segment that carries the detach."""
         planned['extraction']['evidence'].update(detach_profile=planned['profile'],rejected_detach_profiles=planned['rejected'])
         rise=None
-        if ((detach_outward_rise(self.site)!='WORLD_Z' or detach_outward_rise_amount(self.site)!=DETACH_RISE_AMOUNT_M)
+        from .wrist_priority import HIGH
+        rise_site=self.site
+        if planned['profile']==HIGH:
+            rise_site=dict(self.site,detach_outward_rise=dict(self.site['detach_outward_rise'],
+                amount_m=planned['front_preference']['requested_rise_m'],
+                amount_basis='Verified current upper-front branch',basis='Measured front pull'))
+        if ((detach_outward_rise(rise_site)!='WORLD_Z' or detach_outward_rise_amount(rise_site)!=DETACH_RISE_AMOUNT_M)
                 and str(planned['profile']).startswith('OUTWARD')):
             # Round 2 (2.7): the rise direction and the user decision date are recorded with the profile.
-            rise=detach_rise_record(self.site,planned.get('capacity_box') or {})
+            rise=detach_rise_record(rise_site,planned.get('capacity_box') or {})
+            if planned.get('front_preference'):
+                rise.setdefault('amount_m',detach_outward_rise_amount(rise_site))
             planned['extraction']['evidence']['detach_outward_rise']=rise
         merged=planned['returning'] if planned['returning'].get('stage')==cycle_structure.MERGED_STAGE else None
         if merged is not None:
