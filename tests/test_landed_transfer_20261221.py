@@ -66,3 +66,15 @@ def test_reachable_region_uses_one_pose_and_reserves_front(monkeypatch):
     assert generate()==[]
     assert data['geometry_work']['reach_checks']==1
     assert data['events'][-1]['event']=='RESERVE_FRONT'
+
+
+def test_retreat_order_only_for_previous_landing_collision():
+    from unloading_sim.workbench.single_carton.planner import landing_escape_needed
+    site=dict(layered_pick=dict(landing_escape_first=True))
+    box=dict(centerline_front_backup=True,grip_face='top')
+    conflict=dict(failure=dict(pair=['part_024_lip','previous-release-head']))
+    assert landing_escape_needed(site,box,conflict)
+    assert not landing_escape_needed({},box,conflict)
+    assert not landing_escape_needed(site,box,dict(failure=None))
+    assert not landing_escape_needed(site,dict(box,grip_face='front'),conflict)
+    assert not landing_escape_needed(site,box,dict(failure=dict(pair=['link_5','layout_part_072'])))

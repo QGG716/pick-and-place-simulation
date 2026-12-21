@@ -16,14 +16,14 @@ def fixture():
     pose=np.eye(4)
     pose[:3,3]=ref['center_m']
     b=dict(id='different',grip_face='front',pose=pose,size_m=[.105,.130,.207],
-           layer_measurement=dict(layer='UPPER',top_m=ref['top_m'],bottom_rest_m=.2,frame='base_link'),
+           layer_measurement=dict(layer='UPPER',top_m=ref['top_m'],bottom_rest_m=.2,bottom_source='MEASURED_CORNERS',frame='base_link'),
            measured_box=dict(pose=pose,size_m=ref['size_m']))
     c=dict(contact_search=dict(single_contact=dict(long_side_toward='+Z')),
            active_ids=list(range(9)),face=dict(normal=[0,0,1]))
     return ref,b,c,np.radians(ref['contact_deg'])
 
 
-@pytest.mark.parametrize('case',['match','none','ambiguous','missing','invalid','lower','top','neutral','changed','partial'])
+@pytest.mark.parametrize('case',['match','none','ambiguous','missing','invalid','lower','top','neutral','changed','partial','source','nan_start'])
 def test_match(case):
     ref,b,_,q=fixture()
     refs=REFS
@@ -35,6 +35,8 @@ def test_match(case):
     if case=='top':b['grip_face']='top'
     if case=='neutral':q[4]=.001
     if case=='changed':q[4]*=-1
+    if case=='source':b['layer_measurement'].pop('bottom_source')
+    if case=='nan_start':q[0]=float('nan')
     if case=='partial':b.pop('measured_box')
     assert wp.match(refs,b,q)==(ref if case=='match' else None)
 

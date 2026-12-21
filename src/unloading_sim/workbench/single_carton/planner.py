@@ -880,6 +880,14 @@ def return_via_wrist(site,carried,release):
     return carried,None
 
 
+def landing_escape_needed(site,box,status):
+    """Rank one extra approach via only on a witnessed previous-landing conflict."""
+    return bool((site.get('layered_pick') or {}).get('landing_escape_first')
+                and box.get('centerline_front_backup') and box.get('grip_face')=='top'
+                and any(str(obj).startswith('previous-release-')
+                        for obj in (status.get('failure') or {}).get('pair',())))
+
+
 def approach_vias(q,qa,lower,upper,keep_attitude_of=None,wrist_from=None):
     """(tilt_deg, via) in increasing back tilt: ``q``'s upper arm and forearm
     with ``qa``'s J1 and wrist, the upper arm tilted back by 0, 5, 10 ... deg
@@ -2423,6 +2431,12 @@ class SinglePlanner(EmptyPlanner):
                         vias=[('AT_TARGET','',back,v) for back,v in approach_vias(q,qa,lower,upper,keep_attitude_of=keep)]
                         if approach_via_wrist(self.site)=='AT_START_FIRST':
                             vias=[('AT_START','s',back,v) for back,v in approach_vias(q,qa,lower,upper,wrist_from=q)]+vias
+                        if (landing_escape_needed(self.site,box,status) and
+                                cycle_structure.returns_to_observation(getattr(self,'cycle_policy',None))):
+                            # A previous landing blocks the direct sweep. Recompute
+                            # the retreat from this start and this observation goal.
+                            escape=np.asarray(q)+.72*(np.asarray(self.return_goal(q))-q)
+                            vias.insert(0,('TOWARD_HOME','-escape',0.,escape.tolist()))
                         for wrist,mark,back,v in vias:
                             first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}{mark}-{back:g}-1',cancelled,client)
                             second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}{mark}-{back:g}-2',cancelled,client) if first['clear'] else None
@@ -4558,6 +4572,12 @@ class SinglePlanner(EmptyPlanner):
         try:
             return self._plan_candidate_chain(q,world,box,candidate,sub,screened,progress,cancelled,clients,reuse,
                                               concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool)
+        except SegmentRejected as exc:
+            trace=getattr(self,'direct_dispatch_ledger',None)
+            if trace is not None and (self.site.get('layered_pick') or {}).get('wrist_across_poses'):
+                trace.setdefault('branch_failures',[]).append(dict(candidate=sub.name,stage=exc.stage,
+                    approach_q=screened.get('screen',{}).get('approach_q'),reason=str(exc)))
+            raise
         finally:
             local_stop.set()
             if pool is not None:pool.shutdown(wait=True)
@@ -6383,7 +6403,7 @@ class SinglePlanner(EmptyPlanner):
         from .wrist_priority import HIGH
         rise_site=self.site
         if planned['profile']==HIGH:
-            rise_site=dict(self.site,detach_outward_rise=dict(self.site['detach_outward_rise'],
+            rise_site=dict(self.site,detach_outward_rise=dict(self.site.get('detach_outward_rise') or {'mode':'WORLD_Z'},
                 amount_m=planned['front_preference']['requested_rise_m'],
                 amount_basis='Verified current upper-front branch',basis='Measured front pull'))
         if ((detach_outward_rise(rise_site)!='WORLD_Z' or detach_outward_rise_amount(rise_site)!=DETACH_RISE_AMOUNT_M)

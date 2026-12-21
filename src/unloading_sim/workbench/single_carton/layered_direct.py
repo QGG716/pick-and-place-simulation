@@ -298,7 +298,7 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                 pref=preferred if top else -gc
                 gap=region_score(lo,hi,pref)
                 rank=((-count,gap+plane_distance,wrist,axis_name) if top else
-                      (-count,sign+axis_name!=wanted,axis_name!='Y',gap,wrist))
+                      (-count,not (sign+axis_name==wanted and count==reference['seals']),axis_name!='Y',gap,wrist))
                 (reachable if compare else choices).append((rank,R,axis,sign+axis_name,(pref,lo,hi),count,keys,face,rings,pre,n,long,
                                 'ELBOW_CHORD_REGION' if disks else 'CUP_GROUP_INTERVAL'))
                 continue
@@ -328,6 +328,10 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                             ('ELBOW_PLANE_INCONCLUSIVE' if refine else 'ANALYTIC_WRIST_BOUND_INCONCLUSIVE') if slot==1 and top else 'CUP_GROUP_INTERVAL'))
     if not choices:return None
     best=min(choices,key=lambda x:x[0])
+    if reference and not top and best[5]!=reference['seals']:
+        # A different seal count invalidates the sign preference too. Repeat
+        # the region comparison without a reference, before placing any TCP.
+        return choose(box,search,args,start,q6,bounds,slot,model,refine,stats,compact,previous,strict)
     if compare and reachable:
         clipped=min(reachable,key=lambda x:x[0])
         if stats is not None:

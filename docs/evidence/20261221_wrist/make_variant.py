@@ -76,6 +76,9 @@ def main(src,review,dest,stage='p0'):
     settings['wrist_across_poses']=True
     if stage!='generic':
         settings[wp.KEY]=refs
+    if stage=='final':
+        settings['landing_escape_first']=True
+        stage='p2'
     if stage in ('p1','p2','straight'):
         settings.update(screen_landed_top=True,top_transfer_lead=stage!='straight',reachable_top_first=stage in ('p2','straight'))
     layered.settings(dict(load(src),layered_pick=settings))

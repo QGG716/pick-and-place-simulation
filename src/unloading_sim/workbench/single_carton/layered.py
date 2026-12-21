@@ -20,7 +20,7 @@ def settings(config):
                  'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top',
                  'defer_first_top','compact_candidates','batch_lift_envelope','omit_lift_diagnostics',
                  'reuse_identical_audits','direct_layer_pair','rolling_layer','streamline_planning','strict_pose_budget','wrist_across_poses',
-                 'screen_landed_top','top_transfer_lead','reachable_top_first'):
+                 'screen_landed_top','top_transfer_lead','reachable_top_first','landing_escape_first'):
         if flag in value and type(value[flag]) is not bool:
             raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
     if (value.get('compact_candidates') or value.get('defer_first_top')) and not value.get('direct_lazy_poses'):
@@ -32,7 +32,7 @@ def settings(config):
         raise ValueError('ROLLING_REQUIRES_DIRECT_PAIR')
     if value.get('strict_pose_budget') and not (value.get('compact_candidates') and value.get('refine_top_reach')):
         raise ValueError('STRICT_REQUIRES_COMPACT_ELBOW_REGIONS')
-    if any(value.get(k) for k in ('screen_landed_top','top_transfer_lead','reachable_top_first')) and not value.get('strict_pose_budget'):
+    if any(value.get(k) for k in ('screen_landed_top','top_transfer_lead','reachable_top_first','landing_escape_first')) and not value.get('strict_pose_budget'):
         raise ValueError('TOP_POLICY_REQUIRES_STRICT_POSE_BUDGET')
     z = value.get('upper_from_m')
     if type(z) not in (int, float) or not np.isfinite(z) or not 0 <= z <= 1:

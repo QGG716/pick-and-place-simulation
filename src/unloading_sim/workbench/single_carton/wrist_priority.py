@@ -31,8 +31,8 @@ def validate(settings):
 def match(refs, box, q):
     m = box.get('layer_measurement') or {}
     if (not refs or q is None or box.get('grip_face')!='front' or m.get('layer')!='UPPER'
-            or m.get('frame')!='base_link' or m.get('bottom_rest_m') is None
-            or posture.wrist_flipped(q,q) is None):
+            or m.get('frame')!='base_link' or m.get('bottom_source')!='MEASURED_CORNERS'
+            or np.shape(q)!=(6,) or not np.isfinite(q).all() or posture.wrist_flipped(q,q) is None):
         return None
     try:
         b = box['measured_box']
