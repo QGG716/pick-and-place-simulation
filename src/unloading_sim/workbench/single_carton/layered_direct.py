@@ -35,6 +35,7 @@ def context(planner, box, cancelled):
     return dict(data=data, guard=guard, valid=valid, model=planner.coordinate_model,
                 reference=wrist.match(setting.get(wrist.KEY),box,getattr(planner,'wrist_reference',None)),
                 lead=setting.get('top_transfer_lead',False),
+                reach_first=setting.get('reachable_top_first',False),
                 across=setting.get('wrist_across_poses',False) and box.get('grip_face')=='front'
                        and box.get('layer_measurement',{}).get('layer')=='UPPER',
                 refine=setting.get('refine_top_reach', False), compact=setting.get('compact_candidates',False),
@@ -231,7 +232,7 @@ def registered_reach(row,xy,disks):
     return all(np.linalg.norm(xy-c)<=r+1e-12 for c,r in disks)
 
 
-def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False,reference=None):
+def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False,reference=None,reach_first=False):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree=args
     top=box['grip_face']=='top'
     face=geo.bound_top_face(box,search) if top else next((f for f in box['faces'] if f['observed'] and
@@ -245,6 +246,11 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
     uv=np.stack([face['u'],face['v']],axis=1);fc=np.array(face['center_m']);half=np.array(face['size_m'])/2
     long=int(np.argmax(np.ptp(projections[:,:2],axis=0)))
     choices=[]
+    # Compare regions only. Do not make an unregistered representative in
+    # either orientation. Keep the established first choice when its full
+    # cup count still fits the approach and contact elbow cross sections.
+    compare = top and strict and reach_first and slot==0
+    reachable=[]
     for axis_name in ('X','Y') if top else ('Y','Z'):
         if compact and not top and slot==1 and axis_name==previous:
             continue
@@ -259,18 +265,23 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
         wanted = reference['axis'] if reference and not top else None
         wrist,sign,R,axis=min(rotations,key=lambda x:(x[1]+axis_name!=wanted,x[0],x[1]))
         groups=(intersection_groups if compact else intervals)(rings,R,center,uv,half,margin+.002,stats)
-        disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and slot==1 else None
+        disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and (slot==1 or compare) else None
         if strict:
             across=int(np.argmax(abs(uv[1])))
             preferred=uv.T@(-fc+R@center)
             plane_distance=float((fc-R@center)@n)**2
         for count,lo,hi,gc,keys in groups:
-            if compact and choices and count < max(item[5] for item in choices):
+            if compact and choices and not compare and count < max(item[5] for item in choices):
                 break  # Descending geometric upper bound, including across orientations.
             if not passive and count<len(ids):continue
             if top and count<policy['placement']['min_sealing_cups']:continue
             if stats is not None:stats["scored"]+=1
             if strict:
+                if compare:
+                    gap=region_score(lo,hi,preferred)
+                    choices.append(((-count,gap+plane_distance,wrist,axis_name),R,axis,sign+axis_name,
+                                   (preferred,lo,hi),count,keys,face,rings,pre,n,long,'CUP_GROUP_INTERVAL'))
+                    if not disks:continue
                 if disks:
                     if stats is not None:stats['region_clips']=stats.get('region_clips',0)+1
                     clipped=row_interval(lo,hi,across,disks)
@@ -288,7 +299,7 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                 gap=region_score(lo,hi,pref)
                 rank=((-count,gap+plane_distance,wrist,axis_name) if top else
                       (-count,sign+axis_name!=wanted,axis_name!='Y',gap,wrist))
-                choices.append((rank,R,axis,sign+axis_name,(pref,lo,hi),count,keys,face,rings,pre,n,long,
+                (reachable if compare else choices).append((rank,R,axis,sign+axis_name,(pref,lo,hi),count,keys,face,rings,pre,n,long,
                                 'ELBOW_CHORD_REGION' if disks else 'CUP_GROUP_INTERVAL'))
                 continue
             if top:
@@ -317,6 +328,14 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                             ('ELBOW_PLANE_INCONCLUSIVE' if refine else 'ANALYTIC_WRIST_BOUND_INCONCLUSIVE') if slot==1 and top else 'CUP_GROUP_INTERVAL'))
     if not choices:return None
     best=min(choices,key=lambda x:x[0])
+    if compare and reachable:
+        clipped=min(reachable,key=lambda x:x[0])
+        if stats is not None:
+            stats['top_regions']=dict(precontact_m=pre,nominal_seals=best[5],
+                reachable_by_axis={a:max((x[5] for x in reachable if x[3][-1]==a),default=0) for a in ('X','Y')},
+                estimate='ROW_CHORD_NOT_IK')
+        if clipped[5]<best[5]:
+            best=clipped
     if not strict:return best
     # Materialize a representative only once, after selection over regions.
     return (*best[:4],np.clip(*best[4]),*best[5:])
@@ -355,6 +374,10 @@ def _generate(box,search,args,start,q6,bounds,*,context):
         with _ledger_lock:
             guard()
             if slotkey in data['slots'] or len(data['candidates']) >= (2 if context['compact'] else 3):continue
+            if (top and slot==1 and context.get('reach_first') and box.get('centerline_front_backup')
+                    and data['candidates'] and data['candidates'][0].get('basis')=='ELBOW_CHORD_REGION'):
+                data['events'].append(dict(event='RESERVE_FRONT',reason='REACHABLE_TOP_ALREADY_TRIED'))
+                return
             if (top and slot==1 and context.get('strict') and box.get('centerline_front_backup')
                     and not context.get('lead')
                     and len(data['candidates'])==1 and data['candidates'][0].get('result')=='DEFERRED'
@@ -366,7 +389,8 @@ def _generate(box,search,args,start,q6,bounds,*,context):
             data['slots'].append(slotkey)
             t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False),
                 data.setdefault('geometry_work',dict(interval_loops=0,unique_intervals=0,scored=0,reach_checks=0)),context['compact'],
-                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None),strict=context.get('strict',False),reference=context.get('reference'))
+                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None),strict=context.get('strict',False),reference=context.get('reference'),
+                reach_first=context.get('reach_first',False) and box.get('centerline_front_backup',False))
             data['times']['direct']+=time.monotonic()-t
             if picked is None:continue
             _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked

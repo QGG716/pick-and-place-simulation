@@ -97,7 +97,10 @@ def main():
                         help='offline diagnostic for user decision E only (never a configuration): an OMPL fallback '
                              'request is not dispatched and answers DIAGNOSTIC_OMPL_FALLBACK_NOT_RUN, so the segment '
                              'fails as if the search found nothing; measures what the fallbacks cost on failure frames')
+    parser.add_argument('--predict-taken',type=int,help='Frozen scene only: remove one measured carton with the batch predictor. No handover or reobservation.')
     args = parser.parse_args()
+    if args.predict_taken is not None and not (args.frozen_scene and args.plan_cycle_entry and args.targets):
+        parser.error('--predict-taken requires --frozen-scene --plan-cycle-entry --targets')
     record = Path(args.record)
     if not record.is_dir(): record = ROOT/'outputs/single_carton'/args.record
     record = record.resolve()
@@ -284,6 +287,15 @@ def main():
             if rebound is not None: boxes[i] = rebound
         timing.write_json(out/'front-grip-rebinding.json', dict(requested=args.front_grip, records=front_grip_records,
             scope='OFFLINE_WHAT_IF_NOT_A_FIELD_RULE'), 'front-grip-rebinding.json', indent=2, ensure_ascii=False)
+    if args.predict_taken is not None:
+        from unloading_sim.workbench.single_carton.batch import predicted_scene
+        taken=[b['id'] for b in boxes if b['detection_index']==args.predict_taken]
+        if len(taken)!=1 or args.predict_taken in [int(i) for i in args.targets.split(',')]:
+            raise ValueError('INVALID_FROZEN_REMOVAL')
+        batch=config['continuous_job']['batch']
+        scene,boxes,prediction=predicted_scene(scene,boxes,taken,np.asarray(obs['T_world_camera'])[:3,3],
+            hidden_behind=batch.get('hidden_behind_taken'),taken_pieces=batch.get('taken_carton_pieces'))
+        timing.write_json(out/'prediction.json',prediction,'prediction.json',indent=2)
     timing.write_json(out/'geometry.json', dict(boxes=boxes, rejected=rejected, detections=detections), 'geometry.json', indent=2)
     if lift_state is not None:
         scene['observation_lift_state'] = lift_state   # read by plan_cycle_entry and tools/check_plan_process.py
@@ -301,6 +313,8 @@ def main():
                   rejected=rejected, scene={k: v for k, v in scene.items() if k != 'world'},
                   scene_objects={c: sum(o['category'] == c for o in scene['world']) for c in {o['category'] for o in scene['world']}},
                   perception_and_scene_s=round(time.monotonic()-started, 2), detector=args.detector, detection=detection_report)
+    if args.predict_taken is not None:
+        report['hypothetical_batch_prediction']=prediction
     report.update(frozen_scene=args.frozen_scene,source_hashes=before,q_start=obs['q_start'],q_capture=obs['q_capture'],
                   record_q_start=record_q_start,start_arm_override_deg=args.start_arm_deg,
                   planning_policy={k:config.get(k) for k in ('wrist_branch_limits','posture_preference','contact_search','tool_robot_clearance','execution_lock','native_solver_budget_s')})
