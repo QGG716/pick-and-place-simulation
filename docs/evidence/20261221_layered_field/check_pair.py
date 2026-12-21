@@ -58,8 +58,9 @@ def main(config_path, source, target, out, diagnostic_budget=None):
             backend=NS(observation_generation=obs.generation),lift_height_changed=lambda _:None)
         budget=float(diagnostic_budget or setting['preplan_budget']['max_s'])
         started=time.monotonic()
-        handle=TaskManager.preplan(manager,[int(target)],q_start=field.successor_start(head),boxes=remaining,
-            scene=predicted,head=head_record,batch=dict(taken=taken,remaining=[int(target)]),
+        targets=[int(i) for i in str(target).split(',')]
+        handle=TaskManager.preplan(manager,targets,q_start=field.successor_start(head),boxes=remaining,
+            scene=predicted,head=head_record,batch=dict(taken=taken,remaining=list(targets)),
             deadline=started+budget,return_j1_rad=head['q_return'][0],progress=print)
         pre=handle['preplan']
         preview=field.check_handover(manager,head_record,handle,'head',preview=True)
@@ -69,6 +70,7 @@ def main(config_path, source, target, out, diagnostic_budget=None):
         plan=pre.promote()
         for seg in plan['segments']:
             planner.authority.verify(seg['package'],planner.binding())
+        plan_record.write(out/'complete-plan-NOT-EXECUTABLE.json',plan,default=str)
         evidence=dict(diagnostic_budget=diagnostic_budget,elapsed_s=time.monotonic()-started,
                       release=field.check_plan(planner,plan),stages=[x['stage'] for x in plan['segments']],
                       physical_acceptance='NOT_RUN',route_if_ready=cost['route'],saving_s=cost['saving_s'])

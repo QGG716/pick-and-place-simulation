@@ -1,0 +1,147 @@
+{
+  "job": "7eb37f43dfc244b992b6fa4619ebe463",
+  "field": [
+    {
+      "round": 1,
+      "frame": "51ddeaaa-ee4e-4147-a4a2-a55171bd17c4",
+      "box": 1,
+      "top_mm": 116.59,
+      "bottom_mm": -44.42,
+      "face": "top",
+      "cups": 12,
+      "approach_j5_deg": [
+        90.0,
+        87.18
+      ],
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "before_turn_mm": 352.6
+    },
+    {
+      "round": 2,
+      "frame": "d7ad413a-72e5-484e-9003-27e13aab995e",
+      "box": 1,
+      "top_mm": 252.28,
+      "bottom_mm": 119.09,
+      "face": "front",
+      "cups": 12,
+      "approach_j5_deg": [
+        90.0,
+        -100.73
+      ],
+      "profile": "SIDE_OUTWARD",
+      "before_turn_mm": 442.6
+    },
+    {
+      "round": 3,
+      "frame": "81db0e1e-0f3d-4bff-b495-05576d8773c2",
+      "box": 2,
+      "top_mm": 121.47,
+      "bottom_mm": -35.7,
+      "face": "top",
+      "cups": 10,
+      "approach_j5_deg": [
+        89.92,
+        88.99
+      ],
+      "profile": "TOP_GRIP_FRONT_PULL",
+      "before_turn_mm": 352.2
+    },
+    {
+      "round": 4,
+      "frame": "9d0e08e9-1fde-4ffb-8a20-39dde0b914ac",
+      "box": 4,
+      "top_mm": 123.5,
+      "bottom_mm": -37.52,
+      "face": "top",
+      "cups": 12,
+      "approach_j5_deg": [
+        90.0,
+        90.03
+      ],
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "before_turn_mm": 292.7,
+      "longer_pull_endpoint": {
+        "pair": [
+          "link_2",
+          "part_020_rigid"
+        ],
+        "required_pair_clearance_m": 0.005,
+        "surface_distance_m": 5.6371847143345794e-05
+      }
+    }
+  ],
+  "frame": "6efe0083-a3a2-490f-a56b-28ed1e96c65d",
+  "height_mm": 422,
+  "fifth": [
+    {
+      "box": 1,
+      "full_plan": true,
+      "face": "top",
+      "cups": 12,
+      "rise_mm": 100.18570241883437,
+      "pull_goal_mm": 306.09317085808976,
+      "previous_receiver_gate": false
+    },
+    {
+      "box": 3,
+      "full_plan": true,
+      "face": "top",
+      "cups": 12,
+      "rise_mm": 98.1756165289046,
+      "pull_goal_mm": 295.788617994382,
+      "previous_receiver_gate": true
+    },
+    {
+      "box": 2,
+      "full_plan": false,
+      "partial": "APPROACH_CONTACT_ZX_DETACH_ONLY",
+      "refusal": "REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP",
+      "margins": [
+        {
+          "face": "top",
+          "bottom_extension_m": 0.057498230908428836,
+          "uncertainty_m": 0.005,
+          "clearance_m": 0.0015,
+          "remaining_m": -0.013998230908428834
+        },
+        {
+          "face": "front",
+          "bottom_extension_m": 0.05749823090842885,
+          "uncertainty_m": 0.005,
+          "clearance_m": 0.0015,
+          "remaining_m": -0.013998230908428848
+        }
+      ],
+      "rise_mm": 103.73235043645312,
+      "pull_goal_mm": 309.69903416835314
+    }
+  ],
+  "head_release": {
+    "distance_m": 1.618844614520289e-10,
+    "angle_deg": 0.0,
+    "gap_m": 0.05000000003222703,
+    "receiver": "layout_part_356"
+  },
+  "next_preplan": {
+    "diagnostic_budget": null,
+    "elapsed_s": 17.018940979003673,
+    "release": {
+      "distance_m": 2.9448838120135395e-12,
+      "angle_deg": 2.4148365394514667e-06,
+      "gap_m": 0.05000000005657684,
+      "receiver": "layout_part_356"
+    },
+    "stages": [
+      "approach",
+      "contact",
+      "detach_transfer",
+      "return_empty"
+    ],
+    "physical_acceptance": "NOT_RUN",
+    "route_if_ready": "DIRECT",
+    "saving_s": 1.1436778668927232
+  },
+  "original_deadline_s": 20,
+  "sixth": "WAIT_FOR_REAL_OBSERVATION",
+  "physical_execution": "NOT_RUN"
+}

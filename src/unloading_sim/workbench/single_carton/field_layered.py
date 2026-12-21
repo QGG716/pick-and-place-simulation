@@ -177,6 +177,14 @@ def prepare(config, policy, observation, boxes, result, scene, selected, cancell
     return rebound,dict(scene,layered_preparation=ticket),list(prepared)
 
 
+def low_preplan_deadline(budget, deadline, rows):
+    """In the original queue share only among boxes still eligible after this frame's release check."""
+    start, count=budget
+    rejected={row['index'] for row in rows
+              if row.get('rejected')=='REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP'}
+    return min(deadline,start+(deadline-start)/max(1,count-len(rejected)))
+
+
 def configure_cycle(planner,box):
     """A side-facing plate must clear the landed carton before a return or handover."""
     from . import cycle_structure

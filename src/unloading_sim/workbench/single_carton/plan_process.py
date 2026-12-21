@@ -216,6 +216,9 @@ def serve(conn):
                     from .. import timing
                     inputs=req['layer_inputs']
                     def record(**event):
+                        if inputs.get('low_budget') is not None:
+                            req['deadline']=field_layered.low_preplan_deadline(inputs['low_budget'],req['deadline'],event['targets'])
+                            event['planning_deadline_s']=req['deadline']
                         timing.write_json(req['folder']/'field-layered-ticket.json',event,'field-layered-ticket.json')
                     req['boxes'],req['scene'],req['selected']=field_layered.prepare(
                         config,planner.release_policy,req['observation'],req['boxes'],inputs['result'],

@@ -88,7 +88,10 @@ def belt_release(task_dir, target):
 def belt_words(info):
     """Text lines of a release over a transverse belt."""
     x, y, z = info['release_point_m']
-    fit = next((f for f in info.get('belt_footprint') or [] if f.get('inside')), None)
+    footprints = info.get('belt_footprint') or []
+    if isinstance(footprints,dict):
+        return [f"分层放箱 · 横带 {info['receiver']}，释放点 TCP ({x:+.3f}, {y:+.3f}, {z:+.3f}) m"]
+    fit = next((f for f in footprints if f.get('inside')), None)
     edge = (info.get('check') or {}).get('edge_alignment') or {}
     out = [f"释放：横带 {info['receiver']}（青色薄板），释放点 TCP ({x:+.3f}, {y:+.3f}, {z:.2f}) m，筛到第 {info['order'] + 1} 个点"
            f"（纵带 21 个点都不行以后）" + (f"，箱子绕竖直轴转 {edge['turn_deg']:.0f}° 让箱边平行于 X/Y" if edge.get('turn_deg') is not None else '')]
@@ -275,7 +278,7 @@ def job_items(records, entry):
     return stops + [i for i in out if not i.get('stop')]
 
 
-def review_items(records, selection, alternate):
+def review_items(records, selection, alternate, replays=None):
     """Pin a field review to the job, frame and detection, including unsolved targets."""
     spec = json.loads(selection.read_text())
     job = json.loads((records/'jobs'/spec['job']/'job.json').read_text())
@@ -285,17 +288,27 @@ def review_items(records, selection, alternate):
         rnd = rows[spec_row['round']]
         geo = records/rnd['task_id']
         offline = bool(spec_row.get('alternate'))
+        replay = spec_row.get('replay')
         folder = alternate if offline else geo
+        if replay:
+            if replays is None or replay not in ('head','partial','successor') or len(spec_row['targets']) != 1:
+                raise ValueError('REVIEW_REPLAY_SOURCE_REQUIRED')
+            folder = replays/replay
+            offline = True
         obs = json.loads((geo/'observation.json').read_text())
         if (not rnd['observation_id'].startswith(spec_row['frame']) or
                 obs['observation_id'] != rnd['observation_id'] or
                 json.loads((folder/'observation.json').read_text())['observation_id'] != rnd['observation_id']):
             raise ValueError('REVIEW_FRAME_MISMATCH')
         boxes = {b['detection_index']: b['id'] for b in json.loads((geo/'geometry.json').read_text())['boxes']}
-        selected = [(n, boxes[n], 'PLANNED' if not offline and rnd.get('target_detection_index') == n
+        selected = [(n, boxes[n], 'PLANNED' if not offline and not spec_row.get('failed_trial') and rnd.get('target_detection_index') == n
                      and rnd.get('planning') == 'PLAN_READY' else 'FAILED', desc) for n, desc in spec_row['targets']]
-        items.append(dict(task=('alt-' if offline else '')+rnd['task_id'], dir=folder, geo=geo,
-                          rnd=rnd, rows=selected, marks={}, taken=[], time=spec_row['label'],
+        if replay:
+            n, ident, _, desc = selected[0]
+            selected = [(n, ident, 'PARTIAL' if replay == 'partial' else 'PLANNED', desc)]
+        key = replay+'-' if replay else 'alt-' if offline else 'trial-' if spec_row.get('failed_trial') else ''
+        items.append(dict(task=key+rnd['task_id'], dir=folder, geo=geo, replay=replay,
+                          rnd=rnd, rows=selected, marks={}, taken=[boxes[n] for n in spec_row.get('taken', [])], time=spec_row['label'],
                           kind='离线' if offline else '现场', lift=obs.get('lift_state'), start=obs['q_start'], info=spec_row.get('info', [])))
     return items, job
 
@@ -342,6 +355,7 @@ def main():
                         help='a text file (e.g. the list of merged changes) shown by the "改动说明" button; display only')
     parser.add_argument('--at-release', action='store_true',
                         help='with --screenshot: a planned carton is shown at its release (the end of the loaded motion)')
+    parser.add_argument('--review-replays', type=Path, help='Saved full and partial paths tied to the reviewed frame')
     parser.add_argument('--review-set', type=Path, help='Curated rounds and detection ids from one field job')
     parser.add_argument('--alternate-record', type=Path, help='Read-only alternate replay of the same observation')
     args = parser.parse_args()
@@ -349,7 +363,7 @@ def main():
     records = tree/'outputs/single_carton'
     items = []; totals = []; group_totals = {}
     if args.review_set:
-        items, document = review_items(records, args.review_set, args.alternate_record)
+        items, document = review_items(records, args.review_set, args.alternate_record, args.review_replays)
         job = dict(id=document['job_id'], job=document)
         args.config = args.config or Path(document['config_path'])
     elif args.replay:
@@ -503,6 +517,8 @@ def main():
             return super().carton_state(t)
 
         def label(self, t):
+            if self.plan.get('display_only_partial'):
+                return '离线脱垛检查 · 无转运、放箱或空返'
             if self.plan.get('display_only_failure'):
                 return f"失败线路 · {self.plan.get('failure_label', '')}（播到失败的那一刻为止）"
             return super().label(t)
@@ -675,9 +691,9 @@ def main():
               '橙 = 成功箱脱垛段允许接触的临箱 · 浅紫 = 下层被压 · 琥珀 = 看不全（只画看得到的部分） · 黄 原箱 / 蓝 大箱 · '
               'RGB：绿 成功 · 红 失败 · 灰蓝 没搜 · 浅紫 被压 · 琥珀 看不全 · 灰 被拒 · 只读：成功箱回放记录里的计划，失败箱回放被否掉的线路').pack(fill='x', padx=8)
 
-    OUT_RGB = dict(PLANNED=(61, 220, 132), FAILED=(255, 70, 70), NOT_SEARCHED=(120, 160, 220), OTHER_LAYER=(120, 160, 220),
+    OUT_RGB = dict(PARTIAL=(250, 170, 64), PLANNED=(61, 220, 132), FAILED=(255, 70, 70), NOT_SEARCHED=(120, 160, 220), OTHER_LAYER=(120, 160, 220),
                    SKIPPED=M.LOWER_RGB, LOWER=M.LOWER_RGB, REFUSED=(170, 170, 170), UNSEEN=(255, 179, 71))
-    OUT_TEXT = dict(PLANNED='成功', FAILED='失败', NOT_SEARCHED='未搜', OTHER_LAYER='本批外', SKIPPED='被压', LOWER='被压', REFUSED='拒',
+    OUT_TEXT = dict(PARTIAL='仅脱垛', PLANNED='成功', FAILED='失败', NOT_SEARCHED='未搜', OTHER_LAYER='本批外', SKIPPED='被压', LOWER='被压', REFUSED='拒',
                     UNSEEN='看不全')
 
     def first_row(item):
@@ -783,7 +799,7 @@ def main():
         line = min(line, max(len(lines) - 1, 0)); state['line'] = line
         current = lines[line] if lines else None
         pbox.configure(values=[v['label'] for v in lines])
-        pvar.set(current['label'] if current else ('（成功箱：看上面的计划回放）' if sel and sel[2] == 'PLANNED' else '（这一箱没有失败线路记录）'))
+        pvar.set('离线检查 · 仅播放脱垛' if sel and sel[2]=='PARTIAL' else current['label'] if current else ('（成功箱：看上面的计划回放）' if sel and sel[2] == 'PLANNED' else '（这一箱没有失败线路记录）'))
         neighbour = FP.neighbour_info(item['dir'], target, item.get('recheck')) if sel and sel[2] == 'PLANNED' and target else None
         belt = belt_release(item['dir'], target) if sel and sel[2] == 'PLANNED' and target else None
         close = {c if str(c).startswith('site_layout') else 'site_layout_' + str(c) for c in marks['close']} | set(marks['close'])
@@ -810,6 +826,20 @@ def main():
         if sel and sel[2] == 'PLANNED':
             path = M.plan_file(item['dir'])
             plan = plan_record.load(path) if path is not None else None
+            if item.get('replay') and (not plan or plan['target']['id'] != target):
+                raise ValueError('REVIEW_PLAN_TARGET_MISMATCH')
+        elif sel and sel[2] == 'PARTIAL':
+            part = item['dir']/(target+'-0')
+            result = M.read_json(part/'partial-only.json', {})
+            if result.get('result') != 'APPROACH_CONTACT_ZX_DETACH_ONLY':
+                raise ValueError('PARTIAL_DETACH_NOT_VERIFIED')
+            attachment = M.read_json(part/'diagnostic-detach-zx-sent-native.json', {})['request']['attachment']
+            if attachment['id'] != target:
+                raise ValueError('PARTIAL_TARGET_MISMATCH')
+            q = np.load(part/'diagnostic-detach-zx-probe-path.npy', allow_pickle=False)
+            plan = FP.failure_plan(dict(stage='detach', label='仅脱垛', target=target, attachment=attachment,
+                                         path=q[np.unique(np.r_[np.arange(0,len(q),20),len(q)-1])].tolist()), model)
+            plan['display_only_partial'] = True
         elif current is not None and current.get('path'):
             try:
                 plan = FP.failure_plan(current, model)
@@ -909,7 +939,7 @@ def main():
     for entry, entry_items in shots:
         for item in entry_items:
             for k, r in enumerate(item['rows']):
-                if r[2] not in ('PLANNED', 'FAILED') and not item.get('stop'):
+                if r[2] not in ('PLANNED', 'PARTIAL', 'FAILED') and not item.get('stop'):
                     continue
                 if item.get('stop') and k > 0 and r[2] not in ('PLANNED', 'FAILED', 'SKIPPED', 'LOWER', 'UNSEEN'):
                     continue

@@ -1250,7 +1250,14 @@ class TaskManager:
                 masks=SimpleNamespace(masks=head['result'].masks,
                     observation_id=getattr(head['result'],'observation_id',observation.frame.observation_id))
                 extra['layer_inputs']=dict(prior=prior,removed=removed,result=masks)
-                deadline=started+(deadline-started)/max(1,len(batch.get('remaining',selected)))
+                count=max(1,len(batch.get('remaining',selected)))
+                from .layered import low_detach
+                if low_detach(self.config['layered_pick'],prior) is not None:
+                    # The worker knows which successors already failed the release
+                    # precheck. Keep the original absolute batch deadline here.
+                    extra['layer_inputs']['low_budget']=(started,count)
+                else:
+                    deadline=started+(deadline-started)/count
             if self.plan_process is not None:
                 # batch_preplan_process SEPARATE_PROCESS: the same task in the planning process; this
                 # process only waits on its socket (no GIL held) while a cycle may be supervised here.

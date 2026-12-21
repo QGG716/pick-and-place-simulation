@@ -54,8 +54,45 @@ def settings(config):
             not config.get('release_pose',{}).get('transverse_belts') or
             not config.get('release_pose',{}).get('position_region') or not config.get('release_pose',{}).get('edge_alignment')):
         raise ValueError('LAYERED_GEOMETRY_CONFIG_REQUIRED')
+    if 'low_carton_detach' in value:
+        low_detach_settings(value['low_carton_detach'])
+        if (config.get('cycle_structure') or {}).get('loaded_motion')!='DETACH_TRANSFER_ONE_SEGMENT':
+            raise ValueError('LOW_CARTON_DETACH_REQUIRES_MERGED_TRANSFER')
     tg.envelope_settings(value['rebound_face_envelope'])
     return value
+
+
+LOW_DETACH = 'BASE_Z_THEN_BASE_X'
+
+
+def low_detach_settings(spec):
+    if (not isinstance(spec,dict) or set(spec)!={'mode','max_top_m','raised_top_m','clearance_m','basis'}
+            or spec.get('mode')!=LOW_DETACH or not isinstance(spec['basis'],str) or not spec['basis'].strip()
+            or any(type(spec[k]) not in (int,float) or not np.isfinite(spec[k])
+                   for k in ('max_top_m','raised_top_m','clearance_m'))
+            or not -.10<=spec['max_top_m']<=0. or not .025<=spec['raised_top_m']<=.15
+            or not .03<=spec['clearance_m']<=.12):
+        raise ValueError('LOW_CARTON_DETACH_INVALID')
+    return spec
+
+
+def low_detach(setting,box):
+    # A stack can start partly unloaded. Do not identify a layer by job round,
+    # detection ID or time. Use the shared pre-rebinding base-frame measurement.
+    if 'low_carton_detach' not in setting:
+        return None
+    spec=low_detach_settings(setting['low_carton_detach'])
+    m=box['layer_measurement']
+    if (m['layer']!='LOWER' or m.get('frame')!='base_link' or m.get('bottom_rest_m') is None
+            or not np.isfinite(m['top_m']) or m['top_m']>spec['max_top_m']):
+        return None
+    # Project all three envelope axes onto base X, including pitch and yaw.
+    extent=float(np.abs(np.asarray(box['pose'],float)[0,:3]) @ np.asarray(box['size_m'],float))
+    if not np.isfinite(extent) or extent<=0:
+        raise ValueError('LOW_CARTON_X_EXTENT_INVALID')
+    return dict(mode=LOW_DETACH,frame='base_link',top_m=m['top_m'],
+                rise_m=spec['raised_top_m']-m['top_m'],extent_x_m=extent,
+                outward_m=extent+spec['clearance_m'],basis=spec['basis'])
 
 
 def measure(box, boundary):

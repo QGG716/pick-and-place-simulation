@@ -4611,6 +4611,11 @@ class SinglePlanner(EmptyPlanner):
                 r['rejected'].append(dict(profile=r['profile'],reason=str(reuse.get('switch_release'))[:400]))
         excluded={x['profile'] for x in r['rejected']}
         profiles=list(self.allowed_detach_goals(r['actual'],box,candidate))
+        from .layered import low_detach, LOW_DETACH
+        if getattr(self,'layered_active',False):
+            zx=low_detach(self.site['layered_pick'],box)
+            if zx is not None:
+                profiles.insert(0,(LOW_DETACH,zx))
         side_setting=side_detach.policy(self.site) if (observation_cycle(self) and cycle_structure.merged_loaded(self.cycle_policy)) else None
         if side_setting is not None:
             # detach_side_step (user decision 2026-12-10 "按这个做"): after every straight profile, a wall-side carton
@@ -4619,11 +4624,13 @@ class SinglePlanner(EmptyPlanner):
             if r['side_step'].get('applies'):profiles.append((side_detach.PROFILE,None))
         for name,goal in profiles:
             if name in excluded:continue
-            # Each profile is a new native LIN in the same scene with the full
+            # Each profile uses fresh native LINs in the same scene with the full
             # attached box; the first whose whole chain passes is used.
             record='detach' if name=='OUTWARD' else 'detach-'+name.lower()
             try:
-                if name==side_detach.PROFILE:
+                if name==LOW_DETACH:
+                    extraction=self.plan_corner_detach(r,world,box,candidate,goal,scale,sub,progress,cancelled,plan,primary)
+                elif name==side_detach.PROFILE:
                     extraction=self.plan_side_detach(r,world,box,candidate,r['side_step'],scale,sub,progress,cancelled,plan,primary)
                 else:
                     extraction=plan(self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original']),goal,'detach',scale,sub,progress,True,cancelled,record)
@@ -4648,8 +4655,17 @@ class SinglePlanner(EmptyPlanner):
                                                    clients=clients,extraction=extraction)
                 except DetachAuditRejected as e:
                     # Same outcome as the final audit's rejection (replan_after): this profile is rejected.
+                    refusal=dict(profile=name,reason=str(e.error)[:400])
+                    r['rejected'].append(refusal)
+                    if (name==LOW_DETACH and self.can_retry_after_clearing()
+                            and self.drop_obstacle['object']['id'] in refusal['reason']):
+                        # Retry with the same existing wait-before-grip condition
+                        # before searching other profiles. No change to approach,
+                        # contact, or the execution gate for the previous carton.
+                        progress('先抬升再外拉受上箱落点限制，复核空载等清空后的路径')
+                        break
                     progress(f'脱垛 {name} 的发送审计未通过，放弃这一档（未再为它选释放点）')
-                    r['rejected'].append(dict(profile=name,reason=str(e.error)[:400]));continue
+                    continue
                 if returning is None:continue
                 return dict(r,extraction=extraction,returning=returning,profile=name,
                             withdrawal=r['empty']['withdrawal'],empty_return=r['empty']['empty_return'])
@@ -4787,11 +4803,7 @@ class SinglePlanner(EmptyPlanner):
         # R5: retry only a path rejected against this exact previous landing.
         # Approach/contact stay bound to the occupied scene. The merged
         # segment is executable only behind the cycle's receiver gate.
-        if (getattr(self,'layered_active',False) and self.drop_obstacle and
-                self.site['layered_pick'].get('direct_layer_pair') and
-                (self.drop_obstacle.get('offline_layer_pair') or
-                 (self.site['layered_pick']['mode']=='FIELD_LAYERED_PICK' and self.drop_obstacle.get('field_layer_pair')
-                  and getattr(self,'in_batch_preplan',False))) and not self.conditional_layer_detach):
+        if self.can_retry_after_clearing():
             identity = self.drop_obstacle['object']['id']
             blocked = [x for x in r['rejected'] if identity in x['reason']]
             if blocked:
@@ -4804,6 +4816,12 @@ class SinglePlanner(EmptyPlanner):
                 return self._plan_candidate_chain(q,world,box,candidate,sub,screened,progress,cancelled,clients,r,
                                                   concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool)
         raise SegmentRejected('detach','detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
+    def can_retry_after_clearing(self):
+        return (getattr(self,'layered_active',False) and self.drop_obstacle and
+                self.site['layered_pick'].get('direct_layer_pair') and
+                (self.drop_obstacle.get('offline_layer_pair') or
+                 (self.site['layered_pick']['mode']=='FIELD_LAYERED_PICK' and self.drop_obstacle.get('field_layer_pair')
+                  and getattr(self,'in_batch_preplan',False))) and not self.conditional_layer_detach)
     @property
     def payload_layout_policy(self):
         from .payload_clearance import policy
@@ -5799,10 +5817,19 @@ class SinglePlanner(EmptyPlanner):
         detach, audited in full under the detach rules like a straight detach LIN; it joins the transfer as one).
         With ``side['lift_m']`` (2026-12-13) a vertical lift LIN comes first and the three LINs are joined by two rounded
         corners (loaded_merge.chain_corner_path); everything else unchanged."""
+        return self.plan_corner_detach(r,world,box,candidate,side,scale,sub,progress,cancelled,plan,client)
+    def plan_corner_detach(self,r,world,box,candidate,side,scale,sub,progress,cancelled,plan,client=None):
+        """Join native LINs without an intermediate stop. Full detach and merged-path audits apply."""
         from . import loaded_merge as lm
+        from .layered import LOW_DETACH
         from .native_kernels import implementation as kernel_implementation
-        tcp=self.coordinate_model.tcp;record='detach-side'
-        direction=np.asarray(side['direction'],float);step=float(side['step_m'])
+        zx=side.get('mode')==LOW_DETACH
+        tcp=self.coordinate_model.tcp;record='detach-zx' if zx else 'detach-side'
+        if zx:
+            base=np.asarray(self.coordinate_model.world_from_base,float)[:3,:3]
+            direction=base[:,2];step=side['rise_m']
+        else:
+            direction=np.asarray(side['direction'],float);step=float(side['step_m'])
         context=self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original'])
         lift=float(side.get('lift_m') or 0.);lifted=None
         if lift>0:
@@ -5822,14 +5849,19 @@ class SinglePlanner(EmptyPlanner):
         else:
             start_side=r['actual'];context_side=context;after_lift=None
         side_goal=rigid(start_side).copy();side_goal[:3,3]+=direction*step
-        progress(f'脱垛 横移 {step*100:.1f} cm（离开{"左" if side.get("wall")=="LEFT" else "右"}壁）再外拉')
-        first=plan(context_side,side_goal,'detach',scale,sub,progress,True,cancelled,record+'-step')
+        if zx:progress(f"脱垛 沿 +Z 抬升 {step*100:.1f} cm 再沿 +X 外拉 {side['outward_m']*100:.1f} cm")
+        else:progress(f'脱垛 横移 {step*100:.1f} cm（离开{"左" if side.get("wall")=="LEFT" else "右"}壁）再外拉')
+        first=plan(context_side,side_goal,'detach',scale,sub,progress,True,cancelled,record+('-lift' if zx else '-step'))
         qa=first['prepared']['points'][-1]['q'];actual_a=tcp(qa)
-        mode=detach_pull_extent(self.site)
-        pull=float(pull_extent(box,candidate,mode)[0]) if mode!='LARGEST_EXTENT' else float(max(box['size_m']))
-        outward=np.asarray(candidate['face']['normal'],float)
-        far=rigid(actual_a).copy();far[:3,3]+=outward*(pull+detach_outward_clearances(self.site)[0])
-        add_outward_rise(far,actual_a,box,detach_outward_rise(self.site),detach_outward_rise_amount(self.site))
+        far=rigid(actual_a).copy()
+        if zx:
+            far[:3,3]+=base[:,0]*side['outward_m']
+        else:
+            mode=detach_pull_extent(self.site)
+            pull=float(pull_extent(box,candidate,mode)[0]) if mode!='LARGEST_EXTENT' else float(max(box['size_m']))
+            outward=np.asarray(candidate['face']['normal'],float)
+            far[:3,3]+=outward*(pull+detach_outward_clearances(self.site)[0])
+            add_outward_rise(far,actual_a,box,detach_outward_rise(self.site),detach_outward_rise_amount(self.site))
         second=plan(self.context(qa,world,box,candidate,'detach',r['attachment'],r['original'] if after_lift is None else after_lift),far,'detach',
                     scale,sub,progress,True,cancelled,record+'-outward')
         wa=[p['q'] for p in merge_coincident_knots(first['native_result']['points'])[0]]
@@ -5859,6 +5891,9 @@ class SinglePlanner(EmptyPlanner):
         if lifted is not None:corner.update(leg_lengths_m=path['leg_lengths_m'],corners=path['corners'])
         evidence=dict(side,corner=corner,step_record=first['record'],outward_record=second['record'],
                       rule='SIDE_STEP_LIN_ROUNDED_CORNER_OUTWARD_LIN_NO_STOP_AUDITED_AS_ONE_DETACH')
+        if zx:
+            evidence['rule']='BASE_Z_LIN_ROUNDED_CORNER_BASE_X_LIN_NO_STOP_AUDITED_AS_ONE_DETACH'
+            evidence['lift_record']=evidence.pop('step_record')
         audit_parts=None
         if lifted is not None:
             evidence.update(lift_record=lifted['record'],rule='LIFT_LIN_SIDE_STEP_LIN_OUTWARD_LIN_ROUNDED_CORNERS_NO_STOP_AUDITED_AS_ONE_DETACH')
@@ -5873,17 +5908,24 @@ class SinglePlanner(EmptyPlanner):
                          dict(stage='detach',context=self.context(list(map(float,prepared['collision_path'][split['state']])),world,box,candidate,
                                                                   'detach',r['attachment'],after_lift),
                               start_state=split['state'],end_state=len(prepared['collision_path'])-1)]
-        planner=dict(pipeline_id='SIDE_STEP_LIN_CORNER_OUTWARD_LIN' if lifted is None else 'LIFT_LIN_CORNER_SIDE_STEP_LIN_CORNER_OUTWARD_LIN',
-                     planner_id=timed.get('method'),
+        profile_key='low_carton_detach' if zx else 'side_step'
+        timing_key='low_carton_timing' if zx else 'side_step_timing'
+        pipeline='BASE_Z_LIN_CORNER_BASE_X_LIN' if zx else ('SIDE_STEP_LIN_CORNER_OUTWARD_LIN' if lifted is None
+                                                            else 'LIFT_LIN_CORNER_SIDE_STEP_LIN_CORNER_OUTWARD_LIN')
+        planner=dict(pipeline_id=pipeline,planner_id=timed.get('method'),
                      velocity_scale=float(timed.get('velocity_fraction',fraction)),acceleration_scale=float(timed.get('acceleration_fraction',fraction)),
                      goal='POSE',configured_time_scale=scale,send_time_scale=prepared['time_scale'],
-                     native_output_check=second['planner'].get('native_output_check'),side_step=evidence,
-                     side_step_timing={k:v for k,v in timed.items() if k!='index'})
-        segment=dict(stage='detach',record=record,prepared=prepared,context=context,planner=planner,side_step=evidence,
+                     native_output_check=second['planner'].get('native_output_check'))
+        planner[profile_key]=evidence
+        planner[timing_key]={k:v for k,v in timed.items() if k!='index'}
+        rule=evidence['rule'] if zx else 'COMPOSED_FROM_THE_SIDE_STEP_LIN_AND_THE_OUTWARD_LIN_ROUNDED_CORNER'
+        segment=dict(stage='detach',record=record,prepared=prepared,context=context,planner=planner,
                      native_result=dict(status='SUCCESS',native_output_status=second['native_result'].get('native_output_status'),
-                                        points=knots,rule='COMPOSED_FROM_THE_SIDE_STEP_LIN_AND_THE_OUTWARD_LIN_ROUNDED_CORNER'))
+                                        points=knots,rule=rule))
+        segment[profile_key]=evidence
         if audit_parts is not None:segment['audit_parts']=audit_parts
-        self.write_evidence(sub/(record+'-side-step.json'),dict(evidence,timing=planner['side_step_timing']),'detach-side-step.json')
+        suffix='-profile.json' if zx else '-side-step.json'
+        self.write_evidence(sub/(record+suffix),dict(evidence,timing=planner[timing_key]),'detach'+suffix if not zx else 'detach-zx-profile.json')
         hook=getattr(self,'segment_ready_hook',None)
         if hook is not None and getattr(_LOOP_REFERENCE,'planner',None)!=id(self):hook(sub,segment)
         return segment
@@ -5922,8 +5964,13 @@ class SinglePlanner(EmptyPlanner):
         except ValueError as error:raise SegmentRejected('transfer','transfer:DETACH_TRANSFER_'+str(error)) from error
         transfer=lambda q:self.context(list(map(float,q)),world,box,candidate,'transfer',r['attachment'],release_supports)
         straight_min=self.detach_transfer_straight_min(box,candidate,profile);tries=[];chosen=None;knots=None
+        zx=extraction.get('low_carton_detach')
         side=extraction.get('side_step')
-        if side is not None:
+        curved=zx is not None or side is not None
+        if zx is not None:
+            # Rising does not count towards extraction along X.
+            straight_min=float(zx['corner']['side_m'])+zx['extent_x_m']
+        elif side is not None:
             # detach_side_step (2026-12-10): the turn into the transfer never starts before the side step plus the
             # pull extent along the pull (the composed detach's own path length counts the side step).
             straight_min=float(side['corner']['side_m'])+float(pull_extent(box,candidate,detach_pull_extent(self.site))[0]
@@ -5943,12 +5990,12 @@ class SinglePlanner(EmptyPlanner):
         if yz:
             chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(
                 lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,cartesian,fraction,
-                extraction,vmax,amax,topp_impl,tcp_many,tries,curved=side is not None,yz=True)
+                extraction,vmax,amax,topp_impl,tcp_many,tries,curved=curved,yz=True)
         elif early:
             chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
                                                                                cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries,
                                                                                early=True)
-        elif side is None and self.native_detach_transfer_scope(client) is None:
+        elif not curved and self.native_detach_transfer_scope(client) is None:
             # candidate_loop_implementation slice DETACH_TRANSFER: the loop below, the at-rest join and the
             # preparation in one sc_detach_transfer request; records, rows and checks as below.
             chosen,tries,knots,timed,prepared,scale=self.native_detach_transfer(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
@@ -5956,7 +6003,7 @@ class SinglePlanner(EmptyPlanner):
         else:
             chosen,tries,knots,timed,prepared,scale=self._detach_transfer_python(lin,qR,straight_min,transfer,record,sub,progress,cancelled,client,
                                                                                cartesian,fraction,extraction,vmax,amax,topp_impl,tcp_many,tries,
-                                                                               curved=side is not None)
+                                                                               curved=curved)
         q_split=knots[timed['split_knot']]['q']
         try:k=lm.split_state(prepared['collision_path'],q_split)
         except lm.MergeUnavailable as error:raise ValueError(str(error)) from error
@@ -5982,13 +6029,18 @@ class SinglePlanner(EmptyPlanner):
                                         straight_part_probe_states=[0,k],transfer_part_probe_states=[k,len(prepared['collision_path'])-1],
                                         detach_record=extraction['record'],q_release=qR.tolist(),
                                         **({} if side is None else dict(side_step=side,straight_min_m=straight_min)),
+                                        **({} if zx is None else dict(low_carton_detach=zx,straight_min_m=straight_min)),
                                         **({} if not early else dict(early_turn=dict(detach_transfer_early_turn(self.site),
                                                                                      tails_m=list(lm.EARLY_TURN_TAILS_M)))),
                                         rule='STRAIGHT_PART_DETACH_RULES_FROM_THE_TURN_TRANSFER_RULES_FULL_SENT_PATH_AUDIT'))
         if yz:
             planner['pipeline_id']='DETACH_LIN_THEN_YZ_SYNCHRONIZED_J1_J5'
         if chosen is None:planner['loaded_motion']['at_rest_timing']={k:timed[k] for k in ('detach_timing','transfer_timing')}
-        if pull_mode!='LARGEST_EXTENT':
+        if zx is not None:
+            planner['pipeline_id']='BASE_Z_LIN_CORNER_BASE_X_LIN_THEN_DIRECT_JOINT_LINE'
+            planner['loaded_motion']['detach_pull_extent']=dict(profile=profile,extent_m=zx['extent_x_m'],
+                straight_min_m=straight_min,straight_min_rule='LIFT_PLUS_ENVELOPE_PROJECTION_ON_BASE_X')
+        elif pull_mode!='LARGEST_EXTENT':
             # detach_pull_extent (2026-12-07): the pull extent and the straight minimum of this segment.
             planner['loaded_motion']['detach_pull_extent']=dict(pull_extent_record(self.site,box,candidate),profile=profile,
                 straight_min_m=straight_min,straight_min_rule=('PULL_EXTENT' if str(profile).startswith('OUTWARD')
@@ -6242,7 +6294,8 @@ class SinglePlanner(EmptyPlanner):
                                       dict(status='DETACH_TRANSFER_NOT_TIMED',failure=dict(reason=str(error),tries=tries))) from error
             progress(f'{record} 转弯都未通过检查，直线脱垛与转运在同一段内停一下再走（{timed["duration_s"]:.1f} s）')
         else:
-            progress(f'{record} 直线拉出 {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（'
+            prefix='抬升及外拉路径长' if extraction.get('low_carton_detach') else '直线拉出'
+            progress(f'{record} {prefix} {chosen["straight_m"]*100:.1f} cm 后不停车转入直连（'
                      +(f'在直线末端转身，转角按再外拉 {chosen["tail_m"]*100:.1f} cm 外推，' if early else f'转弯 {chosen["back_m"]*100:.1f} cm，')+
                      f'运动 {timed["duration_s"]:.1f} s，加速度取限值 {timed["acceleration_fraction"]:.2f}）')
         a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
