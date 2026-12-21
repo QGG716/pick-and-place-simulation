@@ -582,6 +582,9 @@ def _recover_boxes(f,world_camera,detections,masks,geometry=None,workspace_bound
     from .stack_support import demote_resting_lowers
     if policy=='MEASURED_PER_INSTANCE':
         with timing.span('observe.reconstruct.demote_resting_lowers'):boxes,rejected=demote_resting_lowers(boxes,rejected,geometry)
+        from .stacked_mask_split import refit_obscured_lowers
+        rejected=refit_obscured_lowers(boxes,rejected,masks,points,world_camera,geometry,
+            lambda i,fit:_recover_one(f,points,world_camera,detections[i],fit,i,geometry,policy,options))
     return boxes,rejected
 
 

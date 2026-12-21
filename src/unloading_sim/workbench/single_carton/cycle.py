@@ -8,7 +8,7 @@ from ..controlled.trajectory import digest
 from ..controlled.start_policy import start_limits
 from .perception import validate_robot
 from . import cycle_structure
-from .vacuum import pressure_record_only
+from .vacuum import pressure_record_only, INVALID_GAUGE_KPA
 from .. import timing
 
 TERMINAL={'COMPLETE','FAILED','CANCELLED','STOP_UNCONFIRMED'}
@@ -142,6 +142,7 @@ class Cycle:
         seen=self.pressure_seen.setdefault(phase,dict(readings=0,min_kpa=None,max_kpa=None,last_kpa=None,last_received_s=None))
         if pressure is None or pressure['received_s']<=self.vacuum_after_s or pressure['received_s']==seen['last_received_s']:return
         kpa=float(pressure['kpa']);seen['readings']+=1;seen['last_kpa'],seen['last_received_s']=kpa,pressure['received_s']
+        if kpa==INVALID_GAUGE_KPA:seen['invalid_readings']=seen.get('invalid_readings',0)+1
         seen['min_kpa']=kpa if seen['min_kpa'] is None else min(seen['min_kpa'],kpa)
         seen['max_kpa']=kpa if seen['max_kpa'] is None else max(seen['max_kpa'],kpa)
     def pressure_evidence(self):
@@ -155,13 +156,15 @@ class Cycle:
         held=None if not lows else (min(lows)<=self.config['grip_below_kpa'] and not (hold.get('readings') and hold['max_kpa']>self.config['hold_below_kpa']))
         out=self.pressure_seen.get('release') or {}
         released=None if not out.get('readings') else out['last_kpa']>=self.config['release_above_kpa']
+        if grip.get('invalid_readings') or hold.get('invalid_readings'):held=None
+        if out.get('invalid_readings'):released=None
         return dict(rule=self.record_only['mode'],held=held,released=released,grip_below_kpa=self.config['grip_below_kpa'],hold_below_kpa=self.config['hold_below_kpa'],
                     release_above_kpa=self.config['release_above_kpa'],**{k:dict(v) for k,v in self.pressure_seen.items()})
     def _record_only_dwell(self,q,pressure,now,gripping):
         """Valve dwell without a pressure gate: True when the arm may go on."""
         phase='grip' if gripping else 'release';self._see_pressure(pressure,phase)
         fresh=pressure if pressure['received_s']>self.vacuum_after_s else None
-        met=fresh is not None and (fresh['kpa']<=self.config['grip_below_kpa'] if gripping else fresh['kpa']>=self.config['release_above_kpa'])
+        met=fresh is not None and fresh['kpa']!=INVALID_GAUGE_KPA and (fresh['kpa']<=self.config['grip_below_kpa'] if gripping else fresh['kpa']>=self.config['release_above_kpa'])
         waited=now-self.vacuum_after_s
         if not met and waited<self.record_only[phase+'_dwell_s']:return False
         self.record(kind='pressure_not_gated',phase=phase,cycle_task_id=self.task_id,threshold_met=bool(met),waited_after_valve_s=waited,

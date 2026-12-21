@@ -190,3 +190,40 @@ def test_roll_uses_only_preview_and_rechecks_the_promoted_content(approach,actio
     planner.task_generation+=1
     with pytest.raises(ValueError,match='PREPLAN_INVALIDATED'):
         field.check_handover(manager,head,handle,'a',preview=True)
+
+
+@pytest.mark.parametrize('corners,faces,layer,expected',[
+    ((-.12,.04), ('top','front'), 'LOWER', True),
+    ((-.26,-.11), ('top','front'), 'LOWER', False),
+    ((.03,.20), ('top','front'), 'LOWER', False),
+    ((-.12,.04), ('top',), 'LOWER', False),
+    ((-.12,.04), ('front',), 'LOWER', False),
+    ((-.12,.04), ('top','front'), 'UPPER', False),
+])
+def test_centerline_backup_is_a_dual_measured_lower_face_only(corners,faces,layer,expected):
+    box=dict(measured_box=dict(corners_m=[[0,y,0] for y in corners]))
+    bound=[dict(grip_face=name,layer_measurement=dict(layer=layer)) for name in faces]
+    setting=dict(strict_pose_budget=True,defer_first_top=True)
+    assert field.centerline_backup(box,bound,setting) is expected
+    for key in setting:
+        assert not field.centerline_backup(box,bound,dict(setting,**{key:False}))
+
+
+@pytest.mark.parametrize('backup,result,reason,reserved',[
+    (True,'DEFERRED','approach_IK_NOT_FOUND',True),
+    (False,'DEFERRED','approach_IK_NOT_FOUND',False),
+    (True,'FULL_PLAN_FAILED','approach_IK_NOT_FOUND',False),
+    (True,'DEFERRED','OTHER',False),
+])
+def test_second_slot_stays_available_for_front_only_on_deferred_top_ik(monkeypatch,backup,result,reason,reserved):
+    from unloading_sim.workbench.single_carton import layered_direct as ld
+    called=[]
+    monkeypatch.setattr(ld,'choose',lambda *args,**kwargs:called.append((args[0]['grip_face'],args[6])))
+    box=dict(grip_face='top',centerline_front_backup=backup,layer_measurement=dict(layer='LOWER'))
+    first=dict(face='top',slot=0,result=result,screen_reason=reason)
+    data=dict(candidates=[first],slots=[['top',0]],events=[],times=dict(direct=0.))
+    ctx=dict(data=data,strict=True,compact=True,model=None,guard=lambda:None)
+    for item in (box,dict(box,grip_face='front')):
+        assert not list(ld._generate(item,None,None,None,None,None,context=ctx))
+    assert called==([('front',2)] if reserved else [('top',1),('front',2)])
+    assert [e['event'] for e in data['events']]==(['RESERVE_FRONT'] if reserved else [])

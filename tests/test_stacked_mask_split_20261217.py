@@ -82,3 +82,40 @@ def test_split_lists_appends_the_lower_part_and_keeps_indices(monkeypatch):
     assert [r['status'] for r in records if 'lower_detection_index' in r] == ['SPLIT']
     d2, m2, _ = S.split_lists(frame, T, detections, [mask, other], dict(max_carton_extent_m=0.25))
     assert len(m2) == 2 and m2[0] is mask                                     # switch absent: unchanged
+
+
+@pytest.mark.parametrize('case', ['under','too_short','too_few','not_inside','ambiguous','unresolved','not_under','disabled'])
+def test_refit_only_for_a_proven_lower_with_one_measured_upper(case):
+    from unloading_sim.workbench.single_carton.geometry import corners
+    geometry=dict(GEOMETRY,resting_contact_policy=dict(mode='GENERAL_RESTING_CONTACT',basis='test'))
+    if case=='disabled':geometry.pop('stacked_mask_split')
+    def box(i,z):
+        T=np.eye(4)
+        T[:3,3]=[0.,0.,z]
+        size=[.2,.15,.15]
+        return dict(detection_index=i,id=f'box-{i}',pose=T.tolist(),size_m=size,
+                    corners_m=corners(T,size).tolist(),faces=[dict(center_m=[0.,0.,z])])
+    upper=box(0,.7)
+    face=dict(normal=[1.,0.,0.],u=[0.,0.,1.],v=[0.,1.,0.],
+              size_m=[.20 if case=='too_short' else .29,.14])
+    rejected=[dict(detection_index=1,reason='HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD',evidence=dict(observed_face=face))]
+    masks=np.zeros((3,60,40),bool)
+    masks[0,:30]=True
+    masks[1,28 if case=='too_few' else 20:]=True
+    masks[2]=masks[0]
+    original=masks.copy()
+    xyz=np.zeros((60,40,3))
+    xyz[...,2]=.7
+    if case=='not_inside':xyz[22,4,2]=.8
+    boxes=[upper,box(2,.7)] if case=='ambiguous' else [upper]
+    def recover(i,fit):
+        assert i==1 and np.array_equal(fit[1],original[1]&~original[0])
+        if case=='unresolved':return ('REJECTED','unknown',{})
+        return 'BOX',box(i,.55 if case!='not_under' else .25)
+    out=S.refit_obscured_lowers(boxes,rejected,masks,xyz,np.eye(4),geometry,recover)
+    assert np.array_equal(masks,original)
+    assert len(out)==1
+    if case=='under':
+        assert out[0]['reason']=='RESTING_UNDER_RESOLVED_UPPER'
+        assert out[0]['evidence']['overlapping_upper_mask']['checked_returns']==400
+    else:assert out==rejected

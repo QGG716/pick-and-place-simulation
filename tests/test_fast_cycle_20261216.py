@@ -135,3 +135,18 @@ def test_fake_io_batch_with_the_pump_off_keeps_every_preplan_and_goes_direct(tmp
     assert [e['plan_source'] for e in ev if e['kind'] == 'round_plan_ready'] == [
         'BATCH_HEAD', 'BATCH_PREPLAN_DIRECT_FROM_RELEASE', 'BATCH_PREPLAN_DIRECT_FROM_RELEASE']
     assert [e['stage'] for e in log if e['kind'] == 'submit'] == ['approach', 'contact', 'detach_transfer'] * 3 + ['return_empty']
+
+
+def test_fault_value_cannot_prove_grip_or_release_in_record_only_mode():
+    c,t,r,v,events=to_vacuum(make())
+    v.kpa=-1000.
+    t.step(.15);c.tick()
+    assert c.state=='ESTABLISH_VACUUM'
+    t.step(.60);c.tick()
+    assert c.state=='DETACH'
+    t.step(.5);c.tick();r.finish();c.tick();r.finish();c.tick()
+    t.step(.61);c.tick()
+    report=c.pressure_evidence()
+    assert report['held'] is None and report['released'] is None
+    assert report['grip']['invalid_readings']>0 and report['release']['invalid_readings']>0
+    assert all(not row['threshold_met'] for row in events if row['kind']=='pressure_not_gated')

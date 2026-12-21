@@ -74,6 +74,11 @@ PRESSURE_RECORD_ONLY_MIN_DWELL_S,PRESSURE_RECORD_ONLY_MAX_DWELL_S=.2,2.
 GAUGE_ALARMS=frozenset({0xF2,0x22})
 
 
+# 2026-12-21 job 386e712b. Channel 1 returned bytes 00007ac4 before grip,
+# throughout transfer and after release. This value proves neither grip nor release.
+INVALID_GAUGE_KPA = -1000.0
+
+
 def pressure_record_only(config):
     """The validated ``vacuum.pressure_record_only`` of a vacuum block, or None (absent: the reviewed gate)."""
     value=(config or {}).get('pressure_record_only')

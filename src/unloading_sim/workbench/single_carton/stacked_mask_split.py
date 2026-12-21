@@ -179,3 +179,57 @@ def split_result(result, observation, geometry):
     if len(masks) == len(result.masks):
         return result, records
     return dataclasses.replace(result, detections=tuple(detections), masks=tuple(np.asarray(m, bool).copy() for m in masks)), records
+
+
+def refit_obscured_lowers(boxes, rejected, masks, points, world_camera, geometry, recover_one):
+    """A lower mask may also claim a patch of the resolved carton above it.
+
+    Refit only the lower detection. Never turn a rejection into a selectable target.
+    The scene keeps the original masks and all returns, including contested pixels.
+    """
+    from .geometry import transform
+    from .site_scene import MEASURED_EXTENT_PAD_M
+    from .stack_support import demote_resting_lowers, resting_policy
+    setting = policy(geometry)
+    if not setting or not boxes or not rejected or not resting_policy(geometry):
+        return rejected
+    out = list(rejected)
+    for pos, item in enumerate(rejected):
+        if item['reason'] != 'HIDDEN_EXTENT_NOT_BOUNDED_BY_CURRENT_RGBD':
+            continue
+        face = (item.get('evidence') or {}).get('observed_face')
+        if not face or abs(face['normal'][0]) < np.cos(np.deg2rad(FRONT_NORMAL_MAX_DEG)):
+            continue
+        height = sum(abs(face[k][2])*s for k, s in zip(('u', 'v'), face['size_m']))
+        if height <= setting['max_front_height_m']:
+            continue
+        i = item['detection_index']
+        mask = np.asarray(masks[i], bool)
+        overlaps = [(b, mask & np.asarray(masks[b['detection_index']], bool)) for b in boxes]
+        overlaps = [(b, shared) for b, shared in overlaps if shared.sum() >= MIN_PART_PIXELS]
+        if len(overlaps) != 1:
+            continue
+        upper, shared = overlaps[0]
+        samples = points[shared]
+        samples = samples[np.isfinite(samples).all(axis=1) & (samples[:, 2] > .1) & (samples[:, 2] < 3.)]
+        if len(samples) < MIN_PART_PIXELS:
+            continue
+        local = transform(np.linalg.inv(np.asarray(upper['pose'])) @ world_camera, samples)
+        if np.any(abs(local) > np.asarray(upper['size_m']) / 2 + MEASURED_EXTENT_PAD_M):
+            continue
+        fit = list(masks)
+        fit[i] = mask & ~shared
+        if fit[i].sum() < MIN_FRONT_PIXELS:
+            continue
+        result = recover_one(i, fit)
+        if result[0] != 'BOX':
+            continue
+        _, lower = demote_resting_lowers([upper, result[1]], [], geometry)
+        if len(lower) != 1 or lower[0]['detection_index'] != i or lower[0]['evidence']['resting_under'] != upper['id']:
+            continue
+        lower[0]['evidence']['overlapping_upper_mask'] = dict(
+            upper_detection_index=upper['detection_index'], original_reason=item['reason'], original_height_m=height,
+            shared_pixels=int(shared.sum()), checked_returns=len(samples), envelope_pad_m=MEASURED_EXTENT_PAD_M,
+            original_scene_masks_retained=True)
+        out[pos] = lower[0]
+    return out

@@ -334,7 +334,9 @@ class ContinuousWorkbench(SingleWorkbench):
         why = self.start_blockers()
         startable = not running and not why
         self.job_start_button.configure(state='normal' if startable else 'disabled')
-        self.home_button.configure(state='normal' if startable and self.standing_mode and
+        action = getattr(self, 'job_kind', None) if self.job_pending else None
+        self.home_button.configure(text={'home_ready':'回位规划中', 'home_done':'正在回位'}.get(action, '回起始位'),
+                                   state='normal' if startable and self.standing_mode and
                                    self.config_single.get('site_layout') and not self.restart_required else 'disabled')
         self.job_stop_button.configure(state='normal' if running else 'disabled')
         self._brain_context = self._brain_snapshot(running)

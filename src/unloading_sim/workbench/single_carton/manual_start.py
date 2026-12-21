@@ -1,5 +1,7 @@
 """Operator-only unloaded move to the measured Gemini start, independent of picking."""
 from copy import deepcopy
+import json
+from pathlib import Path
 import time
 
 import numpy as np
@@ -11,6 +13,7 @@ from . import field_layered
 from .config import execution_lock, observation_start, start_joint_check
 from .perception import validate_robot
 from .size_policy import unmodeled_cartons
+from .vacuum import INVALID_GAUGE_KPA, pressure_record_only
 
 KIND = 'MOVE_TO_GEMINI_START'
 GOAL_DEG = (89.914, 54.500, -122.007, 67.461, 92.754, -91.700)
@@ -116,13 +119,14 @@ def check_idle(m):
     if not caps.get('payload_check', {}).get('matches', caps.get('payload_agrees', False)):
         raise ValueError('控制器负载未核对一致')
     pressure = m.vacuum.pressure()['kpa']
-    if not np.isfinite(pressure) or pressure < m.config['vacuum']['release_above_kpa']:
-        raise ValueError('吸具压力未达到空载释放门限，请现场检查')
+    manual = pressure == INVALID_GAUGE_KPA and pressure_record_only(m.config['vacuum']) is not None
+    if not manual and (not np.isfinite(pressure) or pressure < m.config['vacuum']['release_above_kpa']):
+        raise ValueError(f'当前吸具压力 {pressure:g} kPa，未达到空载释放门限，请现场检查')
     sample = m.service.snapshot()
     q = validate_robot(sample, time.monotonic())
     if not stationary(sample):
         raise ValueError('机械臂未停稳')
-    return q
+    return q, manual
 
 
 def stationary(sample):
@@ -147,17 +151,36 @@ def recheck(m):
         field_layered.require_live_height(m)
     else:
         m._lift_gate()
-    q = check_idle(m)
+    q, manual = check_idle(m)
     if m.plan_remaining_s() <= 0:
         raise ValueError('回位场景已过期，请重新规划')
     if np.max(abs(q - m.observation.q_start)) > np.deg2rad(start_joint_check(m.config)['tolerance_deg']):
         raise ValueError('机械臂已离开规划起点，请重新规划')
     guard(m)
+    return manual
 
 
 def prepare(m):
+    # The initial idle/pressure check precedes creation of the task journal.
+    path = Path(m.config['record_root']) / 'manual-start-events.jsonl'
+    def record(event, **detail):
+        with path.open('a', encoding='utf-8') as f:
+            print(json.dumps(dict(utc_ns=time.time_ns(), event=event, **detail), ensure_ascii=False), file=f)
+    record('REQUESTED')
+    try:
+        result = _prepare(m)
+        record('ALREADY_AT_START' if result.get('already_there') else 'READY', **result)
+        return result
+    except Exception as exc:
+        if m.reset and m.reset.get('kind') == KIND:
+            discard(m, str(exc))
+        record('REFUSED', reason=str(exc))
+        raise
+
+
+def _prepare(m):
     """Fetch a new stationary frame even if there is no pickable carton."""
-    q = check_idle(m)
+    q, manual = check_idle(m)
     if np.max(abs(q - np.deg2rad(GOAL_DEG))) <= np.deg2rad(.01):
         return dict(already_there=True)
     if m.standing_observer is None or m.active or m.reset is not None or m.batch_active:
@@ -181,18 +204,20 @@ def prepare(m):
         if m.standing is not s or m.cycle is not None:
             raise ValueError('观测已变化，请重新规划')
         m._bind_standing()
-        recheck(m)
+        manual = recheck(m) or manual
         m.phase = 'PLANNING'
         m.progress('空载回起始位 · 正在规划并检查整条发送轨迹')
         result = plan(m.planner, m.observation, m.boxes, m.folder, m.progress,
                       lambda: m.stop_event.is_set() or m.closing.is_set(), m.scene)
         m.evidence_flush()
-        recheck(m)
+        manual = recheck(m) or manual
+        result['requires_empty_confirmation'] = manual
         m.reset = result
         m.phase = '等待确认回起始位'
-        m.journal(kind='manual_start_ready', goal=goal(), duration_s=result['duration_s'])
+        m.journal(kind='manual_start_ready', goal=goal(), duration_s=result['duration_s'],
+                  requires_empty_confirmation=manual, invalid_pressure_kpa=INVALID_GAUGE_KPA if manual else None)
         return dict(q_now_deg=np.rad2deg(result['q_now']).tolist(), goal_deg=list(GOAL_DEG),
-                    duration_s=result['duration_s'])
+                    duration_s=result['duration_s'], empty_check_task=m.task_id if manual else None)
     except Exception as exc:
         discard(m, str(exc))
         raise
@@ -227,7 +252,7 @@ def wait_for_arrival(m, task, duration):
     raise ValueError('未确认机械臂停稳到达起始位，请现场检查')
 
 
-def execute(m):
+def execute(m, *, confirmed_empty_task=None):
     """The only submission point, after explicit local confirmation. No valve or lift commands."""
     moving = entered = False
     try:
@@ -239,7 +264,15 @@ def execute(m):
             raise ValueError('回起始位计划已失效')
         package = reset['segments'][0]['package']
         m.planner.authority.verify(package, m.planner.binding())
-        recheck(m)
+        manual = recheck(m)
+        if manual or reset.get('requires_empty_confirmation'):
+            if (not confirmed_empty_task or confirmed_empty_task != m.task_id
+                    or not reset.get('requires_empty_confirmation')
+                    or pressure_record_only(m.config['vacuum']) is None):
+                raise ValueError('压力反馈异常，必须重新规划并单独确认吸具空载')
+            m.journal(kind='manual_start_empty_confirmed', source='OPERATOR_VISUAL_CONFIRMATION',
+                      invalid_pressure_kpa=INVALID_GAUGE_KPA)
+        guard(m)
         m.phase = 'RESETTING'
         moving = True
         task = m.service.submit(package, cancel_ticket=ticket)

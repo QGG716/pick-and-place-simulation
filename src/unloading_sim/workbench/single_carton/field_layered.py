@@ -61,6 +61,16 @@ def verified_height(config, observation):
     return height
 
 
+def centerline_backup(original, faces, setting):
+    """A lower carton crossing base Y=0 can crowd the arm during the top pull."""
+    if (not setting.get('strict_pose_budget') or not setting.get('defer_first_top') or
+            [f['grip_face'] for f in faces]!=['top','front'] or
+            faces[0]['layer_measurement']['layer']!='LOWER'):
+        return False
+    y=np.asarray(original['measured_box']['corners_m'],float)[:,1]
+    return bool(y.min()<=0<=y.max())
+
+
 def binding(observation, scene, targets, followup):
     layout=scene['layout_registration']['identity']
     lift=layout['mechanism']['lift']
@@ -143,6 +153,10 @@ def prepare(config, policy, observation, boxes, result, scene, selected, cancell
             if not shared:
                 raise ValueError('NO_TRANSVERSE_POINT_AT_CONFIRMED_HEIGHT')
             chosen=[dict(f,layered_points=shared) for f in faces]
+            if centerline_backup(original,chosen,setting):
+                for f in chosen:
+                    f['centerline_front_backup']=True
+                row['centerline_front_backup']=True
             if len(chosen)>1:
                 chosen[0][top_grip.ALTERNATE_KEY]=chosen[1]
             prepared[index]=chosen[0]

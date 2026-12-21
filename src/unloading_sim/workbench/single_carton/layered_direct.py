@@ -274,6 +274,11 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                 if not top and slot==2:
                     lo,hi=lo.copy(),hi.copy()
                     lo[across]=hi[across]=lo[across] if fc[1]>0 else hi[across]
+                    if box.get('centerline_front_backup'):
+                        # Maximise tool height at belt withdrawal within the same
+                        # admissible sealing interval, independent of face UV signs.
+                        vertical=1-across
+                        lo[vertical]=hi[vertical]=hi[vertical] if uv[2,vertical]>0 else lo[vertical]
                 pref=preferred if top else -gc
                 gap=region_score(lo,hi,pref)
                 rank=((-count,gap+plane_distance,wrist,axis_name) if top else
@@ -345,6 +350,13 @@ def _generate(box,search,args,start,q6,bounds,*,context):
         with _ledger_lock:
             guard()
             if slotkey in data['slots'] or len(data['candidates']) >= (2 if context['compact'] else 3):continue
+            if (top and slot==1 and context.get('strict') and box.get('centerline_front_backup')
+                    and len(data['candidates'])==1 and data['candidates'][0].get('result')=='DEFERRED'
+                    and data['candidates'][0].get('screen_reason')=='approach_IK_NOT_FOUND'):
+                # Try the deferred top normally, then leave the last pose for the
+                # measured front if that top's full path also fails.
+                data['events'].append(dict(event='RESERVE_FRONT',reason='CENTERLINE_TOP_APPROACH_IK'))
+                return
             data['slots'].append(slotkey)
             t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False),
                 data.setdefault('geometry_work',dict(interval_loops=0,unique_intervals=0,scored=0,reach_checks=0)),context['compact'],
