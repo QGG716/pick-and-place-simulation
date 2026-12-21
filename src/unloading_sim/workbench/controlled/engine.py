@@ -114,9 +114,19 @@ def field_monitor_config(values):
     if config.dwell_s>=config.stop_timeout_s:raise ValueError('MONITOR_DWELL_MUST_FIT_STOP_TIMEOUT')
     return config
 
+def send_timing_settings(value):
+    if value is None:
+        return None
+    if (not isinstance(value, dict) or value.get('mode') != 'RECORD_ONLY'
+            or not isinstance(value.get('basis'), str) or not value['basis'].strip()):
+        raise ValueError('INVALID_SEND_TIMING_POLICY')
+    return dict(value)
+
+
 class Supervisor:
-    def __init__(self, io, clock, record, config=MonitorConfig(), tracking_lag=None, arrival_rule=None):
+    def __init__(self, io, clock, record, config=MonitorConfig(), tracking_lag=None, arrival_rule=None, send_timing=None):
         self.io,self.clock,self.record,self.c=io,clock,record,config
+        self.send_timing=send_timing_settings(send_timing)
         self.arrival=arrival_rule_settings(arrival_rule)
         self.lag=tracking_lag_settings(tracking_lag);self.q_path=None;self.lag_steps=0
         self.state='READY';self.task_id=None;self.reason='';self.last_seq=None
@@ -177,7 +187,7 @@ class Supervisor:
         self.state='PREPARING';self.reason='';self.stable_since=self.excess_since=self.last_send=None
         self.last_seq=None;self.stop_time=None;self.stop_ack=False;self.stop_reply_seen=False;self.sent=False
         self.start_time=self.clock()+prepared['period_s']*2
-        self.emit('accepted',monitor=asdict(self.c),**({} if self.lag is None else dict(tracking_lag_allowance=self.lag)),
+        self.emit('accepted',monitor=asdict(self.c),send_timing=self.send_timing,**({} if self.lag is None else dict(tracking_lag_allowance=self.lag)),
                   start_feedback=sample,start_error_rad=start_error,start_limit_rad=limit,
                   **({} if self.arrival is None else dict(arrival_rule=self.arrival)),
                   start_rule=('CONTINUES_HELD_COMMAND_WHILE_THE_ARM_CLOSES_ON_IT' if closing else
@@ -201,7 +211,7 @@ class Supervisor:
         if self.lag is not None:
             self.q_path=np.asarray([p['q'] for p in nxt],float)
             self.lag_steps=max(0,int(round(self.lag['max_lag_s']/self.prepared['period_s'])))
-        self.emit('accepted',monitor=asdict(self.c),**({} if self.lag is None else dict(tracking_lag_allowance=self.lag)),
+        self.emit('accepted',monitor=asdict(self.c),send_timing=self.send_timing,**({} if self.lag is None else dict(tracking_lag_allowance=self.lag)),
                   **({} if self.arrival is None else dict(arrival_rule=self.arrival)),
                   start_rule='CHAINED_AFTER_THE_PREVIOUS_SEGMENT_LAST_COMMAND',chained_from=prev,
                   first_point_due_s=self.start_time+nxt[1]['t'],start_feedback=None,start_error_rad=None)
@@ -290,13 +300,16 @@ class Supervisor:
             # feedback/record work above, not at the start of this tick.
             begin=self.clock()
             if begin<due:return
+            # Late sends remain ordered and spaced; never burst to catch up.
+            if self.send_timing and self.last_send is not None and begin-self.last_send<period-1e-9:return
             if begin-due>self.c.jitter_s or (self.last_send is not None and begin-self.last_send>self.c.max_send_gap_s):
                 # Record only: how late, and how long the timed thread had not run (thresholds unchanged).
                 self.emit('send_deadline_detail',index=self.index,due_s=due,begin_s=begin,late_s=begin-due,
                           jitter_limit_s=self.c.jitter_s,gap_since_last_send_s=None if self.last_send is None else begin-self.last_send,
                           max_send_gap_s=self.c.max_send_gap_s,since_previous_tick_s=None if previous_tick is None else now-previous_tick,
                           start_time_s=self.start_time)
-                self.stop('SEND_DEADLINE_MISSED');return
+                if self.send_timing is None:
+                    self.stop('SEND_DEADLINE_MISSED');return
             p=pts[self.index]
             try:code=self.io.send(p['q'])
             except Exception as e:
@@ -309,7 +322,10 @@ class Supervisor:
             self.index+=1
             if self.state in {'STOPPING','STOP_UNCONFIRMED'}:self.after_inflight_send();return
             if code!=0:self.stop('SDK_SEND_ERROR');return
-            if end-begin>self.c.jitter_s:self.stop('SDK_SEND_OVERRUN');return
+            if end-begin>self.c.jitter_s:
+                if self.send_timing is None:
+                    self.stop('SDK_SEND_OVERRUN');return
+                self.emit('sdk_send_overrun_record_only',duration_s=end-begin,limit_s=self.c.jitter_s)
             # segment_chain: the queued segment takes over right at this last send (next point due one period later).
             if self.index==len(pts) and self.queued is not None and self.state=='EXECUTING':self._chain()
         elif self.queued is not None and self.state=='EXECUTING':

@@ -13,6 +13,16 @@ from .trajectory import expected_controller_payload
 from .. import timing
 
 
+def check_send_thread_progress(engine, elapsed):
+    late = engine.state == 'EXECUTING' and elapsed > .02
+    if late:
+        if getattr(engine, 'send_timing', None) is None:
+            engine.stop('SEND_THREAD_STALLED')
+        elif not getattr(engine, '_send_stall_recorded', False):
+            engine.emit('send_thread_stalled_record_only', elapsed_s=elapsed, limit_s=.02)
+    engine._send_stall_recorded = late
+
+
 def read_controller_payload(transport,mass):
     """Called only by the owner while idle, never on the timed sending thread."""
     code,tool=transport.sender.rm_get_current_tool_frame()
@@ -336,6 +346,7 @@ def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
     # arrival_rule (user decision 2026-12-14 "到位规则取消", engine.arrival_rule_settings); absent = the reviewed arrival rule.
     arrival=config.get('arrival_rule')
     engine=Supervisor(transport,time.monotonic,events.put,MonitorConfig(**config.get('monitor',{})),
+                      **({} if config.get('send_timing') is None else dict(send_timing=config['send_timing'])),
                       **({} if lag is None else dict(tracking_lag=lag)),**({} if arrival is None else dict(arrival_rule=arrival)))
     closing=threading.Event();last_tick=time.monotonic()
     def run():
@@ -363,7 +374,7 @@ def worker(pipe, mapping, config, stop_event, cancel_epoch=None):
             # Independent watchdog still requests stop if a vendor call stalls,
             # and latches STOP_UNCONFIRMED when the stop timeout passes while
             # the timed thread cannot run tick() itself.
-            if engine.state=='EXECUTING' and time.monotonic()-last_tick>.02:engine.stop('SEND_THREAD_STALLED')
+            check_send_thread_progress(engine,time.monotonic()-last_tick)
             if engine.state=='STOPPING' and time.monotonic()-last_tick>.02:engine.expire_stalled_stop()
             if gc_guard.active and engine.state in TERMINAL:
                 events.put(dict(kind='gc_summary',engine_state=engine.state,**gc_guard.finished()))

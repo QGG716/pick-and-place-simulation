@@ -1145,7 +1145,9 @@ def load(path, code_defaults=True):
     # with it, tracking_lag_allowance for the execution process's tracking monitor (absent = unchanged).
     from .motion_limits import settings as motion_limits_settings
     motion_limits_settings(c.get('motion_limits'))
-    from ..controlled.engine import tracking_lag_settings
+    from ..controlled.engine import tracking_lag_settings,send_timing_settings
+    send_timing=send_timing_settings(c.get('send_timing'))
+    if send_timing is not None:c['execution']['send_timing']=send_timing
     lag=tracking_lag_settings(c.get('tracking_lag_allowance'))
     if lag is not None:c['execution']['tracking_lag_allowance']=lag
     # User decision 2026-12-14 "到位规则'0.5°、持续 0.4 s'取消": arrival_rule for the execution process (absent = unchanged).
