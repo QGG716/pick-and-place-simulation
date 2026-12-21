@@ -34,7 +34,7 @@ def context(planner, box, cancelled):
         planner.preplan_stop_new_work('LAYERED_DIRECT_POSE',box['id'])
     return dict(data=data, guard=guard, valid=valid, model=planner.coordinate_model,
                 refine=setting.get('refine_top_reach', False), compact=setting.get('compact_candidates',False),
-                defer=setting.get('defer_first_top',False), observation=observation)
+                defer=setting.get('defer_first_top',False), strict=setting.get('strict_pose_budget',False), observation=observation)
 
 
 def reserve_release(ctx, box, nominal, point, belt):
@@ -194,7 +194,40 @@ def elbow_disks(model, R, center, fc, uv, pre, n):
     return disks
 
 
-def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None):
+def row_interval(lo, hi, across, disks):
+    """Intersect a centred strip of a cup region with BOTH elbow disks.
+
+    The lateral coordinate is a row policy, independent of reach. Along the
+    row we intersect chords, never test a specific wrist point for each group.
+    """
+    along=1-across
+    lateral=max(lo[across],min(0.,hi[across]))
+    lower,upper=lo[along],hi[along]
+    for c,r in disks:
+        square=r*r-(lateral-c[across])**2
+        if square<0:return None
+        delta=np.sqrt(square)
+        lower=max(lower,c[along]-delta)
+        upper=min(upper,c[along]+delta)
+        if lower>upper:return None
+    a,b=lo.copy(),hi.copy()
+    a[across]=b[across]=lateral
+    a[along],b[along]=lower,upper
+    return a,b
+
+
+def region_score(lo,hi,preference):
+    """Squared distance to a rectangle, in face coordinates."""
+    return sum(max(0.,lo[i]-preference[i],preference[i]-hi[i])**2 for i in (0,1))
+
+
+def registered_reach(row,xy,disks):
+    """The only concrete elbow test. A rejected registered transform stays charged."""
+    row['elbow_checked']=True
+    return all(np.linalg.norm(xy-c)<=r+1e-12 for c,r in disks)
+
+
+def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree=args
     top=box['grip_face']=='top'
     face=geo.bound_top_face(box,search) if top else next((f for f in box['faces'] if f['observed'] and
@@ -222,12 +255,32 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
         wrist,sign,R,axis=min(rotations,key=lambda x:(x[0],x[1]))
         groups=(intersection_groups if compact else intervals)(rings,R,center,uv,half,margin+.002,stats)
         disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and slot==1 else None
+        if strict:
+            across=int(np.argmax(abs(uv[1])))
+            preferred=uv.T@(-fc+R@center)
+            plane_distance=float((fc-R@center)@n)**2
         for count,lo,hi,gc,keys in groups:
             if compact and choices and count < max(item[5] for item in choices):
                 break  # Descending geometric upper bound, including across orientations.
             if not passive and count<len(ids):continue
             if top and count<policy['placement']['min_sealing_cups']:continue
             if stats is not None:stats["scored"]+=1
+            if strict:
+                if disks:
+                    if stats is not None:stats['region_clips']=stats.get('region_clips',0)+1
+                    clipped=row_interval(lo,hi,across,disks)
+                    if clipped is None:continue
+                    lo,hi=clipped
+                if not top and slot==2:
+                    lo,hi=lo.copy(),hi.copy()
+                    lo[across]=hi[across]=lo[across] if fc[1]>0 else hi[across]
+                pref=preferred if top else -gc
+                gap=region_score(lo,hi,pref)
+                rank=((-count,gap+plane_distance,wrist,axis_name) if top else
+                      (-count,axis_name!='Y',gap,wrist))
+                choices.append((rank,R,axis,sign+axis_name,(pref,lo,hi),count,keys,face,rings,pre,n,long,
+                                'ELBOW_CHORD_REGION' if disks else 'CUP_GROUP_INTERVAL'))
+                continue
             if top:
                 preferred=uv.T@(-fc+R@center)
                 xy=np.clip(preferred,lo,hi)
@@ -253,7 +306,10 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
             choices.append((score,R,axis,sign+axis_name,xy,count,keys,face,rings,pre,n,long,
                             ('ELBOW_PLANE_INCONCLUSIVE' if refine else 'ANALYTIC_WRIST_BOUND_INCONCLUSIVE') if slot==1 and top else 'CUP_GROUP_INTERVAL'))
     if not choices:return None
-    return min(choices,key=lambda x:x[0])
+    best=min(choices,key=lambda x:x[0])
+    if not strict:return best
+    # Materialize a representative only once, after selection over regions.
+    return (*best[:4],np.clip(*best[4]),*best[5:])
 
 
 _active_ledgers = set()
@@ -292,7 +348,7 @@ def _generate(box,search,args,start,q6,bounds,*,context):
             data['slots'].append(slotkey)
             t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False),
                 data.setdefault('geometry_work',dict(interval_loops=0,unique_intervals=0,scored=0,reach_checks=0)),context['compact'],
-                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None))
+                next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None),strict=context.get('strict',False))
             data['times']['direct']+=time.monotonic()-t
             if picked is None:continue
             _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked
@@ -304,8 +360,15 @@ def _generate(box,search,args,start,q6,bounds,*,context):
                      anticipated_seals=anticipated,seals=None,vacuum='NOT_MEASURED',screen='NOT_STARTED',basis=basis,
                      placement=dict(placement=dict(in_face_offset_m=xy.tolist(),tcp_from_j1_axis_m=float(np.linalg.norm(T[:2,3])),reach_estimate={'status':'INCONCLUSIVE'})))
             data['candidates'].append(row) # Registration precedes EVERY concrete pose check, including rejection.
-            data['seal_batches'].append(1)
             data['events'].append(dict(event='REGISTER',index=row['index'],face=row['face'],slot=slot))
+            if basis=='ELBOW_CHORD_REGION':
+                uv=np.stack([face['u'],face['v']],axis=1)
+                disks=elbow_disks(context['model'],R,center,np.asarray(face['center_m']),uv,pre,n)
+                data['geometry_work']['reach_checks']+=1
+                if not registered_reach(row,xy,disks):
+                    row['result']='REGISTERED_ELBOW_REJECTED'
+                    continue
+            data['seal_batches'].append(1)
         guard()
         t=time.monotonic();tree=face_tree(face)
         ok=geo.valid_cups(T,face,rings,normal,margin,support_tree=tree)

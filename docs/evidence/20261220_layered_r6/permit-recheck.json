@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "hard_offset",
+    "injections": [
+      "hard_offset"
+    ],
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "a": "DIRECT",
+    "b": "DIRECT",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "ValueError: START_HARD_CAP_EXCEEDED",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 5.655551677000403,
+      "remaining_s": 14.344448322999597
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/permit-recheck/hard_offset/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "small_offset",
+    "injections": [
+      "small_offset"
+    ],
+    "stop": "ALL_VISIBLE_TARGETS_ATTEMPTED",
+    "a": "DIRECT",
+    "b": "DIRECT",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "",
+    "n": 3,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 6.269404606000535,
+      "remaining_s": 13.730595393999465
+    },
+    "corrected_s": 0.9649654900003952,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/permit-recheck/small_offset/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "slow_direct",
+    "injections": [
+      "slow_direct"
+    ],
+    "stop": "ALL_VISIBLE_TARGETS_ATTEMPTED",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "",
+    "n": 3,
+    "fallback": "REAUDITED_APPROACH_FROM_ACTUAL_RETURN",
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 6.646719361999203,
+      "remaining_s": 13.353280638000797
+    },
+    "corrected_s": 1.2079415879998123,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/permit-recheck/slow_direct/synthetic-3-timeline.json"
+  }
+]

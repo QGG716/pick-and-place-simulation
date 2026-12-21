@@ -26,7 +26,8 @@ def display_reports(folder):
 import tkinter as tk
 from tkinter import ttk
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path);p.add_argument('--sequence');p.add_argument('--capture',type=Path);p.add_argument('--case');p.add_argument('--group',choices=['layered-r4-verified'],default='layered-r4-verified');p.add_argument('--at-release',action='store_true');p.add_argument('--failure',type=int);args=p.parse_args()
-config=ll.simulated_config(load(ROOT/'outputs/workbench'/('layered-r5.json' if args.root else 'layered-r2.json')))
+variant='layered-r6.json' if args.root and (args.root/'blind').exists() else 'layered-r5.json' if args.root else 'layered-r2.json'
+config=ll.simulated_config(load(ROOT/'outputs/workbench'/variant))
 height=ll.LiftHeight(config,ROOT)
 ins=Installation.load(config['execution']['installation']);model=CoordinateModel(URDF,URDF_SHA,ins.world_from_base,ins.tool)
 planner=SinglePlanner(config,load_mapping(config['execution']['mapping']),Authority('eco65_single_carton_segment_v1'),model)
@@ -88,7 +89,7 @@ scene_gpu.task_objects=objects
 
 def details():
  w=tk.Toplevel(root);w.title('本轮审查与已知限制');w.geometry('1050x780');t=tk.Text(w,wrap='word',font=('Noto Sans CJK SC',11));t.pack(fill='both',expand=True)
- t.insert('end',(ROOT/'docs/evidence'/('20261220_layered_r5' if args.root else '20261220_layered_r4')/'README.md').read_text());t.configure(state='disabled')
+ t.insert('end',(ROOT/'docs/evidence'/('20261220_layered_r6' if variant=='layered-r6.json' else '20261220_layered_r5' if args.root else '20261220_layered_r4')/'README.md').read_text());t.configure(state='disabled')
 ttk.Button(bar,text='本轮说明',command=details).pack(side='left')
 
 def overview():
@@ -158,7 +159,7 @@ def show(*_):
   link=d['recorded_refresh']
   reason+=f"  换帧 {link['source'][:8]} → {link['destination'][:8]}，旧→新编号 {link['matched_indices']}"
  diagnosis_line.configure(foreground='#087248' if d['status']=='PLAN_READY' else '#b45309' if d.get('refresh_required') else '#b42318')
- if (d.get('link') or {}).get('executed'):
+ if (d.get('link') or {}).get('route')=='DIRECT' and d['link'].get('executed'):
   reason=reason.replace('抓放与返回全部通过','抓放通过，已直达下一箱')
  if notes:reason+=' · '+notes[0]
  diagnosis.set(reason)
@@ -213,8 +214,8 @@ def show(*_):
   scene=read(native)
  if state['drop']:
   scene=dict(scene,world=[o for o in scene['world'] if o['id']!=state['drop']['id']])
- if d.get('chain_prediction'):
-  taken=set(d['chain_prediction'].get('taken',[]));boxes=[b for b in boxes if b['id'] not in taken]
+ if d.get('chain_prediction') or d.get('taken_before'):
+  taken=set(d.get('taken_before',d.get('chain_prediction',{}).get('taken',[])));boxes=[b for b in boxes if b['id'] not in taken]
  views=[]
  if d['status']!='PLAN_READY':
   for report in (path.parent/'plan').rglob('*layered-search.json'):

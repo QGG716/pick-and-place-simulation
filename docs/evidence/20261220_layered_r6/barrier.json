@@ -1,0 +1,10 @@
+{
+  "denied": [
+    "control/probe.json",
+    "older/complete-plan.json",
+    "cost-cache/value",
+    "not-current/observation.json",
+    "later/geometry.json",
+    "control/key-timeline.json"
+  ]
+}

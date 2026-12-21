@@ -1,0 +1,258 @@
+[
+  {
+    "kind": "height",
+    "injections": [
+      "prediction",
+      "formal"
+    ],
+    "stop": "LAYER_PREPARATION_REJECTED",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": "HEIGHT_CHANGE_REQUIRES_EMPTY_RETURN",
+    "error": "",
+    "n": 3,
+    "fallback": null,
+    "share": null,
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/height/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "reobserve",
+    "injections": [
+      "prediction",
+      "formal"
+    ],
+    "stop": "LAYER_PREPARATION_REJECTED",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": "HIDDEN_TOP_REOBSERVE",
+    "error": "",
+    "n": 3,
+    "fallback": null,
+    "share": null,
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/reobserve/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "timeout",
+    "injections": [
+      "timeout"
+    ],
+    "stop": "FRESH_OBSERVATION_REQUIRED:TimeoutError: INJECTED_PREPLAN_DEADLINE",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": "TimeoutError: INJECTED_PREPLAN_DEADLINE",
+    "error": "",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 0.0,
+      "remaining_s": 20.0
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/timeout/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "no_solution",
+    "injections": [
+      "no_solution"
+    ],
+    "stop": "FRESH_OBSERVATION_REQUIRED:ValueError: INJECTED_NO_SOLUTION",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": "ValueError: INJECTED_NO_SOLUTION",
+    "error": "",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 0.0,
+      "remaining_s": 20.0
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/no_solution/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "stale",
+    "injections": [
+      "stale"
+    ],
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "a": "DIRECT",
+    "b": "DIRECT",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "RuntimeError: SCENE_OR_HEIGHT_CHANGED",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 4.900685836997582,
+      "remaining_s": 15.099314163002418
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/stale/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "slow_direct",
+    "injections": [
+      "slow_direct"
+    ],
+    "stop": "ALL_VISIBLE_TARGETS_ATTEMPTED",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "",
+    "n": 3,
+    "fallback": "REAUDITED_APPROACH_FROM_ACTUAL_RETURN",
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 5.132723791000899,
+      "remaining_s": 14.867276208999101
+    },
+    "corrected_s": 0.7789020759955747,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/slow_direct/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "cancel",
+    "injections": [
+      "cancel"
+    ],
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "a": "DIRECT",
+    "b": "DIRECT",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "RuntimeError: CANCELLED_OR_INVALIDATED",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 4.357763505002367,
+      "remaining_s": 15.642236494997633
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/cancel/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "small_offset",
+    "injections": [
+      "small_offset"
+    ],
+    "stop": "ALL_VISIBLE_TARGETS_ATTEMPTED",
+    "a": "DIRECT",
+    "b": "DIRECT",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "",
+    "n": 3,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 5.010295705011231,
+      "remaining_s": 14.989704294988769
+    },
+    "corrected_s": 0.6949837980064331,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/small_offset/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "pressure",
+    "injections": [
+      "pressure"
+    ],
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "FAILED",
+    "may_hold": false,
+    "pressure_released": false,
+    "reason": null,
+    "error": "ValueError: SIMULATED_CYCLE_STOPPED:RELEASE_OR_PRESSURE_UNCONFIRMED",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 4.301925077001215,
+      "remaining_s": 15.698074922998785
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/pressure/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "may_hold",
+    "injections": [
+      "may_hold"
+    ],
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "a": "DIRECT",
+    "b": "RETURN",
+    "state": "FAILED",
+    "may_hold": true,
+    "pressure_released": true,
+    "reason": null,
+    "error": "ValueError: SIMULATED_CYCLE_STOPPED:RELEASE_NOT_CONFIRMED",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 4.306078644003719,
+      "remaining_s": 15.693921355996281
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/may_hold/synthetic-3-timeline.json"
+  },
+  {
+    "kind": "hard_offset",
+    "injections": [
+      "hard_offset"
+    ],
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "a": "DIRECT",
+    "b": "DIRECT",
+    "state": "COMPLETE",
+    "may_hold": false,
+    "pressure_released": true,
+    "reason": null,
+    "error": "ValueError: START_HARD_CAP_EXCEEDED",
+    "n": 2,
+    "fallback": null,
+    "share": {
+      "limit_s": 20.0,
+      "denominator": 1,
+      "used_s": 4.2991782749886625,
+      "remaining_s": 15.700821725011338
+    },
+    "corrected_s": null,
+    "raw": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/faults/hard_offset/synthetic-3-timeline.json"
+  }
+]

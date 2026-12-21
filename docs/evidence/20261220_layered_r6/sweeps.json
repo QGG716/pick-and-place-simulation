@@ -1,0 +1,576 @@
+[
+  {
+    "key": "e324c69d-0",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_resting_support_6_for_37377354-7c4a-4646-9eca-7099ed3505eb-carton-0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_6_for_37377354-7c4a-4646-9eca-7099ed3505eb-carton-0"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_6_for_37377354-7c4a-4646-9eca-7099ed3505eb-carton-0"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 1,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 6
+      },
+      "LIFT_STACK": {
+        "records": 1,
+        "samples": 3
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "233b7ef0-1",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_resting_support_6_for_37377354-7c4a-4646-9eca-7099ed3505eb-carton-0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_6_for_37377354-7c4a-4646-9eca-7099ed3505eb-carton-0"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 6
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "17d0fe97-3",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "layout_part_187",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 4,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 2,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 4,
+        "samples": 12
+      },
+      "LIFT_STACK": {
+        "records": 2,
+        "samples": 6
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "17d0fe97-1",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "layout_part_187",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 4,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 2,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 4,
+        "samples": 12
+      },
+      "LIFT_STACK": {
+        "records": 2,
+        "samples": 6
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "c537b6c9-0",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "layout_part_187",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_4_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-1"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_2_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 4,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 1,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 4,
+        "samples": 12
+      },
+      "LIFT_STACK": {
+        "records": 1,
+        "samples": 3
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "53f19ce0-2",
+    "status": "CLEAR",
+    "pairs": [],
+    "normal": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "b3107332-1",
+    "status": "CLEAR",
+    "pairs": [],
+    "normal": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "02c15f23-2",
+    "status": "CLEAR",
+    "pairs": [],
+    "normal": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "43be78df-0",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "06749d30-0912-4e7f-a6bd-5c40664c7800-carton-2"
+      ],
+      [
+        "layout_part_387",
+        "06749d30-0912-4e7f-a6bd-5c40664c7800-carton-2"
+      ],
+      [
+        "lift_interior_envelope",
+        "06749d30-0912-4e7f-a6bd-5c40664c7800-carton-1"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 1,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 6
+      },
+      "LIFT_STACK": {
+        "records": 1,
+        "samples": 3
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "06e49d08-0",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_observed_12_11_0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_observed_12_11_0"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 6
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "06e49d08-1",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_observed_12_11_0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_observed_12_11_0"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 6
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "470c5790-1",
+    "status": "CLEAR",
+    "pairs": [],
+    "normal": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 0,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 0,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  },
+  {
+    "key": "cf821db5-1",
+    "status": "CLEAR",
+    "pairs": [
+      [
+        "layout_part_187",
+        "rgbd_resting_support_8_for_cda2751c-3a4a-4530-87d4-60840745bcb1-carton-0"
+      ],
+      [
+        "layout_part_387",
+        "rgbd_resting_support_8_for_cda2751c-3a4a-4530-87d4-60840745bcb1-carton-0"
+      ],
+      [
+        "layout_part_400",
+        "rgbd_resting_support_8_for_cda2751c-3a4a-4530-87d4-60840745bcb1-carton-0"
+      ],
+      [
+        "layout_part_499",
+        "rgbd_resting_support_8_for_cda2751c-3a4a-4530-87d4-60840745bcb1-carton-0"
+      ],
+      [
+        "lift_interior_envelope",
+        "rgbd_resting_support_8_for_cda2751c-3a4a-4530-87d4-60840745bcb1-carton-0"
+      ]
+    ],
+    "normal": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 0
+      },
+      "LIFT_STACK": {
+        "records": 3,
+        "samples": 0
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    },
+    "diagnostic": {
+      "LIFT_PART": {
+        "records": 2,
+        "samples": 6
+      },
+      "LIFT_STACK": {
+        "records": 3,
+        "samples": 9
+      },
+      "ROBOT": {
+        "records": 0,
+        "samples": 0
+      }
+    }
+  }
+]

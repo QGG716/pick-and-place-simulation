@@ -1,0 +1,74 @@
+{
+  "第六轮单箱": {
+    "not_executed": 2,
+    "complete": 20,
+    "rejected_support_paths": 4
+  },
+  "第五轮基线": {
+    "not_executed": 2,
+    "complete": 20,
+    "rejected_support_paths": 4
+  },
+  "滚动直达 53f19ce0": {
+    "complete": 4,
+    "not_executed": 2,
+    "direct": 1,
+    "observed_again": 3
+  },
+  "滚动直达 6264ddda": {
+    "complete": 2,
+    "withdraw": 1
+  },
+  "滚动直达 b3107332": {
+    "direct": 1,
+    "complete": 3,
+    "observed_again": 1,
+    "not_executed": 1
+  },
+  "滚动直达 e324c69d": {
+    "direct": 1,
+    "complete": 2
+  },
+  "滚动直达 三箱初试 · 超时回退": {
+    "complete": 1
+  },
+  "滚动直达 三箱仿真": {
+    "direct": 2,
+    "complete": 3
+  },
+  "同配置空返 53f19ce0": {
+    "complete": 4,
+    "not_executed": 3,
+    "observed_again": 3
+  },
+  "同配置空返 6264ddda": {
+    "complete": 2,
+    "withdraw": 1
+  },
+  "同配置空返 b3107332": {
+    "complete": 3,
+    "not_executed": 2,
+    "observed_again": 1
+  },
+  "同配置空返 e324c69d": {
+    "complete": 2
+  },
+  "同配置空返 三箱仿真": {
+    "complete": 3
+  },
+  "仿真 · 空返后重算接近 · synthetic-3": {
+    "direct": 1,
+    "complete": 3,
+    "corrected": 1
+  },
+  "仿真 · 起点偏差修正 · synthetic-3": {
+    "direct": 2,
+    "complete": 3,
+    "corrected": 1
+  },
+  "仿真 · 必须直退 · e324c69d-0": {
+    "direct": 1,
+    "withdraw": 2,
+    "complete": 2
+  }
+}

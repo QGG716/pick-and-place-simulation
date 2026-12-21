@@ -116,6 +116,9 @@ class LayerLink:
         # No shared I/O, confirmation, elevation, or permit mutation on the planning thread.
         self.snapshot=SimpleNamespace(mm=board.mm,events=[],control=board.control,generation=board.generation)
         self.began=time.monotonic()
+        self.launch()
+
+    def launch(self):
         self.thread=threading.Thread(target=self._predict,name='offline-next-layer-carton')
         self.thread.start()
 
@@ -208,9 +211,18 @@ class LayerLink:
         self.ticket=ticket
         self.projection=rebuilt
         self.expected_scene=digest(rebuilt)
-        self.reference_motion=self.reference(self.case,row)
+        self.next_inputs=scene,boxes
+        self.plan_next(obs,rebound,rebuilt,target,budget,m)
+
+    def plan_next(self,obs,rebound,rebuilt,target,budget,m):
+        self.reference_motion=self.reference(self.case,self.row)
         if not self.reference_motion:
             raise ValueError('NO_SAME_SCENE_RETURN_COST')
+        self.solve_next(obs,rebound,rebuilt,target,budget,m)
+        self.evidence['comparison']=compare(durations(self.a),durations(self.pre.plan),self.reference_motion)
+
+    def solve_next(self,obs,rebound,rebuilt,target,budget,m):
+        cfg,row=self.planner.site,self.row
         self.folder=self.root/self.key/'plan'
         self.folder.mkdir(parents=True)
         self.plan_start=time.monotonic()
@@ -226,13 +238,12 @@ class LayerLink:
         row['planning_s']=time.monotonic()-self.began
         row['preparation_s']=self.plan_start-self.began
         b=self.pre.plan
-        self.evidence.update(comparison=compare(durations(self.a),durations(b),self.reference_motion),
-                             b_motion=durations(b),condition=b['receiver_drop_assumption'],
+        self.evidence.update(b_motion=durations(b),condition=b['receiver_drop_assumption'],
                              planning_s=row['motion_planning_s'])
         if self.prediction_cancelled() or time.monotonic()>=self.deadline:
             raise TimeoutError('STALE_PREPLAN')
 
-    def live(self):
+    def check_live(self):
         if self.cancelled() or self.auth!=self.planner.authority.session:
             raise RuntimeError('CANCELLED_OR_INVALIDATED')
         if (self.board.generation!=self.generation or self.board.mm!=self.mm or
@@ -243,6 +254,8 @@ class LayerLink:
         if (time.monotonic()-self.frame_started>self.job['batch']['frame_validity_s'] or
                 time.monotonic()-self.began>self.job['plan_validity_s']):
             raise RuntimeError('FRAME_OR_PLAN_EXPIRED')
+    def live(self):
+        self.check_live()
         self.confirm()
 
     def decide(self,cycle,q):

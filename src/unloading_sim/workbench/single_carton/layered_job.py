@@ -92,6 +92,69 @@ class LayerSession:
         self.taken=set()
         self.removed=[]
         self.events=[]
+        self.failed=set()
+        self.frame_started=time.monotonic()
+        self.rows=[]
+        self.shares={}
+        self.stop_reason=None
+        self.execution_fault=None
+        self.pose_ledgers={}
+        self.batch_top=None
+        self.pending=[]
+
+    def new_frame(self):
+        # Only after a new observation has been supplied and matched. A fault
+        # is sticky even across observations. The physical board stays put.
+        self.taken.clear()
+        self.removed.clear()
+        self.failed.clear()
+        self.pending.clear()
+        self.stop_reason=None
+        self.batch_top=None
+        self.frame_started=time.monotonic()
+
+    def frame_requests(self,config,left,rejected,camera):
+        from ..continuous.job import target_order, settings
+        if self.execution_fault or self.stop_reason:
+            raise ValueError('SESSION_MUST_STOP')
+        policy=settings(config)
+        order=target_order(left,rejected,policy['target_order'],np.asarray(camera)[:3,3])
+        if not order['layers']:
+            return order,[]
+        layer=order['layers'][0]
+        ids=[i for i in layer['order'] if i not in self.failed]
+        first=self.batch_top is None or abs(layer['top_m']-self.batch_top)>.05
+        self.batch_top=layer['top_m']
+        budget=90. if first else min(20.,policy['batch'].get('preplan_budget',{}).get('max_s',20.))
+        return order,[dict(target=i,queue=ids,budget=budget/len(ids),preplan=not first) for i in ids]
+
+    def require_observation(self,boxes,target):
+        if target not in self.failed:
+            self.pending.append(next(b for b in boxes if b['detection_index']==target))
+            self.failed.add(target)
+
+    def reject_request(self,boxes,request,reason):
+        if reason:
+            self.require_observation(boxes,request['target'])
+            if reason=='HIDDEN_TOP':
+                self.failed.update(request['queue'])
+        else:
+            self.failed.add(request['target'])
+
+    def claim_target(self,planner,frame,target,budget,queue):
+        if self.execution_fault:
+            raise ValueError('SESSION_STOPPED_AFTER_EXECUTION_FAULT')
+        key=frame,target
+        if key in self.shares:
+            raise ValueError('FROZEN_TARGET_ALREADY_BUDGETED')
+        planner.direct_pose_ledgers=self.pose_ledgers
+        share=dict(limit_s=budget,denominator=len(queue),used_s=0.,remaining_s=budget)
+        self.shares[key]=share
+        return share
+
+    def advance(self,*args,**kwargs):
+        from .layered_roll import advance
+        return advance(self,*args,**kwargs)
 
     def select(self, faces, boxes, boundary, tolerance=.05):
         m=faces[0]['layer_measurement']
@@ -367,6 +430,10 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
             if all(m['remaining_m'] <= 0 for m in margins):
                 case.update(refresh_required='BOTTOM_ENVELOPE', initial_mm=round(observation.lift_state['reading_m']*1000))
                 raise ValueError('REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP')
+    continuous=(session is not None and 'rolling_layer' in setting and
+                (setting['rolling_layer'] or getattr(session,'link',None) is None))
+    if continuous and session.execution_fault:
+        raise ValueError('SESSION_STOPPED_AFTER_EXECUTION_FAULT')
     layer_mode=setting.get('prepare_per_layer',False)
     if layer_mode:
         session = session or LayerSession()
@@ -421,7 +488,15 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
     try:
         confirm()
         call=planner.plan_cycle_isolated if case['preplan'] else planner.plan_cycle
-        result=call(frozen,rebound,folder,log,[box['detection_index']],cancelled,scene=rebuilt,deadline=deadline)
+        if continuous:
+            case['share']=session.claim_target(planner,observation.frame.observation_id,box['id'],
+                                               budget,case['queue'])
+        try:
+            result=call(frozen,rebound,folder,log,[box['detection_index']],cancelled,scene=rebuilt,deadline=deadline)
+        finally:
+            if continuous:
+                used=time.monotonic()-plan_started
+                case['share'].update(used_s=used,remaining_s=max(0.,budget-used))
         if case['preplan']:
             try:
                 confirm()
@@ -434,6 +509,11 @@ def replay_carton(planner,observation,boxes,scene,box,head,obs,folder,log,case,d
         case['planning_s']=time.monotonic()-started
         case['motion_planning_s']=time.monotonic()-plan_started
         confirm()
+        if continuous:
+            session.advance(planner,plan,board,confirm,case,observation,boxes,scene,head,obs,height,log,
+                            cancelled,folder,virtual_start,wait_start,motion_start)
+            case['serial_cycle_estimate_s']=case['planning_s']+case['total_virtual_s']
+            return plan
         link=getattr(session,'link',None) if setting.get('direct_layer_pair') else None
         if link is not None:
             link.arm(planner,plan,board,confirm,case,session,observation,boxes,scene,head,obs,height,log,cancelled)

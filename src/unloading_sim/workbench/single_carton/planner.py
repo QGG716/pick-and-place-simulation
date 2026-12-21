@@ -4872,7 +4872,11 @@ class SinglePlanner(EmptyPlanner):
         withdrawal=plan(self.context(q_rel,release_world,rbox,rcandidate,'withdraw'),goal,'withdraw',scale,sub,progress,True,cancelled)
         withdrawal['j1_direction']=cycle_structure.j1_summary(withdrawal['prepared']['collision_path'])
         qw=withdrawal['prepared']['points'][-1]['q']
-        if getattr(self,'layered_active',False) and box.get('layer_measurement', {}).get('upper_followup_transverse'):
+        # The LIN was audited against the carton at release. All offline
+        # transverse returns, including an explicitly requested lower-layer
+        # withdrawal, now need the carton at its verified landing.
+        from .layered_release import transverse
+        if getattr(self,'layered_active',False) and transverse(box['layer_measurement']):
             landing,drop=cycle_structure.landing_pose(r['release']['pose'],box['size_m'],world,exclude={box['id']})
             rbox,rcandidate,release_world,landed=cycle_structure.released_task(box,candidate,world,landing)
             released.update(released_carton_in_return_world=drop,landed=landed)
@@ -5227,7 +5231,7 @@ class SinglePlanner(EmptyPlanner):
                 if line_first and not loaded_endpoint():return row
                 rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,release['pose'])
                 if cycle_structure.withdraws(self.cycle_policy):
-                    if yz_transfer:
+                    if layered and row.get('receiver'):
                         try:landing=landing_for(row,release)
                         except ValueError as e:reject(row,str(e));return row
                         rbox,rcandidate,release_world,_=cycle_structure.released_task(box,candidate,world,landing)
@@ -5256,6 +5260,11 @@ class SinglePlanner(EmptyPlanner):
                 if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
+        # A compact lane already owns three clients. Its first point is a
+        # singleton, so their existing executor is idle. Keep 5f ahead of IK,
+        # and keep the sequential coarse-subset rejection on later points.
+        same_point=(compact and self.site['layered_pick'].get('streamline_planning')
+                    and len(workers)>=3 and not cycle_structure.withdraws(self.cycle_policy))
         grouped=(not compact and concurrent_native_checks(getattr(self,'site',None))=='REGION_POINT_AND_DETACH_END'
                  and not cycle_structure.withdraws(self.cycle_policy))
         precheck_holder={}
@@ -5301,7 +5310,16 @@ class SinglePlanner(EmptyPlanner):
                 replies=[];started=time.monotonic()
                 if items:
                     with timing.span('search.region_point_group',order=k,requests=len(items)):
-                        replies=self.native_group_call(items,sub,'release-region-group-'+tag,120,cancelled,client)
+                        if same_point:
+                            # No additional pool or native group threads. Never submit
+                            # another point until this point and its path have failed.
+                            def existing_lane(item):
+                                index,(request,record,view)=item
+                                return self.native_call(request,sub,record,120,cancelled,workers[index],view)
+                            replies=list(pool.map(existing_lane,enumerate(items)))
+                            row['same_point_workers']=len(items)
+                        else:
+                            replies=self.native_group_call(items,sub,'release-region-group-'+tag,120,cancelled,client)
                 if pre is not None:precheck_holder['reply']=replies[slots['precheck']]
                 used=set()
                 def reply(key_):
@@ -5525,7 +5543,9 @@ class SinglePlanner(EmptyPlanner):
                 # Python time of their screens (~1 s on the field records).
                 size=1 if compact or i==0 else len(workers)
                 batch=pending[i:i+size];i+=len(batch)
-                if pool is None or len(batch)==1:results=[screen(k,key,workers[0]) for k,key in batch]
+                if same_point and batch[0][0]==0:
+                    results=[screen_group(*batch[0],workers[0])]
+                elif pool is None or len(batch)==1:results=[screen(k,key,workers[0]) for k,key in batch]
                 else:results=list(pool.map(lambda a:screen(*a),[(k,key,workers[j]) for j,(k,key) in enumerate(batch)]))
                 precheck_decision()
                 if audit_after_precheck:detach_failed()

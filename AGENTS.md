@@ -1,3 +1,26 @@
+# December 20–21: sixth-round rolling layered simulation (offline only, options default OFF)
+
+User task codex_task_20261220_eco65_layered_sixth_round.md on 87211bee, development branch
+codex/eco65-layered-pick-20261219. Keep the fifth-round variants and evidence unchanged.
+docs/evidence/20261220_layered_r6/make_variant.py generates the independent simulation flags.
+
+- rolling_layer uses LayerSession and one isolated successor. No historical return cost is
+  supplied. Compare the audited successor with an approach bound to the same endpoint.
+  No extra wait for an unknown completion time. Keep the current audited return. Revalidate
+  at rest after the required withdrawal, retain the previous landing and gate the loaded
+  transfer. Charge corrections and return fallback to the same frozen target. A fault stops
+  the session. Reobservation uses matching history only after the old batch has finished.
+- strict_pose_budget intersects regions before making the concrete elbow test. Register the
+  full pose, including orientation, before testing it. The 2 / 2 / 4 caps and deferred top
+  retry remain shared. streamline_planning uses existing workers on the first release point
+  only. Its timings are mixed. Keep it independently switchable. No veto audit was removed.
+- docs/evidence/20261220_layered_r6/ records the unchanged historical success set (20/22).
+  Four historical groups have 11 actions with 3 direct handovers (2 distinct pairs). 6264
+  still returns for the height change. Two consecutive direct handovers are demonstrated
+  only on a separate synthetic three-carton fixture. Retain inherited debug assumptions and
+  record-only limits. Longitudinal drop and actual clearing remain unverified. No field,
+  native, speed or device changes. Physical acceptance NOT_RUN.
+
 # December 20: fifth-round layered offline planning and one-carton look-ahead (default OFF)
 
 User task codex_task_20261220_eco65_layered_fifth_round.md, on 8c488107.

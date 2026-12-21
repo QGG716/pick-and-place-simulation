@@ -1,0 +1,111 @@
+{
+  "e324c69d-0": {
+    "calls": 1,
+    "distinct": 1,
+    "before_registration": 0
+  },
+  "233b7ef0-1": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "17d0fe97-3": {
+    "calls": 1,
+    "distinct": 1,
+    "before_registration": 0
+  },
+  "17d0fe97-1": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "c537b6c9-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "53f19ce0-2": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "b3107332-1": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "02c15f23-0": {
+    "calls": 0,
+    "distinct": 0
+  },
+  "02c15f23-2": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "43be78df-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "79ad42bb-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "e742db60-1": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "a5e384e8-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "06e49d08-0": {
+    "calls": 1,
+    "distinct": 1,
+    "before_registration": 0
+  },
+  "06e49d08-1": {
+    "calls": 1,
+    "distinct": 1,
+    "before_registration": 0
+  },
+  "b94860c7-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "6264ddda-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "470c5790-1": {
+    "calls": 1,
+    "distinct": 1,
+    "before_registration": 0
+  },
+  "aa9afe8c-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "cf821db5-1": {
+    "calls": 1,
+    "distinct": 1,
+    "before_registration": 0
+  },
+  "33a9878f-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  },
+  "ff7f0319-0": {
+    "calls": 0,
+    "distinct": 0,
+    "before_registration": 0
+  }
+}

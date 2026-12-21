@@ -1,0 +1,29 @@
+[
+  {
+    "key": "e324c69d-0",
+    "path": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/withdraw/e324c69d-0-timeline.json",
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "direct": [],
+    "errors": [
+      "ValueError: SIMULATED_CYCLE_STOPPED:TRANSVERSE_LANDING_UNCONFIRMED"
+    ]
+  },
+  {
+    "key": "synthetic-3",
+    "path": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/withdraw/synthetic-3-timeline.json",
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "direct": [],
+    "errors": [
+      "ValueError: SIMULATED_CYCLE_STOPPED:TRANSVERSE_LANDING_UNCONFIRMED"
+    ]
+  },
+  {
+    "key": "b3107332-1",
+    "path": "/home/jd/下载/code/eco65 pick and place/outputs/codex-layered-20261219/outputs/r6-eO5JSdQC/withdraw/b3107332-1-timeline.json",
+    "stop": "SIMULATION_STOP_NO_REGRIP",
+    "direct": [],
+    "errors": [
+      "ValueError: SIMULATED_CYCLE_STOPPED:TRANSVERSE_LANDING_UNCONFIRMED"
+    ]
+  }
+]

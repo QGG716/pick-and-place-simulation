@@ -1,0 +1,6772 @@
+{
+  "totals": {
+    "success": 20,
+    "upper": 8,
+    "times": {
+      "direct": 0.1261569619673537,
+      "seal": 0.1390845370478928,
+      "precheck": 18.651950611034408,
+      "full": 88.46020986998337,
+      "motion_plan": 131.01542366600188,
+      "prepare": 31.721704297044198,
+      "full_plan": 162.73720069303818,
+      "command": 344.9649999999999,
+      "virtual": 806.915,
+      "endpoint_ik": 1.7637136649573222,
+      "wait": 9.758448792956187
+    },
+    "audited": 118,
+    "groups": {
+      "sent": {
+        "dispatch": 85,
+        "complete": 85,
+        "incomplete": 0,
+        "chunks": 400,
+        "replies": 400,
+        "reused": 0,
+        "reused_edges": 0,
+        "probe_states": 2054613,
+        "thread_cpu_s": 1.8367780770000004,
+        "wait_s": 9.758448792956187,
+        "chunk_wall_sum_s": 183.542131581984,
+        "rejected_chunks": 0,
+        "started": 400
+      },
+      "precheck": {
+        "dispatch": 24,
+        "complete": 24,
+        "incomplete": 0,
+        "chunks": 24,
+        "replies": 24,
+        "reused": 0,
+        "reused_edges": 0,
+        "probe_states": 48,
+        "thread_cpu_s": 0.030047737000000144,
+        "wait_s": 0.0,
+        "chunk_wall_sum_s": 3.4394598840153776,
+        "rejected_chunks": 2,
+        "started": 24
+      },
+      "auxiliary": {
+        "dispatch": 33,
+        "complete": 33,
+        "incomplete": 0,
+        "chunks": 193,
+        "replies": 193,
+        "reused": 0,
+        "reused_edges": 0,
+        "probe_states": 574512,
+        "thread_cpu_s": 0.42526936899999995,
+        "wait_s": 0.0,
+        "chunk_wall_sum_s": 93.67128251293616,
+        "rejected_chunks": 2,
+        "started": 193
+      },
+      "record": {
+        "dispatch": 210,
+        "complete": 210,
+        "incomplete": 0,
+        "chunks": 2317,
+        "replies": 2317,
+        "reused": 29,
+        "reused_edges": 174281,
+        "probe_states": 5667150,
+        "thread_cpu_s": 23.609627731,
+        "wait_s": 0.0,
+        "chunk_wall_sum_s": 2480.114611469762,
+        "rejected_chunks": 227,
+        "started": 2317
+      }
+    },
+    "all_elapsed": 188.76056836004136,
+    "query_counts": {
+      "poses": 28,
+      "releases": 27,
+      "combinations": 31,
+      "reach_checks": 6,
+      "region_clips": 533,
+      "ik_requests": 107,
+      "ik_seeds": 5291
+    },
+    "same_point": 22,
+    "unused": {
+      "back": 4,
+      "endpoint": 4
+    },
+    "hash_cpu": 0.5994787260000001,
+    "queue_sum": 6.176069337147055
+  },
+  "rows": {
+    "02c15f23-0": {
+      "status": "NO_PLAN",
+      "key": "02c15f23-0",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 0,
+        "releases": 0,
+        "points": 0,
+        "combinations": 0,
+        "dispatch": 0,
+        "ik_requests": 0,
+        "ik_seeds": 0,
+        "audits": 0
+      },
+      "options": {
+        "calls": [],
+        "poses": 0,
+        "points": 0,
+        "combinations": 0
+      },
+      "quality": {
+        "error": "ValueError: REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP",
+        "refresh": "BOTTOM_ENVELOPE"
+      },
+      "sha": "22714175ae858b769a6a7602c7c7daac9a4a676274c967213496cf3fe372e745",
+      "clock": {
+        "motion_plan": 0.0,
+        "prepare": 0.0,
+        "full_plan": 0.2261606749962084,
+        "command": 0.0,
+        "virtual": 0.0,
+        "endpoint_ik": 0.0,
+        "wait": 0
+      },
+      "audit": {},
+      "record": {},
+      "order": [],
+      "attempts": [],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0,
+      "queue_max": null,
+      "same_point": [],
+      "reused": 0
+    },
+    "02c15f23-2": {
+      "status": "PLAN_READY",
+      "key": "02c15f23-2",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 2,
+        "points": 2,
+        "combinations": 2,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 448,
+        "scored": 1,
+        "reach_checks": 0,
+        "mask_intersections": 6480
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 2,
+        "combinations": 2
+      },
+      "quality": {
+        "cups": 11,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.999973911772436,
+        "tcp": [
+          [
+            -0.9996720901436199,
+            -2.875257702899453e-19,
+            -0.025606877745759496,
+            -0.5939087616352574
+          ],
+          [
+            -5.975304955819254e-05,
+            0.9999972774398145,
+            0.002332711412041838,
+            0.008951001359196712
+          ],
+          [
+            0.02560680802949367,
+            0.002333476582012712,
+            -0.9996693684761887,
+            -0.03917525736443755
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.014945872368221633,
+            0.9998883042116019,
+            -1.6440904225611772e-19,
+            -0.34937020217569037
+          ],
+          [
+            0.9998883042116019,
+            0.014945872368221636,
+            1.782714422379967e-18,
+            -0.016112775320561684
+          ],
+          [
+            8.381278695259184e-19,
+            -1.2437970100349799e-19,
+            -1.0,
+            -0.04165968797787095
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 2.5707965861083655e-12,
+        "corners_sha": "e2fe53ad0abe2a1eda7f04b478e3efbdac7859306b3ff5eee7721b7818748a20",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 15.225,
+        "segments_s": {
+          "approach": 2.255,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 8.9,
+          "return_empty": 2.805
+        },
+        "return_reference": [
+          1.6062614171954213,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "fcf353fc3742f4b0782b0d9cd457d1dbbf89506fac6c2ea66002dcdf8a3e7303",
+      "clock": {
+        "direct": 0.005317111004842445,
+        "seal": 0.008045712995226495,
+        "precheck": 0.41823231700982433,
+        "full": 3.1000111580069643,
+        "motion_plan": 4.271156645991141,
+        "prepare": 2.4991894340055296,
+        "full_plan": 6.770349690006697,
+        "command": 15.225,
+        "virtual": 39.275,
+        "endpoint_ik": 0.10231086201383732,
+        "wait": 0.2589946369989775
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 704,
+          "thread_cpu_s": 0.0016262120000000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.1464322359970538,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 21610,
+          "thread_cpu_s": 0.009632614000000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6995296249951934,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0010391279999999933,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.07527848400059156,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 18741,
+          "thread_cpu_s": 0.010436314000000002,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6355650590121513,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 32263,
+          "thread_cpu_s": 0.013546046,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.3784778860281222,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 29478,
+          "thread_cpu_s": 0.02290885,
+          "wait_s": 0.2589946369989775,
+          "chunk_wall_sum_s": 1.127502340998035,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 106,
+          "replies": 106,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 221983,
+          "thread_cpu_s": 0.730107549,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 65.85214706904662,
+          "rejected_chunks": 0,
+          "started": 106
+        }
+      },
+      "record": {
+        "wall_s": 9.47298151999712,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 11,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.05710674391593784,
+      "queue_max": 0.011613991999183781,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "06e49d08-0": {
+      "status": "PLAN_READY",
+      "key": "06e49d08-0",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 2,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 492,
+        "unique_intervals": 750,
+        "scored": 139,
+        "reach_checks": 1,
+        "mask_intersections": 6480,
+        "region_clips": 138
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "elbow",
+            1
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 6,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99989029359245,
+        "tcp": [
+          [
+            -0.9997936535797481,
+            -1.7914051712707505e-19,
+            0.020313794861095493,
+            -0.4936480400972714
+          ],
+          [
+            0.0006597756824089673,
+            0.9994724118067196,
+            0.032472491947925466,
+            -0.1398715586125997
+          ],
+          [
+            -0.020303077542766057,
+            0.03247919391332215,
+            -0.9992661742524027,
+            0.2828093588024314
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.00898827176750937,
+            0.9999596046694255,
+            -8.432078214752411e-19,
+            -0.34159999210630104
+          ],
+          [
+            0.9999596046694254,
+            0.008988271767509352,
+            4.6385495469115975e-18,
+            -0.1169087379850139
+          ],
+          [
+            4.3046924554965936e-18,
+            6.372041738833272e-20,
+            -1.0,
+            0.27641531066031166
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 9.64777157658131e-12,
+        "corners_sha": "53806b2abb7bcd875f54cd24be33fa3fa05a6cb0eeb31b8a52368f6a60dd987c",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 16.36,
+        "segments_s": {
+          "approach": 2.565,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.785,
+          "return_empty": 2.745
+        },
+        "return_reference": [
+          1.5892968168660366,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "c9ad1b78259cbcc1fa64521e461297cc55c652c1f97c48612b6f8b1304e0060f",
+      "clock": {
+        "direct": 0.016100722990813665,
+        "seal": 0.01241173299786169,
+        "precheck": 0.8169189740146976,
+        "full": 3.8318416550027905,
+        "motion_plan": 5.860395926007186,
+        "prepare": 2.9040582119923783,
+        "full_plan": 8.764458949997788,
+        "command": 16.36,
+        "virtual": 42.00999999999999,
+        "endpoint_ik": 0.07183766296657268,
+        "wait": 1.1266618480003672
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2160,
+          "thread_cpu_s": 0.0035508009999999997,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6656650300137699,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 28983,
+          "thread_cpu_s": 0.015733034,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.9332013169914717,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0012600810000000032,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.15015982699696906,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 21346,
+          "thread_cpu_s": 0.020944100000000004,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 9.078995939999004,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 37762,
+          "thread_cpu_s": 0.05374713899999999,
+          "wait_s": 0.65398698199715,
+          "chunk_wall_sum_s": 6.203811327985022,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 26377,
+          "thread_cpu_s": 0.04120481499999999,
+          "wait_s": 0.4726748660032172,
+          "chunk_wall_sum_s": 2.092632761996356,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 122,
+          "replies": 122,
+          "reused": 3,
+          "reused_edges": 17639,
+          "probe_states": 295071,
+          "thread_cpu_s": 1.334048208,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 154.8770986188756,
+          "rejected_chunks": 10,
+          "started": 122
+        }
+      },
+      "record": {
+        "wall_s": 22.95588038400456,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "NOT_CONCLUSIVE",
+          "reason": "approach_IK_NOT_FOUND",
+          "result": "DEFERRED_NOT_NEEDED"
+        },
+        {
+          "index": 1,
+          "seals": 6,
+          "face": "top",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 8,
+      "hash_cpu": 0.06406785,
+      "queue_sum": 0.37165670696413144,
+      "queue_max": 0.096256845004973,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 3,
+      "evidence": [
+        {
+          "key": "074d2b6035775167afe3fe08150bfb1735dc679c9e870ff7493a082b6cef7983",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            20122,
+            26002,
+            37762,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "17cf17ccf98d797b444af283d194d5461a8cc1afb4ef1aaac56fecaf1bca87d0",
+          "scene": "abfb8337dfd02e317a8b227926174009e89bcf88e52693f323929a33f73e5a43"
+        },
+        {
+          "key": "cbec63be84fbb42f8b51f7b09aa919b5ef2ef0efe458b9a3d12ce2be463eb273",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            26002,
+            31881,
+            37762,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "17cf17ccf98d797b444af283d194d5461a8cc1afb4ef1aaac56fecaf1bca87d0",
+          "scene": "abfb8337dfd02e317a8b227926174009e89bcf88e52693f323929a33f73e5a43"
+        },
+        {
+          "key": "f011cf994aad888b4e2685630abfdc473466fb6a5c47a0af8db42d0595dfafdc",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            31881,
+            37761,
+            37762,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "17cf17ccf98d797b444af283d194d5461a8cc1afb4ef1aaac56fecaf1bca87d0",
+          "scene": "abfb8337dfd02e317a8b227926174009e89bcf88e52693f323929a33f73e5a43"
+        }
+      ]
+    },
+    "06e49d08-1": {
+      "status": "PLAN_READY",
+      "key": "06e49d08-1",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 2,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 6,
+        "interval_loops": 624,
+        "unique_intervals": 700,
+        "scored": 100,
+        "reach_checks": 1,
+        "mask_intersections": 8064,
+        "region_clips": 99
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "elbow",
+            1
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 6,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99999998664706,
+        "tcp": [
+          [
+            -0.9999618596691144,
+            -2.605040595129987e-19,
+            0.008733796831070699,
+            -0.4985943136848493
+          ],
+          [
+            0.00019253209511349405,
+            0.9997569907080828,
+            0.022043649010790933,
+            0.00018596331231234703
+          ],
+          [
+            -0.008731674437287031,
+            0.02204448979492592,
+            -0.9997188596456519,
+            0.2878282159852882
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.011386321859774328,
+            0.9999351737360306,
+            -4.729744006864024e-19,
+            -0.3416000040689438
+          ],
+          [
+            0.9999351737360305,
+            0.011386321859774342,
+            8.241785296343418e-19,
+            -0.11945300913319555
+          ],
+          [
+            -1.3112956525766715e-18,
+            6.4844501919295734e-18,
+            -1.0,
+            0.2776731900191123
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 1.3833367190729915e-11,
+        "corners_sha": "30663d9225cbaed8f1778735db0ea10257828cb159a17005c69bdcb42938db44",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 16.245,
+        "segments_s": {
+          "approach": 2.765,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.465,
+          "return_empty": 2.75
+        },
+        "return_reference": [
+          1.5892968168660366,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "998fa1c80191bcb9271a3280e6b6dc38849b790933a0e77396c4311b6a02dd97",
+      "clock": {
+        "direct": 0.009391009996761568,
+        "seal": 0.006314568003290333,
+        "precheck": 0.7898016419931082,
+        "full": 3.6816927089967066,
+        "motion_plan": 5.74474411799747,
+        "prepare": 0.8330920250009513,
+        "full_plan": 6.577840099998866,
+        "command": 16.245,
+        "virtual": 41.89499999999999,
+        "endpoint_ik": 0.09154295001644641,
+        "wait": 0.42531977001635823
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 1808,
+          "thread_cpu_s": 0.0031010630000000003,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.5253712449921295,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 28628,
+          "thread_cpu_s": 0.014302772,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.6304796309996163,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_end_precheck": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 4,
+          "thread_cpu_s": 0.002229913000000007,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.3192067030031467,
+          "rejected_chunks": 1,
+          "started": 2
+        },
+        "detach": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 20,
+          "replies": 20,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 37557,
+          "thread_cpu_s": 0.029573293999999997,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 8.65584141096042,
+          "rejected_chunks": 1,
+          "started": 20
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 38487,
+          "thread_cpu_s": 0.021637846,
+          "wait_s": 3.4380063880234957e-06,
+          "chunk_wall_sum_s": 3.868319686007453,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 26461,
+          "thread_cpu_s": 0.046187650999999996,
+          "wait_s": 0.4253163320099702,
+          "chunk_wall_sum_s": 1.9115873999835458,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 110,
+          "replies": 110,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 257883,
+          "thread_cpu_s": 1.1070224519999998,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 103.71670166309923,
+          "rejected_chunks": 15,
+          "started": 110
+        }
+      },
+      "record": {
+        "wall_s": 15.931137068997486,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "NOT_CONCLUSIVE",
+          "reason": "approach_IK_NOT_FOUND",
+          "result": "DEFERRED_NOT_NEEDED"
+        },
+        {
+          "index": 1,
+          "seals": 6,
+          "face": "top",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.16848664314602502,
+      "queue_max": 0.027284798998152837,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "17d0fe97-1": {
+      "status": "PLAN_READY",
+      "key": "17d0fe97-1",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 605,
+        "scored": 1,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 12,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99999997769906,
+        "tcp": [
+          [
+            -0.9999114712188417,
+            -1.791744038462984e-19,
+            -0.013306003343279998,
+            -0.5936300860385285
+          ],
+          [
+            -0.0005724416149017996,
+            0.9990741551065392,
+            0.04301749537981482,
+            -0.2537472918162223
+          ],
+          [
+            0.013293684048032252,
+            0.04302130400342208,
+            -0.998985708289301,
+            0.11699739635881998
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            0.01676785114850248,
+            0.9998594097011148,
+            -3.062167062963111e-18,
+            -0.32780298416156856
+          ],
+          [
+            0.9998594097011148,
+            -0.016767851148502533,
+            -1.6438633887433089e-19,
+            -0.0251398834602211
+          ],
+          [
+            3.115000263438494e-18,
+            -2.5437083260322267e-18,
+            -1.0,
+            0.11272117251251532
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.2578187503874826e-10,
+        "corners_sha": "b5b85df06e517bd4eb0687a2e493c93578b9b904311602dbf0a502f39db91a53",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 18.545,
+        "segments_s": {
+          "approach": 4.79,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.71,
+          "return_empty": 2.7800000000000002
+        },
+        "return_reference": [
+          1.6063661369505409,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "e939a59a4efb15dda00d6563d514856e0c0258b59cc9b9afb82b4556bc056eb8",
+      "clock": {
+        "direct": 0.002977519005071372,
+        "seal": 0.0037884820048930123,
+        "precheck": 0.7749022229982074,
+        "full": 2.4245609770005103,
+        "motion_plan": 4.190578533001826,
+        "prepare": 0.5942113259952748,
+        "full_plan": 4.784793263999745,
+        "command": 18.545,
+        "virtual": 40.195,
+        "endpoint_ik": 0.0786905949935317,
+        "wait": 0.3505366440076614
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 1388,
+          "thread_cpu_s": 0.002845569,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.37837540000327863,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 26491,
+          "thread_cpu_s": 0.013551188,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 2.354203373994096,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0015729820000000075,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.1300608360033948,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 28030,
+          "thread_cpu_s": 0.016856224,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.5487004440074088,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 37404,
+          "thread_cpu_s": 0.034937602000000005,
+          "wait_s": 3.7230056477710605e-06,
+          "chunk_wall_sum_s": 3.092447564995382,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 22019,
+          "thread_cpu_s": 0.036506614,
+          "wait_s": 0.3505329210020136,
+          "chunk_wall_sum_s": 1.3182782630028669,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 119,
+          "replies": 119,
+          "reused": 2,
+          "reused_edges": 12293,
+          "probe_states": 280520,
+          "thread_cpu_s": 0.9223452810000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 74.02056654497574,
+          "rejected_chunks": 32,
+          "started": 119
+        }
+      },
+      "record": {
+        "wall_s": 11.610115868010325,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 6,
+      "hash_cpu": 0.03217200099999999,
+      "queue_sum": 0.06263990997103974,
+      "queue_max": 0.016911586993956007,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 2,
+      "evidence": [
+        {
+          "key": "7d365e89e29b715a121f95b0ad9f4fc5823c3822c738a999d07fe8304548f6b1",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            25110,
+            31256,
+            37404,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "8074a6c49d7ecdc39acc8e5e18f7653b4fc69a382b2d4fad33750ff12e691284",
+          "scene": "3463ec5fe717390fd1c919033fe40a73c27c909e1489049564da98b2c8c86085"
+        },
+        {
+          "key": "c52776c44055b82f3cc6f566f0567bd302f11fd371f75553306162dd54b12cd4",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            31256,
+            37403,
+            37404,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "8074a6c49d7ecdc39acc8e5e18f7653b4fc69a382b2d4fad33750ff12e691284",
+          "scene": "3463ec5fe717390fd1c919033fe40a73c27c909e1489049564da98b2c8c86085"
+        }
+      ]
+    },
+    "17d0fe97-3": {
+      "status": "NO_PLAN",
+      "key": "17d0fe97-3",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 2,
+        "releases": 2,
+        "points": 2,
+        "combinations": 4,
+        "dispatch": 2,
+        "ik_requests": 30,
+        "ik_seeds": 1694,
+        "audits": 28,
+        "interval_loops": 624,
+        "unique_intervals": 1210,
+        "scored": 2,
+        "reach_checks": 1,
+        "mask_intersections": 24336,
+        "region_clips": 1
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "elbow",
+            1
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 2,
+        "combinations": 4
+      },
+      "quality": {
+        "error": "ValueError: LAYERED_POLICY_EXHAUSTED: detach:ALL_PROFILES_REJECTED × 2；1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-3: 已搜索 2，未搜索 0；detach:ALL_PROFILES_REJECTED:[{\"profile\": \"TOP_GRIP_FRONT_PULL\", \"reason\": \"detach:SENT_PATH_REJECTED:{'edge': 0, 'fraction': 0.0, 'q_rad': [0.2023776971145766, -1.3193305835329763, 2.338403553936236, -2.596632476147419, 1.55880994085547, -1.3662243574432598], 'reason': 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', 'support': 'rgbd_resting_support_6_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-0_adj_for_1d5f0f28-fcbe-4069-9218-a34ed13578ad-carton-3', 'precheck': '",
+        "refresh": null
+      },
+      "sha": "b8ddce8c175bb6830df7437bca6c09ccb00ea37811d2853aa952ce84cc146675",
+      "clock": {
+        "direct": 0.010257124988129362,
+        "seal": 0.011467375996289775,
+        "precheck": 1.2350152709987015,
+        "full": 21.142952037014766,
+        "motion_plan": 23.221333251000033,
+        "prepare": 2.575754846999189,
+        "full_plan": 25.797206992006977,
+        "command": 0.0,
+        "virtual": 0.0,
+        "endpoint_ik": 0.7822895039716968,
+        "wait": 0.0
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 4,
+          "complete": 4,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 3353,
+          "thread_cpu_s": 0.0064346090000000035,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6598957489914028,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "approach": {
+          "dispatch": 4,
+          "complete": 4,
+          "incomplete": 0,
+          "chunks": 22,
+          "replies": 22,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 129017,
+          "thread_cpu_s": 0.05411875200000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 5.488333450033679,
+          "rejected_chunks": 0,
+          "started": 22
+        },
+        "detach_end_precheck": {
+          "dispatch": 20,
+          "complete": 20,
+          "incomplete": 0,
+          "chunks": 20,
+          "replies": 20,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 40,
+          "thread_cpu_s": 0.021299055999999927,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.8048571109975455,
+          "rejected_chunks": 8,
+          "started": 20
+        },
+        "detach": {
+          "dispatch": 20,
+          "complete": 20,
+          "incomplete": 0,
+          "chunks": 129,
+          "replies": 129,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 223629,
+          "thread_cpu_s": 0.17969168300000002,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 20.282911015019636,
+          "rejected_chunks": 80,
+          "started": 129
+        }
+      },
+      "record": {},
+      "order": [
+        0,
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_FAILED"
+        },
+        {
+          "index": 1,
+          "seals": 10,
+          "face": "top",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_FAILED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.5851707911933772,
+      "queue_max": 0.12352927000029013,
+      "same_point": [
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ]
+      ],
+      "reused": 0
+    },
+    "233b7ef0-1": {
+      "status": "PLAN_READY",
+      "key": "233b7ef0-1",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 716,
+        "scored": 2,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 12,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.999998994800315,
+        "tcp": [
+          [
+            -5.7436034033858004e-05,
+            0.9999337234133078,
+            -0.011512839871219769,
+            -0.5704560607502946
+          ],
+          [
+            0.9999875558322309,
+            2.8761650455772395e-19,
+            -0.004988805536485675,
+            -0.02742388650967866
+          ],
+          [
+            -0.004988474895483046,
+            -0.011512983140713494,
+            -0.9999212800702957,
+            0.25334503928625324
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            0.9998390485716407,
+            -0.017940929500899167,
+            4.920710351792446e-19,
+            -0.3372798097001638
+          ],
+          [
+            -0.017940929500899126,
+            -0.9998390485716405,
+            -3.564153227789398e-18,
+            -0.05180150130333072
+          ],
+          [
+            2.9270874816513087e-19,
+            2.4359715151244873e-19,
+            -0.9999999999999999,
+            0.252014443098106
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.834875207018766e-09,
+        "corners_sha": "55affe66818fc1edf0559a81d0c11885b49de528d7ff694e5c2d6a048c259c18",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 19.55,
+        "segments_s": {
+          "approach": 3.33,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 10.415000000000001,
+          "return_empty": 4.54
+        },
+        "return_reference": [
+          1.606435950120621,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "983b17379dec868b234b79950ff079f636e0753f509cfd8ff0b8281134c6f0af",
+      "clock": {
+        "direct": 0.005679057008819655,
+        "seal": 0.009982812000089325,
+        "precheck": 0.598077185000875,
+        "full": 2.8311276900058147,
+        "motion_plan": 4.444021108996822,
+        "prepare": 3.015459380010725,
+        "full_plan": 7.45948422299989,
+        "command": 19.55,
+        "virtual": 47.34999999999998,
+        "endpoint_ik": 0.06443543201021384,
+        "wait": 0.5141662340029143
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2748,
+          "thread_cpu_s": 0.0041472060000000005,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6805539089982631,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 31578,
+          "thread_cpu_s": 0.020069044,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.6994974840199575,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0014051359999999943,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.12697277498955373,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 22148,
+          "thread_cpu_s": 0.02008525,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 4.6522720599896275,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 39371,
+          "thread_cpu_s": 0.017983877000000002,
+          "wait_s": 4.211993655189872e-06,
+          "chunk_wall_sum_s": 3.626479913975345,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 31530,
+          "thread_cpu_s": 0.04901485999999999,
+          "wait_s": 0.5141620220092591,
+          "chunk_wall_sum_s": 2.6892711959953886,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 114,
+          "replies": 114,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 281403,
+          "thread_cpu_s": 0.927645591,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 112.33791883401864,
+          "rejected_chunks": 2,
+          "started": 114
+        }
+      },
+      "record": {
+        "wall_s": 15.478498569005751,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.1474661809479585,
+      "queue_max": 0.02514138800324872,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "33a9878f-0": {
+      "status": "PLAN_READY",
+      "key": "33a9878f-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 32,
+        "unique_intervals": 108,
+        "scored": 4,
+        "reach_checks": 0,
+        "mask_intersections": 120
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.1,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            -0.005235995101591573,
+            -0.005208208610623224,
+            -0.9999727290873308,
+            -0.518587424382071
+          ],
+          [
+            0.9999862917118487,
+            2.8761614097131375e-19,
+            -0.005236066117363779,
+            -0.14562880682279777
+          ],
+          [
+            2.727052463824683e-05,
+            -0.9999864371895592,
+            0.005208137214998837,
+            0.41854783228042053
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9999981865712622,
+            0.0019044301477093785,
+            4.27836084807473e-17,
+            -0.1
+          ],
+          [
+            0.0019044301477094082,
+            0.9999981865712619,
+            -2.3971020207457295e-16,
+            -0.3
+          ],
+          [
+            1.899723629961293e-17,
+            -2.6154632059634463e-16,
+            -0.9999999999999999,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 1.488138838087392e-13,
+        "corners_sha": "f466f71b831b1ed3baa89138cd3d8898b6dde8025fa8c42de86603c621fb5954",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 14.665000000000001,
+        "segments_s": {
+          "approach": 2.575,
+          "contact": 2.205,
+          "detach_transfer": 7.985,
+          "return_empty": 1.9000000000000001
+        },
+        "return_reference": [
+          1.6061741507328218,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 140.10419628144479,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "5530d4fd44a02993a6e83f8644abba0ea8714a7a9f2e396a859efa88f6040a77",
+      "clock": {
+        "direct": 0.0037925229989923537,
+        "seal": 0.0034887159999925643,
+        "precheck": 0.961409156996524,
+        "full": 3.322733135006274,
+        "motion_plan": 5.907758252011263,
+        "prepare": 0.41680867499962915,
+        "full_plan": 6.324570244003553,
+        "command": 14.665000000000001,
+        "virtual": 35.065,
+        "endpoint_ik": 0.0865318049909547,
+        "wait": 0.3204829750029603
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2745,
+          "thread_cpu_s": 0.004929917,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.8732539169868687,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 29787,
+          "thread_cpu_s": 0.014196077,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.8777065109898103,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0011505699999999897,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.19095670299429912,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 17363,
+          "thread_cpu_s": 0.014989299999999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 4.168444746013847,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 42681,
+          "thread_cpu_s": 0.06676430500000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 3.536188302998198,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 14708,
+          "thread_cpu_s": 0.025641785,
+          "wait_s": 0.3204829750029603,
+          "chunk_wall_sum_s": 0.9282442870025989,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 123,
+          "replies": 123,
+          "reused": 4,
+          "reused_edges": 27068,
+          "probe_states": 294991,
+          "thread_cpu_s": 1.420378277,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 124.84231252205791,
+          "rejected_chunks": 13,
+          "started": 123
+        }
+      },
+      "record": {
+        "wall_s": 19.127601337997476,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 10,
+      "hash_cpu": 0.090063985,
+      "queue_sum": 0.12143932402250357,
+      "queue_max": 0.016519267999683507,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 4,
+      "evidence": [
+        {
+          "key": "aea608040ccaf3f308c483407f212eaabf635bf279013e0cf2ed18ae42c6d96c",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            15612,
+            22379,
+            42681,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "3434a553f4ac2b348e26ea754e7b9d0c4cae0387ebfaa644d1b76aaa3736bd20",
+          "scene": "12039312be33362793c4468c347a0b55c85c907d5996a8428e2d0685a082a006"
+        },
+        {
+          "key": "4a3331a55220f7848c266a4f23b3948fa28cbbee29a271f201d034145c66f696",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            22379,
+            29146,
+            42681,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "3434a553f4ac2b348e26ea754e7b9d0c4cae0387ebfaa644d1b76aaa3736bd20",
+          "scene": "12039312be33362793c4468c347a0b55c85c907d5996a8428e2d0685a082a006"
+        },
+        {
+          "key": "f20b9328e0e6994205d1f0cb966cec424c0027da9705be9b3b9d91fb7625eb4b",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            29146,
+            35913,
+            42681,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "3434a553f4ac2b348e26ea754e7b9d0c4cae0387ebfaa644d1b76aaa3736bd20",
+          "scene": "12039312be33362793c4468c347a0b55c85c907d5996a8428e2d0685a082a006"
+        },
+        {
+          "key": "0489c4fd42f0e138e69a1ec4379746409abe0abe7442d733ef64afbeda4443f9",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p3-native.json",
+          "source": "detach-transfer-sent-transfer-p3-native.json",
+          "interval": [
+            35913,
+            42680,
+            42681,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "3434a553f4ac2b348e26ea754e7b9d0c4cae0387ebfaa644d1b76aaa3736bd20",
+          "scene": "12039312be33362793c4468c347a0b55c85c907d5996a8428e2d0685a082a006"
+        }
+      ]
+    },
+    "43be78df-0": {
+      "status": "PLAN_READY",
+      "key": "43be78df-0",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 350,
+        "scored": 1,
+        "reach_checks": 0,
+        "mask_intersections": 4032
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 12,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99997825082595,
+        "tcp": [
+          [
+            -0.9999986714539568,
+            -2.808434380557413e-19,
+            -0.0016300583797823544,
+            -0.5975634060079678
+          ],
+          [
+            -5.8880190360618225e-05,
+            0.9993474048677329,
+            0.03612147446120039,
+            -0.2532087837744093
+          ],
+          [
+            0.0016289946116183973,
+            0.03612152245030612,
+            -0.9993460771886922,
+            -0.043791531378488735
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            0.01188694834347857,
+            0.9999293477336686,
+            -2.98910387719612e-18,
+            -0.3253798417610047
+          ],
+          [
+            0.9999293477336684,
+            -0.011886948343478585,
+            2.935144944856776e-19,
+            -0.014639660177255003
+          ],
+          [
+            1.1336865027307584e-18,
+            -7.577906026069897e-18,
+            -1.0,
+            -0.04731749753287692
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 7.176225170311156e-08,
+        "corners_sha": "ba47308358df109784188d2dd5d1cf31c3be7501ed367eeb2df420fc0c6577d4",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 18.16,
+        "segments_s": {
+          "approach": 4.91,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.165000000000001,
+          "return_empty": 2.82
+        },
+        "return_reference": [
+          1.6062439639029016,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "c0cafecc6687c270b1769bfc11927337ef3619176339180fbb50dd9e37f81ccf",
+      "clock": {
+        "direct": 0.003961191003327258,
+        "seal": 0.008261202994617634,
+        "precheck": 0.62199181401229,
+        "full": 2.1061530389997642,
+        "motion_plan": 3.3663570299977437,
+        "prepare": 2.5097330270073144,
+        "full_plan": 5.876094032006222,
+        "command": 18.16,
+        "virtual": 40.559999999999995,
+        "endpoint_ik": 0.07766081899171695,
+        "wait": 0.30549902499478776
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 703,
+          "thread_cpu_s": 0.0016263200000000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.1313770879933145,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 23636,
+          "thread_cpu_s": 0.010811656999999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.0895920799957821,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0013356679999999982,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.12302456100587733,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 23762,
+          "thread_cpu_s": 0.013621551,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.8529195859737229,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 35697,
+          "thread_cpu_s": 0.034330247,
+          "wait_s": 2.921995474025607e-06,
+          "chunk_wall_sum_s": 1.9372294670029078,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 30546,
+          "thread_cpu_s": 0.026175277000000004,
+          "wait_s": 0.30549610299931373,
+          "chunk_wall_sum_s": 1.3237105779990088,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 116,
+          "replies": 116,
+          "reused": 2,
+          "reused_edges": 13241,
+          "probe_states": 276572,
+          "thread_cpu_s": 0.8428147819999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 71.21326100395527,
+          "rejected_chunks": 22,
+          "started": 116
+        }
+      },
+      "record": {
+        "wall_s": 11.199022893008078,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 6,
+      "hash_cpu": 0.03120853499999999,
+      "queue_sum": 0.07346856805088464,
+      "queue_max": 0.013310643000295386,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 2,
+      "evidence": [
+        {
+          "key": "b3f17842dd3847e3cabe9d0f8f59579d7089badffdce07d9d0664f27d50398f6",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            22455,
+            29076,
+            35697,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "0c87aeaacd8d0d6bf224bef45174ffd89d8b1c99590ba17152a37ea84af040b2",
+          "scene": "af26e5832cf15f4c70d5bef238b270825e50752b8a3c62660aa5742dd1b40c2b"
+        },
+        {
+          "key": "172df2d83e60b4fb9a708e5128a296219dc59d04504134199aa9d1ef567ae680",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            29076,
+            35696,
+            35697,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "0c87aeaacd8d0d6bf224bef45174ffd89d8b1c99590ba17152a37ea84af040b2",
+          "scene": "af26e5832cf15f4c70d5bef238b270825e50752b8a3c62660aa5742dd1b40c2b"
+        }
+      ]
+    },
+    "470c5790-1": {
+      "status": "PLAN_READY",
+      "key": "470c5790-1",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 2,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 64,
+        "unique_intervals": 240,
+        "scored": 26,
+        "reach_checks": 1,
+        "mask_intersections": 240,
+        "region_clips": 24
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "elbow",
+            1
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 6,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.999961693677655,
+        "tcp": [
+          [
+            -0.9996524258504549,
+            -2.875201144442983e-19,
+            0.026363374050012177,
+            -0.5058660862473574
+          ],
+          [
+            0.0002446775206325951,
+            0.9999569309278482,
+            0.009277737993150983,
+            -0.20354451231260057
+          ],
+          [
+            -0.02636223860395305,
+            0.009280963816256378,
+            -0.9996093717479991,
+            0.25421181646886876
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            3.080264613724122e-05,
+            0.9999999995255985,
+            -7.272769431247569e-19,
+            -0.34159998665442926
+          ],
+          [
+            0.9999999995255985,
+            -3.080264613702014e-05,
+            1.4258733382941788e-18,
+            -0.11391941519163695
+          ],
+          [
+            3.839565650311201e-18,
+            9.876486073405116e-19,
+            -0.9999999999999999,
+            0.2470014201728346
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 2.5807758036135775e-12,
+        "corners_sha": "c9e870cf250f645c8dc91020f09e147250804ffbbaa8634b06a635ccbea1c5a1",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 16.285,
+        "segments_s": {
+          "approach": 2.695,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.58,
+          "return_empty": 2.745
+        },
+        "return_reference": [
+          1.7131453805875543,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "0f3ffdadd2a56fb3b2b3e5c052381018fc0c8db440bed4c7ca7a5ae5208ec08a",
+      "clock": {
+        "direct": 0.005396209002356045,
+        "seal": 0.005825553016620688,
+        "precheck": 2.1490894400049,
+        "full": 4.198367826000322,
+        "motion_plan": 8.603371182995033,
+        "prepare": 3.026463246002095,
+        "full_plan": 11.629838995009777,
+        "command": 16.285,
+        "virtual": 45.184999999999974,
+        "endpoint_ik": 0.07634077598049771,
+        "wait": 0.6487980539968703
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2122,
+          "thread_cpu_s": 0.003688752,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.0379380859958474,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 29577,
+          "thread_cpu_s": 0.016957128,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 3.876141631990322,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0016693850000000024,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.23333944400656037,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 22308,
+          "thread_cpu_s": 0.022848724999999997,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 8.134867111017229,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 36643,
+          "thread_cpu_s": 0.07396788099999999,
+          "wait_s": 2.4499895516783e-06,
+          "chunk_wall_sum_s": 5.133303067996167,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 25499,
+          "thread_cpu_s": 0.06671216499999999,
+          "wait_s": 0.6487956040073186,
+          "chunk_wall_sum_s": 2.8294749669876182,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 122,
+          "replies": 122,
+          "reused": 3,
+          "reused_edges": 15550,
+          "probe_states": 290545,
+          "thread_cpu_s": 1.985294881,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 199.8662506160763,
+          "rejected_chunks": 12,
+          "started": 122
+        }
+      },
+      "record": {
+        "wall_s": 31.019254197002738,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 11,
+          "face": "top",
+          "slot": 0,
+          "screen": "NOT_CONCLUSIVE",
+          "reason": "approach_IK_NOT_FOUND",
+          "result": "DEFERRED_NOT_NEEDED"
+        },
+        {
+          "index": 1,
+          "seals": 6,
+          "face": "top",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 8,
+      "hash_cpu": 0.10107969300000001,
+      "queue_sum": 0.9285494690266205,
+      "queue_max": 0.6959722610044992,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 3,
+      "evidence": [
+        {
+          "key": "65909827fea842c73ffd589a28e74360006b59de6471305c91b35e4b8b3266dd",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            21092,
+            26275,
+            36643,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "b149fcc76ab63a407f4df86db19bf4e30dacea971246038af860b57b022bf9a4",
+          "scene": "55798ad69d2106ceb6b33fe6c44c0663a7d0d4882743631da75ad537fb5a5b44"
+        },
+        {
+          "key": "edbc44b59fc3ddca9a35c56d536bc8f15114376e96e58002e7c8da086960c6ef",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            26275,
+            31459,
+            36643,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "b149fcc76ab63a407f4df86db19bf4e30dacea971246038af860b57b022bf9a4",
+          "scene": "55798ad69d2106ceb6b33fe6c44c0663a7d0d4882743631da75ad537fb5a5b44"
+        },
+        {
+          "key": "7b5b50ac141c539e634e359e0c064798d157b42f46e2fe532fa20764a7b525c1",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            31459,
+            36642,
+            36643,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "b149fcc76ab63a407f4df86db19bf4e30dacea971246038af860b57b022bf9a4",
+          "scene": "55798ad69d2106ceb6b33fe6c44c0663a7d0d4882743631da75ad537fb5a5b44"
+        }
+      ]
+    },
+    "53f19ce0-2": {
+      "status": "PLAN_READY",
+      "key": "53f19ce0-2",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 605,
+        "scored": 1,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 11,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.999999839710945,
+        "tcp": [
+          [
+            -0.9999934543749635,
+            -2.943944646751131e-19,
+            0.003618177335064578,
+            -0.5931350090407179
+          ],
+          [
+            5.5938465706894535e-05,
+            0.9998804808870312,
+            0.015460297927512941,
+            -0.11635121151444384
+          ],
+          [
+            -0.0036177448937189266,
+            0.015460399125488532,
+            -0.9998739360443218,
+            0.12014668784387669
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            0.03708549983417783,
+            0.9993120962452368,
+            8.164318815776418e-20,
+            -0.33004053223489627
+          ],
+          [
+            0.9993120962452369,
+            -0.037085499834177874,
+            3.16828033624508e-19,
+            -0.02561346138473091
+          ],
+          [
+            6.912958503016644e-19,
+            1.1776945674903822e-18,
+            -1.0,
+            0.11859457454864196
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.3924602374528475e-10,
+        "corners_sha": "c16d993a79339be189320e7b98af558ce23817583b181f334eac684a4d423edc",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 16.919999999999998,
+        "segments_s": {
+          "approach": 2.825,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 10.055,
+          "return_empty": 2.775
+        },
+        "return_reference": [
+          1.6063137770729812,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "b7897ee3c9c6ee6b8c6083913373c5fc55adbbd0d33235b089e73e9d6cf3ae7e",
+      "clock": {
+        "direct": 0.0056216520024463534,
+        "seal": 0.00764111100579612,
+        "precheck": 0.7466403150028782,
+        "full": 3.0858096330048284,
+        "motion_plan": 4.91824261500733,
+        "prepare": 0.5615131040103734,
+        "full_plan": 5.479759205001756,
+        "command": 16.919999999999998,
+        "virtual": 38.57,
+        "endpoint_ik": 0.05366298799344804,
+        "wait": 0.5514604660129407
+      },
+      "audit": {
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 24680,
+          "thread_cpu_s": 0.01153247,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.1445064649888081,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 822,
+          "thread_cpu_s": 0.001824479,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.2901866570027778,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0009904199999999919,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.10069235700939316,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 23618,
+          "thread_cpu_s": 0.009419913,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 2.639734243013663,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 38719,
+          "thread_cpu_s": 0.04933701299999999,
+          "wait_s": 0.1833848800015403,
+          "chunk_wall_sum_s": 4.819691388038336,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 22118,
+          "thread_cpu_s": 0.03314869,
+          "wait_s": 0.36807558601140045,
+          "chunk_wall_sum_s": 1.3330844180018175,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 116,
+          "replies": 116,
+          "reused": 3,
+          "reused_edges": 16591,
+          "probe_states": 274796,
+          "thread_cpu_s": 1.0271627140000001,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 106.44792847489589,
+          "rejected_chunks": 19,
+          "started": 116
+        }
+      },
+      "record": {
+        "wall_s": 15.434654385986505,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 11,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 8,
+      "hash_cpu": 0.052939451,
+      "queue_sum": 0.0723868000350194,
+      "queue_max": 0.01594623300479725,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 3,
+      "evidence": [
+        {
+          "key": "ea5cc6e7413ba2745b852f7df6b7fa96cf6df11e1ec0717240da6ba06a3eb90d",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            22127,
+            27657,
+            38719,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "ecb3fa6d514879d6420277b1c9c86e2c0a22d0bf3198065383c21d3dc8c0466f",
+          "scene": "b76934cf705e9aee2e175e16520535f494edd1e8b1b2d858e11505dc7a3962e1"
+        },
+        {
+          "key": "82c9199782027f3476b7055f8f13b1b38abca081a794aa1c729b904ceca916a1",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            27657,
+            33188,
+            38719,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "ecb3fa6d514879d6420277b1c9c86e2c0a22d0bf3198065383c21d3dc8c0466f",
+          "scene": "b76934cf705e9aee2e175e16520535f494edd1e8b1b2d858e11505dc7a3962e1"
+        },
+        {
+          "key": "5fe473423f927ea012334abfddd1290492c11bbe7a7cf868636b509115d1f6e9",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            33188,
+            38718,
+            38719,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "ecb3fa6d514879d6420277b1c9c86e2c0a22d0bf3198065383c21d3dc8c0466f",
+          "scene": "b76934cf705e9aee2e175e16520535f494edd1e8b1b2d858e11505dc7a3962e1"
+        }
+      ]
+    },
+    "6264ddda-0": {
+      "status": "PLAN_READY",
+      "key": "6264ddda-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 2,
+        "points": 2,
+        "combinations": 2,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 458,
+        "scored": 8,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 2,
+        "combinations": 2
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.16,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            -0.025668997038908948,
+            -0.02561858644988713,
+            -0.9993421789453931,
+            -0.5133035612347034
+          ],
+          [
+            0.999670280574928,
+            2.875252498216466e-19,
+            -0.025677424622507872,
+            -0.1984761147557813
+          ],
+          [
+            0.0006578193225021786,
+            -0.9996717901533031,
+            0.025610139504291717,
+            0.30583532812613284
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            0.029606904810366274,
+            0.9995616195050459,
+            -2.863280432630052e-16,
+            -0.16
+          ],
+          [
+            0.9995616195050457,
+            -0.02960690481036636,
+            2.3599471113827518e-17,
+            -0.3
+          ],
+          [
+            -7.511822845597299e-17,
+            -3.5730788616168176e-16,
+            -1.0,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 1.6989597100708562e-11,
+        "corners_sha": "d780c78004b21cf3ea39337f7507bd600a374df28a8b8dff1d240f5396b1187b",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 18.45,
+        "segments_s": {
+          "approach": 3.365,
+          "contact": 2.205,
+          "detach_transfer": 9.145,
+          "return_empty": 3.735
+        },
+        "return_reference": [
+          1.7130581141249543,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 259.5833393310807,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "4a101bb951644459c542b3e0f4169516cae68b82b1093ed467a72d3e381697e3",
+      "clock": {
+        "direct": 0.0032126389996847138,
+        "seal": 0.0034112230059690773,
+        "precheck": 1.0649426500021946,
+        "full": 6.242211478995159,
+        "motion_plan": 8.724482356992667,
+        "prepare": 0.5146072860079585,
+        "full_plan": 9.239092942007119,
+        "command": 18.45,
+        "virtual": 38.85,
+        "endpoint_ik": 0.08942568399652373,
+        "wait": 0.7184461259894306
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2949,
+          "thread_cpu_s": 0.004832303,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.0033752889867174,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 35414,
+          "thread_cpu_s": 0.017064869,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 3.053385965002235,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0017488550000000005,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.21549561999563593,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 15757,
+          "thread_cpu_s": 0.019571263,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 5.923899795991019,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 9,
+          "replies": 9,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 53265,
+          "thread_cpu_s": 0.023065859999999994,
+          "wait_s": 0.10168551899550948,
+          "chunk_wall_sum_s": 8.042184699006611,
+          "rejected_chunks": 0,
+          "started": 9
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 22362,
+          "thread_cpu_s": 0.034572601,
+          "wait_s": 0.6167606069939211,
+          "chunk_wall_sum_s": 2.38997369199933,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 114,
+          "replies": 114,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 316659,
+          "thread_cpu_s": 1.305973736,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 167.01657890087517,
+          "rejected_chunks": 11,
+          "started": 114
+        }
+      },
+      "record": {
+        "wall_s": 23.949951251008315,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 1.770571696877596,
+      "queue_max": 0.5726966139918659,
+      "same_point": [
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "79ad42bb-0": {
+      "status": "PLAN_READY",
+      "key": "79ad42bb-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 494,
+        "scored": 4,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.1,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            0.0025638791055361287,
+            -0.000707058535513832,
+            -0.9999964632898257,
+            -0.5070702679082918
+          ],
+          [
+            0.9999967132549217,
+            2.878308966532188e-19,
+            0.0025638797464186814,
+            -0.14119561960405702
+          ],
+          [
+            -1.81281305873608e-06,
+            -0.9999997500340826,
+            0.0007070562115926701,
+            0.4505023882860737
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.998633622817399,
+            0.05225789297892675,
+            2.835515252884805e-17,
+            -0.1
+          ],
+          [
+            0.05225789297892676,
+            0.998633622817399,
+            -2.0287246493410944e-16,
+            -0.3
+          ],
+          [
+            7.690266573767522e-17,
+            -1.651203847857996e-16,
+            -1.0,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 7.774219744750362e-11,
+        "corners_sha": "8ce3e62483e3c5fc2f804ecb1fe62ec6283585fdd4ab540b609069f6f332ef8b",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 14.85,
+        "segments_s": {
+          "approach": 2.84,
+          "contact": 2.2,
+          "detach_transfer": 7.845,
+          "return_empty": 1.965
+        },
+        "return_reference": [
+          1.5892619102809966,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 137.23844553906804,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "5eece1f2f5fb7af8dc2ad8597bf409ce78ce0b3073c0845c55ff12d394dd75f4",
+      "clock": {
+        "direct": 0.006153568989248015,
+        "seal": 0.007729178003501147,
+        "precheck": 0.5622832319932058,
+        "full": 2.038187696991372,
+        "motion_plan": 3.375856589002069,
+        "prepare": 0.5282747780001955,
+        "full_plan": 3.9041343569988385,
+        "command": 14.85,
+        "virtual": 35.25000000000001,
+        "endpoint_ik": 0.06521085000713356,
+        "wait": 0.21761885800515302
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2784,
+          "thread_cpu_s": 0.004638978,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6528362030076096,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 22412,
+          "thread_cpu_s": 0.011182037999999998,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.9895743939996464,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0009973169999999976,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.09229732099629473,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 17252,
+          "thread_cpu_s": 0.0077328250000000005,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.618661461994634,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 40766,
+          "thread_cpu_s": 0.051062003,
+          "wait_s": 2.2000021999701858e-06,
+          "chunk_wall_sum_s": 2.188585931013222,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 14864,
+          "thread_cpu_s": 0.015359604000000002,
+          "wait_s": 0.21761665800295305,
+          "chunk_wall_sum_s": 0.6179252450092463,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 123,
+          "replies": 123,
+          "reused": 4,
+          "reused_edges": 25185,
+          "probe_states": 265596,
+          "thread_cpu_s": 0.913654569,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 80.5442472210998,
+          "rejected_chunks": 15,
+          "started": 123
+        }
+      },
+      "record": {
+        "wall_s": 12.602029700006824,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 10,
+      "hash_cpu": 0.062636374,
+      "queue_sum": 0.06575329005136155,
+      "queue_max": 0.011260621002293192,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 4,
+      "evidence": [
+        {
+          "key": "53d19f4c98d06ab1fbfd77e0e5ab25f8c7370a6cdd1689c4f8ff803efa671ed5",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            15580,
+            21876,
+            40766,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "38b91b9a8152991e2d9716cf52bd786a940161323dc1920bacbce07dd939ffc0",
+          "scene": "040ba5997079f8a654b505313bfff4baae361a8c15b254b64b1d672d913d4614"
+        },
+        {
+          "key": "1e15e76bd3828877b73cfbc8010dfd6dd57bfce0c0547f4331ed591b83185726",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            21876,
+            28172,
+            40766,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "38b91b9a8152991e2d9716cf52bd786a940161323dc1920bacbce07dd939ffc0",
+          "scene": "040ba5997079f8a654b505313bfff4baae361a8c15b254b64b1d672d913d4614"
+        },
+        {
+          "key": "2e0f1b3d4870f2b14ee61de84ce1a230c489266b1479e3f2f35d0b2b86309c59",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            28172,
+            34469,
+            40766,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "38b91b9a8152991e2d9716cf52bd786a940161323dc1920bacbce07dd939ffc0",
+          "scene": "040ba5997079f8a654b505313bfff4baae361a8c15b254b64b1d672d913d4614"
+        },
+        {
+          "key": "18a0fb739e822dddc58fcc74cc2543964fc20da980470fecea210b09aabe24d2",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p3-native.json",
+          "source": "detach-transfer-sent-transfer-p3-native.json",
+          "interval": [
+            34469,
+            40765,
+            40766,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "38b91b9a8152991e2d9716cf52bd786a940161323dc1920bacbce07dd939ffc0",
+          "scene": "040ba5997079f8a654b505313bfff4baae361a8c15b254b64b1d672d913d4614"
+        }
+      ]
+    },
+    "a5e384e8-0": {
+      "status": "PLAN_READY",
+      "key": "a5e384e8-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 8,
+        "interval_loops": 312,
+        "unique_intervals": 494,
+        "scored": 4,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.1,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            -0.014460400235069138,
+            -0.012493299606695889,
+            -0.9998173904718697,
+            -0.5113658950591992
+          ],
+          [
+            0.999895426623501,
+            2.875900063469932e-19,
+            -0.014461528875154965,
+            -0.032712629666519194
+          ],
+          [
+            0.00018067221300819506,
+            -0.9999219556870113,
+            0.012491993140172403,
+            0.3430759449079801
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9998189560452977,
+            0.019027746384972004,
+            1.827947651491447e-17,
+            -0.1
+          ],
+          [
+            0.019027746384972087,
+            0.9998189560452978,
+            1.4273176466262703e-16,
+            -0.3
+          ],
+          [
+            3.0728713399410935e-17,
+            1.7159866260466075e-16,
+            -1.0000000000000002,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.766022998909414e-12,
+        "corners_sha": "250482293433cbcc24daa5516a61ceb743f86c47bddd49fabca453b499a1e1bb",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 19.005000000000003,
+        "segments_s": {
+          "approach": 3.14,
+          "contact": 2.205,
+          "detach_transfer": 11.74,
+          "return_empty": 1.92
+        },
+        "return_reference": [
+          1.5892270036959566,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 137.07761588192486,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "03c0f6a7aff6d71aff6f15f0a000bb1ba8cd79ed9a1394b53fbd58f835065385",
+      "clock": {
+        "direct": 0.005859539000084624,
+        "seal": 0.005663888005074114,
+        "precheck": 0.7547337290016003,
+        "full": 4.57064991799416,
+        "motion_plan": 6.4664595579961315,
+        "prepare": 0.49475963799341116,
+        "full_plan": 6.9612216699897544,
+        "command": 19.005000000000003,
+        "virtual": 39.40500000000001,
+        "endpoint_ik": 0.07599829901300836,
+        "wait": 0.26261406899720896
+      },
+      "audit": {
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 34881,
+          "thread_cpu_s": 0.015883832,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 2.295686076991842,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2741,
+          "thread_cpu_s": 0.005167443,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.9316217540035723,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "detach": {
+          "dispatch": 4,
+          "complete": 4,
+          "incomplete": 0,
+          "chunks": 11,
+          "replies": 11,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 54019,
+          "thread_cpu_s": 0.024020201999999997,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 3.2661699570016935,
+          "rejected_chunks": 0,
+          "started": 11
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0011391240000000469,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.14490056700014975,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 9,
+          "replies": 9,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 53432,
+          "thread_cpu_s": 0.023049375,
+          "wait_s": 3.677996573969722e-06,
+          "chunk_wall_sum_s": 3.5944687919982243,
+          "rejected_chunks": 0,
+          "started": 9
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 14692,
+          "thread_cpu_s": 0.022619506000000004,
+          "wait_s": 0.262610391000635,
+          "chunk_wall_sum_s": 0.7645165510184597,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 114,
+          "replies": 114,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 299805,
+          "thread_cpu_s": 1.375757684,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 125.55360461989767,
+          "rejected_chunks": 0,
+          "started": 114
+        }
+      },
+      "record": {
+        "wall_s": 18.056660347006982,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.10520475308294408,
+      "queue_max": 0.013695918009034358,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "aa9afe8c-0": {
+      "status": "PLAN_READY",
+      "key": "aa9afe8c-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 8,
+        "interval_loops": 246,
+        "unique_intervals": 244,
+        "scored": 4,
+        "reach_checks": 0,
+        "mask_intersections": 1512
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.1,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            0.012928597135666648,
+            -0.026719207572672588,
+            -0.999559370584255,
+            -0.545686702066783
+          ],
+          [
+            0.9999163624827655,
+            3.418061365448635e-19,
+            0.01293321457468264,
+            -0.025170947407745524
+          ],
+          [
+            -0.0003455652448028596,
+            -0.9996429782410761,
+            0.026716972844488734,
+            0.3093355314155291
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9999757889321258,
+            0.006958559446669609,
+            -5.385500774880888e-17,
+            -0.1
+          ],
+          [
+            0.006958559446669599,
+            0.9999757889321257,
+            -7.593081915124218e-17,
+            -0.3
+          ],
+          [
+            2.4047309081476177e-17,
+            -2.815959410232724e-17,
+            -1.0,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 1.5750175292458428e-13,
+        "corners_sha": "5f199c092cf09be5c43dc6a65edc4a3d9dcda28fe8027fd727eaa435b4212564",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 19.68,
+        "segments_s": {
+          "approach": 3.435,
+          "contact": 2.2,
+          "detach_transfer": 12.14,
+          "return_empty": 1.905
+        },
+        "return_reference": [
+          1.7130581141249543,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 238.5937156392656,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "cfbe9c1547f71b8cb851540b83850b199d364de454af33ea2f3de3811979eac0",
+      "clock": {
+        "direct": 0.004770925996126607,
+        "seal": 0.006420510995667428,
+        "precheck": 0.8044152479997138,
+        "full": 4.162180739993346,
+        "motion_plan": 6.053801435002242,
+        "prepare": 0.45863142900634557,
+        "full_plan": 6.512436047996744,
+        "command": 19.68,
+        "virtual": 40.080000000000005,
+        "endpoint_ik": 0.055927815003087744,
+        "wait": 0.24169922599685378
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2907,
+          "thread_cpu_s": 0.004570767,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.7780508480209392,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 37170,
+          "thread_cpu_s": 0.021606706999999996,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 2.0518345319869695,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "detach": {
+          "dispatch": 4,
+          "complete": 4,
+          "incomplete": 0,
+          "chunks": 11,
+          "replies": 11,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 50672,
+          "thread_cpu_s": 0.048999229,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 3.0642100459808717,
+          "rejected_chunks": 0,
+          "started": 11
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0013752550000000197,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.13161720499920193,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 9,
+          "replies": 9,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 55898,
+          "thread_cpu_s": 0.024198952999999995,
+          "wait_s": 2.825996489264071e-06,
+          "chunk_wall_sum_s": 3.649612764013,
+          "rejected_chunks": 0,
+          "started": 9
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 15297,
+          "thread_cpu_s": 0.017096562,
+          "wait_s": 0.24169640000036452,
+          "chunk_wall_sum_s": 0.7034975970018422,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 114,
+          "replies": 114,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 315612,
+          "thread_cpu_s": 1.162996248,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 123.00022838103177,
+          "rejected_chunks": 0,
+          "started": 114
+        }
+      },
+      "record": {
+        "wall_s": 17.7835366930085,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.07849867791810539,
+      "queue_max": 0.008983802996226586,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "b3107332-1": {
+      "status": "PLAN_READY",
+      "key": "b3107332-1",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 2,
+        "points": 2,
+        "combinations": 2,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 110,
+        "unique_intervals": 177,
+        "scored": 1,
+        "reach_checks": 0,
+        "mask_intersections": 420
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 2,
+        "combinations": 2
+      },
+      "quality": {
+        "cups": 12,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 50.00002023684477,
+        "tcp": [
+          [
+            -0.9999985150231835,
+            -2.8761965664114356e-19,
+            -0.001723354701712545,
+            -0.5938025264985027
+          ],
+          [
+            -1.871629238815088e-05,
+            0.9999410242996986,
+            0.010860367036624229,
+            -0.1103894423494036
+          ],
+          [
+            0.0017232530656621436,
+            0.010860383164041447,
+            -0.9999395394104595,
+            -0.04195751408915153
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.004871447152387006,
+            0.9999881344309249,
+            1.9477472768648843e-18,
+            -0.32533880298587275
+          ],
+          [
+            0.9999881344309248,
+            0.004871447152386983,
+            3.278597004302218e-19,
+            -0.013954179497984264
+          ],
+          [
+            9.681766289441997e-20,
+            2.95088475099384e-18,
+            -1.0,
+            -0.04330796315781088
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 2.2099132907110672e-07,
+        "corners_sha": "bfe50f0c444529d0fbc2f28d78bce343e0f0b6386af119b3e183e7934a222253",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 17.605,
+        "segments_s": {
+          "approach": 4.87,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 8.645,
+          "return_empty": 2.825
+        },
+        "return_reference": [
+          1.6062614171954213,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "885c0bb9e3abc3b7744baeb923756622c4c67c9aec431c44424e552f8014f4fb",
+      "clock": {
+        "direct": 0.005021443997975439,
+        "seal": 0.009281236008973792,
+        "precheck": 0.6668903749960009,
+        "full": 3.108966498999507,
+        "motion_plan": 4.534531509998487,
+        "prepare": 2.639244680001866,
+        "full_plan": 7.173780449011247,
+        "command": 17.605,
+        "virtual": 40.005,
+        "endpoint_ik": 0.09288569798809476,
+        "wait": 0.2621577370009618
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 704,
+          "thread_cpu_s": 0.0015658859999999998,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.13099387599504553,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 20261,
+          "thread_cpu_s": 0.009672257,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6490986380085815,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0008894400000000052,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.07368248200509697,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 18986,
+          "thread_cpu_s": 0.008554804,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.005679615002009,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 30243,
+          "thread_cpu_s": 0.029821388,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.5978565569821512,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 30112,
+          "thread_cpu_s": 0.022321084,
+          "wait_s": 0.2621577370009618,
+          "chunk_wall_sum_s": 1.1279596200038213,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 116,
+          "replies": 116,
+          "reused": 2,
+          "reused_edges": 12382,
+          "probe_states": 243387,
+          "thread_cpu_s": 0.896867699,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 69.92416513686476,
+          "rejected_chunks": 22,
+          "started": 116
+        }
+      },
+      "record": {
+        "wall_s": 10.735561666995636,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 6,
+      "hash_cpu": 0.029883771,
+      "queue_sum": 0.04471916901820805,
+      "queue_max": 0.01120020801317878,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 2,
+      "evidence": [
+        {
+          "key": "84abf08b625b97f35d3189d224bf3f264875b5ad48b76d65d187680c239f0ba1",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            17860,
+            24051,
+            30243,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "64c12fb7a7f42d90f10fc6927d0fee0e1d6309d54c98579307ca0522fd7f7293",
+          "scene": "331edaabd866117425173fbe2c4090683b59f7bc5dbfe89bfd2727f2fd5b236e"
+        },
+        {
+          "key": "461b39742178353de482ee062c0fab3d61b33788338761dbcdd05de13a0c162d",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            24051,
+            30242,
+            30243,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "64c12fb7a7f42d90f10fc6927d0fee0e1d6309d54c98579307ca0522fd7f7293",
+          "scene": "331edaabd866117425173fbe2c4090683b59f7bc5dbfe89bfd2727f2fd5b236e"
+        }
+      ]
+    },
+    "b94860c7-0": {
+      "status": "PLAN_READY",
+      "key": "b94860c7-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 2,
+        "points": 2,
+        "combinations": 2,
+        "dispatch": 1,
+        "ik_requests": 6,
+        "ik_seeds": 326,
+        "audits": 9,
+        "interval_loops": 312,
+        "unique_intervals": 494,
+        "scored": 4,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 2,
+        "combinations": 2
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.16,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            -0.015047549764925575,
+            -0.017575771620550757,
+            -0.999732295916269,
+            -0.5137332410078275
+          ],
+          [
+            0.999886744225996,
+            2.8758750911509565e-19,
+            -0.015049874455881561,
+            -0.09905434455665817
+          ],
+          [
+            0.0002645131563545352,
+            -0.9998455341961289,
+            0.017573781062932153,
+            0.419807937847912
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9995561523676092,
+            0.02979090908416739,
+            2.9279938738852055e-17,
+            -0.16
+          ],
+          [
+            0.02979090908416741,
+            0.9995561523676091,
+            -3.6605315796686965e-16,
+            -0.3
+          ],
+          [
+            1.1199684938269122e-16,
+            -4.2436546639596225e-16,
+            -1.0,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 2.0396099332657776e-16,
+        "corners_sha": "ada190b1c24795c588c1ec5639fe723727663c2eadce85475b802ab0acf3cf24",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 20.735,
+        "segments_s": {
+          "approach": 4.43,
+          "contact": 2.2,
+          "detach_transfer": 12.365,
+          "return_empty": 1.74
+        },
+        "return_reference": [
+          1.7131453805875543,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 245.727207104647,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "92bdcb85968515a108f271db96060a22ad10e07769776316a80a2dad99d8afd1",
+      "clock": {
+        "direct": 0.0029227159975562245,
+        "seal": 0.003160656997351907,
+        "precheck": 1.8203774760040687,
+        "full": 12.988773643999593,
+        "motion_plan": 16.48639741500665,
+        "prepare": 0.4763558050035499,
+        "full_plan": 16.96275589799916,
+        "command": 20.735,
+        "virtual": 41.135000000000005,
+        "endpoint_ik": 0.13883414000156336,
+        "wait": 1.0167325329966843
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2426,
+          "thread_cpu_s": 0.004543613,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.4159142779972171,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 8,
+          "replies": 8,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 49296,
+          "thread_cpu_s": 0.030184393,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 5.224396029967465,
+          "rejected_chunks": 0,
+          "started": 8
+        },
+        "detach_end_precheck": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 4,
+          "thread_cpu_s": 0.0025877920000000887,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.3280661559983855,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "detach": {
+          "dispatch": 5,
+          "complete": 5,
+          "incomplete": 0,
+          "chunks": 14,
+          "replies": 14,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 68161,
+          "thread_cpu_s": 0.060934114,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 7.002835252991645,
+          "rejected_chunks": 0,
+          "started": 14
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 75309,
+          "thread_cpu_s": 0.030364138000000006,
+          "wait_s": 0.4222986339882482,
+          "chunk_wall_sum_s": 12.504717055999208,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 16119,
+          "thread_cpu_s": 0.042110856000000016,
+          "wait_s": 0.5944338990084361,
+          "chunk_wall_sum_s": 1.3480811690096743,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 112,
+          "replies": 112,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 410905,
+          "thread_cpu_s": 1.6247525830000003,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 232.32442297099624,
+          "rejected_chunks": 0,
+          "started": 112
+        }
+      },
+      "record": {
+        "wall_s": 36.48821681899426,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.7164283961028559,
+      "queue_max": 0.30013740400318056,
+      "same_point": [
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "c537b6c9-0": {
+      "status": "PLAN_READY",
+      "key": "c537b6c9-0",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 6,
+        "interval_loops": 312,
+        "unique_intervals": 605,
+        "scored": 1,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 12,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99999930470692,
+        "tcp": [
+          [
+            -0.9999895285214324,
+            -2.876170719427573e-19,
+            0.0045763355955859755,
+            -0.5984449283226471
+          ],
+          [
+            1.0060237031780595e-05,
+            0.999997583697931,
+            0.002198294132084138,
+            0.0175535030434357
+          ],
+          [
+            -0.004576324537776808,
+            0.002198317151715077,
+            -0.9999871122446656,
+            0.12343893035222088
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.038325591239909015,
+            0.9992653046394194,
+            2.2297885960174626e-19,
+            -0.3293652168921968
+          ],
+          [
+            0.9992653046394193,
+            0.03832559123990899,
+            -8.306940175737592e-20,
+            -0.022809494862244845
+          ],
+          [
+            -5.704334557632358e-20,
+            5.926992206336507e-20,
+            -1.0,
+            0.12043438443870122
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.788057786240879e-16,
+        "corners_sha": "2dbadc1ce06f412a0ac6c729632f55bd86dc912477d6fe4b0ce6d20f70de1469",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 15.305,
+        "segments_s": {
+          "approach": 2.115,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.135,
+          "return_empty": 2.79
+        },
+        "return_reference": [
+          1.6063661369505409,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "2442108649adb9afb1db9a5c138da0a047621c55904c4612de579724716be69a",
+      "clock": {
+        "direct": 0.0036720060015795752,
+        "seal": 0.005100449998280965,
+        "precheck": 0.4567145769979106,
+        "full": 2.3985552829981316,
+        "motion_plan": 3.6720573580096243,
+        "prepare": 2.5430867230024887,
+        "full_plan": 6.215147289010929,
+        "command": 15.305,
+        "virtual": 38.855000000000004,
+        "endpoint_ik": 0.08739206098834984,
+        "wait": 0.2646298539766576
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 811,
+          "thread_cpu_s": 0.001886792,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.15354253099940252,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 20117,
+          "thread_cpu_s": 0.012907156,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.7855946999916341,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_end_precheck": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 4,
+          "thread_cpu_s": 0.002547419000000002,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.21893130200624,
+          "rejected_chunks": 1,
+          "started": 2
+        },
+        "detach": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 20,
+          "replies": 20,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 44407,
+          "thread_cpu_s": 0.029612647,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 7.779181696023443,
+          "rejected_chunks": 1,
+          "started": 20
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 33065,
+          "thread_cpu_s": 0.014054523999999999,
+          "wait_s": 3.5009870771318674e-06,
+          "chunk_wall_sum_s": 2.1264670499804197,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 21768,
+          "thread_cpu_s": 0.021283694999999995,
+          "wait_s": 0.2646263529895805,
+          "chunk_wall_sum_s": 1.0104469029902248,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 106,
+          "replies": 106,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 204704,
+          "thread_cpu_s": 0.7546279559999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 72.12284670102235,
+          "rejected_chunks": 14,
+          "started": 106
+        }
+      },
+      "record": {
+        "wall_s": 10.299472288010293,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.11333524594374467,
+      "queue_max": 0.01024317900009919,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "cf821db5-1": {
+      "status": "PLAN_READY",
+      "key": "cf821db5-1",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 2,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 624,
+        "unique_intervals": 1432,
+        "scored": 68,
+        "reach_checks": 1,
+        "mask_intersections": 24336,
+        "region_clips": 66
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "elbow",
+            1
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 9,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99999870576766,
+        "tcp": [
+          [
+            -0.9998227902769211,
+            -2.8756911467490657e-19,
+            -0.018825197020792953,
+            -0.5585825175866667
+          ],
+          [
+            3.125102134306006e-05,
+            0.9999986220937366,
+            -0.0016597692615758924,
+            -0.03822610432168983
+          ],
+          [
+            0.018825171081436068,
+            -0.0016600634409585577,
+            -0.9998214126148363,
+            0.2536330869051141
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.02573411408441889,
+            0.9996688228469918,
+            1.829277198853756e-19,
+            -0.34159999830423693
+          ],
+          [
+            0.9996688228469919,
+            0.025734114084418877,
+            -1.452875556679786e-18,
+            -0.06957248290232985
+          ],
+          [
+            -5.780196060716673e-18,
+            2.8522305416281783e-19,
+            -1.0,
+            0.25248328275742216
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 5.2350879849561474e-09,
+        "corners_sha": "bc1ceec8cc7ed964c5da55eb3cea44c853a82f095d2af6b06a9424b27ef8ecfd",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 17.265,
+        "segments_s": {
+          "approach": 2.83,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 10.425,
+          "return_empty": 2.745
+        },
+        "return_reference": [
+          1.7130930207099944,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "e8787167868f7860509e0bfe9531a151f8a39eababc2a8b555c13af45c3e7d8f",
+      "clock": {
+        "direct": 0.012549203005619347,
+        "seal": 0.010784066005726345,
+        "precheck": 1.298372663994087,
+        "full": 5.093170155989355,
+        "motion_plan": 8.302584360993933,
+        "prepare": 3.0161547059979057,
+        "full_plan": 11.318745334006962,
+        "command": 17.265,
+        "virtual": 46.414999999999964,
+        "endpoint_ik": 0.11040215601678938,
+        "wait": 0.6414365359960357
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 1923,
+          "thread_cpu_s": 0.003137758,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.9256762360018911,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 29856,
+          "thread_cpu_s": 0.016704568,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 2.354698934024782,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.001127002000000002,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.16983455199806485,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 4,
+          "replies": 4,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 20211,
+          "thread_cpu_s": 0.0089028,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 4.588943716997164,
+          "rejected_chunks": 0,
+          "started": 4
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 37727,
+          "thread_cpu_s": 0.06906778099999998,
+          "wait_s": 2.7130008675158024e-06,
+          "chunk_wall_sum_s": 8.003031626984011,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 5,
+          "replies": 5,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 25349,
+          "thread_cpu_s": 0.07086563900000001,
+          "wait_s": 0.6414338229951682,
+          "chunk_wall_sum_s": 2.764310497994302,
+          "rejected_chunks": 0,
+          "started": 5
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 120,
+          "replies": 120,
+          "reused": 3,
+          "reused_edges": 18449,
+          "probe_states": 295020,
+          "thread_cpu_s": 1.726857924,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 229.0306013399968,
+          "rejected_chunks": 7,
+          "started": 120
+        }
+      },
+      "record": {
+        "wall_s": 33.71738689900667,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "NOT_CONCLUSIVE",
+          "reason": "approach_IK_NOT_FOUND",
+          "result": "DEFERRED_NOT_NEEDED"
+        },
+        {
+          "index": 1,
+          "seals": 9,
+          "face": "top",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 8,
+      "hash_cpu": 0.09330920399999999,
+      "queue_sum": 0.15469127806136385,
+      "queue_max": 0.046988235000753775,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 3,
+      "evidence": [
+        {
+          "key": "b56556a9667d28325a00f2c52beff83042c88c963a6e85d25caa0905fcc577f3",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            19277,
+            25427,
+            37727,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "dd7f96b084b30b04b6338171577de9ce8ee757af71b3cfa29a8a16d45006ef9b",
+          "scene": "7d83e046107f7a0d900d23e3d8e77ca5e94364aa741320c6c4c1fbb25dbf8a7b"
+        },
+        {
+          "key": "552ec37672d3a938e7bc186726687b282e40e32919c3aeb09a6c9da9950f60a4",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            25427,
+            31576,
+            37727,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "dd7f96b084b30b04b6338171577de9ce8ee757af71b3cfa29a8a16d45006ef9b",
+          "scene": "7d83e046107f7a0d900d23e3d8e77ca5e94364aa741320c6c4c1fbb25dbf8a7b"
+        },
+        {
+          "key": "475a4226cd9e9764bd7d9998befb72caeb5c0cf715181a07a4f531ed0fd88828",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            31576,
+            37726,
+            37727,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "dd7f96b084b30b04b6338171577de9ce8ee757af71b3cfa29a8a16d45006ef9b",
+          "scene": "7d83e046107f7a0d900d23e3d8e77ca5e94364aa741320c6c4c1fbb25dbf8a7b"
+        }
+      ]
+    },
+    "e324c69d-0": {
+      "status": "PLAN_READY",
+      "key": "e324c69d-0",
+      "layer": "LOWER",
+      "counts": {
+        "poses": 2,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 4,
+        "ik_seeds": 196,
+        "audits": 5,
+        "interval_loops": 624,
+        "unique_intervals": 1432,
+        "scored": 207,
+        "reach_checks": 1,
+        "mask_intersections": 24336,
+        "region_clips": 205
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "elbow",
+            1
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 8,
+        "face": "top",
+        "receiver": "layout_part_356",
+        "release_xy": [
+          -0.3416,
+          0.0105
+        ],
+        "gap_mm": 49.99999416516132,
+        "tcp": [
+          [
+            -4.32786295101547e-05,
+            -0.9999818612700473,
+            -0.006022894474604397,
+            -0.5276068664275865
+          ],
+          [
+            -0.9999741839568927,
+            -2.876126585378193e-19,
+            0.007185500660798567,
+            -0.19857420284719715
+          ],
+          [
+            -0.007185370324942505,
+            0.0060230499659219535,
+            -0.9999560456952103,
+            0.2492871208306303
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9993913330011054,
+            0.03488500426076246,
+            -3.4819380290191703e-19,
+            -0.34159998883092
+          ],
+          [
+            0.03488500426076247,
+            0.9993913330011056,
+            -5.253291255561557e-19,
+            -0.08718164919898871
+          ],
+          [
+            -4.33644601555949e-19,
+            -5.712751098279002e-20,
+            -1.0,
+            0.24862779863143586
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.287586674609614e-12,
+        "corners_sha": "a971a2041af1e1c9778545f71a190fa575835a6ef8107ba472408107c32d279c",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_004_seal",
+          "part_006_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 17.96,
+        "segments_s": {
+          "approach": 4.29,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.86,
+          "return_empty": 2.545
+        },
+        "return_reference": [
+          1.606435950120621,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1"
+      },
+      "sha": "43d8d97c83a4d66ced4efbe8e4b1badd2765dc079f4442cbc6931f98873a29db",
+      "clock": {
+        "direct": 0.011805176982306875,
+        "seal": 0.009461833993555047,
+        "precheck": 0.8756232520099729,
+        "full": 3.340531766996719,
+        "motion_plan": 5.057913843993447,
+        "prepare": 3.6622655740065966,
+        "full_plan": 8.720183074998204,
+        "command": 17.96,
+        "virtual": 43.85999999999998,
+        "endpoint_ik": 0.0715384439972695,
+        "wait": 1.0539848749904195
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2157,
+          "thread_cpu_s": 0.0031184720000000006,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.4101571229984984,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 23171,
+          "thread_cpu_s": 0.02043252,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 6.409229034019518,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.001610689999999998,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.11816469399491325,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 35290,
+          "thread_cpu_s": 0.014639524999999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.8096198600251228,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 7,
+          "replies": 7,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 37849,
+          "thread_cpu_s": 0.04153134200000001,
+          "wait_s": 0.6207740779937012,
+          "chunk_wall_sum_s": 4.7479921280173585,
+          "rejected_chunks": 0,
+          "started": 7
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 17266,
+          "thread_cpu_s": 0.028422542,
+          "wait_s": 0.4332107969967183,
+          "chunk_wall_sum_s": 1.2057217900000978,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 11,
+          "complete": 11,
+          "incomplete": 0,
+          "chunks": 122,
+          "replies": 122,
+          "reused": 3,
+          "reused_edges": 15883,
+          "probe_states": 296112,
+          "thread_cpu_s": 0.9608974119999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 96.41746087904903,
+          "rejected_chunks": 19,
+          "started": 122
+        }
+      },
+      "record": {
+        "wall_s": 16.534541407003417,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 11
+        }
+      },
+      "order": [
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 12,
+          "face": "top",
+          "slot": 0,
+          "screen": "NOT_CONCLUSIVE",
+          "reason": "approach_IK_NOT_FOUND",
+          "result": "DEFERRED_NOT_NEEDED"
+        },
+        {
+          "index": 1,
+          "seals": 8,
+          "face": "top",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 8,
+      "hash_cpu": 0.04211786200000001,
+      "queue_sum": 0.07164944810210727,
+      "queue_max": 0.01120927301235497,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 3,
+      "evidence": [
+        {
+          "key": "3d61ec5d3f03d43ac1c38e6845e122b0b485ad9a4f5c90c51ab227463aa5da86",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p0-native.json",
+          "source": "detach-transfer-sent-transfer-p0-native.json",
+          "interval": [
+            21965,
+            27259,
+            37849,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "ee1f7ec8a6e78445c1b438f2f0aa4261172ace5a82a927a1522efb87fc14ceec",
+          "scene": "cfff5c0ae057745e5bf92e7cce4c8d3314190e02b16c80918f55eca888b01b4a"
+        },
+        {
+          "key": "01e0adcce63a0d9d3b79f1a026e92d770142305dc5f0f9dd48bb559b2676066e",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p1-native.json",
+          "source": "detach-transfer-sent-transfer-p1-native.json",
+          "interval": [
+            27259,
+            32554,
+            37849,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "ee1f7ec8a6e78445c1b438f2f0aa4261172ace5a82a927a1522efb87fc14ceec",
+          "scene": "cfff5c0ae057745e5bf92e7cce4c8d3314190e02b16c80918f55eca888b01b4a"
+        },
+        {
+          "key": "627661ea9d38905cc67ca5400a39dfae9017d6db9fe23d073ef1714be889fbfe",
+          "file": "detach_transfer-payload-neighbour-record-sent-transfer-p2-native.json",
+          "source": "detach-transfer-sent-transfer-p2-native.json",
+          "interval": [
+            32554,
+            37848,
+            37849,
+            "ADAPTIVE"
+          ],
+          "probe_sha": "ee1f7ec8a6e78445c1b438f2f0aa4261172ace5a82a927a1522efb87fc14ceec",
+          "scene": "cfff5c0ae057745e5bf92e7cce4c8d3314190e02b16c80918f55eca888b01b4a"
+        }
+      ]
+    },
+    "e742db60-1": {
+      "status": "PLAN_READY",
+      "key": "e742db60-1",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 1,
+        "releases": 1,
+        "points": 2,
+        "combinations": 1,
+        "dispatch": 1,
+        "ik_requests": 3,
+        "ik_seeds": 131,
+        "audits": 5,
+        "interval_loops": 312,
+        "unique_intervals": 494,
+        "scored": 4,
+        "reach_checks": 0,
+        "mask_intersections": 12168
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ]
+        ],
+        "poses": 1,
+        "points": 1,
+        "combinations": 1
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.1,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            0.004318001675987903,
+            -0.009443279476525887,
+            -0.9999460882138869,
+            -0.5049927378042746
+          ],
+          [
+            0.9999906765558807,
+            2.8761740214052145e-19,
+            0.004318194218903694,
+            -0.17691226371120333
+          ],
+          [
+            -4.0777914843025695e-05,
+            -0.9999554112422855,
+            0.009443191432637383,
+            0.3374618947965585
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9996079022458502,
+            0.028000745840978034,
+            -6.545942553124593e-17,
+            -0.1
+          ],
+          [
+            0.028000745840978083,
+            0.9996079022458502,
+            1.761194835767645e-18,
+            -0.3
+          ],
+          [
+            5.305226732379165e-17,
+            4.811819204689606e-18,
+            -1.0,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 1.4524901307339e-10,
+        "corners_sha": "b34774ad4d2a16a8afc7f1f09cbff9c545dbf2e948fcf1016937bbcd12511e2f",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_002_seal",
+          "part_004_seal",
+          "part_006_seal",
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 16.015,
+        "segments_s": {
+          "approach": 3.1350000000000002,
+          "contact": 2.205,
+          "detach_transfer": 8.74,
+          "return_empty": 1.935
+        },
+        "return_reference": [
+          1.5892619102809966,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 137.79852710677474,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "bc46dcce4a2b325035177fa36fd8c2443c7a7abd5bfa548779bf0cb01c0c7983",
+      "clock": {
+        "direct": 0.005549972003791481,
+        "seal": 0.005836063006427139,
+        "precheck": 0.6062788910057861,
+        "full": 2.4534715240006335,
+        "motion_plan": 3.905656513001304,
+        "prepare": 0.5130953500047326,
+        "full_plan": 4.418754689002526,
+        "command": 16.015,
+        "virtual": 36.415000000000006,
+        "endpoint_ik": 0.059940772014670074,
+        "wait": 0.23039025998150464
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2917,
+          "thread_cpu_s": 0.004333731,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.6778292290109675,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "approach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 6,
+          "replies": 6,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 33445,
+          "thread_cpu_s": 0.018107989,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 1.7254028699971968,
+          "rejected_chunks": 0,
+          "started": 6
+        },
+        "detach_end_precheck": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 1,
+          "replies": 1,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 2,
+          "thread_cpu_s": 0.0010894029999999957,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.1214296940015629,
+          "rejected_chunks": 0,
+          "started": 1
+        },
+        "detach": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 10,
+          "replies": 10,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 16226,
+          "thread_cpu_s": 0.013406791,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 3.528752556972904,
+          "rejected_chunks": 0,
+          "started": 10
+        },
+        "detach_transfer": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 8,
+          "replies": 8,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 46684,
+          "thread_cpu_s": 0.019489432,
+          "wait_s": 2.029992174357176e-06,
+          "chunk_wall_sum_s": 3.60027177700249,
+          "rejected_chunks": 0,
+          "started": 8
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 14739,
+          "thread_cpu_s": 0.021223375000000003,
+          "wait_s": 0.23038822998933028,
+          "chunk_wall_sum_s": 0.693874089003657,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 114,
+          "replies": 114,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 275699,
+          "thread_cpu_s": 1.007009243,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 122.47451487496437,
+          "rejected_chunks": 6,
+          "started": 114
+        }
+      },
+      "record": {
+        "wall_s": 16.704296872005216,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.12299776202416979,
+      "queue_max": 0.010854947002371773,
+      "same_point": [
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    },
+    "ff7f0319-0": {
+      "status": "PLAN_READY",
+      "key": "ff7f0319-0",
+      "layer": "UPPER",
+      "counts": {
+        "poses": 2,
+        "releases": 2,
+        "points": 2,
+        "combinations": 4,
+        "dispatch": 2,
+        "ik_requests": 9,
+        "ik_seeds": 393,
+        "audits": 11,
+        "interval_loops": 468,
+        "unique_intervals": 687,
+        "scored": 12,
+        "reach_checks": 0,
+        "mask_intersections": 18252
+      },
+      "options": {
+        "calls": [
+          [
+            "seal",
+            0
+          ],
+          [
+            "screen",
+            0
+          ],
+          [
+            "seal",
+            1
+          ],
+          [
+            "screen",
+            1
+          ]
+        ],
+        "poses": 2,
+        "points": 2,
+        "combinations": 4
+      },
+      "quality": {
+        "cups": 9,
+        "face": "front",
+        "receiver": "LONGITUDINAL",
+        "release_xy": [
+          -0.16,
+          -0.3
+        ],
+        "gap_mm": null,
+        "tcp": [
+          [
+            0.025160632749845268,
+            -0.018890541709293707,
+            -0.9995049224458862,
+            -0.5199905020816556
+          ],
+          [
+            0.00047538281074959327,
+            0.9998215577961547,
+            -0.01888455922847576,
+            -0.18596536073366346
+          ],
+          [
+            0.9996833081385378,
+            3.4173910543485835e-19,
+            0.025165123269901588,
+            0.32679242653954316
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "release_tcp": [
+          [
+            -0.9997068531182054,
+            0.024211729151281895,
+            7.491940258696833e-18,
+            -0.16
+          ],
+          [
+            0.024211729151282023,
+            0.9997068531182053,
+            -1.5282748846015199e-16,
+            -0.3
+          ],
+          [
+            -1.3402385877016003e-16,
+            -1.1439840602739462e-17,
+            -0.9999999999999999,
+            0.2
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "orientation": "TOOL_DOWN",
+        "fk_error_m": 3.6256959162882185e-13,
+        "corners_sha": "446f341bb1956dbfbc133f5cbce554d9c0c1576f4df815f38ff61dc6afb6fc2e",
+        "release_confirmed": true,
+        "active_ids": [
+          "part_008_seal",
+          "part_010_seal",
+          "part_012_seal",
+          "part_014_seal",
+          "part_016_seal",
+          "part_018_seal",
+          "part_020_seal",
+          "part_022_seal",
+          "part_024_seal"
+        ],
+        "pressure": {
+          "held": true,
+          "released": true
+        },
+        "sent_audits": [
+          "approach",
+          "contact",
+          "detach_transfer",
+          "return_empty"
+        ],
+        "motion_s": 16.14,
+        "segments_s": {
+          "approach": 3.23,
+          "contact": 2.2,
+          "detach_transfer": 8.98,
+          "return_empty": 1.73
+        },
+        "return_reference": [
+          1.6061916040253417,
+          1.0471975511965976,
+          -1.9198621771937625,
+          0.5235987755982988,
+          1.5707963267948966,
+          -1.5236724369910497
+        ],
+        "native_digest": "f068ca6f435acc2ac69a51c20a3d2ef0d07f1ea20016cf65b5b4c22df90bc1c1",
+        "longitudinal": {
+          "envelope_to_inclined_cad_mm": 139.6836091132277,
+          "part": "layout_part_404",
+          "scope": "DIAGNOSTIC_ONLY_VERTICAL_FIRST_TOUCH_NO_ROTATION_NOT_RECEIVER_QUALIFICATION"
+        }
+      },
+      "sha": "1d61f9632bdd06eca11bad303200b565aa5644ed780f616752daa6e8f7fe3539",
+      "clock": {
+        "direct": 0.006402775979950093,
+        "seal": 0.006475540008977987,
+        "precheck": 1.8642554499965627,
+        "full": 13.481213341001421,
+        "motion_plan": 17.12905731399951,
+        "prepare": 0.514699898994877,
+        "full_plan": 17.6437602389924,
+        "command": 16.14,
+        "virtual": 36.54,
+        "endpoint_ik": 0.21314385597361252,
+        "wait": 0.34681906599143986
+      },
+      "audit": {
+        "contact": {
+          "dispatch": 3,
+          "complete": 3,
+          "incomplete": 0,
+          "chunks": 9,
+          "replies": 9,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 8588,
+          "thread_cpu_s": 0.014069637999999999,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 2.6533060719666537,
+          "rejected_chunks": 0,
+          "started": 9
+        },
+        "approach": {
+          "dispatch": 3,
+          "complete": 3,
+          "incomplete": 0,
+          "chunks": 18,
+          "replies": 18,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 104195,
+          "thread_cpu_s": 0.05402806,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 8.329867319014738,
+          "rejected_chunks": 0,
+          "started": 18
+        },
+        "detach_end_precheck": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 2,
+          "replies": 2,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 4,
+          "thread_cpu_s": 0.002282157,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 0.37534860101004597,
+          "rejected_chunks": 0,
+          "started": 2
+        },
+        "detach": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 20,
+          "replies": 20,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 32442,
+          "thread_cpu_s": 0.030442432999999998,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 9.074203355965437,
+          "rejected_chunks": 0,
+          "started": 20
+        },
+        "detach_transfer": {
+          "dispatch": 2,
+          "complete": 2,
+          "incomplete": 0,
+          "chunks": 17,
+          "replies": 17,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 99445,
+          "thread_cpu_s": 0.040986501,
+          "wait_s": 2.8289941838011146e-06,
+          "chunk_wall_sum_s": 11.687809899027343,
+          "rejected_chunks": 0,
+          "started": 17
+        },
+        "return_empty": {
+          "dispatch": 1,
+          "complete": 1,
+          "incomplete": 0,
+          "chunks": 3,
+          "replies": 3,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 15520,
+          "thread_cpu_s": 0.026370644999999995,
+          "wait_s": 0.34681623699725606,
+          "chunk_wall_sum_s": 1.0287923099967884,
+          "rejected_chunks": 0,
+          "started": 3
+        },
+        "record_only": {
+          "dispatch": 10,
+          "complete": 10,
+          "incomplete": 0,
+          "chunks": 114,
+          "replies": 114,
+          "reused": 0,
+          "reused_edges": 0,
+          "probe_states": 269887,
+          "thread_cpu_s": 1.5834129419999998,
+          "wait_s": 0.0,
+          "chunk_wall_sum_s": 148.53175509696302,
+          "rejected_chunks": 8,
+          "started": 114
+        }
+      },
+      "record": {
+        "wall_s": 21.73321888600185,
+        "error": null,
+        "results": {
+          "RECORD_ONLY_NOT_A_DECISION": 10
+        }
+      },
+      "order": [
+        0,
+        1
+      ],
+      "attempts": [
+        {
+          "index": 0,
+          "seals": 9,
+          "face": "front",
+          "slot": 0,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_FAILED"
+        },
+        {
+          "index": 1,
+          "seals": 9,
+          "face": "front",
+          "slot": 1,
+          "screen": "CLEAR",
+          "reason": null,
+          "result": "FULL_PLAN_PASSED"
+        }
+      ],
+      "hashes": 0,
+      "hash_cpu": 0,
+      "queue_sum": 0.929019273884478,
+      "queue_max": 0.38515194700448774,
+      "same_point": [
+        [
+          3,
+          [
+            "back",
+            "endpoint"
+          ]
+        ],
+        [
+          3,
+          []
+        ]
+      ],
+      "reused": 0,
+      "evidence": []
+    }
+  }
+}

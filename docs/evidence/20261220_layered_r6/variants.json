@@ -1,0 +1,53 @@
+{
+  "variants": {
+    "r6": {
+      "flags": {
+        "rolling_layer": true,
+        "streamline_planning": true,
+        "strict_pose_budget": true
+      },
+      "sha256": "3f84715398cc8c6daa7c63ac39b93013cf5f34488ef1a7cd76e0ad2b10b091dd"
+    },
+    "r6-return": {
+      "flags": {
+        "rolling_layer": false,
+        "streamline_planning": true,
+        "strict_pose_budget": true
+      },
+      "sha256": "2144e0e76ce88ec52ff23c5b902111d95980bcdc8b21cc2d8a3599b8d55a09f2"
+    },
+    "r6-strict": {
+      "flags": {
+        "rolling_layer": false,
+        "streamline_planning": false,
+        "strict_pose_budget": true
+      },
+      "sha256": "2744020c5e10d74838450dc474782e4b676fea7802fc26fe5a4b07e74da41529"
+    },
+    "r6-fast": {
+      "flags": {
+        "rolling_layer": false,
+        "streamline_planning": true,
+        "strict_pose_budget": false
+      },
+      "sha256": "613130baef16a4a6f5be109494dc2b905c0ec746609a3503576073c8d90053ec"
+    },
+    "r6-roll": {
+      "flags": {
+        "rolling_layer": true,
+        "streamline_planning": false,
+        "strict_pose_budget": false
+      },
+      "sha256": "e410f6079fee6d64ab56cd8a0cbc688a45a4a6445385ad483ae4db530ef4f38d"
+    },
+    "r6-off": {
+      "flags": {
+        "rolling_layer": false,
+        "streamline_planning": false,
+        "strict_pose_budget": false
+      },
+      "sha256": "56c7a681ac5be71901621907c02b5b6b09c5aa0dec0c0c43618940de3ecb86c6"
+    }
+  },
+  "r5": "655995ae42b6facc61c690ae093dc77796301c3a54b8412b3f2729689b558c27"
+}
