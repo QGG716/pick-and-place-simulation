@@ -98,7 +98,28 @@ def yz_transfer(a, b, step=SAMPLE_STEP_RAD):
     return states
 
 
-def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False, yz=False):
+def top_transfer(a,b,step=SAMPLE_STEP_RAD):
+    """Advance the wrist roll as the carton clears the stack, without overshoot.
+
+    f(t) = t + 6 t² (1-t)³ has derivative 1 + 6 t (1-t)² (2-5t).
+    Its extrema on [0,1] are inside (0,2). Endpoint slopes are one, so
+    the blend's tangent and the release angles remain unchanged.
+    """
+    a,b=np.asarray(a,float),np.asarray(b,float)
+    delta=b-a
+    n=max(2,int(np.ceil(2*np.max(np.abs(delta))/step)))
+    t=np.linspace(0.,1.,n+1)
+    states=a+t[:,None]*delta
+    states[:,5]+=6*t**2*(1-t)**3*delta[5]
+    return states
+
+
+def lead_enabled(box,profile,settings):
+    return bool(settings.get('top_transfer_lead') and box.get('centerline_front_backup') and
+                box.get('grip_face')=='top' and profile=='TOP_GRIP_FRONT_PULL')
+
+
+def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False, yz=False, lead=False):
     """Dense joint samples of straight part + turn + joint line, and where the turn starts and ends.
 
     ``straight_min_m``: the straight part may not end before this TCP distance
@@ -133,7 +154,7 @@ def blended_path(waypoints, tcp, q_release, back_m, straight_min_m, curved=False
     n = max(8, int(np.ceil(polygon/SAMPLE_STEP_RAD)))
     x = np.linspace(0., 1., n+1)[1:, None]
     turn = (1-x)**3*B[0]+3*(1-x)**2*x*B[1]+3*(1-x)*x**2*B[2]+x**3*B[3]
-    line = (yz_transfer(p2, qR) if yz else np.asarray(_line(p2, qR)))[1:]
+    line = (top_transfer(p2,qR) if lead else yz_transfer(p2, qR) if yz else np.asarray(_line(p2, qR)))[1:]
     samples = np.r_[straight, turn, line]
     split = len(straight)-1; joined = split+len(turn)
     corner = (1/8)*B[0]+(3/8)*B[1]+(3/8)*B[2]+(1/8)*B[3]

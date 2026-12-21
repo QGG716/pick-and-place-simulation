@@ -76,6 +76,8 @@ def main(src,review,dest,stage='p0'):
     settings['wrist_across_poses']=True
     if stage!='generic':
         settings[wp.KEY]=refs
+    if stage in ('p1','p2','straight'):
+        settings.update(screen_landed_top=True,top_transfer_lead=stage!='straight',reachable_top_first=stage=='p2')
     layered.settings(dict(load(src),layered_pick=settings))
     with dest.open('x') as f:
         json.dump(cfg,f,ensure_ascii=False,indent=2)

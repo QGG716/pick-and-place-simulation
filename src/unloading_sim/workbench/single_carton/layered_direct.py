@@ -34,6 +34,7 @@ def context(planner, box, cancelled):
         planner.preplan_stop_new_work('LAYERED_DIRECT_POSE',box['id'])
     return dict(data=data, guard=guard, valid=valid, model=planner.coordinate_model,
                 reference=wrist.match(setting.get(wrist.KEY),box,getattr(planner,'wrist_reference',None)),
+                lead=setting.get('top_transfer_lead',False),
                 across=setting.get('wrist_across_poses',False) and box.get('grip_face')=='front'
                        and box.get('layer_measurement',{}).get('layer')=='UPPER',
                 refine=setting.get('refine_top_reach', False), compact=setting.get('compact_candidates',False),
@@ -278,7 +279,7 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
                 if not top and slot==2:
                     lo,hi=lo.copy(),hi.copy()
                     lo[across]=hi[across]=lo[across] if fc[1]>0 else hi[across]
-                    if box.get('centerline_front_backup'):
+                    if box.get('centerline_front_backup') or box.get('high_front_backup'):
                         # Maximise tool height at belt withdrawal within the same
                         # admissible sealing interval, independent of face UV signs.
                         vertical=1-across
@@ -355,6 +356,7 @@ def _generate(box,search,args,start,q6,bounds,*,context):
             guard()
             if slotkey in data['slots'] or len(data['candidates']) >= (2 if context['compact'] else 3):continue
             if (top and slot==1 and context.get('strict') and box.get('centerline_front_backup')
+                    and not context.get('lead')
                     and len(data['candidates'])==1 and data['candidates'][0].get('result')=='DEFERRED'
                     and data['candidates'][0].get('screen_reason')=='approach_IK_NOT_FOUND'):
                 # Try the deferred top normally, then leave the last pose for the

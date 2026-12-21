@@ -83,6 +83,22 @@ def release_margin(face, uncertainty_m, clearance_m):
                 clearance_m=clearance_m, remaining_m=lr.GAP-extra-uncertainty_m-clearance_m)
 
 
+def landed_top_margin(box, margin):
+    """Upright top grip. The lip plane follows the observed face, not the envelope top.
+
+    Predict only the available gap at time zero. Always check the actual
+    attached object, padded support, release and empty start in the planner.
+    """
+    T=np.asarray(box['pose'])
+    face=next((f for f in box['faces'] if f['observed'] and
+               np.allclose(f['normal'],T[:3,2],atol=1e-7)),None)
+    if box['grip_face']!='top' or face is None:
+        return None
+    offset=float(box['size_m'][2]/2-(np.asarray(face['center_m'])-T[:3,3])@T[:3,2])
+    return dict(envelope_above_lip_m=offset, predicted_lip_gap_m=margin['remaining_m']+margin['clearance_m']-offset,
+                remaining_m=margin['remaining_m']-offset)
+
+
 class LayerSession:
     """Persistent offline layer state. Scene is revalidated independently for every carton."""
     def __init__(self):

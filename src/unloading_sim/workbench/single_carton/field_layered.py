@@ -149,6 +149,16 @@ def prepare(config, policy, observation, boxes, result, scene, selected, cancell
                 row['margins']=margins
                 if setting.get('low_belt_transfer') and all(v['remaining_m']<=0 for v in margins):
                     raise ValueError('REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP')
+            if (setting.get('screen_landed_top') and m['layer']=='LOWER' and
+                    [f['grip_face'] for f in faces]==['top','front']):
+                from .layered_job import landed_top_margin
+                check=landed_top_margin(faces[0],margins[0])
+                row['landed_top_check']=check
+                if check and check['remaining_m']<0 and margins[1]['remaining_m']>0:
+                    # Reserve the measured front. Maximize height within the same
+                    # sealing interval for a collision-checked YZ withdrawal.
+                    row['top_skipped']='INSUFFICIENT_PREDICTED_LIP_GAP_AT_EMPTY_START'
+                    faces=[dict(faces[1],high_front_backup=True)]
             shared=release.points(faces,policy,belts,compact=True)
             if not shared:
                 raise ValueError('NO_TRANSVERSE_POINT_AT_CONFIRMED_HEIGHT')
