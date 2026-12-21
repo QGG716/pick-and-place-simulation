@@ -67,3 +67,20 @@ def test_assistant_only_in_the_observe_tab_and_job_panel_under_the_3d_view(ui):
     assert workbench.job_panel.pack_info()['side'] == 'bottom' and workbench.job_rounds.master is workbench.job_panel
     scene = workbench.scene3d.pack_info()
     assert scene['side'] == 'top' and int(scene['expand']) == 1 and scene['fill'] == 'both'
+
+
+def test_manual_start_button_needs_no_grasp_and_locks_during_work(ui):
+    w, monkeypatch = ui
+    monkeypatch.setattr(SingleWorkbench, '_update_task_once', lambda self: None)
+    w.config_single['site_layout'] = {'test': True}
+    w.standing_mode = True
+    w.execute_blockers = ['无有效计划']
+    w._update_task_once()
+    assert w.home_button.cget('text') == '回起始位' and str(w.home_button.cget('state')) == 'normal'
+    started = []
+    monkeypatch.setattr(w, 'job', lambda kind, fn: started.append(kind))
+    w.home_button.invoke()
+    assert started == ['home_ready']
+    w.job_pending = True
+    w._update_task_once()
+    assert str(w.home_button.cget('state')) == 'disabled'

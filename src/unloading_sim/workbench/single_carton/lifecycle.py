@@ -106,7 +106,7 @@ def no_plan_error(error):
     return isinstance(error,(ValueError,PlanningBudgetExhausted))
 
 
-def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=False,options=None):
+def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,deadline,finalize,isolated=False,options=None,*,manual_start=False):
     """One planning task in its own copy of the planner. ``isolated`` (task
     2026-12-03 step 6a): the owner's permits are not revoked, its evidence
     writer is not taken, and the result is a PrePlan published later by
@@ -125,6 +125,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 from .budget import snapshot
                 error.evidence=snapshot(types.SimpleNamespace(deadline=deadline,search_counts={}),boxes,[],selected,error)
             raise error
+    record_name='manual-start-plan.json' if manual_start else 'complete-plan.json'
     guard('BEFORE_DISPATCH')
     # preplan_pool_handback WAIT_FOR_RETURN (round 2 2.4): an isolated task that just reached PLAN_READY
     # still holds the resident pool until its cleanup (worker reset, record audits on the pool) hands it
@@ -191,7 +192,11 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         record_locked=False;record_moved=False
         try:
             guard('BEFORE_DISPATCH')
-            result=task._plan_cycle(observation,boxes,folder,task_progress,selected,
+            runner=task._plan_cycle
+            if manual_start:
+                from .manual_start import plan_empty
+                runner=types.MethodType(plan_empty,task)
+            result=runner(observation,boxes,folder,task_progress,selected,
                 lambda:stop.is_set() or cancelled() or owner.closed or owner.task_generation!=generation
                        or (bool((owner.site.get('layered_pick') or {}).get('direct_lazy_poses'))
                            and owner.authority.session!=session),scene,deadline)
@@ -203,7 +208,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
             # writer cannot overwrite a newer task's committed record.
             owner.record_commit_lock.acquire();record_locked=True
             guard('COMMIT_RECORD_LOCK')
-            task.complete_plan_path.replace(folder/'complete-plan.json')
+            task.complete_plan_path.replace(folder/record_name)
             record_moved=True
             guard('COMMIT_RECORD_RENAME')
             outcome['plan']=result
@@ -218,7 +223,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
                 if status['status'] not in ('COMMITTED','PREPLANNED','PROMOTED'):
                     task.authority.invalidate()
                     if record_moved:
-                        try:(folder/'complete-plan.json').replace(task.complete_plan_path)
+                        try:(folder/record_name).replace(task.complete_plan_path)
                         except Exception as error:task.cleanup_errors.append(dict(stage='RECORD_ROLLBACK',error=str(error)))
             finally:
                 if record_locked:owner.record_commit_lock.release()

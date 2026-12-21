@@ -2180,6 +2180,37 @@ class SinglePlanner(EmptyPlanner):
         finally:
             timing.write_json(folder/'approach-replan.json',record,'approach-replan.json',ensure_ascii=False)
             self.release_workers(folder)
+    def wait_previous_audits(self,deadline):
+        # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
+        # audits still hold its workers; they finish before this task takes them. On their own
+        # process (record_only_audits.worker DEDICATED_PROCESS, round 2) they hold none: no wait.
+        pending=getattr(self,'record_thread',None)
+        if pending is not None and record_audit_worker(self.site)=='DEDICATED_PROCESS':
+            self.record_thread=pending=None
+        if pending is not None:
+            with timing.span('plan_cycle.wait_previous_record_audits'):pending.join(None if deadline is None else max(0.,deadline-time.monotonic()))
+            if pending.is_alive():raise PlanningBudgetExhausted('PREVIOUS_RECORD_ONLY_AUDITS')
+        self.record_thread=None
+    def check_world_registration(self,observation,scene,world):
+        if scene and scene['observation_id']!=observation.frame.observation_id:raise ValueError('REAL_SCENE_CAPTURE_MISMATCH')
+        if self.site.get('site_layout') or any(o.get('category')=='site_layout_cad' for o in world):
+            from .site_layout import load_layout
+            # With a measured lift the layer of this observation's frozen height (None: the configured fixed one).
+            layout=load_layout(self.site,ROOT,getattr(observation,'lift_state',None));registration=(scene or {}).get('layout_registration') or {}
+            if (layout is None or not registration.get('valid') or registration.get('identity')!=layout['identity']
+                    or [o for o in world if o.get('category')=='site_layout_cad']!=layout['world']):
+                raise ValueError('LAYOUT_REGISTRATION_MISMATCH')
+            for path in layout['inputs']:self.track(path)
+    def register_empty_move(self,segment,q_now,goal,start_policy):
+        if np.max(abs(np.asarray(segment['prepared']['points'][-1]['q'])-goal))>1e-7:raise ValueError('MOVE_NOT_AT_GOAL')
+        if segment['evidence'].get('sent_path_collision')!='PASS':raise ValueError('SENT_PATH_CHECK_MISSING')
+        violation=wrist_branch_violation(self.wrist_limits,q_now,segment['prepared']['collision_path'])
+        if violation:raise ValueError('WRIST_BRANCH_REJECTED_AT_AUDIT:move:'+json.dumps(violation))
+        segment['prepared']['start_joint_check']=start_policy
+        binding=self.binding()
+        out=[dict(stage=segment['stage'],package=self.authority.register(segment['prepared'],binding,segment['evidence']))]
+        duration=out[0]['package']['prepared']['send_duration_s']
+        return binding,out,duration
     def plan_move_to(self,q_now,goal,box,folder,progress=lambda _:None,cancelled=None):
         """Operator move to the configured observation start (user decision
         2026-11-25, "你来把机械臂挪到J1 68.7°、J2 8.6°、J3 −93.4°、J4 78.3°、
@@ -2211,14 +2242,7 @@ class SinglePlanner(EmptyPlanner):
             segment=self.checked_segment(self.context(q_now,world,box,candidate,'return_empty'),goal.tolist(),
                                          'return_empty',scale,folder,progress,False,cancelled,'move-to-observation-start')
             steps['planned_and_audited_s']=time.monotonic()-started
-            if np.max(abs(np.asarray(segment['prepared']['points'][-1]['q'])-goal))>1e-7:raise ValueError('MOVE_NOT_AT_GOAL')
-            if segment['evidence'].get('sent_path_collision')!='PASS':raise ValueError('SENT_PATH_CHECK_MISSING')
-            violation=wrist_branch_violation(self.wrist_limits,q_now,segment['prepared']['collision_path'])
-            if violation:raise ValueError('WRIST_BRANCH_REJECTED_AT_AUDIT:move:'+json.dumps(violation))
-            segment['prepared']['start_joint_check']=start_joint_check(self.site)
-            binding=self.binding()
-            out=[dict(stage=segment['stage'],package=self.authority.register(segment['prepared'],binding,segment['evidence']))]
-            duration=out[0]['package']['prepared']['send_duration_s']
+            binding,out,duration=self.register_empty_move(segment,q_now,goal,start_joint_check(self.site))
             record.update(status='PLAN_READY',duration_s=duration,planner=segment['evidence'].get('planner'),
                           scene='LATEST_TASK_FROZEN_SCENE',hardware_execution='NOT_RUN')
             return dict(kind='MOVE_TO_OBSERVATION_START',segments=out,binding=binding,q_now=q_now.tolist(),q_start=goal.tolist(),
@@ -7002,16 +7026,7 @@ class SinglePlanner(EmptyPlanner):
                 self.direct_observation_id=scene['observation_id']
         self.conditional_layer_detach=False
         self.drop_obstacle,self.next_drop_obstacle=self.next_drop_obstacle,None
-        # record_only_audits AFTER_PLAN_READY_ASYNC (decision M): the previous task's record-only
-        # audits still hold its workers; they finish before this task takes them. On their own
-        # process (record_only_audits.worker DEDICATED_PROCESS, round 2) they hold none: no wait.
-        pending=getattr(self,'record_thread',None)
-        if pending is not None and record_audit_worker(self.site)=='DEDICATED_PROCESS':
-            self.record_thread=pending=None
-        if pending is not None:
-            with timing.span('plan_cycle.wait_previous_record_audits'):pending.join(None if deadline is None else max(0.,deadline-time.monotonic()))
-            if pending.is_alive():raise PlanningBudgetExhausted('PREVIOUS_RECORD_ONLY_AUDITS')
-        self.record_thread=None
+        self.wait_previous_audits(deadline)
         lap('start_and_previous_audits')
         if self.drop_obstacle is not None and self.native_planning():raise ValueError('RECEIVER_DROP_OBSTACLE_NEEDS_PYTHON_PLANNING_FLOW')
         from .size_policy import unmodeled_cartons
@@ -7026,15 +7041,7 @@ class SinglePlanner(EmptyPlanner):
         if self.site.get('site') and scene is None:raise ValueError('FROZEN_REAL_SITE_SCENE_REQUIRED')
         world=deepcopy(scene['world']) if scene else [deepcopy(x) for x in self.world if x.get('category')!='carton']
         lap('world_copy')
-        if scene and scene['observation_id']!=observation.frame.observation_id:raise ValueError('REAL_SCENE_CAPTURE_MISMATCH')
-        if self.site.get('site_layout') or any(o.get('category')=='site_layout_cad' for o in world):
-            from .site_layout import load_layout
-            # With a measured lift the layer of this observation's frozen height (None: the configured fixed one).
-            layout=load_layout(self.site,ROOT,getattr(observation,'lift_state',None));registration=(scene or {}).get('layout_registration') or {}
-            if (layout is None or not registration.get('valid') or registration.get('identity')!=layout['identity']
-                    or [o for o in world if o.get('category')=='site_layout_cad']!=layout['world']):
-                raise ValueError('LAYOUT_REGISTRATION_MISMATCH')
-            for path in layout['inputs']:self.track(path)
+        self.check_world_registration(observation,scene,world)
         # The transverse belts ride on the lift: their configured top is at the reference height (record only).
         lift_state=getattr(observation,'lift_state',None)
         self.belt_lift_offset_m=0. if lift_state is None else float(lift_state['h_m'])-float(self.site['site_layout']['lift']['reference_h_m'])

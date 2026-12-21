@@ -3,9 +3,8 @@
 The single-carton workbench with one more panel: one operator click starts one
 job of consecutive single-carton cycles (``continuous.job.ContinuousJob``).
 Startup, connection, observation, preview and planning never move hardware;
-motion starts only inside a job the operator started, through the unchanged
-single-carton execute path. The stop button and Esc stop the job and the
-current cycle; a stop never releases a held load.
+the operator can also confirm an unloaded move to the measured start.
+The stop button and Esc stop the job, cycle or manual move without releasing a load.
 
 The operator assistant (``workbench.brain``, user request 2026-11-28) is shown
 in the "观测与检测" tab only: a Qwen VLM on the remote GPU assesses whether
@@ -57,6 +56,8 @@ class ContinuousWorkbench(SingleWorkbench):
         labels = [w for w in root.winfo_children() if isinstance(w, ttk.Label)]
         if labels:
             labels[0].configure(text='ECO65-B / 视觉连续抓放（每轮为完整单箱循环）')
+        if len(labels) > 1:
+            labels[1].configure(text='自动连接与观测不会启动运动。开始作业、执行单箱、复位或回起始位前请确认现场安全，手持急停。')
         self.tabs.tab(self.task_tab, text='连续抓放任务')
         self._build_job_panel()
         self._merge_single_into_job()
@@ -112,6 +113,9 @@ class ContinuousWorkbench(SingleWorkbench):
         self.job_row = row
         self.job_stop_button = ttk.Button(row, text='结束作业', command=lambda: self.safe(self.stop_cycle))
         self.job_stop_button.pack(side='left', padx=(6, 0))
+        self.home_button = ttk.Button(row, text='回起始位', width=8, state='disabled',
+                                      command=lambda: self.safe(self.return_to_start))
+        self.home_button.pack(side='left', padx=(8, 0))
         self.job_clear_button = ttk.Button(row, text='落箱位已清空', command=lambda: self.safe(self.confirm_clear))
         self.job_clear_button.pack(side='left', padx=(6, 0))
         if job is None or job['receiver_clearing']['mode'] != 'OPERATOR_CONFIRM_EACH':
@@ -241,6 +245,19 @@ class ContinuousWorkbench(SingleWorkbench):
     def job_running(self):
         return self.continuous_job is not None and self.continuous_job.running
 
+    def return_to_start(self):
+        from tkinter import messagebox
+        from ..single_carton import manual_start
+        blockers = self.start_blockers()
+        if blockers:
+            raise ValueError('暂不能回起始位，' + self.start_reason(blockers))
+        m = self.manager
+        if m.cycle and m.cycle.state in {'FAILED', 'CANCELLED', 'PLAN_READY'}:
+            if not messagebox.askokcancel('重新观测现场', '回起始位将清除本次抓放计划和复位点。继续规划？',
+                                          parent=self.root, default='cancel'):
+                return
+        self.job('home_ready', lambda: manual_start.prepare(m))
+
     def start_job(self):
         if self.job_running():
             raise ValueError('连续作业已在进行')
@@ -317,6 +334,8 @@ class ContinuousWorkbench(SingleWorkbench):
         why = self.start_blockers()
         startable = not running and not why
         self.job_start_button.configure(state='normal' if startable else 'disabled')
+        self.home_button.configure(state='normal' if startable and self.standing_mode and
+                                   self.config_single.get('site_layout') and not self.restart_required else 'disabled')
         self.job_stop_button.configure(state='normal' if running else 'disabled')
         self._brain_context = self._brain_snapshot(running)
         job = self.continuous_job

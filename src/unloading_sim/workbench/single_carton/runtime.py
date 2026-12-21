@@ -1100,7 +1100,7 @@ class TaskManager:
         self._enter()
         try:
             reset,self.reset=getattr(self,'reset',None),None
-            if not reset:raise ValueError('RESET_PLAN_REQUIRED')
+            if not reset or reset.get('kind')=='MOVE_TO_GEMINI_START':raise ValueError('RESET_PLAN_REQUIRED')
             if self.vacuum.holding:raise ValueError('吸具可能仍持箱：不允许复位')
             if reset['binding']!=self.planner.binding():raise ValueError('RESET_PLAN_BINDING_CHANGED')
             self.stop_event.clear();self.phase='RESETTING'

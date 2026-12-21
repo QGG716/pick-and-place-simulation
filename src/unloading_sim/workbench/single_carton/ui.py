@@ -256,9 +256,9 @@ class SingleWorkbench(Workbench):
         # UI reservation happens before thread startup to reject double-clicks.
         if getattr(self,'job_pending',False):raise ValueError('操作尚未完成')
         # An accepted plan click is a new operator start: an earlier stop must not cancel it (2026-12-16).
-        if kind=='plan_done':self.manager.clear_stop_request()
+        if kind in ('plan_done','home_ready'):self.manager.clear_stop_request()
         self.job_pending=True;self.job_started=time.monotonic();self.job_serial+=1;serial=self.job_serial
-        self.job_label={'observe_done':'准备观测 / 锁定起始点','plan_done':'完整路径规划',
+        self.job_label={'home_ready':'规划回起始位','home_done':'空载回起始位','observe_done':'准备观测 / 锁定起始点','plan_done':'完整路径规划',
                         'execute_done':'执行前复核','payload':'读取控制器负载','reset_ready':'复位规划','reset_done':'复位 / 移动执行','move_ready':'移到观测起点规划','vacuum_reset_done':'真空复位（释放）'}.get(kind,kind)
         self.observe_button.configure(state='disabled');self.plan_button.configure(state='disabled')
         self.tabs.select(self.task_tab)
@@ -482,6 +482,26 @@ class SingleWorkbench(Workbench):
         m=self.manager
         if not (m.cycle and m.cycle.state in {'FAILED','CANCELLED'}):raise ValueError('仅在停止已确认（失败/已取消）后可复位')
         self.job('reset_ready',m.reset_plan)
+    def confirm_home(self,value):
+        from tkinter import messagebox
+        from . import manual_start
+        m=self.manager
+        if value.get('already_there'):
+            self.details.set('已在起始位，无需移动。')
+            return
+        def angles(q):return '  '.join(f'{v:.3f}' for v in q)
+        text=(f"空载回起始位的轨迹已通过碰撞检查，预计 {value['duration_s']:.2f} 秒。\n"
+              f"当前 J1–J6（°）  {angles(value['q_now_deg'])}\n目标 J1–J6（°）  {angles(value['goal_deg'])}\n"
+              "请确认吸具空载，现场无人进入，障碍物和升降高度未变，手持急停。现在移动？")
+        self.details.set(text)
+        if (m.stop_event.is_set() or m.closing.is_set() or not m.reset or
+                not messagebox.askokcancel('确认回起始位',text,parent=self.root,default='cancel')):
+            manual_start.discard(m,'已取消回起始位，未发送运动指令。')
+            self.details.set(m.reason)
+            return
+        self.confirmed_job('home_done',lambda:manual_start.execute(m))
+        if not self.job_pending:manual_start.discard(m,'回起始位未启动，计划已取消')
+
     def move_to_start(self):
         m=self.manager
         if m.active:raise ValueError('操作进行中，不能移动')
@@ -647,6 +667,9 @@ class SingleWorkbench(Workbench):
                 self.details.set(text)
                 if messagebox.askokcancel('确认复位回起点',text,parent=self.root):self.confirmed_job('reset_done',self.manager.reset_execute)
                 else:self.manager.reset=None;self.details.set('已取消复位，未发送任何运动。')
+            elif kind=='home_ready':self.confirm_home(value)
+            elif kind=='home_done':
+                self.details.set(f"已到起始位，实测最大关节偏差 {value['max_error_deg']:.3f}°。")
             elif kind=='move_ready':
                 from tkinter import messagebox
                 goal='  '.join(f'{v:.1f}' for v in value['goal_deg']);now='  '.join(f'{v:.1f}' for v in value['q_now_deg'])
