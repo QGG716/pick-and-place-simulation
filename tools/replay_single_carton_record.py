@@ -501,11 +501,32 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
         robot_sample={'source': 'LIVE'}, lift_state=(scene.get('observation_lift_state')),
         metadata=lambda: dict(observation_id=scene['observation_id'], source='OFFLINE_REPLAY_SYNTHETIC_IN_PROCESS_LIVE_STAMP',
                               q_start=list(q), q_capture=obs.get('q_capture')))
+    from unloading_sim.workbench.single_carton import field_layered
+    if field_layered.enabled(planner.site):
+        # Recorded RGB-D and measured board evidence, never a simulated calibration.
+        # This process has no actuator connection. It tears down its authority below.
+        from dataclasses import replace
+        observation.frame.stamp=replace(observation.frame.stamp,received_monotonic_ns=obs['stamp']['received_monotonic_ns'])
+        observation.generation=obs['generation']
+        observation.lift_state=obs['lift_state']
+        observation.lift_evidence=obs['lift_evidence']
+        observation.world_camera=obs['T_world_camera']
+        with np.load(out/'observation.npz',allow_pickle=False) as data, np.load(out/'segmentation.npz',allow_pickle=False) as masks:
+            observation.frame.rgb=data['rgb']
+            observation.frame.depth=data['depth']
+            observation.frame.depth_scale_m=obs['depth_scale_m']
+            observation.frame.intrinsics=obs['intrinsics']
+            result=SimpleNamespace(masks={int(k[5:]):masks[k] for k in masks.files if k.startswith('mask_')})
+            boxes,scene,targets=field_layered.prepare(planner.site,planner.release_policy,observation,boxes,result,
+                scene,targets,lambda:False,record=lambda **event:report.update(field_preparation=event))
+        report['field_replay']='RECORDED_LIFT_AND_RGBD_NO_HARDWARE'
     marks = {}
     class Vacuum:
         holding = False
     def finish(plan, guard):
         guard('CYCLE_READY')
+        if field_layered.enabled(planner.site):
+            report['field_release_check']=field_layered.check_plan(planner,plan)
         cycle = Cycle(None, Vacuum(), {}, lambda **event: None, None, None)
         with timing.span('prepare_plan.cycle_ready'):
             cycle.ready(out.name, plan, digest_memo=getattr(planner, 'digest_memo', lambda: None)())

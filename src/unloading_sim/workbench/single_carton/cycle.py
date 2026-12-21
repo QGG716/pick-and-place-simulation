@@ -92,6 +92,10 @@ def plan_digest_function(method):
     raise ValueError('UNKNOWN_PLAN_DIGEST_METHOD')
 
 
+class ReleasePosePending(ValueError):
+    """The final command was sent, but measured FK does not yet allow release."""
+
+
 class Cycle:
     def __init__(self,robot,vacuum,config,record,contact_check,release_check,clock=monotonic,physical_io=False,dry_run=None,grip_failure=None):
         self.robot,self.vacuum,self.config,self.record=robot,vacuum,config,record
@@ -116,7 +120,7 @@ class Cycle:
         self.transfer_gate=None;self.gate_index=None;self.release_s=None
         self.rest_samples=None;self.on_transition=None
         # Direct start of the next carton from the release pose (2026-12-09); None = unchanged.
-        self.after_withdraw=None
+        self.after_withdraw=None;self.field_rolling=False;self.release_pose_wait=None
         self.after_release=None;self.ended_at=None;self.q_end=None;self.next_decision=None
         # arrival_rule LAST_COMMAND_SENT_TRACKING (user decision 2026-12-14 "到位规则取消"): a segment ends at its last
         # command with the arm still closing on it, so the at-end / at-rest guards below (release pose, return
@@ -239,7 +243,7 @@ class Cycle:
                     nxt=np.asarray(plan['segments'][k+1]['package']['prepared']['points'][0]['q'])
                     if np.max(abs(end(k)-nxt))>1e-7:raise ValueError('SEGMENT_CHAIN_DISCONTINUOUS')
             self.movements=cycle_structure.movements(policy);self.q_release=q_release;self.release_confirmed=False
-            self.release_segment=loaded
+            self.release_segment=loaded;self.release_pose_wait=None
             self.legacy_release=None if down is None else np.asarray(plan['q_release'],float)
             # structured_plan_digest: the plan names its digest method; the method
             # read here is the one start() uses again (never re-read from the plan).
@@ -441,7 +445,8 @@ class Cycle:
                     else:
                         self.transition('ESTABLISH_VACUUM');self.vacuum.establish(self.task_id)
                         self.vacuum_after_s=self.clock()
-                elif self.state=='WITHDRAW_EMPTY' and self.after_withdraw is not None and not self.physical_io:
+                elif self.state=='WITHDRAW_EMPTY' and self.after_withdraw is not None and (
+                        not self.physical_io or getattr(self,'field_rolling',False)):
                     end=self.plan['segments'][self.release_segment+1]['package']['prepared']['points'][-1]['q']
                     if not self.release_confirmed or self.vacuum.holding or np.max(abs(q-end))>self.at_end_rad:
                         raise ValueError('WITHDRAW_END_NOT_CONFIRMED')
@@ -459,7 +464,18 @@ class Cycle:
                 else:
                     if np.max(abs(q-self.release_q()))>self.at_end_rad:
                         raise ValueError('RETURN_START_NOT_CONFIRMED' if self.q_release is None else 'RELEASE_POSE_NOT_CONFIRMED')
-                    self.release_check(q,self.plan)
+                    # LAST_COMMAND_SENT_TRACKING permits a trailing arm. Keep monitoring
+                    # feedback, pressure and stops on every tick until the release FK passes.
+                    if self.release_pose_wait is not None and now-self.release_pose_wait>=self.config['release_timeout_s']:
+                        raise ValueError('RELEASE_POSE_FEEDBACK_TIMEOUT')
+                    try:
+                        self.release_check(q,self.plan)
+                    except ReleasePosePending as exc:
+                        if self.release_pose_wait is None:
+                            self.release_pose_wait=now
+                            self.record(kind='waiting_for_release_pose',reason=str(exc),q_actual=q.tolist())
+                        return
+                    if self.stop_requested.is_set():return
                     if self.dry_run:
                         self.record(kind='dry_run_vacuum_skipped',phase='release',q_actual=q.tolist())
                         if self.q_release is not None:self.release_confirmed=True;self._motion(self.release_segment+1)
@@ -568,7 +584,7 @@ class Cycle:
                     release_confirmed=self.release_confirmed,release_confirmed_monotonic_s=self.release_s,
                     **({} if self.record_only is None else dict(pressure_evidence=self.pressure_evidence())),
                     receiver_gate_remaining_s=self.gate_remaining_s(),
-                    **({} if self.after_release is None and self.ended_at is None else
+                    **({} if self.after_release is None and self.after_withdraw is None and self.ended_at is None else
                        dict(ended_at=self.ended_at,next_carton=self.next_decision)),
                     cycle_release_command_sent=self.release_sent,
                     physical_result='PHYSICAL_CYCLE_COMPLETE' if self.physical_complete else 'NOT_COMPLETE',

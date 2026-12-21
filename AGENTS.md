@@ -1,3 +1,12 @@
+# December 21: field layered pick at the measured stationary height
+
+User decision 2026-12-21 “把12 月 19–21 日的所有改进都加入现场树” and “先用实测停稳高度规划，补齐两点标定和安全范围后开放自动升降”.
+The lift-enabled field variants derived from cfd36ce4 use FIELD_LAYERED_PICK and LIVE_SETTLED_HEIGHT.
+Only the current calibrated stationary reading is used. No automatic lift commands or simulated sweep exemptions.
+Keep the manual controls, dev24, the Dec 21 alarm recovery and send timing policy. The separate 300 mm --no-lift
+variant stays unchanged. See docs/evidence/20261221_layered_field/README.md for rolling handover guards, replay
+limits and configuration. No physical acceptance or device operation in this change.
+
 # December 20–21: sixth-round rolling layered simulation (offline only, options default OFF)
 
 User task codex_task_20261220_eco65_layered_sixth_round.md on 87211bee, development branch

@@ -1,0 +1,127 @@
+{
+  "scope": "OFFLINE_RECORDED_SENSOR_AND_RGBD",
+  "hardware_execution": "NOT_RUN",
+  "development_runs": [
+    {
+      "case": "b75542c7",
+      "targets": [
+        0,
+        1
+      ],
+      "outcome": "NO_PLAN",
+      "planner_s": 50.073,
+      "preparation_s": 0.197,
+      "board_mm": 34,
+      "release": null,
+      "reason": [
+        " PLANNING_BUDGET_EXHAUSTED",
+        "TARGET_TIME_SHARE"
+      ],
+      "permits_invalidated": true,
+      "unchanged": true
+    },
+    {
+      "case": "c97174af",
+      "targets": [
+        1,
+        0
+      ],
+      "outcome": "PLAN_READY",
+      "planner_s": 17.173,
+      "preparation_s": 0.215,
+      "board_mm": 34,
+      "release": {
+        "distance_m": 1.3979554983584842e-13,
+        "angle_deg": 1.7075472925031877e-06
+      },
+      "reason": [],
+      "permits_invalidated": true,
+      "unchanged": true
+    },
+    {
+      "case": "e8461be0",
+      "targets": [
+        1
+      ],
+      "outcome": "PLAN_READY",
+      "planner_s": 16.733,
+      "preparation_s": 0.124,
+      "board_mm": 34,
+      "release": null,
+      "reason": [],
+      "permits_invalidated": true,
+      "unchanged": true
+    },
+    {
+      "case": "7e34913e",
+      "targets": [
+        0,
+        1
+      ],
+      "outcome": "PLAN_READY",
+      "planner_s": 10.777,
+      "preparation_s": 0.193,
+      "board_mm": 34,
+      "release": {
+        "distance_m": 1.5655800227095202e-11,
+        "angle_deg": 1.2074182697257333e-06
+      },
+      "reason": [],
+      "permits_invalidated": true,
+      "unchanged": true
+    },
+    {
+      "case": "b3107332",
+      "targets": [
+        1
+      ],
+      "outcome": "NO_PLAN",
+      "planner_s": 32.246,
+      "preparation_s": 0.248,
+      "board_mm": 34,
+      "release": null,
+      "reason": [
+        " LAYERED_POLICY_EXHAUSTED",
+        " detach"
+      ],
+      "permits_invalidated": true,
+      "unchanged": true
+    },
+    {
+      "case": "e324c69d",
+      "targets": [
+        0
+      ],
+      "outcome": "PLAN_READY",
+      "planner_s": 10.211,
+      "preparation_s": 0.252,
+      "board_mm": 34,
+      "release": {
+        "distance_m": 2.498001805406602e-16,
+        "angle_deg": 7.443026089337888e-06,
+        "gap_m": 0.049999975013866535,
+        "receiver": "layout_part_387"
+      },
+      "reason": [],
+      "permits_invalidated": true,
+      "unchanged": true
+    },
+    {
+      "case": "e8461be0",
+      "targets": [
+        1
+      ],
+      "outcome": "PLAN_READY",
+      "planner_s": 17.064,
+      "preparation_s": 0.189,
+      "board_mm": 34,
+      "release": {
+        "distance_m": 2.897767167584095e-16,
+        "angle_deg": 1.2074182697257333e-06
+      },
+      "reason": [],
+      "permits_invalidated": true,
+      "unchanged": true
+    }
+  ]
+}

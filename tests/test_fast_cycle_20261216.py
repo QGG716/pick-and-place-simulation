@@ -16,6 +16,7 @@ import pytest
 
 from test_single_carton_cycle import Clock, Robot, Vacuum
 from test_single_carton_start_release_cycle import separate_plan
+from test_observation_release_separate_20261202 import no_withdraw_plan
 from unloading_sim.workbench.continuous import job as J
 from unloading_sim.workbench.single_carton import vacuum as V
 from unloading_sim.workbench.single_carton.cycle import (Cycle, RECORD_ONLY_RESULT, WAIT_NEXT, grip_failure_policy, GRIP_FAILURE_MODE)
@@ -32,7 +33,7 @@ def make(decide=None, **over):
     clock = Clock(); robot = Robot(clock); vacuum = Vacuum(clock); records = []
     c = Cycle(robot, vacuum, dict(VACUUM, pressure_record_only=RECORD_ONLY, **over), lambda **e: records.append(e), lambda *a: None,
               lambda *a: None, clock, physical_io=True, grip_failure=grip_failure_policy(dict(grip_failure_policy=dict(mode=GRIP_FAILURE_MODE, basis='t'))))
-    c.ready('one-box', separate_plan()); c.after_release = decide
+    c.ready('one-box', no_withdraw_plan() if decide else separate_plan()); c.after_release = decide
     return c, clock, robot, vacuum, records
 
 

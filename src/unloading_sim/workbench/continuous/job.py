@@ -1381,9 +1381,16 @@ class ContinuousJob:
         record['receiver_gate'] = {k: v for k, v in evidence.items() if k != 'basis'}
         return dict(remaining_s=lambda: opens - self.clock(), evidence=evidence)
 
-    def _execute(self, record, gate):
+    def _execute(self, record, gate, *, field_decision=None):
         m = self.manager
         self._check_stop(); self._check_session()
+        if ((m.plan.get('receiver_drop_assumption') or {}).get('conditional_detach') and
+                gate is not None):
+            # Empty and stopped. Do not grip for a conditional detach before the previous gate opens.
+            while gate['remaining_s']()>0:
+                self._check_stop()
+                self._check_session()
+                time.sleep(self.POLL_S)
         blockers = list(self.execute_gate() or ())
         if blockers:
             record.update(execution='REFUSED', reason='、'.join(blockers))
@@ -1409,6 +1416,12 @@ class ContinuousJob:
                 self._event(kind='start_offset_replanned', round=record['round'], target=m.plan['target']['id'],
                             approach_replan_s=self.clock() - started, rule='BEFORE_EXECUTE_STATIONARY_RULE')
         self._set('EXECUTING', f'第 {self.batch_no} 批第 {record["batch_position"]} 箱：执行 {m.plan["target"]["id"]}')
+        if field_decision is not None:
+            m.cycle.field_rolling = m.cycle.guarded_layer_link = True
+            if m.plan['segments'][-2]['stage']=='withdraw':
+                m.cycle.after_withdraw=field_decision
+            else:
+                m.cycle.after_release=field_decision
         if gate is not None:
             m.cycle.transfer_gate = gate
         try:
@@ -1425,6 +1438,8 @@ class ContinuousJob:
         empty return keeping the current plan's return J1, the batch head's)."""
         from ..single_carton import batch as B
         from ..single_carton.runtime import released_drop_object
+        from ..single_carton import field_layered
+        rolling = direct and field_layered.is_rolling(self.config)
         m = self.manager
         camera = np.asarray(head['observation'].world_camera, float)[:3, 3]
         scene, boxes, prediction = B.predicted_scene(head['scene'], head['boxes'], [b['id'] for b in taken], camera,
@@ -1432,15 +1447,21 @@ class ContinuousJob:
                                                      taken_pieces=self.settings['batch'].get('taken_carton_pieces'))
         return_j1 = None
         if direct:
-            q_start = current_plan['q_release']
+            q_start = field_layered.successor_start(current_plan) if rolling else current_plan['q_release']
             return_j1 = float(current_plan['q_return'][0])
         if q_start is None:
             q_start = current_plan.get('q_return') or current_plan['q_start']
         drop = released_drop_object(current_plan, current_task)
+        start_rule = 'PREVIOUS_CARTON_Q_RELEASE_DIRECT'
+        if rolling:
+            drop = field_layered.landing_obstacle(current_plan, drop)
+            if current_plan['segments'][-2]['stage'] == 'withdraw':
+                start_rule = 'PREVIOUS_CARTON_WITHDRAW_END'
         receiver = self.settings['receiver_clearing']
         before_transfer = receiver.get('wait_position') == 'BEFORE_TRANSFER'
         state = dict(cancel=threading.Event(), handle=None, error=None, started=self.clock(), queue=list(queue),
-                     prediction=prediction, q_start=list(q_start), direct=bool(direct))
+                     prediction=prediction, q_start=list(q_start), direct=bool(direct),
+                     rolling=rolling, start_rule=start_rule, previous_task=current_task)
         if before_transfer and drop is None:
             # Round 2 (task 2026-12-05 section 2.3): without the current carton's drop envelope the
             # approach/contact/detach cannot be planned with it as an obstacle. As on the batch-head
@@ -1466,6 +1487,8 @@ class ContinuousJob:
         def run():
             try:
                 planner = getattr(m, 'planner', None)
+                if rolling and drop is None:
+                    raise ValueError('NO_LANDING_ENVELOPE')
                 if before_transfer and drop is None:
                     wait_receiver()
                 if planner is not None and before_transfer:
@@ -1481,18 +1504,21 @@ class ContinuousJob:
                 if return_j1 is not None:
                     extra['return_j1_rad'] = return_j1
                 state['handle'] = m.preplan(list(queue), q_start=q_start, boxes=boxes, scene=scene, head=head,
-                                            batch=dict(batch=self.batch_no, head_task_id=head['task_id'], taken=[b['id'] for b in taken]),
+                                            batch=dict(batch=self.batch_no, head_task_id=head['task_id'], taken=[b['id'] for b in taken],
+                                                       **(dict(remaining=list(queue),start_rule=start_rule) if rolling else {})),
                                             cancelled=state['cancel'].is_set, **extra)
             except Exception as e:
                 state['error'] = f'{type(e).__name__}: {e}'
             finally:
+                if rolling and planner is not None and getattr(planner,'next_drop_obstacle',None) is drop:
+                    planner.next_drop_obstacle = None
                 state['finished'] = self.clock()
                 self._wake()
         state['thread'] = threading.Thread(target=run, daemon=True, name='batch-preplan')
         state['thread'].start()
         self._event(kind='batch_preplan_started', batch=self.batch_no, queue=list(queue), taken=[b['id'] for b in taken],
                     q_start=list(map(float, q_start)), predicted_scene=prediction,
-                    **({} if not direct else dict(q_start_rule='PREVIOUS_CARTON_Q_RELEASE_DIRECT', return_j1_rad=return_j1)),
+                    **({} if not direct else dict(q_start_rule=start_rule, return_j1_rad=return_j1)),
                     previous_drop=None if drop is None else drop['object']['id'], drop_envelope=state.get('drop', 'KNOWN' if drop else None))
         return state
 
@@ -1503,6 +1529,14 @@ class ContinuousJob:
         and the plan are valid and the measured joints are within the start hard cap of its start."""
         from ..controlled.start_policy import start_limits
         from ..single_carton.config import start_joint_check
+        from ..single_carton import field_layered
+        rolling = field_layered.is_rolling(self.config)
+        if rolling:
+            if self.manager.lift_height_changed(head['observation']) or (
+                    head['observation'].generation != self.manager.backend.observation_generation):
+                raise ValueError('FIELD_HANDOVER_INVALIDATED')
+            if not holder.get('set'):
+                return dict(action='RETURN', reason='JOB_NOT_READY')
         if not holder.get('set'):
             return dict(action='WAIT', reason='JOB_NOT_READY')
         pre = holder.get('pre')
@@ -1513,7 +1547,14 @@ class ContinuousJob:
         if self.stop_requested.is_set():
             return dict(action='WAIT', reason='STOP_REQUESTED')
         waited = cycle.clock() - cycle.entered
+        if rolling:
+            from ..single_carton.layered_link import confirmed
+            if cycle.record_only is not None and not confirmed(cycle):
+                pre['cancel'].set()
+                return dict(action='RETURN', reason='PRESSURE_UNCONFIRMED_REOBSERVE')
         if pre['thread'].is_alive():
+            if rolling:
+                return dict(action='RETURN', reason='NO_BOUNDED_READY_COST')
             if waited > self.settings['plan_validity_s']:
                 return dict(action='RETURN', reason='NEXT_CARTON_PLANNING_NOT_FINISHED', waited_s=waited)
             return dict(action='WAIT', reason='NEXT_CARTON_STILL_PLANNING')
@@ -1527,7 +1568,8 @@ class ContinuousJob:
         plan_age = now - handle['plan_ready_s']
         if plan_age > self.settings['plan_validity_s']:
             return dict(action='RETURN', reason='PLAN_EXPIRED', plan_age_s=plan_age)
-        plan = handle['preplan'].plan
+        plan = (field_layered.check_handover(self.manager,head,handle,pre['previous_task'],preview=True)
+                if rolling else handle['preplan'].plan)
         policy = start_joint_check(self.config)
         tolerance, hard_cap = start_limits(policy)
         tolerance = start_pass_limit(policy, tolerance, hard_cap)
@@ -1535,6 +1577,12 @@ class ContinuousJob:
         out = dict(next_target=plan['target']['id'], preplan_task_id=handle['task_id'], frame_age_s=frame_age, plan_age_s=plan_age,
                    start_offset_deg=float(np.rad2deg(offset)), start_limit_deg=float(np.rad2deg(tolerance)),
                    start_hard_cap_deg=float(np.rad2deg(hard_cap)))
+        if rolling:
+            clear = max(0.,cycle.release_s+self.settings['receiver_clearing']['clearing_time_s']-now)
+            cost = field_layered.compare_routes(cycle.plan,plan,self.manager.planner,clear)
+            out['comparison'] = cost
+            if cost['route'] != 'DIRECT':
+                return dict(out, action='RETURN', reason=cost['reason'])
         if offset <= tolerance:
             return dict(out, action='DIRECT', reason='NEXT_PLAN_READY', start_action='NONE')
         via = (((plan['segments'][0].get('package') or {}).get('evidence') or {}).get('planner') or {}).get('approach_via')
@@ -1769,7 +1817,9 @@ class ContinuousJob:
                     batch=self.batch_no, batch_position=1, plan_source='BATCH_HEAD')
         taken, pre, end = [], None, None
         direct = (batch.get('next_carton_start') or {}).get('mode') == 'RELEASE_POSE_DIRECT'
-        from ..single_carton.cycle import DIRECT_END
+        from ..single_carton.cycle import DIRECT_END, WITHDRAW_END
+        from ..single_carton import field_layered
+        rolling = field_layered.is_rolling(self.config)
         m.batch_begin(batch['frame_validity_s'])
         try:
             while True:
@@ -1780,8 +1830,10 @@ class ContinuousJob:
                 holder = dict(set=False, pre=None)
                 if direct:
                     # 2026-12-09: after its release the arm waits there until this decides (direct or the return).
-                    m.cycle.after_release = lambda c, q, h=holder: self._next_start_decision(h, head, c, q)
-                self._execute(record, gate)
+                    decide = lambda c, q, h=holder: self._next_start_decision(h, head, c, q)
+                    if not rolling:
+                        m.cycle.after_release = decide
+                self._execute(record, gate, **(dict(field_decision=decide) if rolling and direct else {}))
                 self.arm_at_release = False
                 taken.append(current_box)
                 done = self._count_toward_limit() + 1
@@ -1791,7 +1843,7 @@ class ContinuousJob:
                 holder.update(pre=pre, set=True)
                 self._wait_cycle(record)            # raises JobEnded on anything but COMPLETE (preplan dropped in finally)
                 status = m.cycle.status()
-                if status.get('ended_at') == DIRECT_END:
+                if status.get('ended_at') in (DIRECT_END, WITHDRAW_END):
                     self.arm_at_release = True
                 source = 'BATCH_PREPLAN'
                 if status.get('grip_failed') and self.settings.get('grip_failed_target') is not None:
@@ -1924,16 +1976,26 @@ class ContinuousJob:
     def _direct_next(self, head, pre, status, record):
         """After a round of batch.next_carton_start RELEASE_POSE_DIRECT: the next round (plan, record, gate)
         when the cycle completed at the release pose and its plan was promoted, else the batch end reason."""
-        from ..single_carton.cycle import DIRECT_END
+        from ..single_carton.cycle import DIRECT_END, WITHDRAW_END
+        from ..single_carton import field_layered
         m = self.manager
         decision = status.get('next_carton') or {}
+        returned = status.get('ended_at') not in (DIRECT_END, WITHDRAW_END)
+        fallback = returned and pre.get('rolling') and decision.get('reason') in (
+            'NO_BOUNDED_READY_COST', 'NO_NET_GAIN')
+        if pre.get('rolling') and returned and not fallback:
+            pre['cancel'].set()
+        while pre.get('rolling') and pre['thread'].is_alive():
+            self._check_stop()
+            self._check_session()
+            pre['thread'].join(.05)
         pre['thread'].join()
         handle = pre.get('handle')
         self._event(kind='batch_preplan_finished', batch=self.batch_no, queue=pre['queue'], planned=handle is not None,
                     preplan_s=(pre.get('finished') or self.clock()) - pre['started'], waited_for_receiver=pre.get('waited_for_receiver'),
                     drop_envelope=pre.get('drop', 'KNOWN'), deadline_s=pre.get('deadline_s'), error=pre.get('error'),
-                    q_start_rule='PREVIOUS_CARTON_Q_RELEASE_DIRECT')
-        if status.get('ended_at') != DIRECT_END:
+                    q_start_rule=pre.get('start_rule','PREVIOUS_CARTON_Q_RELEASE_DIRECT'))
+        if returned and not (fallback and handle is not None):
             # The decider sent the arm back on the planned empty return: the plan made from the release pose is not used.
             self._event(kind='direct_next_not_taken', batch=self.batch_no, decision=decision)
             if handle is None:
@@ -1943,13 +2005,30 @@ class ContinuousJob:
             return 'DIRECT_NEXT_NOT_TAKEN'
         if handle is None:      # never with a DIRECT decision (it needs the plan); kept fail-closed
             return 'NEXT_NOT_PLANNED'
+        if pre.get('rolling'):
+            self._check_session()
+            self._check_stop()
+            if (self.clock()-head['frame_s'] > self.settings['batch']['frame_validity_s'] or
+                    self.clock()-handle['plan_ready_s'] > self.settings['plan_validity_s']):
+                return 'NEXT_NOT_PLANNED'
+            field_layered.check_handover(m,head,handle,pre['previous_task'])
+            previous_plan = m.plan
+            if fallback:
+                # The existing approach correction cannot change an approach via.
+                if handle['preplan'].preview['segments'][0]['package']['evidence']['planner']['approach_via']:
+                    return 'NEXT_NOT_PLANNED'
+                start = self._live_start(dict(q_start=m.plan['q_return'],segments=[{}]),
+                                         min(handle['deadline'],self.clock()+self.settings['plan_validity_s']))
+                if start['status']!='PASS' or self.clock()>=handle['deadline']:
+                    return 'NEXT_NOT_PLANNED'
+                decision = dict(decision,start_action='REPLAN_FROM_ACTUAL_JOINTS',q_actual=start['q_actual'])
         next_plan = handle['preplan'].plan
-        check = dict(result='PASS', rule='RELEASE_POSE_DIRECT', recheck=DIRECT_RECHECK, basis=self.settings['batch']['next_carton_start']['basis'],
+        check = dict(result='PASS', rule='REAUDIT_FROM_RETURN' if fallback else 'RELEASE_POSE_DIRECT', recheck=DIRECT_RECHECK, basis=self.settings['batch']['next_carton_start']['basis'],
                      batch=self.batch_no, next_target=next_plan['target']['id'], preplan_task_id=handle['task_id'],
                      cycle=dict(state=status.get('state'), release_confirmed=status.get('release_confirmed'), grip_failed=status.get('grip_failed'),
                                 ended_at=status.get('ended_at')),
                      decision=decision)
-        self._event(kind='next_carton_direct', **check)
+        self._event(kind='next_carton_after_return' if fallback else 'next_carton_direct', **check)
         try:
             plan = m.promote_preplan(handle); pre['handle'] = None
         except Exception as e:
@@ -1961,10 +2040,16 @@ class ContinuousJob:
             started = self.clock()
             try:
                 plan = m.replan_approach(decision['q_actual'])
+                if pre.get('rolling') and not fallback:
+                    if field_layered.compare_routes(previous_plan,plan,m.planner,0.)['route']!='DIRECT':
+                        raise ValueError('CORRECTED_ROUTE_NOT_FASTER')
             except Exception as e:
+                if pre.get('rolling'):
+                    m.reject(e)
                 self._event(kind='start_offset_replan_failed', batch=self.batch_no, reason=str(e)[:500])
                 return 'START_REPLAN_FAILED'
-            source = 'BATCH_PREPLAN_DIRECT_FROM_RELEASE_APPROACH_REPLANNED'
+            source = ('BATCH_PREPLAN_REAUDITED_FROM_RETURN' if fallback else
+                      'BATCH_PREPLAN_DIRECT_FROM_RELEASE_APPROACH_REPLANNED')
             self._event(kind='start_offset_replanned', batch=self.batch_no, target=plan['target']['id'], approach_replan_s=self.clock() - started)
         position = record['batch_position'] + 1
         observation_id = head['observation'].frame.observation_id

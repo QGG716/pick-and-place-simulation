@@ -27,13 +27,16 @@ def validate_prepared(observation,scene,targets):
             or ticket['observation']!=observation.frame.observation_id
             or ticket['start']!=list(observation.q_start) or ticket['geometry']!=digest(targets[0])):
         raise ValueError('FRESH_OFFLINE_PREPARATION_REQUIRED')
-    first=targets[0]
+    validate_bindings(targets[0], ticket.get("compact"))
+
+
+def validate_bindings(first, compact):
     alternate=first.get(top_grip.ALTERNATE_KEY)
     faces=[first['grip_face']]+([alternate['grip_face']] if alternate else [])
     upper=first['layer_measurement']['layer']=='UPPER'
     points=first['layered_points']
     if (faces not in ([['front']] if upper else [['top'],['front'],['top','front']])
-            or not 1<=len(points)<=(2 if ticket.get('compact') else 3) or any(bool(p['receiver'])!=lr.transverse(first['layer_measurement']) for p in points)
+            or not 1<=len(points)<=(2 if compact else 3) or any(bool(p['receiver'])!=lr.transverse(first['layer_measurement']) for p in points)
             or len({((p['receiver'] or {}).get('id'),tuple(p['xy'])) for p in points})!=len(points)
             or any(p['receiver'] and p['receiver']['id'] not in ('layout_part_356','layout_part_387') for p in points)
             or (alternate and (alternate['id']!=first['id'] or alternate['layered_points']!=points

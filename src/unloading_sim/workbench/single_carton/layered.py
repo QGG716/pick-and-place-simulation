@@ -6,6 +6,7 @@ from . import geometry as geo
 from . import top_grip as tg
 
 MODE = 'OFFLINE_LAYERED_PICK'
+FIELD = 'FIELD_LAYERED_PICK'
 KEY = 'layered_pick'
 
 
@@ -13,7 +14,7 @@ def settings(config):
     value = config.get(KEY)
     if value is None or value == {'mode': 'OFF'}:
         return None
-    if not isinstance(value, dict) or value.get('mode') != MODE:
+    if not isinstance(value, dict) or value.get('mode') not in (MODE,FIELD):
         raise ValueError('LAYERED_PICK_MODE_INVALID')
     for flag in ('lift_187_record_only','lift_transverse_record_only','prepare_per_layer','separate_preparation_budget','second_top_reachable_max_seals','direct_lazy_poses',
                  'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top',
@@ -33,7 +34,10 @@ def settings(config):
     z = value.get('upper_from_m')
     if type(z) not in (int, float) or not np.isfinite(z) or not 0 <= z <= 1:
         raise ValueError('LAYER_BOUNDARY_INVALID')
-    if not value.get('basis') or (value.get('lift') or {}).get('mode') != 'SIMULATED_BOARD':
+    if value.get('mode') == FIELD:
+        from .field_layered import check_settings
+        check_settings(config, value)
+    elif not value.get('basis') or (value.get('lift') or {}).get('mode') != 'SIMULATED_BOARD':
         raise ValueError('OFFLINE_SIMULATED_BOARD_REQUIRED')
     if (config.get('planning_module') != 'PYTHON' or
             config.get('cycle_structure', {}).get('mode') != 'OBSERVATION_RELEASE_SEPARATE' or

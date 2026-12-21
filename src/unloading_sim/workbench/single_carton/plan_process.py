@@ -59,7 +59,7 @@ RESOURCE_KEYS = frozenset({
     # owner events (mainline 917351e / 99cb6c2): never handed over, like PrePlan.promote's excluded set
     'resident_handback', 'record_start_gate',
     # the UI process's hook to this process (record_only_audits.runner PLAN_PROCESS, round 3 3.2), this process's mark
-    'remote_record_audits', 'in_plan_process',
+    'remote_record_audits', 'in_plan_process', 'layered_checks', 'direct_pose_ledgers',
 })
 
 
@@ -156,7 +156,13 @@ def serve(conn):
         planner.in_plan_process = True   # record_only_audits.runner PLAN_PROCESS: this process runs its own plans' audits
         planner.build()
         if config.get('resident_workers') is True and hasattr(planner, 'prewarm'):
-            planner.prewarm()
+            warm = planner.prewarm()
+            from . import field_layered
+            if field_layered.enabled(config) and warm is not None:
+                warm.join(240.)
+                if warm.is_alive() or planner.resident is None:
+                    raise RuntimeError('FIELD_SUCCESSOR_PREWARM_FAILED')
+                planner.resident.wait_ready(240.)
         if config.get('site_layout') is not None:
             from .site_layout import prebuild
             from .lift_height import reference_config
@@ -205,6 +211,15 @@ def serve(conn):
                 planner.next_drop_obstacle = req.get('next_drop_obstacle')
                 before = dict(planner.__dict__)
                 started = time.monotonic()
+                from . import field_layered
+                if field_layered.enabled(config):
+                    from .. import timing
+                    inputs=req['layer_inputs']
+                    def record(**event):
+                        timing.write_json(req['folder']/'field-layered-ticket.json',event,'field-layered-ticket.json')
+                    req['boxes'],req['scene'],req['selected']=field_layered.prepare(
+                        config,planner.release_policy,req['observation'],req['boxes'],inputs['result'],
+                        req['scene'],req['selected'],cancel.is_set,prior=inputs['prior'],removed=inputs['removed'],record=record)
                 pre = planner.plan_cycle_isolated(
                     req['observation'], req['boxes'], req['folder'], lambda message: send('progress', request_id, str(message)),
                     req['selected'], cancel.is_set, scene=req['scene'], fast_only=req['fast_only'], deadline=req.get('deadline'))
@@ -230,7 +245,11 @@ def serve(conn):
                         reply['sweep_error'] = f'{type(e).__name__}: {e}'[:300]
                     reply['sweep_s'] = time.monotonic() - sweep_started
                 payload = pickle.dumps(reply, protocol=pickle.HIGHEST_PROTOCOL)
-                send('done', request_id, len(payload), payload=payload)
+                preview=None
+                if field_layered.enabled(config):
+                    field_layered.check_plan(planner,pre.plan)
+                    preview=field_layered.route_preview(pre.plan)
+                send('done', request_id, len(payload), preview, payload=payload)
                 # Afterwards, as an in-process preplan handed over: the permits stay with the UI.
                 pre.discard('HANDED_TO_UI_PROCESS'); pre.wait_cleanup()
         except BaseException as e:
@@ -355,6 +374,7 @@ class PlanProcess:
             elif kind == 'done':
                 waiter = self.waiters.get(message[1])
                 if waiter is not None:
+                    waiter['preview'] = message[3]
                     waiter['payload'] = payload; waiter['received_s'] = time.monotonic(); waiter['event'].set()
             elif kind == 'record_done':
                 waiter = self.waiters.pop(message[1], None)
@@ -369,7 +389,7 @@ class PlanProcess:
                 if waiter is not None:
                     waiter['error'] = message[2:]; waiter['event'].set()
 
-    def plan(self, observation, boxes, folder, selected, cancelled, progress, scene, fast_only, deadline=None):
+    def plan(self, observation, boxes, folder, selected, cancelled, progress, scene, fast_only, deadline=None, layer_inputs=None):
         owner = self.owner
         if self.closed:
             raise RuntimeError('PLAN_PROCESS_CLOSED')
@@ -396,7 +416,7 @@ class PlanProcess:
             self.waiters[request_id] = waiter
             self.conn.send(('plan', request_id, dict(observation=observation, boxes=boxes, folder=folder, selected=selected,
                                                       scene=scene, fast_only=bool(fast_only), deadline=deadline, session=session,
-                                                      next_drop_obstacle=drop, job_scope=scope)))
+                                                      next_drop_obstacle=drop, job_scope=scope, layer_inputs=layer_inputs)))
         cancel_sent = False
         try:
             while not waiter['event'].wait(.02):
@@ -425,7 +445,9 @@ class PlanProcess:
                 status.update(status='INVALIDATED', planning_error='RuntimeError:CANCELLED')
                 raise RuntimeError('CANCELLED')
             status.update(status='PREPLANNED', received_s=waiter['received_s'], reply_bytes=len(waiter['payload']))
-            return ProcessPrePlan(owner, waiter['payload'], session, generation, status)
+            pre = ProcessPrePlan(owner, waiter['payload'], session, generation, status)
+            pre.preview = waiter.get('preview')
+            return pre
         finally:
             self.waiters.pop(request_id, None)
 

@@ -184,7 +184,10 @@ FORCED_CLOSE_STOP_WAIT_S=3.
 
 class TaskManager:
     def __init__(self,backend,service,vacuum,planner,model,calibration,config,notify=lambda *a:None):
-        if (config.get('layered_pick') or {}).get('mode') not in (None,'OFF'):
+        from . import layered
+        if (config.get('layered_pick') or {}).get('mode') == layered.FIELD:
+            layered.settings(config)
+        elif (config.get('layered_pick') or {}).get('mode') not in (None,'OFF'):
             raise ValueError('LAYERED_PICK_OFFLINE_ONLY')
         self.backend,self.service,self.vacuum,self.planner=backend,service,vacuum,planner
         self.model,self.calibration,self.config,self.notify=model,calibration,config,notify
@@ -395,7 +398,12 @@ class TaskManager:
     def _cycle_transition(self,cycle,state):
         """Cycle listener: release bookkeeping (decision L), capture at COMPLETE (decision Q), job wake-up (3c)."""
         if getattr(cycle,'release_s',None) is not None and (self.last_release or {}).get('task_id')!=cycle.task_id:
-            self.last_release=dict(monotonic_s=cycle.release_s,task_id=cycle.task_id,drop=released_drop_object(cycle.plan,cycle.task_id))
+            drop=released_drop_object(cycle.plan,cycle.task_id)
+            from . import field_layered
+            if field_layered.enabled(self.config):
+                try:drop=field_layered.landing_obstacle(cycle.plan,drop)
+                except (KeyError,ValueError):drop=None  # no planning until the receiver gate has cleared
+            self.last_release=dict(monotonic_s=cycle.release_s,task_id=cycle.task_id,drop=drop)
         # live_inference_during_cycle PAUSED (step 4a): no display-frame inference while the arm moves.
         if live_inference_paused(self.config):
             vision=self.vision()
@@ -807,16 +815,27 @@ class TaskManager:
             if self.phase!='TARGET_READY' or self.observation is None:
                 raise ValueError('请先完成有效观测；'+(self.reason or '点击准备观测并提供足够密封的实测可见面'))
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
-            self.phase='PLANNING';start=time.monotonic()
+            self.phase='PLANNING';start=time.monotonic();self.approach_deadline=None
+            from . import field_layered
+            boxes,scene=self.boxes,self.scene
+            if field_layered.enabled(self.config):
+                self.progress('分层抓取：核对实测带高、抓面和释放区域')
+                field_layered.require_live_height(self)
+                boxes,scene,selected=field_layered.prepare(
+                    self.config,self.planner.release_policy,self.observation,boxes,self.result,scene,
+                    selected,self.stop_event.is_set,record=self.journal)
+                start=time.monotonic()
             # Optional unified planning deadline: one absolute monotonic time
             # from this entry; absent keeps every request and timeout unchanged.
             budget=self.config.get('planning_deadline_s')
-            deadline=None if budget is None else entered+float(budget)
+            deadline=None if budget is None else (start if field_layered.enabled(self.config) else entered)+float(budget)
             prepared_cycle={}
             journal=self.journal;task_id=self.task_id
             observation=self.observation;generation=observation.generation
             def finish(plan,guard):
                 guard('CYCLE_READY')
+                if field_layered.enabled(self.config):
+                    journal(kind='field_plan_checked',release=field_layered.check_plan(self.planner,plan))
                 def pending_record(**event):
                     if event.get('state')=='PLAN_READY':event=dict(event,state='PREPARED_PENDING_COMMIT')
                     journal(**event)
@@ -837,8 +856,8 @@ class TaskManager:
                 if generation!=self.backend.observation_generation:raise ValueError('PLAN_INVALIDATED')
                 cycle.record=journal;prepared_cycle['cycle']=cycle
             with timing.span('prepare_plan.plan_cycle'):
-                self.plan=self.planner.plan_cycle(observation,self.boxes,self.folder,self.progress,selected,self.stop_event.is_set,
-                                                  scene=self.scene,finalize=finish,**({} if deadline is None else dict(deadline=deadline)))
+                self.plan=self.planner.plan_cycle(observation,boxes,self.folder,self.progress,selected,self.stop_event.is_set,
+                                                  scene=scene,finalize=finish,**({} if deadline is None else dict(deadline=deadline)))
             if self.stop_event.is_set() or generation!=self.backend.observation_generation:raise ValueError('PLAN_INVALIDATED')
             if deadline is not None and time.monotonic()>=deadline:
                 from .planner import PlanningBudgetExhausted
@@ -903,7 +922,17 @@ class TaskManager:
             if self.observation.generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             flush_task_records(self)
             self._memory_gate()
-            self._lift_gate()
+            from . import field_layered
+            if field_layered.enabled(self.config):
+                field_layered.require_live_height(self)
+                field_layered.check_plan(self.planner,self.plan)
+                if (self.plan.get('receiver_drop_assumption') or {}).get('conditional_detach'):
+                    gate=self.cycle.transfer_gate
+                    previous=self.plan['receiver_drop_assumption']['previous_drop']
+                    if (gate is None or gate['evidence']['source_task_id']!=previous['source_task_id']
+                            or not gate['remaining_s']()<=0):
+                        raise ValueError('MISSING_OR_CLOSED_PREVIOUS_RECEIVER_GATE')
+            else:self._lift_gate()
             # ui_gc COLLECT_FREEZE_BEFORE_CYCLE (round 3 task 3.2): the arm is at rest (PLAN_READY);
             # one collection, then everything alive is frozen out of the collected generations.
             recorder=getattr(self,'gc_recorder',None)
@@ -1176,7 +1205,7 @@ class TaskManager:
                             world_tcp_start=tuple(map(tuple,np.asarray(self.model.tcp(np.asarray(q_start,float)),float))),
                             **({} if return_j1_rad is None else dict(return_j1_rad=float(return_j1_rad))))
         meta=dict(observation.metadata(),batch=batch,batch_head_task_id=head['task_id'],
-                  q_start_rule='PREVIOUS_CARTON_Q_RETURN' if return_j1_rad is None else 'PREVIOUS_CARTON_Q_RELEASE_DIRECT')
+                  q_start_rule=batch.get('start_rule','PREVIOUS_CARTON_Q_RETURN' if return_j1_rad is None else 'PREVIOUS_CARTON_Q_RELEASE_DIRECT'))
         timing.write_json(folder/'observation.json',meta,'observation.json',indent=2)
         timing.write_json(folder/'result.json',dict(task_id=task_id,physical_result='NOT_RUN'),'result.json')
         timing.write_json(folder/'site-scene.json',scene,'site-scene.json')
@@ -1194,10 +1223,24 @@ class TaskManager:
             from .planner import fast_planning
             # In-batch plans use the fast tier only (decision N): no slow fallback inside a batch.
             fast_only=fast_planning(self.config) is not None
+            from . import field_layered
+            extra={}
+            if field_layered.enabled(self.config):
+                if self.plan_process is None or not batch.get('taken') or deadline is None:
+                    raise ValueError('FIELD_ROLLING_NEEDS_BOUNDED_PROCESS')
+                removed=[b for b in head['boxes'] if b['id'] in batch['taken']]
+                prior=self.plan['target']
+                if prior['id']!=batch['taken'][-1] or head['observation'].lift_state!=observation.lift_state:
+                    raise ValueError('PREPLAN_PREDECESSOR_CHANGED')
+                from types import SimpleNamespace
+                masks=SimpleNamespace(masks=head['result'].masks,
+                    observation_id=getattr(head['result'],'observation_id',observation.frame.observation_id))
+                extra['layer_inputs']=dict(prior=prior,removed=removed,result=masks)
+                deadline=started+(deadline-started)/max(1,len(batch.get('remaining',selected)))
             if self.plan_process is not None:
                 # batch_preplan_process SEPARATE_PROCESS: the same task in the planning process; this
                 # process only waits on its socket (no GIL held) while a cycle may be supervised here.
-                pre=self.plan_process.plan(observation,boxes,folder,selected,cancelled,progress,scene,fast_only,deadline=deadline)
+                pre=self.plan_process.plan(observation,boxes,folder,selected,cancelled,progress,scene,fast_only,deadline=deadline,**extra)
                 journal(kind='batch_preplan_process',status=dict(pre.status),process=self.plan_process.status())
             else:
                 pre=self.planner.plan_cycle_isolated(observation,boxes,folder,progress,selected,cancelled,scene=scene,
@@ -1215,14 +1258,21 @@ class TaskManager:
             raise
         journal(kind='planning',duration_s=time.monotonic()-started,full_path='PASS',scope='BATCH_PREPLAN_STAGED_NOT_PUBLISHED')
         return dict(task_id=task_id,folder=folder,journal=journal,preplan=pre,observation=observation,boxes=boxes,scene=scene,
-                    plan_ready_s=time.monotonic(),batch=batch)
+                    plan_ready_s=time.monotonic(),batch=batch,deadline=deadline)
     def replan_approach(self,q_now):
         """6d item 6: the promoted plan's approach again from the actual joints (planner.plan_approach_from)."""
         self._enter()
         try:
             c=self.cycle
             if c is None or c.state!='PLAN_READY':raise ValueError('APPROACH_REPLAN_NEEDS_A_READY_PLAN')
-            plan=self.planner.plan_approach_from(q_now,self.plan,self.folder,self.progress,self.stop_event.is_set)
+            until=getattr(self,'approach_deadline',None)
+            def cancelled():
+                return self.stop_event.is_set() or (until is not None and time.monotonic()>=until)
+            if cancelled():raise ValueError('NO_APPROACH_REPLAN_BUDGET')
+            plan=self.planner.plan_approach_from(q_now,self.plan,self.folder,self.progress,cancelled)
+            if cancelled():
+                self.planner.authority.invalidate()
+                raise ValueError('APPROACH_REPLAN_TIMEOUT')
             from .cycle import dry_run_policy,grip_failure_policy
             cycle=Cycle(self.service,self.vacuum,self.config['vacuum'],self.journal,self.check_contact,self.check_release,physical_io=True,
                         dry_run=dry_run_policy(self.config),grip_failure=grip_failure_policy(self.config))
@@ -1249,6 +1299,11 @@ class TaskManager:
             if c is not None and c.state!='COMPLETE':raise ValueError('PREVIOUS_CYCLE_NOT_COMPLETE:'+str(c.state))
             if handle['observation'].generation!=self.backend.observation_generation:raise ValueError('OBSERVATION_INVALIDATED')
             pre=handle['preplan']
+            from . import field_layered
+            if field_layered.enabled(self.config):
+                if self.lift_height_changed(handle['observation']):
+                    raise ValueError('HEIGHT_CHANGED_REOBSERVE_REPLAN')
+                field_layered.check_plan(self.planner,pre.plan)
             with timing.span('batch.promote'):plan=pre.promote()
             journal=handle['journal']
             from .cycle import dry_run_policy,grip_failure_policy
@@ -1265,6 +1320,7 @@ class TaskManager:
                 self.observation=handle['observation'];self.boxes=list(handle['boxes']);self.scene=handle['scene']
                 self.plan=plan;self.cycle=cycle;self.phase='PLAN_READY';self.reason=''
                 self.plan_validity_origin_s=handle['plan_ready_s']
+                self.approach_deadline=handle.get('deadline') if field_layered.enabled(self.config) else None
             if old is not None and old is not journal:old.close()
             journal(kind='batch_promoted',batch=handle['batch'],plan_age_s=time.monotonic()-handle['plan_ready_s'],
                     **({'plan_process':dict(pre.status)} if getattr(pre,'payload',None) is not None else {}))
@@ -1281,6 +1337,11 @@ class TaskManager:
         if not check['valid']:raise ValueError('ACTUAL_CONTACT_POSE_NOT_SEALED')
     def check_release(self,q,plan):
         b=plan['binding']['physical_cycle'];result=self.planner.release_check(q,np.asarray(b['attachment']),plan['target'],b.get('release_world',[]))
+        from . import field_layered
+        if field_layered.enabled(getattr(self,'config',None)):
+            if self.lift_height_changed(self.observation):
+                raise ValueError('HEIGHT_CHANGED_REOBSERVE_REPLAN')
+            result['field_layered']=field_layered.release_geometry(self.planner,plan,q)
         self.journal(kind='actual_return_release_pose',q_actual=q.tolist(),check=result)
     def reject(self,error,background=False):
         self.reason=str(error);self.phase='FAILED';self.planner.authority.invalidate()

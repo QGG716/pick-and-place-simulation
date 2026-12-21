@@ -174,7 +174,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         for key in ('ipc_executors','search_counts','scene_handles'):setattr(task,key,{})
         task.abandoned=set();task.search_thread=None;task.client=None;task.evidence=None;task.cleanup_threads=[];task.cleanup_errors=[]
         task.record_thread=getattr(owner,'record_thread',None)
-        task.fast_only=False
+        task.fast_only=False;task.in_batch_preplan=False
         for key,value in (options or {}).items():setattr(task,key,value)   # e.g. fast_only for in-batch plans (decision N)
         task.pool_lock=threading.Lock();task.scene_lock=threading.Lock();task.build_lock=threading.RLock()
         task.files=dict(owner.files);task.hash_cache=dict(owner.hash_cache)

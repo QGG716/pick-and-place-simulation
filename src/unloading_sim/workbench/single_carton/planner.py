@@ -4765,7 +4765,9 @@ class SinglePlanner(EmptyPlanner):
         # segment is executable only behind the cycle's receiver gate.
         if (getattr(self,'layered_active',False) and self.drop_obstacle and
                 self.site['layered_pick'].get('direct_layer_pair') and
-                self.drop_obstacle.get('offline_layer_pair') and not self.conditional_layer_detach):
+                (self.drop_obstacle.get('offline_layer_pair') or
+                 (self.site['layered_pick']['mode']=='FIELD_LAYERED_PICK' and self.drop_obstacle.get('field_layer_pair')
+                  and getattr(self,'in_batch_preplan',False))) and not self.conditional_layer_detach):
             identity = self.drop_obstacle['object']['id']
             blocked = [x for x in r['rejected'] if identity in x['reason']]
             if blocked:
@@ -6680,7 +6682,7 @@ class SinglePlanner(EmptyPlanner):
         Every failure is appended to ``failures``. No permit is issued here.
         """
         failures=[] if failures is None else failures
-        if ((getattr(self,'site',None) or {}).get('layered_pick') or {}).get('mode')=='OFFLINE_LAYERED_PICK' and not getattr(self,'layered_active',False):
+        if ((getattr(self,'site',None) or {}).get('layered_pick') or {}).get('mode') in ('OFFLINE_LAYERED_PICK','FIELD_LAYERED_PICK') and not getattr(self,'layered_active',False):
             raise ValueError('FRESH_OFFLINE_PREPARATION_REQUIRED')
         self.wrist_reference=list(q)
         if self.cycle_policy is not None:
@@ -6986,7 +6988,13 @@ class SinglePlanner(EmptyPlanner):
         self.layered_active=layered_settings(self.site) is not None
         if self.layered_active:
             from .layered_job import validate_prepared
-            validate_prepared(observation,scene,selected_targets(boxes,selected))
+            from . import field_layered
+            if field_layered.enabled(self.site):
+                field_layered.validate(self.site,observation,scene,selected_targets(boxes,selected),
+                                       bool(getattr(self,'in_batch_preplan',False)))
+                self.direct_pose_ledgers = {}
+            else:
+                validate_prepared(observation,scene,selected_targets(boxes,selected))
             self.layered_blocked=set()
             from .layered_audit import IdenticalChecks
             self.layered_checks=IdenticalChecks() if self.site['layered_pick'].get('reuse_identical_audits') else None
@@ -7084,6 +7092,8 @@ class SinglePlanner(EmptyPlanner):
                 # One target of the order (the serial loop body; multi_target_planning
                 # also runs it on a speculative copy of this planner, decision 5c).
                 if self.layered_active and box['id'] in owner.layered_blocked:return None,shared_world
+                if self.layered_active and field_layered.enabled(self.site):
+                    field_layered.configure_cycle(owner,box)
                 owner.fast_tier=tier=='FAST'
                 if tier=='FULL' and not owner.fast_record.get('full_chain_fallback'):
                     owner.fast_record['full_chain_fallback']='FULL_CHAIN_FALLBACK'
