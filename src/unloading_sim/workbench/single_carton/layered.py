@@ -58,6 +58,9 @@ def settings(config):
         low_detach_settings(value['low_carton_detach'])
         if (config.get('cycle_structure') or {}).get('loaded_motion')!='DETACH_TRANSFER_ONE_SEGMENT':
             raise ValueError('LOW_CARTON_DETACH_REQUIRES_MERGED_TRANSFER')
+    if 'measured_detach_priority' in value:
+        from .detach_priority import validate
+        validate(value)
     tg.envelope_settings(value['rebound_face_envelope'])
     return value
 

@@ -1,0 +1,174 @@
+{
+  "physical_execution": "NOT_RUN",
+  "results": {
+    "base4": {
+      "target": "9d0e08e9-1fde-4ffb-8a20-39dde0b914ac-carton-4",
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "planned_grasps": 1,
+      "pulls": 2,
+      "seconds": 10.777840814997035
+    },
+    "new4": {
+      "target": "9d0e08e9-1fde-4ffb-8a20-39dde0b914ac-carton-4",
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "planned_grasps": 1,
+      "match": {
+        "source": "9d0e08e9 第四层右箱",
+        "profile": "TOP_GRIP_FRONT_PULL_060MM",
+        "previous_rank": 2,
+        "wait_for_landing": false,
+        "differences": {
+          "center_m": 0.0,
+          "size_m": 0.0,
+          "top_m": 0.0,
+          "contact_deg": 0.0
+        },
+        "limits": {
+          "center_m": 0.025,
+          "size_m": 0.02,
+          "top_m": 0.02,
+          "contact_deg": 10.0
+        }
+      },
+      "pulls": 1,
+      "seconds": 5.530322875005368,
+      "identical_joint_samples_per_stage": [
+        568,
+        254,
+        1841,
+        548
+      ]
+    },
+    "alt4": {
+      "target": "81db0e1e-0f3d-4bff-b495-05576d8773c2-carton-1",
+      "profile": "TOP_GRIP_FRONT_PULL_060MM",
+      "planned_grasps": 1,
+      "match": {
+        "source": "9d0e08e9 第四层右箱",
+        "profile": "TOP_GRIP_FRONT_PULL_060MM",
+        "previous_rank": 2,
+        "wait_for_landing": false,
+        "differences": {
+          "center_m": 0.001597370016242221,
+          "size_m": 0.0013181701024821413,
+          "top_m": 0.0008614457760548339,
+          "contact_deg": 0.20521087659269543
+        },
+        "limits": {
+          "center_m": 0.025,
+          "size_m": 0.02,
+          "top_m": 0.02,
+          "contact_deg": 10.0
+        }
+      },
+      "pulls": 1,
+      "seconds": 9.622767111002759
+    },
+    "new5": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-1",
+      "profile": "BASE_Z_THEN_BASE_X",
+      "planned_grasps": 1,
+      "match": {
+        "source": "6efe0083 第五层中箱",
+        "profile": "BASE_Z_THEN_BASE_X",
+        "previous_rank": 1,
+        "wait_for_landing": false,
+        "differences": {
+          "center_m": 0.0,
+          "size_m": 0.0,
+          "top_m": 0.0,
+          "contact_deg": 0.0
+        },
+        "limits": {
+          "center_m": 0.025,
+          "size_m": 0.02,
+          "top_m": 0.02,
+          "contact_deg": 10.0
+        }
+      },
+      "pulls": 1,
+      "seconds": 10.926629662004416,
+      "identical_joint_samples_per_stage": [
+        970,
+        254,
+        2132,
+        557
+      ]
+    },
+    "baseNext5": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-3",
+      "profile": "BASE_Z_THEN_BASE_X",
+      "planned_grasps": 1,
+      "pulls": 2,
+      "seconds": 9.191218268999364
+    },
+    "next5": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-3",
+      "profile": "BASE_Z_THEN_BASE_X",
+      "planned_grasps": 1,
+      "match": {
+        "source": "6efe0083 第五层右箱接续",
+        "profile": "BASE_Z_THEN_BASE_X",
+        "previous_rank": 1,
+        "wait_for_landing": true,
+        "differences": {
+          "center_m": 0.0,
+          "size_m": 0.0,
+          "top_m": 0.0,
+          "contact_deg": 0.0
+        },
+        "limits": {
+          "center_m": 0.025,
+          "size_m": 0.02,
+          "top_m": 0.02,
+          "contact_deg": 10.0
+        }
+      },
+      "pulls": 1,
+      "seconds": 13.22127084499516,
+      "conditional_detach": true,
+      "identical_joint_samples_per_stage": [
+        535,
+        254,
+        2179,
+        1281
+      ]
+    },
+    "repeatNext5": {
+      "target": "6efe0083-a3a2-490f-a56b-28ed1e96c65d-carton-3",
+      "profile": "BASE_Z_THEN_BASE_X",
+      "planned_grasps": 1,
+      "match": {
+        "source": "6efe0083 第五层右箱接续",
+        "profile": "BASE_Z_THEN_BASE_X",
+        "previous_rank": 1,
+        "wait_for_landing": true,
+        "differences": {
+          "center_m": 0.0,
+          "size_m": 0.0,
+          "top_m": 0.0,
+          "contact_deg": 0.0
+        },
+        "limits": {
+          "center_m": 0.025,
+          "size_m": 0.02,
+          "top_m": 0.02,
+          "contact_deg": 10.0
+        }
+      },
+      "pulls": 1,
+      "seconds": 11.65068350599904,
+      "conditional_detach": true,
+      "identical_joint_samples_per_stage": [
+        535,
+        254,
+        2179,
+        1281
+      ]
+    },
+    "left5": {
+      "status": "REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP",
+      "remaining_mm": -13.998230908428834
+    }
+  }
+}

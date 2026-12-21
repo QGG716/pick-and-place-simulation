@@ -4562,7 +4562,7 @@ class SinglePlanner(EmptyPlanner):
             local_stop.set()
             if pool is not None:pool.shutdown(wait=True)
     def _plan_candidate_chain(self,q,world,box,candidate,sub,screened,progress,cancelled,clients,reuse,
-                              concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool):
+                              concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool,*,retry_zx=None):
         approach_future=empty_future=None
         approach_ompl=bool(screened.get('approach_ompl'))
         via=None if approach_ompl else (screened.get('screen') or {}).get('approach_via')
@@ -4612,10 +4612,18 @@ class SinglePlanner(EmptyPlanner):
         excluded={x['profile'] for x in r['rejected']}
         profiles=list(self.allowed_detach_goals(r['actual'],box,candidate))
         from .layered import low_detach, LOW_DETACH
+        from . import detach_priority
+        match=retry_path=None
         if getattr(self,'layered_active',False):
             zx=low_detach(self.site['layered_pick'],box)
             if zx is not None:
                 profiles.insert(0,(LOW_DETACH,zx))
+            refs=self.site['layered_pick'].get(detach_priority.KEY)
+            if refs:
+                match=detach_priority.promote(refs,profiles,box,r['qc'],bool(self.drop_obstacle))
+                if match:
+                    self.write_evidence(sub/'detach-priority.json',match,'detach-priority.json')
+                    progress(f"实测方案匹配 {match['source']}，优先验证 {match['profile']}")
         side_setting=side_detach.policy(self.site) if (observation_cycle(self) and cycle_structure.merged_loaded(self.cycle_policy)) else None
         if side_setting is not None:
             # detach_side_step (user decision 2026-12-10 "按这个做"): after every straight profile, a wall-side carton
@@ -4628,7 +4636,16 @@ class SinglePlanner(EmptyPlanner):
             # attached box; the first whose whole chain passes is used.
             record='detach' if name=='OUTWARD' else 'detach-'+name.lower()
             try:
-                if name==LOW_DETACH:
+                if name==LOW_DETACH and retry_zx is not None and self.conditional_layer_detach:
+                    # The occupied-scene audit actually failed on this landing.
+                    # Re-check the same knots under the existing before-grip gate.
+                    context=self.context(r['qc'],world,box,candidate,'detach',r['attachment'],r['original'])
+                    extraction=detach_priority.fresh_check(retry_zx,context)
+                    hook=getattr(self,'segment_ready_hook',None)
+                    if hook is not None and getattr(_LOOP_REFERENCE,'planner',None)!=id(self):
+                        hook(sub,extraction)
+                    progress('同一候选复用刚生成的抬升外拉路径，重新检查清空后的场景')
+                elif name==LOW_DETACH:
                     extraction=self.plan_corner_detach(r,world,box,candidate,goal,scale,sub,progress,cancelled,plan,primary)
                 elif name==side_detach.PROFILE:
                     extraction=self.plan_side_detach(r,world,box,candidate,r['side_step'],scale,sub,progress,cancelled,plan,primary)
@@ -4662,6 +4679,9 @@ class SinglePlanner(EmptyPlanner):
                         # Retry with the same existing wait-before-grip condition
                         # before searching other profiles. No change to approach,
                         # contact, or the execution gate for the previous carton.
+                        if (match and match['wait_for_landing'] and not extraction.get('audit_parts')
+                                and detach_priority.landing_conflict(e.error,box['id'],self.drop_obstacle['object']['id'])):
+                            retry_path=extraction
                         progress('先抬升再外拉受上箱落点限制，复核空载等清空后的路径')
                         break
                     progress(f'脱垛 {name} 的发送审计未通过，放弃这一档（未再为它选释放点）')
@@ -4814,7 +4834,7 @@ class SinglePlanner(EmptyPlanner):
                 r['rejected']=[x for x in r['rejected'] if x not in blocked]
                 r['region_tried']=[x for x in r.get('region_tried',[]) if x['profile'] not in {y['profile'] for y in blocked}]
                 return self._plan_candidate_chain(q,world,box,candidate,sub,screened,progress,cancelled,clients,r,
-                                                  concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool)
+                                                  concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool,retry_zx=retry_path)
         raise SegmentRejected('detach','detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
     def can_retry_after_clearing(self):
         return (getattr(self,'layered_active',False) and self.drop_obstacle and
