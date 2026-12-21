@@ -477,6 +477,16 @@ class SingleWorkbench(Workbench):
         text=('任务已停止，吸具被视为“可能持箱”。真空复位将发送释放指令，并按释放门限确认压力回升'
               f"（≥ {m.config['vacuum']['release_above_kpa']:g} kPa，保持 {m.config['vacuum']['release_dwell_s']:g} s）。\n"
               '机械臂不会运动。若吸盘上确有箱子，释放后箱子会脱开：请先到现场确认箱子不会掉落伤人或损坏。\n确认现在释放？')
+        from .vacuum import debug_removal
+        if debug_removal(m.config['vacuum']):
+            task=m.cycle.task_id
+            text=('关泵调试，机械臂已停止。请目视确认吸具空载、箱子已移走。确认后将尝试发释放指令，'
+                  '即使压力或阀门异常，也会按现场确认解除持箱锁定。此操作不会移动机械臂。'
+                  '若仍有箱子或看不清，请取消。已确认空载并复位？')
+            if not messagebox.askokcancel('现场确认吸具空载',text,parent=self.root,icon='warning',default='cancel'):
+                self.details.set('已取消真空复位，未发送阀门指令。');return
+            self.job('vacuum_reset_done',lambda:m.vacuum_reset(confirmed_empty_task=task))
+            return
         if not messagebox.askokcancel('确认真空复位',text,parent=self.root):
             self.details.set('已取消真空复位，未发送阀门指令。');return
         self.job('vacuum_reset_done',m.vacuum_reset)
@@ -501,7 +511,9 @@ class SingleWorkbench(Workbench):
             self.notice.set(m.reason)
         if not valid():return cancel()
         if empty_task:
-            warning=('吸具 1 号通道报告 −1000 kPa，无法判断是否持箱。请在现场目视检查吸盘和吸具下方。\n'
+            prefix=('关泵调试中，压力只作记录。' if value.get('debug_external_removal') else
+                    '吸具 1 号通道报告 −1000 kPa，无法判断是否持箱。')
+            warning=(prefix+'请在现场目视检查吸盘和吸具下方。\n'
                      '如果仍有箱子或看不清，请取消。此步仅确认空载，机械臂不会运动。\n\n已亲眼确认吸具空载？')
             if (m.task_id!=empty_task or not messagebox.askyesno('现场确认吸具空载',warning,
                     parent=self.root,icon='warning',default='no') or not valid()):
@@ -700,7 +712,9 @@ class SingleWorkbench(Workbench):
             elif kind=='reset_done' and value.get('state')=='AT_OBSERVATION_START':
                 self.details.set(f"已到观测起点，最大关节偏差 {value['max_error_deg']:.3f}°。请重新“准备观测”。")
             elif kind=='vacuum_reset_done':
-                if value['outcome']=='RELEASE_CONFIRMED':
+                if value['outcome']=='OPERATOR_CONFIRMED_EMPTY':
+                    text='关泵调试，已按现场目视确认解除持箱锁定。'+('释放指令已写入。' if value['valve_write_ok'] else '释放指令写入失败，已记录。')
+                elif value['outcome']=='RELEASE_CONFIRMED':
                     text=(f"真空复位完成：阀门后 {value['confirmed_after_valve_s']:.2f} s 确认释放（{value['pressure_kpa']:.1f} kPa），已解除持箱锁定。"
                           '可退出、做真空实测，或点“↺ 复位回起点”。')
                 else:
@@ -754,7 +768,11 @@ class SingleWorkbench(Workbench):
         if self.backend.device_state('robot')!='数据有效':blockers.append('机械臂数据无效')
         from .cycle import dry_run_policy
         dry_run=dry_run_policy(self.config_single)
-        if dry_run is None and self.backend.device_state('vacuum')!='数据有效':blockers.append('真空数据无效')
+        from .vacuum import debug_removal
+        if debug_removal(self.config_single.get('vacuum')):
+            try:m.vacuum.check_shared_board()
+            except ValueError as exc:blockers.append('升降或共用板卡异常 '+str(exc))
+        elif dry_run is None and self.backend.device_state('vacuum')!='数据有效':blockers.append('真空数据无效')
         if m.lift is not None:
             blockers+=m.lift.readiness()[:1]
             if m.lift.height is not None and not m.lift.height.calibrated:blockers.append('升降高度未标定（“剪叉升降…”）')

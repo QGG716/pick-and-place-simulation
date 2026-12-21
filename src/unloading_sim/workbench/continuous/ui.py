@@ -26,6 +26,7 @@ from tkinter import ttk
 from ..stable_ui import StableStringVar, fixed_text
 from ..single_carton import ui as single_ui
 from ..single_carton.ui import SingleWorkbench
+from ..single_carton.vacuum import debug_removal
 from .job import ContinuousJob, config_issues, settings as job_settings, END_REASONS
 
 # Execute-button blockers that belong to the operator's manual single-cycle
@@ -276,7 +277,11 @@ class ContinuousWorkbench(SingleWorkbench):
                    f'释放后{"等待 %.1f s 落箱自动清空" % settings["receiver_clearing"]["clearing_time_s"] if settings["receiver_clearing"]["mode"] == "USER_CONFIRMED_SELF_CLEARING" else "等待你确认落箱位已清空"}，再拍新帧开始下一轮。\n')
                 + '任一轮未完成、设备或会话变化、没有可抓目标或没有完整计划时作业结束，不自动恢复。\n'
                 '请手持急停。确认现在开始？')
-        if not messagebox.askokcancel('确认开始作业', text, parent=self.root):
+        if debug_removal(config.get('vacuum')):
+            text=(f'关泵调试 · {count} 箱。确认真空泵已关闭，真空阀仍会按流程动作。压力、吸放和阀写入异常仅记录。\n'
+                  '每箱按现场已移走处理，可能从释放位直接去下一箱。请确保移箱安排可靠，人员远离运动区域。\n'
+                  '若箱子未移走或现场有人进入，立即停止作业。请手持急停。确认开始调试？')
+        if not messagebox.askokcancel('确认开始作业', text, parent=self.root,default='cancel'):
             self.details.set('已取消，未开始作业。')
             return
         self.previewed = False
@@ -355,6 +360,8 @@ class ContinuousWorkbench(SingleWorkbench):
         head = (f'作业 {status["job_id"][:8]} · {JOB_STATES.get(status["state"], status["state"])} · '
                 + (f'已完成 {status["completed"]}/{status["max_cartons"]} 箱' if not status.get('pressure_record_only') else
                  f'已走完 {status["flow_completed"]}/{status["max_cartons"]} 箱（压力显示吸住 {status["completed"]} 箱）'))
+        if debug_removal(self.config_single.get('vacuum')):
+            head = '关泵调试 · 真空故障仅记录 · 外部移箱  |  ' + head
         if status.get('batch'):
             # Batch pick (6h): batch and position; one view until the user's view table (6f).
             head += f' · 第 {status["batch"]} 批第 {status.get("batch_position") or 1} 箱 · 下一视角：同一视角（视角表未提供）'

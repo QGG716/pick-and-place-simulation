@@ -307,6 +307,17 @@ class SingleBackend(ControlledBackend):
             if device=='camera':self.auto_camera=True
         return super().command(device,action,*args)
     def invalidate_device(self,device):
+        # A dedicated valve board supplies no geometric data. Only in the
+        # external-removal procedure can its loss leave the scene intact.
+        if device=='vacuum':
+            owner=getattr(self.workers['vacuum'].device,'owner',None)
+            if getattr(owner,'debug_enabled',False) and owner.lift is None:
+                cutoff=time.monotonic_ns()
+                self.pressure=None
+                self.sample_cutoff[device]=cutoff
+                owner.min_received_s=cutoff/1e9
+                self.log('关泵调试，独立真空板连接变化已记录，保留当前观测和预规划')
+                return
         super().invalidate_device(device)
         # Revoke the association session, not just the last visible result.
         # Every device must contribute a receipt newer than this transition.

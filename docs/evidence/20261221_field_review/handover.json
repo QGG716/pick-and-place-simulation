@@ -1,0 +1,57 @@
+{
+  "scope": "DECISION_REPLAY_ONLY_STABLE_SESSION_AND_HEIGHT_ASSUMED",
+  "motion": "NOT_RUN",
+  "previous": {
+    "action": "RETURN",
+    "reason": "PRESSURE_UNCONFIRMED_REOBSERVE"
+  },
+  "debug": {
+    "next_target": "81db0e1e-0f3d-4bff-b495-05576d8773c2-carton-1",
+    "preplan_task_id": "666c7ae6702f4f13adace754b798a733",
+    "frame_age_s": 29.92375036700105,
+    "plan_age_s": 4.184864259001188,
+    "start_offset_deg": 0.04854246598058703,
+    "start_limit_deg": 0.5,
+    "start_hard_cap_deg": 0.5,
+    "comparison": {
+      "direct": {
+        "stages_s": {
+          "approach": 3.3000000000000003,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.215,
+          "return_empty": 2.735
+        },
+        "empty_s": 0.0,
+        "ready_s": 0.0,
+        "uncovered_s": 0.0,
+        "feedback_s": 0.0,
+        "clear_wait_s": 0.0,
+        "grip_s": 4.565,
+        "remaining_s": 16.515
+      },
+      "via_return": {
+        "stages_s": {
+          "approach": 2.8268187747028444,
+          "contact": 1.2650000000000001,
+          "detach_transfer": 9.215,
+          "return_empty": 2.735
+        },
+        "empty_s": 2.04,
+        "ready_s": 0.0,
+        "uncovered_s": 0.0,
+        "feedback_s": 0.0,
+        "clear_wait_s": 0.0,
+        "grip_s": 6.131818774702845,
+        "remaining_s": 18.081818774702842
+      },
+      "saving_s": 1.566818774702842,
+      "route": "DIRECT",
+      "extra_wait_s": 0.0,
+      "reason": "POSITIVE_NET_GAIN"
+    },
+    "action": "DIRECT",
+    "reason": "NEXT_PLAN_READY",
+    "start_action": "NONE"
+  },
+  "ready_before_decision_s": 4.184864259001188
+}

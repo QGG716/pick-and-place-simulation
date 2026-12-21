@@ -162,7 +162,8 @@ def segment(stage,seconds):
 
 
 @pytest.mark.parametrize('approach,action',[(1.,'DIRECT'),(6.,'RETURN')])
-def test_roll_uses_only_preview_and_rechecks_the_promoted_content(approach,action):
+@pytest.mark.parametrize('debug',[False,True])
+def test_roll_uses_only_preview_and_rechecks_the_promoted_content(approach,action,debug):
     cfg=config()
     previous=dict(q_release=[0.]*6,q_return=[0.]*6,
                   segments=[segment('detach_transfer',2.),segment('return_empty',3.)])
@@ -180,6 +181,22 @@ def test_roll_uses_only_preview_and_rechecks_the_promoted_content(approach,actio
     job=ContinuousJob.__new__(ContinuousJob)
     job.manager=manager;job.config=cfg;job.settings=cfg['continuous_job'];job.stop_requested=Event();job.clock=lambda:10.
     c=NS(grip_failed=False,clock=job.clock,entered=10.,record_only=None,release_s=6.,plan=previous)
+    if debug:
+        from unloading_sim.workbench.single_carton.vacuum import DEBUG_REMOVAL, PRESSURE_RECORD_ONLY_MODE
+        c.record_only=dict(mode=PRESSURE_RECORD_ONLY_MODE,grip_dwell_s=.7,release_dwell_s=.6,basis='test')
+        cfg['vacuum']=dict(pressure_record_only=c.record_only,debug_carton_removal=dict(mode=DEBUG_REMOVAL,basis='test'))
+        c.vacuum=NS(holding=False,check_shared_board=lambda:None)
+        c.debug_removal=True
+        c.release_attempted=c.release_confirmed=True
+        c.release_sent=False
+        c.pressure_evidence=lambda:dict(held=None,released=None)
+        c.record=lambda **kw:None
+        for obj,key in ((c.vacuum,'holding'),(c,'release_attempted'),(c,'release_confirmed'),(c,'debug_removal')):
+            was=getattr(obj,key)
+            setattr(obj,key,not was)
+            with pytest.raises(ValueError,match='DEBUG_RELEASE_PHASE_NOT_COMPLETE'):
+                job._next_start_decision(holder,head,c,np.zeros(6))
+            setattr(obj,key,was)
     result=job._next_start_decision(holder,head,c,np.zeros(6))
     assert result['action']==action and result['comparison']['route']==action
     pre.plan=plan

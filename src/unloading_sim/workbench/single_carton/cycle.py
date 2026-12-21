@@ -8,7 +8,7 @@ from ..controlled.trajectory import digest
 from ..controlled.start_policy import start_limits
 from .perception import validate_robot
 from . import cycle_structure
-from .vacuum import pressure_record_only, INVALID_GAUGE_KPA
+from .vacuum import pressure_record_only, INVALID_GAUGE_KPA, debug_removal, GAUGE_ERRORS
 from .. import timing
 
 TERMINAL={'COMPLETE','FAILED','CANCELLED','STOP_UNCONFIRMED'}
@@ -134,6 +134,8 @@ class Cycle:
         # submitted together, the contact queued behind the approach in the execution process (engine.CHAIN_MODE).
         self.chain=(config or {}).get('segment_chain');self.chained_id=None
         self.record_only=pressure_record_only(config);self.pressure_seen={}
+        self.debug_removal=debug_removal(config)
+        self.last_gauge_fault=None
     def _dwell(self,prefix):
         """The pressure rule's span: the reviewed {grip,release}_dwell_s, or pressure_heartbeat_rule.min_span_s."""
         return self.config[prefix+'_dwell_s'] if self.dwell_override is None else self.dwell_override
@@ -160,10 +162,31 @@ class Cycle:
         if out.get('invalid_readings'):released=None
         return dict(rule=self.record_only['mode'],held=held,released=released,grip_below_kpa=self.config['grip_below_kpa'],hold_below_kpa=self.config['hold_below_kpa'],
                     release_above_kpa=self.config['release_above_kpa'],**{k:dict(v) for k,v in self.pressure_seen.items()})
+    def _read_pressure(self):
+        if self.debug_removal:
+            self.vacuum.check_shared_board()
+        try:
+            p=self._rpc('pressure',self.vacuum.pressure)
+            if (not p or p.get('source')!='LIVE' or p.get('channel')!='gripper'
+                    or p.get('integrity')!='CHECKED_BINARY'
+                    or not 0<=self.clock()-p.get('received_s',-1)<=self.config['max_age_s']
+                    or not isinstance(p.get('kpa'),(float,int,np.number)) or not np.isfinite(p['kpa'])):
+                raise ValueError('REAL_FRESH_GRIPPER_PRESSURE_REQUIRED')
+        except ValueError as exc:
+            reason=str(exc)
+            if not self.debug_removal or reason not in GAUGE_ERRORS:
+                raise
+            if reason!=self.last_gauge_fault:
+                self.record(kind='debug_vacuum_fault',phase=self.state,reason=reason)
+                self.last_gauge_fault=reason
+            return None
+        self.last_gauge_fault=None
+        return p
+
     def _record_only_dwell(self,q,pressure,now,gripping):
         """Valve dwell without a pressure gate: True when the arm may go on."""
         phase='grip' if gripping else 'release';self._see_pressure(pressure,phase)
-        fresh=pressure if pressure['received_s']>self.vacuum_after_s else None
+        fresh=pressure if pressure is not None and pressure['received_s']>self.vacuum_after_s else None
         met=fresh is not None and fresh['kpa']!=INVALID_GAUGE_KPA and (fresh['kpa']<=self.config['grip_below_kpa'] if gripping else fresh['kpa']>=self.config['release_above_kpa'])
         waited=now-self.vacuum_after_s
         if not met and waited<self.record_only[phase+'_dwell_s']:return False
@@ -278,7 +301,9 @@ class Cycle:
                 self.transition('FAILED',reason='START_CHANGED_REPLAN_REQUIRED');raise ValueError('START_CHANGED_REPLAN_REQUIRED')
             if policy['enabled'] and start_error>np.rad2deg(tolerance):
                 self.transition('FAILED',reason='START_CHANGED_REPLAN');raise ValueError('START_CHANGED_REPLAN')
-            if self.dry_run is None:self.vacuum.claim(self.task_id,self.record,lambda r:self.stop(r))
+            if self.dry_run is None:
+                opts={'debug':True} if self.debug_removal else {}
+                self.vacuum.claim(self.task_id,self.record,lambda r:self.stop(r),**opts)
             else:self.record(kind='dry_run_no_vacuum',policy=self.dry_run,vacuum_claimed=False,valve_commands='NONE',pressure_gates='NOT_APPLIED')
             self.cancelled=False;self.reason=''
             try:self._motion(0)
@@ -419,12 +444,8 @@ class Cycle:
                     self.transition('STOP_UNCONFIRMED',reason=self.reason,stop_confirmed=False)
                 return
             sample=self._rpc('snapshot',self.robot.snapshot);now=self.clock();q=validate_robot(sample,now)
-            pressure=None if self.dry_run else self._rpc('pressure',self.vacuum.pressure)
+            pressure=None if self.dry_run else self._read_pressure()
             now=self.clock()
-            if pressure is not None and (pressure.get('source')!='LIVE' or pressure.get('channel')!='gripper' or
-                    pressure.get('integrity')!='CHECKED_BINARY' or
-                    not 0<=now-pressure.get('received_s',-1)<=self.config['max_age_s']):
-                raise ValueError('REAL_FRESH_GRIPPER_PRESSURE_REQUIRED')
             if self.stop_requested.is_set():return
             if status['state'] in {'FAILED','CANCELLED','STOP_UNCONFIRMED'}:raise ValueError('ROBOT_'+status['state']+':'+str(status.get('reason')))
             if self.rest_samples is not None and self.release_s is not None:self.rest_samples.append(dict(sample))
@@ -485,8 +506,11 @@ class Cycle:
                         else:self.transition('COMPLETE',result=DRY_RUN_RESULT,q_returned=q.tolist())
                         return
                     self.transition('RELEASE');self.release_attempted=True
-                    self.vacuum.release(self.task_id);self.release_sent=True
-                    self.record(kind='cycle_release_command_sent',cycle_task_id=self.task_id,q_actual=q.tolist())
+                    self.release_sent=self.vacuum.release(self.task_id) is not False
+                    if not self.release_sent and not self.debug_removal:
+                        raise RuntimeError('VACUUM_RELEASE_WRITE_FAILED')
+                    self.record(kind='cycle_release_command_sent' if self.release_sent else 'debug_release_write_failed',
+                                cycle_task_id=self.task_id,q_actual=q.tolist())
                     self.vacuum_after_s=self.clock()
             elif self.state==WAIT_RECEIVER:
                 # At rest at the previous segment's end until the receiver gate opens.
@@ -590,6 +614,7 @@ class Cycle:
                     **({} if self.after_release is None and self.after_withdraw is None and self.ended_at is None else
                        dict(ended_at=self.ended_at,next_carton=self.next_decision)),
                     cycle_release_command_sent=self.release_sent,
+                    **({'debug_external_removal':True} if self.debug_removal else {}),
                     physical_result='PHYSICAL_CYCLE_COMPLETE' if self.physical_complete else 'NOT_COMPLETE',
                     receiver_qualification=(self.plan or {}).get('release',{}).get('status'),support_confirmed=False,
                     robot=self.last_feedback,stage_elapsed_s=self.clock()-self.entered)

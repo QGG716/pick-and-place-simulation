@@ -1090,8 +1090,10 @@ def issues(c):
                                      or not str(rule.get('basis','')).strip()):
                 errors.append(f'vacuum.pressure_heartbeat_rule：{{mode: {PRESSURE_HEARTBEAT_MODE}, min_span_s 0.8-0.99, basis}}')
             # User decision 2026-12-16: the valve dwell replaces the pressure gate, readings recorded only (vacuum.py).
-            from .vacuum import pressure_record_only
-            try:pressure_record_only(vacuum)
+            from .vacuum import pressure_record_only,debug_removal
+            try:
+                pressure_record_only(vacuum)
+                debug_removal(vacuum)
             except ValueError as e:errors.append('vacuum.pressure_record_only：'+str(e))
     return errors
 

@@ -13,7 +13,7 @@ from . import field_layered
 from .config import execution_lock, observation_start, start_joint_check
 from .perception import validate_robot
 from .size_policy import unmodeled_cartons
-from .vacuum import INVALID_GAUGE_KPA, pressure_record_only
+from .vacuum import INVALID_GAUGE_KPA, pressure_record_only, debug_removal
 
 KIND = 'MOVE_TO_GEMINI_START'
 GOAL_DEG = (89.914, 54.500, -122.007, 67.461, 92.754, -91.700)
@@ -118,10 +118,14 @@ def check_idle(m):
     caps = status.get('capabilities', {})
     if not caps.get('payload_check', {}).get('matches', caps.get('payload_agrees', False)):
         raise ValueError('控制器负载未核对一致')
-    pressure = m.vacuum.pressure()['kpa']
-    manual = pressure == INVALID_GAUGE_KPA and pressure_record_only(m.config['vacuum']) is not None
-    if not manual and (not np.isfinite(pressure) or pressure < m.config['vacuum']['release_above_kpa']):
-        raise ValueError(f'当前吸具压力 {pressure:g} kPa，未达到空载释放门限，请现场检查')
+    if debug_removal(m.config['vacuum']):
+        m.vacuum.check_shared_board()
+        manual = True
+    else:
+        pressure = m.vacuum.pressure()['kpa']
+        manual = pressure == INVALID_GAUGE_KPA and pressure_record_only(m.config['vacuum']) is not None
+        if not manual and (not np.isfinite(pressure) or pressure < m.config['vacuum']['release_above_kpa']):
+            raise ValueError(f'当前吸具压力 {pressure:g} kPa，未达到空载释放门限，请现场检查')
     sample = m.service.snapshot()
     q = validate_robot(sample, time.monotonic())
     if not stationary(sample):
@@ -214,10 +218,11 @@ def _prepare(m):
         result['requires_empty_confirmation'] = manual
         m.reset = result
         m.phase = '等待确认回起始位'
-        m.journal(kind='manual_start_ready', goal=goal(), duration_s=result['duration_s'],
-                  requires_empty_confirmation=manual, invalid_pressure_kpa=INVALID_GAUGE_KPA if manual else None)
+        debug = debug_removal(m.config['vacuum'])
+        m.journal(kind='manual_start_ready', debug_external_removal=debug, goal=goal(), duration_s=result['duration_s'],
+                  requires_empty_confirmation=manual, invalid_pressure_kpa=INVALID_GAUGE_KPA if manual and not debug else None)
         return dict(q_now_deg=np.rad2deg(result['q_now']).tolist(), goal_deg=list(GOAL_DEG),
-                    duration_s=result['duration_s'], empty_check_task=m.task_id if manual else None)
+                    duration_s=result['duration_s'], empty_check_task=m.task_id if manual else None,debug_external_removal=debug)
     except Exception as exc:
         discard(m, str(exc))
         raise
@@ -271,7 +276,7 @@ def execute(m, *, confirmed_empty_task=None):
                     or pressure_record_only(m.config['vacuum']) is None):
                 raise ValueError('压力反馈异常，必须重新规划并单独确认吸具空载')
             m.journal(kind='manual_start_empty_confirmed', source='OPERATOR_VISUAL_CONFIRMATION',
-                      invalid_pressure_kpa=INVALID_GAUGE_KPA)
+                      invalid_pressure_kpa=None if debug_removal(m.config['vacuum']) else INVALID_GAUGE_KPA)
         guard(m)
         m.phase = 'RESETTING'
         moving = True

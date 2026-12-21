@@ -33,6 +33,7 @@ import uuid
 from pathlib import Path
 
 import numpy as np
+from ..single_carton.vacuum import debug_removal
 
 
 RECEIVER_MODES = ('USER_CONFIRMED_SELF_CLEARING', 'OPERATOR_CONFIRM_EACH', 'SENSOR_OBSERVED_CLEAR')
@@ -1020,7 +1021,12 @@ class ContinuousJob:
             raise JobEnded('SESSION_CHANGED', f'generation {self.generation} -> {m.backend.observation_generation}')
         states = {k: m.backend.device_state(k) for k in ('camera', 'robot', 'vacuum')}
         from ..single_carton.cycle import dry_run_policy
-        needed = ('camera', 'robot') if dry_run_policy(self.config) is not None else ('camera', 'robot', 'vacuum')
+        # In commissioning the vacuum device status describes the pressure
+        # heartbeat only. The shared lift link is still checked independently.
+        debug = debug_removal(self.config.get('vacuum'))
+        if debug:
+            m.vacuum.check_shared_board()
+        needed = ('camera', 'robot') if debug or dry_run_policy(self.config) is not None else ('camera', 'robot', 'vacuum')
         bad = {k: states[k] for k in needed if states[k] != '数据有效'}
         if bad:
             raise JobEnded('DEVICE_DATA_INVALID', json.dumps(bad, ensure_ascii=False))
@@ -1036,7 +1042,10 @@ class ContinuousJob:
         # Both cycle structures reach COMPLETE only after the release pressure
         # rule held (four-segment: at q_start; separated: at q_release, which
         # also sets release_confirmed before the empty return).
-        if not c.status().get('cycle_release_command_sent'):
+        status=c.status()
+        attempted_debug_release=(debug_removal(self.config.get('vacuum')) and status.get('debug_external_removal')
+                                 and status.get('cycle_release_command_attempted') and status.get('release_confirmed'))
+        if not status.get('cycle_release_command_sent') and not attempted_debug_release:
             raise JobEnded('RELEASE_NOT_CONFIRMED')
         if m.vacuum.holding:
             raise JobEnded('LOAD_MAY_BE_HELD')
@@ -1549,7 +1558,17 @@ class ContinuousJob:
         waited = cycle.clock() - cycle.entered
         if rolling:
             from ..single_carton.layered_link import confirmed
-            if cycle.record_only is not None and not confirmed(cycle):
+            if debug_removal(self.config.get('vacuum')):
+                # Only the declared external-removal procedure can stand in for
+                # pressure evidence. Never turn it into a measured success.
+                if (not getattr(cycle,'debug_removal',False) or cycle.record_only is None
+                        or not cycle.release_attempted or not cycle.release_confirmed
+                        or cycle.release_s is None or cycle.vacuum.holding):
+                    raise ValueError('DEBUG_RELEASE_PHASE_NOT_COMPLETE')
+                cycle.vacuum.check_shared_board()
+                cycle.record(kind='debug_handover_after_external_removal',pressure=cycle.pressure_evidence(),
+                             valve_write_ok=cycle.release_sent,pressure_required=False)
+            elif cycle.record_only is not None and not confirmed(cycle):
                 pre['cancel'].set()
                 return dict(action='RETURN', reason='PRESSURE_UNCONFIRMED_REOBSERVE')
         if pre['thread'].is_alive():

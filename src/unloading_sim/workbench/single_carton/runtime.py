@@ -991,7 +991,7 @@ class TaskManager:
         if not self.vacuum.holding:b.append('吸具不处于可能持箱状态')
         elif c is not None and self.vacuum.task_id!=getattr(c,'task_id',None):b.append('真空不归本任务占用')
         return b
-    def vacuum_reset(self):
+    def vacuum_reset(self,*,confirmed_empty_task=None):
         """Operator vacuum reset after a stopped task left "load may be held" (user request 2026-11-30
         "真空系统吸附出问题时，要添加复位按钮").
 
@@ -1000,17 +1000,31 @@ class TaskManager:
         unchanged release gate (>= release_above_kpa on fresh heartbeats for the
         dwell, within the timeout) decides. Confirmed: the held-load latch is
         cleared, so exit, vacuum test and the reset to the start become available.
-        Not confirmed: the latch stays. Never automatic, never moves the robot.
+        In external-removal mode only, confirmed visual inspection of this
+        stopped task replaces pressure evidence. Never automatic, no motion.
         """
         blockers=self.vacuum_reset_blockers()
         if blockers:raise ValueError('不能真空复位：'+'、'.join(blockers))
-        from .vacuum import pressure_gate
-        task_id=self.cycle.task_id;config=self.config['vacuum'];self.busy=True
+        from .vacuum import pressure_gate,debug_removal
+        task_id=self.cycle.task_id;config=self.config['vacuum']
+        debug=debug_removal(config)
+        if debug and (not task_id or task_id!=confirmed_empty_task):
+            raise ValueError('关泵调试复位须单独确认当前任务的吸具空载')
+        self.busy=True
         try:
             try:before=self.vacuum.pressure()
             except Exception as e:before=dict(error=str(e))
             self._reset_record(kind='vacuum_reset_start',operator_click=True,pressure_before=before,
                                release_commands=config['release_commands'],robot_motion='NONE')
+            if debug:
+                try:sent=self.vacuum.reset_after_visual_check(task_id)
+                except Exception as exc:
+                    self._reset_record(kind='vacuum_reset_result',outcome='DEBUG_RESET_BLOCKED',error=str(exc))
+                    raise
+                result=dict(outcome='OPERATOR_CONFIRMED_EMPTY',holding=self.vacuum.holding,
+                            task_id=task_id,valve_write_ok=sent,pressure_required=False)
+                self._reset_record(kind='vacuum_reset_result',**result)
+                return result
             with self.vacuum.lock:self.vacuum.inhibited=False  # this operator click re-arms the stopped task's own claim
             try:self.vacuum.release(task_id)
             except Exception as e:

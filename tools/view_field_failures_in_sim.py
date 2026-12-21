@@ -275,6 +275,54 @@ def job_items(records, entry):
     return stops + [i for i in out if not i.get('stop')]
 
 
+def review_items(records, selection, alternate):
+    """Pin a field review to the job, frame and detection, including unsolved targets."""
+    spec = json.loads(selection.read_text())
+    job = json.loads((records/'jobs'/spec['job']/'job.json').read_text())
+    rows = {r['round']: r for r in job['rounds']}
+    items = []
+    for spec_row in spec['entries']:
+        rnd = rows[spec_row['round']]
+        geo = records/rnd['task_id']
+        offline = bool(spec_row.get('alternate'))
+        folder = alternate if offline else geo
+        obs = json.loads((geo/'observation.json').read_text())
+        if (not rnd['observation_id'].startswith(spec_row['frame']) or
+                obs['observation_id'] != rnd['observation_id'] or
+                json.loads((folder/'observation.json').read_text())['observation_id'] != rnd['observation_id']):
+            raise ValueError('REVIEW_FRAME_MISMATCH')
+        boxes = {b['detection_index']: b['id'] for b in json.loads((geo/'geometry.json').read_text())['boxes']}
+        selected = [(n, boxes[n], 'PLANNED' if not offline and rnd.get('target_detection_index') == n
+                     and rnd.get('planning') == 'PLAN_READY' else 'FAILED', desc) for n, desc in spec_row['targets']]
+        items.append(dict(task=('alt-' if offline else '')+rnd['task_id'], dir=folder, geo=geo,
+                          rnd=rnd, rows=selected, marks={}, taken=[], time=spec_row['label'],
+                          kind='离线' if offline else '现场', lift=obs.get('lift_state'), start=obs['q_start'], info=spec_row.get('info', [])))
+    return items, job
+
+
+def review_paths(paths):
+    """Prefer the first audited collision on the pull to a failed IK attempt."""
+    def rank(v):
+        return (not (v['stage']=='detach' and v['kind']=='COLLISION' and len(v.get('path') or [])>2),
+                v['kind']!='COLLISION', not bool(v.get('path')))
+    def readable(text):
+        return re.sub(r'_BAS[^（）]*?整体模型（(part_\d+)）', r'输送带组件（\1）', text)
+    result = []
+    seen = set()
+    for v in sorted(paths,key=rank):
+        # Adjacent audit chunks may report the same obstruction. Keep the first witness.
+        label = re.sub(r'-sent-p[0-9]+', '-sent', v['label'])
+        if label in seen:
+            continue
+        seen.add(label)
+        for src,dst in [('detach-top_grip_front_pull_060mm','顶吸外拉（余量 60 mm）'),
+                         ('detach-top_grip_front_pull','顶吸外拉'),('-end-precheck-sent','终点检查'),
+                         ('-sent','路径检查')]:
+            label=label.replace(src,dst)
+        result.append(dict(v,label=readable(label),text=readable(v['text'])))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--tree', type=Path, default=None)
@@ -294,11 +342,17 @@ def main():
                         help='a text file (e.g. the list of merged changes) shown by the "改动说明" button; display only')
     parser.add_argument('--at-release', action='store_true',
                         help='with --screenshot: a planned carton is shown at its release (the end of the loaded motion)')
+    parser.add_argument('--review-set', type=Path, help='Curated rounds and detection ids from one field job')
+    parser.add_argument('--alternate-record', type=Path, help='Read-only alternate replay of the same observation')
     args = parser.parse_args()
     tree = args.tree or tree_of_start()
     records = tree/'outputs/single_carton'
     items = []; totals = []; group_totals = {}
-    if args.replay:
+    if args.review_set:
+        items, document = review_items(records, args.review_set, args.alternate_record)
+        job = dict(id=document['job_id'], job=document)
+        args.config = args.config or Path(document['config_path'])
+    elif args.replay:
         for spec in args.replay:
             root_dir, _, name = str(spec).partition('=')
             root_dir = Path(root_dir); name = name or root_dir.name
@@ -534,6 +588,8 @@ def main():
         return any(r[2] == 'FAILED' for r in item['rows'])
 
     def item_label(i):
+        if args.review_set:
+            return i['time']
         return (f"{i['time']} · {i['task'][:8] if not args.replay else ''} · {i['kind'] if not args.replay else ''} · {i['rnd'].get('planning', '')}"
                 + (f" → {i['rnd'].get('target_detection_index')} 号" if i['rnd'].get('planning') == 'PLAN_READY' else '')
                 + (' · 有失败' if failed(i) else ''))
@@ -542,7 +598,9 @@ def main():
     root = tk.Tk(); root.geometry(args.size)
     top = ttk.Frame(root); top.pack(side='top', fill='x', padx=6, pady=(6, 0))
     jvar = tk.StringVar()
-    if args.replay:
+    if args.review_set:
+        ttk.Label(top, text='现场抓放复盘  ·  只读', padding=(4,0,12,0)).pack(side='left')
+    elif args.replay:
         ttk.Label(top, text='离线批量重放').pack(side='left', padx=(0, 6))
     else:
         ttk.Label(top, text=f"{tree.name} 作业").pack(side='left', padx=(0, 4))
@@ -720,6 +778,8 @@ def main():
             world = [o for o in world if not (o.get('category') == 'carton' and o.get('id') in box_ids)]
         marks = item['marks'].get(target, dict(overlap=[], close=[])) if target else dict(overlap=[], close=[])
         lines = views_of(item, target, list(names.values())) if sel and sel[2] == 'FAILED' and target else []
+        if args.review_set:
+            lines = review_paths(lines)
         line = min(line, max(len(lines) - 1, 0)); state['line'] = line
         current = lines[line] if lines else None
         pbox.configure(values=[v['label'] for v in lines])
@@ -761,6 +821,11 @@ def main():
                                   extra_objects=extras_of(item) + belt_boxes(belt['receiver'] if belt else None), base_shift=shift,
                                   observation=SimpleNamespace(q_start=np.asarray(plan['q_start'], float) if plan else None),
                                   vacuum=SimpleNamespace(holding=False))
+        if args.review_set:
+            manager.lift_display_state = lambda: item['lift']
+            manager.extra_objects = extras_of(item)
+            if plan is None:
+                manager.observation.q_start = np.asarray(item['start'], float)
         view = state['view']
         if view is None:
             view = make_scene_view(root, config=config, planner=planner, model=model, manager=manager, backend=SimpleNamespace(joint=None), standalone=True)
@@ -795,10 +860,25 @@ def main():
             extra.append(f"底座{shift_words(shift)}（离线建模：整机——机械臂、两条皮带、侧板、顶盖——一起移，相对箱堆近了；图以现在的底座为原点，"
                          f"所以皮带、侧板与机械臂的相对位置不变，箱堆看上去近了。橙色半透明 = 移动前的底座，橙色箭头 = 移动方向和距离；"
                          f"“底座移动视角”从侧面看，“相机视角”从相机看）")
+        if args.review_set:
+            height = item['lift']['overall_height_m'] * 1000
+            head = [f"{item['time']}    ·    {rnd['observation_id'][:8]}    ·    实测整体高度 {height:.0f} mm"]
+            body = [f"{sel[0]} 号  {sel[3]}"]
+            extra = [current['text'].split('：',1)[-1]] if current else []
+            info = item['info']
+            extra += ['', *info, '', '用上方下拉框切换箱层、箱号和失败线路。拖动时间轴查看局部，点击“回放计划”播放。']
+            view.follow_lift()
+            view.camera.lookat[:] = [-.39,-.12,.12]
+            view.camera.distance=1.84
+            view.camera.azimuth=125.
+            view.camera.elevation=-24.
+            view.motion.sync(manager)
+            if current and view.motion.timeline is not None:
+                view.motion.seek(view.motion.timeline.total)
         text.configure(text='\n'.join(head + body + extra))
         view._sig = None; view.refresh(); view.draw(); show_rgb()
         root.title(f"三维仿真 · 规划成功与失败 · 作业停下的原因 · {item['time']} · {sel[0] if sel else ''} 号（只读）")
-        if plan is not None and args.screenshot is None:
+        if plan is not None and args.screenshot is None and not args.review_set:
             def autoplay(tries=0):
                 cur = state['view']
                 if cur is not view or cur.manager.plan is not plan: return
