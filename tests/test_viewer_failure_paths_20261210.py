@@ -1,6 +1,8 @@
 """tools/viewer_failure_paths.py (user 2026-12-10 "把现在成功和失败的，都做到三维查看器里"): a searched carton's failed lines,
 read from its own search records, replayed up to the failing state; a planned carton's neighbour permission. Display only."""
 import json
+
+import pytest
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -157,3 +159,63 @@ def test_a_check_cut_by_the_deadline_is_not_shown_as_a_collision(tmp_path):
     views = FP.failure_views(d, T, WORLD); view = next(v for v in views if v['candidate'] == 3)
     assert view['kind'] == 'TIMEOUT' and not view['hit_ids'] and '总时间用完' in view['text'] and '太近' not in view['text']
     assert '候选 3 正吸：时间用完，没搜完' in '\n'.join(FP.candidate_summary(d, T, views))
+
+
+def test_lift_then_pull_records_are_matched_to_the_planner_reason(tmp_path):
+    for name, words in (('detach-zx-lift-sent-p0', '抬升段'), ('detach-zx-outward-sent-p9', '外拉段'), ('detach-zx-sent-p3', '先抬升再外拉')):
+        stage, text, key, profile = FP._layered_kind(name + '-native.json')
+        assert stage == 'detach' and profile == 'zx' and words in text
+    assert len({FP._layered_kind(n + '-native.json')[2] for n in ('detach-zx-lift-sent-p0', 'detach-zx-outward-sent-p0', 'detach-zx-sent-p0')}) == 3
+    reason = 'detach:ALL_PROFILES_REJECTED:[{"profile": "BASE_Z_THEN_BASE_X", "reason": "SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION"}]'
+    (tmp_path/'planning-failures.json').write_text(json.dumps(dict(failures=[dict(target=T, candidate=0, reason=reason)])))
+    row = FP.deciding_reasons(tmp_path, T)[0][0]
+    assert row['profile'] == 'zx' and row['codes'] == ['SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION']
+
+
+def test_offline_attempts_are_listed_only_for_their_own_job_and_frame(tmp_path):
+    import view_field_failures_in_sim as V
+    folder = tmp_path/'set'/'t1'; folder.mkdir(parents=True)
+    (folder/'observation.json').write_text(json.dumps(dict(observation_id='obs')))
+    (folder/'geometry.json').write_text(json.dumps(dict(boxes=[dict(id=T, detection_index=1)])))
+    (folder/'replay-report.json').write_text(json.dumps(dict(plan_cycle_entry=dict(outcome='NO_PLAN'))))
+    (tmp_path/'set'/'attempts.json').write_text(json.dumps(dict(job='J', round=2, attempts=[dict(dir='t1', detection_index=1, label='正吸')])))
+    entry = lambda job, obs: dict(id=job, job=dict(rounds=[dict(round=2, observation_id=obs)]))
+    item, = V.attempt_items([tmp_path], entry('J', 'obs'))
+    assert item['attempt'] and '离线补测' in item['time'] and '正吸' in item['time'] and [r[2] for r in item['rows']] == ['FAILED']
+    assert V.attempt_items([tmp_path], entry('K', 'obs')) == []
+    with pytest.raises(SystemExit): V.attempt_items([tmp_path], entry('J', 'other'))
+
+
+def test_a_support_of_a_carton_is_not_named_as_that_carton():
+    a, b = 'abc-carton-0', 'abc-carton-1'; support = f'rgbd_resting_support_3_for_{a}_adj_for_{b}'
+    assert '号箱' not in FP.object_name(support) and FP.object_name(a) == '0 号箱'
+    plane = dict(normal_world=[0, 1, 0], offset_m=-.08)
+    request = dict(single_carton_contact=dict(supports=[dict(id=support, plane=plane), dict(id=f'{a}_adj_for_{b}_0', plane=plane)]))
+    assert FP._plane_owner(request, support, {}) == '0 号箱'
+    request['single_carton_contact']['supports'][1]['plane'] = dict(plane, offset_m=.2)
+    assert FP._plane_owner(request, support, {}) is None
+
+
+def test_a_search_that_only_tried_the_other_face_is_read(tmp_path):
+    face = tmp_path/'other-face-front'; folder = face/f'{T}-0'; folder.mkdir(parents=True)
+    (face/f'{T}-layered-search.json').write_text(json.dumps(dict(candidates=[dict(index=0, face='front', seals=9, axis='Y')])))
+    _write(folder, 'detach-native.json', dict(op='plan', stage='detach', q_start=[0.]*6, planner_id='LIN'), dict(status='NATIVE_PLANNING_FAILED'))
+    views = FP.failure_views(tmp_path, T, WORLD)
+    assert [v['candidate_label'] for v in views] == ['候选 0 正吸 9 杯 长边沿 Y']
+
+
+def test_refused_release_points_are_views_of_their_own(tmp_path):
+    face = tmp_path/'other-face-front'; folder = face/f'{T}-0'; folder.mkdir(parents=True)
+    (face/f'{T}-layered-search.json').write_text(json.dumps(dict(candidates=[dict(index=0, face='front', seals=9, axis='Y')])))
+    (tmp_path/'planning-failures.json').write_text(json.dumps(dict(failures=[dict(
+        target=T, candidate=0, reason='detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "transfer:NO_RELEASE_REGION_POINT_PASSED:[]"}]')])))
+    _write(folder, 'release-region-transfer-line-outward-0-native.json',
+           dict(op='validate', stage='transfer', q_start=[0.]*6, probe_path=[[0.]*6, [1., 0, 0, 0, 0, 0]]), dict(status='SUCCESS', path_failure=None))
+    (folder/'release-region-outward.json').write_text(json.dumps(dict(profile='OUTWARD', screened=[
+        dict(order=0, receiver='layout_part_1', result='REJECTED', reason='TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM',
+             screen=dict(layout_clearance=dict(min_lower_bound_m=0., nearest=dict(id='site_layout_layout_part_1')))),
+        dict(order=1, receiver='layout_part_2', result='REJECTED', reason='NO_RELEASE_IK_INCONCLUSIVE', screen={})])))
+    views = FP.failure_views(tmp_path, T, WORLD)
+    assert [v['kind'] for v in views] == ['RELEASE_POINT'] * 2 and all(v['deciding'] for v in views)
+    assert len(views[0]['path']) == 2 and len(views[1]['path']) == 1 and views[1]['hit_ids'] == ['site_layout_layout_part_2']
+    assert '没有一个放箱点' not in '\n'.join(FP.candidate_summary(tmp_path, T, views))

@@ -286,6 +286,31 @@ def job_items(records, entry):
     return stops + [i for i in out if not i.get('stop')]
 
 
+def attempt_items(roots, entry):
+    """Offline replays of single cartons of this job, each an entry of its own after the field rounds. A folder below ``roots``
+    with ``attempts.json`` (dict(job, round, attempts=[dict(dir, detection_index, label)])) belongs to the job it names."""
+    out = []
+    for index in sorted(p for root in roots for p in ([root] if root.is_file() else [root/'attempts.json', *root.glob('*/attempts.json')])):
+        d = M.read_json(index, {}) or {}
+        if not d.get('job') or d['job'] != entry['id']: continue
+        source = next((r for r in entry['job'].get('rounds') or [] if r.get('round') == d.get('round')), None)
+        if source is None: raise SystemExit(f"{index}：作业里没有第 {d.get('round')} 轮")
+        for a in d['attempts']:
+            folder = index.parent/a['dir']; k = int(a['detection_index'])
+            observation = M.read_json(folder/'observation.json')
+            if observation is None: raise SystemExit(f'{folder} 没有 observation.json')
+            if observation.get('observation_id') != source.get('observation_id'):
+                raise SystemExit(f'{folder} 不是第 {d.get("round")} 轮那一帧的重放')
+            report = (M.read_json(folder/'replay-report.json', {}) or {}).get('plan_cycle_entry') or {}
+            ready = report.get('outcome') == 'PLAN_READY'
+            rnd = dict(round=source['round'], task_id=a['dir'], plan_source='离线补测（不是真机）', observation_id=observation['observation_id'],
+                       target_order=dict(order=[k]), batch_queue=[k], planning='PLAN_READY' if ready else 'FAILED', target_detection_index=k if ready else None)
+            rows, marks = round_rows(folder, rnd, folder)
+            out.append(dict(rnd=rnd, task=a['dir'], dir=folder, geo=folder, rows=rows, marks=marks, taken=[], attempt=True,
+                            time=f"离线补测 · {k} 号箱 · {a['label']}", kind='', stop=False, job=entry))
+    return out
+
+
 def review_items(records, selection, alternate, replays=None):
     """Pin a field review to the job, frame and detection, including unsolved targets."""
     spec = json.loads(selection.read_text())
@@ -365,6 +390,9 @@ def main():
                         help='with --screenshot: a planned carton is shown at its release (the end of the loaded motion)')
     parser.add_argument('--review-replays', type=Path, help='Saved full and partial paths tied to the reviewed frame')
     parser.add_argument('--review-set', type=Path, help='Curated rounds and detection ids from one field job')
+    parser.add_argument('--attempts', type=Path, action='append', default=None,
+                        help='folder (or attempts.json) with offline replays of cartons of a job; default outputs/field-candidate')
+    parser.add_argument('--only-attempts', action='store_true', help='with --screenshot: only the offline replays')
     parser.add_argument('--alternate-record', type=Path, help='Read-only alternate replay of the same observation')
     args = parser.parse_args()
     tree = args.tree or tree_of_start()
@@ -403,7 +431,8 @@ def main():
         if not all_jobs:
             raise SystemExit(f'{records}/jobs 下没有带轮次的作业')
         job = next((j for j in reversed(all_jobs) if args.job and j['id'].startswith(args.job)), all_jobs[-1])
-        items.extend(job_items(records, job))
+        attempt_roots = args.attempts or [ROOT/'outputs/field-candidate']
+        items.extend(job_items(records, job) + attempt_items(attempt_roots, job))
     if not items:
         raise SystemExit('没有可显示的轮次')
     config_path = args.config
@@ -502,6 +531,11 @@ def main():
                                     (f'沿 −Y 移 {by:.2f} m' if by > 0 else f'沿 +Y 移 {-by:.2f} m' if by < 0 else '')) if x)
         return move
 
+    def stack_words(shift):
+        """The same shift said as the stack moving (offline attempts)."""
+        return '、'.join(x for x in ((f"{'挪近' if shift[0] > 0 else '退远'} {1000*abs(shift[0]):.0f} mm" if shift[0] else ''),
+                                    (f"横移 {1000*shift[1]:+.0f} mm" if shift[1] else '')) if x)
+
     def highlighted(manager, hide=None):
         out = []
         h = state['highlight']
@@ -591,7 +625,7 @@ def main():
                 if not anchors or view.renderer is None: return
                 w, h = image.size; colour = (255, 186, 90)
                 for key, text in (('before', '橙杆：移动前的底座（原位）'), ('now', '白杆：现在的底座'),
-                                  ('arrow', f'底座{shift_words(shift)}（整机：机械臂、皮带、侧板、顶盖一起移）')):
+                                  ('arrow', f'箱堆{stack_words(shift)}（离线假设）' if state['item'].get('attempt') else f'底座{shift_words(shift)}（整机：机械臂、皮带、侧板、顶盖一起移）')):
                     xy = view.project(np.asarray(anchors[key], float), w, h)[0]
                     if xy is None: continue
                     sp = scene_gpu._sprite(text, 15, colour)
@@ -654,7 +688,7 @@ def main():
         return any(r[2] == 'FAILED' for r in item['rows'])
 
     def item_label(i):
-        if args.review_set:
+        if args.review_set or i.get('attempt'):
             return i['time']
         return (f"{i['time']} · {i['task'][:8] if not args.replay else ''} · {i['kind'] if not args.replay else ''} · {i['rnd'].get('planning', '')}"
                 + (f" → {i['rnd'].get('target_detection_index')} 号" if i['rnd'].get('planning') == 'PLAN_READY' else '')
@@ -677,7 +711,7 @@ def main():
 
         def choose_job(_=None):
             entry = jobs_by_title[jvar.get()]
-            items[:] = job_items(records, entry); by_label.clear(); by_label.update({item_label(i): i for i in items})
+            items[:] = job_items(records, entry) + attempt_items(attempt_roots, entry); by_label.clear(); by_label.update({item_label(i): i for i in items})
             rbox.configure(values=list(by_label))
             if items:
                 show(items[0], 0, new_job=True)
@@ -985,7 +1019,11 @@ def main():
             extra += FP.neighbour_words(neighbour, names)
         if belt is not None:
             extra += belt_words(belt)
-        if any(shift):
+        if item.get('attempt'):
+            head = head[:1] + ['这是用真机那一帧离线重算的尝试，机械臂没有动'] + head[1:]
+        if any(shift) and item.get('attempt'):
+            extra.append(f"这次假设箱堆{stack_words(shift)}，其余不变。橙色半透明 = 按箱堆看，底座原来的位置。相机画面仍是原位置拍的")
+        elif any(shift):
             extra.append(f"底座{shift_words(shift)}（离线建模：整机——机械臂、两条皮带、侧板、顶盖——一起移，相对箱堆近了；图以现在的底座为原点，"
                          f"所以皮带、侧板与机械臂的相对位置不变，箱堆看上去近了。橙色半透明 = 移动前的底座，橙色箭头 = 移动方向和距离；"
                          f"“底座移动视角”从侧面看，“相机视角”从相机看）")
@@ -1043,6 +1081,7 @@ def main():
         shots = [(entry, job_items(records, entry)) for entry in all_jobs]
     for entry, entry_items in shots:
         for item in entry_items:
+            if args.only_attempts and not item.get('attempt'): continue
             for k, r in enumerate(item['rows']):
                 if r[2] not in ('PLANNED', 'PARTIAL', 'FAILED') and not item.get('stop'):
                     continue

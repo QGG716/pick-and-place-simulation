@@ -1,3 +1,7 @@
+# December 22: offline attempts of a field job in the 3D viewer (display only)
+
+`tools/view_failures.sh` lists offline replays of a job's cartons after its field rounds, from `attempts.json` (job, round, dir, detection_index, label) under `outputs/field-candidate/*/` or `--attempts`. The job id must match and the replay must be of that round's observation. Display only: no planning or check changed. Refused release points, lift-then-pull legs and searches of the other face only are shown too. Physical acceptance NOT_RUN.
+
 # December 22: why a layered search failed, in the 3D viewer (display only)
 
 User request 2026-12-22 "把失败原因做到三维查看器里". tools/view_failures.sh opens the newest field job; per candidate it shows the

@@ -36,11 +36,13 @@ def object_name(oid, world_by_id=None):
         name = str(o.get('name') or '')
         if '整体模型' in name and 'BEZ' in name:
             name = '输送带'
+        if name.startswith('_BAS01-B200') and '整体模型' in name:
+            name = '横向输送带'
         if '挡板' in name and o.get('pose') is not None:
             return f"{'左' if np.asarray(o['pose'], float)[1, 3] < 0 else '右'}侧挡板（{part}）"
         return f"{name or '布局件'}（{part}）"
     m = re.search(r'carton-(\d+)$', s)
-    if m:
+    if m and '_for_' not in s:      # "<support>_for_<carton>" is a support, not that carton
         return f'{m.group(1)} 号箱'
     if s.startswith('part_') and s.endswith('_rigid'):
         return f'吸盘杆 {s}'
@@ -99,10 +101,11 @@ def _layered_kind(name):
         if n in ('detach-end-precheck-sent', 'detach-end-precheck', 'detach-pilz-ladder', 'detach-sent'): base = ''
         if base.startswith(('endpoint', 'transfer')):
             return None
-        profile = base or 'outward'
-        end = 'end-precheck' in n
-        return ('detach', f"脱垛 · {PROFILE_WORDS.get(profile, profile)}" + (' · 终点' if end else ''),
-                f"detach-{profile}" + ('-end' if end else ''), profile)
+        part = re.fullmatch(r'zx-(lift|outward)', base) or (re.match(r'detach-zx-(lift|outward)', n) if base == 'zx' else None)
+        profile = 'zx' if part else base or 'outward'
+        end = 'end-precheck' in n; leg = {'lift': ' · 抬升段', 'outward': ' · 外拉段'}.get(part.group(1), '') if part else ''
+        return ('detach', f"脱垛 · {PROFILE_WORDS.get(profile, profile)}{leg}" + (' · 终点' if end else ''),
+                f"detach-{profile}" + (f'-{part.group(1)}' if part else '') + ('-end' if end else ''), profile)
     m = re.match(r'approach-(?:via|blend|sent|ompl|pilz|endpoint)', n)
     if m or n == 'approach':
         text = {'approach-via': '接近段 · 绕行点', 'approach-blend': '接近段 · 圆弧过渡', 'approach-sent': '接近段 · 下发路径',
@@ -168,6 +171,13 @@ def _coarse_failure(d):
     return dict(request, probe_path=[a.tolist(), b.tolist()]), dict(d['result'], path_failure=failure)
 
 
+PROFILE_ALIAS = {'base_z_then_base_x': 'zx'}      # the name in the failure text -> the name in the record files
+CODE_WORDS = {'NATIVE_SOLVER_BUDGET_EXHAUSTED': '限定时间内没找到路', 'NATIVE_PLANNING_FAILED': '规划失败', 'IK_NOT_FOUND': '手臂摆不到那个姿态',
+              'NO_RELEASE_REGION_POINT_PASSED': '拉得出来，但没有一个放箱点走得通', 'WRIST_BRANCH_REJECTED': '腕部姿态不允许',
+              'CLEARANCE_INSUFFICIENT': '间距不够', 'INTERSECTION_OR_CONTACT': '碰到了',
+              'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION': '被抓箱越过了与临箱贴着的那个面'}
+
+
 def candidate_folders(carton_dir, target):
     """[(folder, candidate index, 'top' | 'front' | None, cups and tool direction (words) | None)]: the search folders of a target, including the
     ones of the layered search's other face (``other-face-front/``), in the order they were searched."""
@@ -175,14 +185,17 @@ def candidate_folders(carton_dir, target):
     layered = _json(carton_dir/f'{target}-layered-search.json') or {}
     info = {c.get('index'): c for c in layered.get('candidates') or []}
     order = layered.get('planning_order') or []
+    others = {p.parent: {c.get('index'): c for c in (_json(p) or {}).get('candidates') or []}
+              for p in carton_dir.glob(f'other-face-*/{target}-layered-search.json')}
     out = []
     for folder in list(carton_dir.glob(f'{target}-*')) + list(carton_dir.glob(f'other-face-*/{target}-*')):
         m = re.fullmatch(re.escape(str(target)) + r'-(\d+)', folder.name)
         if not folder.is_dir() or not m:
             continue
         k = int(m.group(1)); other = folder.parent != carton_dir
-        row = {} if other else info.get(k) or {}
+        row = (others.get(folder.parent, {}) if other else info).get(k) or {}
         face = folder.parent.name[len('other-face-'):] if other else row.get('face')
+        if other and row.get('face') != face: row = {}      # its cups are not known for sure: say nothing
         out.append(((other, order.index(k) if k in order else len(order) + k), (folder, k, face, _grip_words(row))))
     return [x[1] for x in sorted(out, key=lambda x: x[0])]
 
@@ -211,7 +224,8 @@ def deciding_reasons(carton_dir, target):
             pairs = [tuple(m) for m in re.findall(r"""['"]pair['"]: \[['"]([^'"]+)['"], ['"]([^'"]+)['"]\]""", clean)]
             codes = [c for c in ('NATIVE_SOLVER_BUDGET_EXHAUSTED', 'NATIVE_PLANNING_FAILED', 'IK_NOT_FOUND', 'NO_RELEASE_REGION_POINT_PASSED',
                                  'FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT', 'WRIST_BRANCH_REJECTED', 'REACH_OVER', 'CLEARANCE_INSUFFICIENT',
-                                 'INTERSECTION_OR_CONTACT') if c in clean]
+                                 'INTERSECTION_OR_CONTACT', 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION') if c in clean]
+            profile = PROFILE_ALIAS.get(profile, profile)
             rows.append(dict(profile=profile, pairs=list(dict.fromkeys(pairs)), codes=codes, stage=r.split(':', 1)[0], text=clean[:300]))
         out[int(f['candidate'])] = rows
     return out
@@ -283,7 +297,7 @@ def failure_views(carton_dir, target, world=None, *, search_dir=None, model=None
     giving that candidate up is marked (``deciding``) and comes first, and with ``model`` and ``limits`` (lower, upper joint
     limits) a tool line without a native reason gets a display-only kinematic one (``line_reach``)."""
     carton_dir = Path(carton_dir)
-    layered = (carton_dir/f'{target}-layered-search.json').exists()
+    layered = (carton_dir/f'{target}-layered-search.json').exists() or any(carton_dir.glob(f'other-face-*/{target}-layered-search.json'))
     if layered:
         return _layered_views(carton_dir, target, world, model=model, limits=limits)
     world_by_id = {o['id']: o for o in world or []}
@@ -377,6 +391,46 @@ def failure_views(carton_dir, target, world=None, *, search_dir=None, model=None
     return views
 
 
+def _plane_owner(request, support, names):
+    """The neighbour carton a contact plane was measured against: several bodies (the carton, the support under it) share one
+    plane and the planner names only the first; None when no carton is among them."""
+    rows = (request.get('single_carton_contact') or {}).get('supports') or []
+    plane = next((r.get('plane') for r in rows if r.get('id') == support), None)
+    for r in rows if plane else []:
+        m = re.fullmatch(r'[0-9a-f-]+carton-(\d+)_adj_for_.+', str(r.get('id')))
+        if m and r.get('plane') == plane: return f'{m.group(1)} 号箱'
+    return None
+
+
+def _release_point_views(folder, names):
+    """[dict(profile, words, short, path, hit_ids, request)] of the release points refused by a rule that leaves no failing native
+    state: the carried carton's distance to the layout along the transfer line, and a release pose without a joint solution."""
+    out = []
+    for f in sorted(folder.glob('release-region-*.json')):
+        d = _json(f)
+        if f.name.endswith('-native.json') or not isinstance(d, dict): continue
+        for row in d.get('screened') or []:
+            reason = str(row.get('reason') or ''); tag = f"{f.name[len('release-region-'):-len('.json')]}-{row.get('order')}"
+            if row.get('result') != 'REJECTED' or reason not in ('TRANSFER_LINE_LAYOUT_CLEARANCE_BELOW_MINIMUM', 'NO_RELEASE_IK_INCONCLUSIVE'): continue
+            belt = 'site_layout_' + str(row.get('receiver')); where = f"放到{object_name(belt, names)}"
+            line = (_json(folder/f'release-region-transfer-line-{tag}-native.json') or {}).get('request')
+            if reason.startswith('TRANSFER_LINE'):
+                if not line: continue
+                c = (row.get('screen') or {}).get('layout_clearance') or {}; near = str((c.get('nearest') or {}).get('id')); low = c.get('min_lower_bound_m')
+                out.append(dict(tag=tag, where=where, path=_probe_states(folder, line), hit_ids=[near], request=line, profile=d.get('profile', '').lower(),
+                                short=f"被抓箱沿途离{object_name(near, names)}太近" + (f"（间距下限只有 {1000*low:.1f} mm）" if low is not None else '')))
+            else:
+                end = next((x for x in (_json(g) for g in sorted(folder.glob('release-region-transfer-line-*-native.json'))) if x), None)
+                states = _probe_states(folder, end['request']) if end else None
+                if not states and (folder/'detach-probe-path.npy').exists():
+                    states = [np.load(folder/'detach-probe-path.npy', allow_pickle=False)[-1]]
+                    end = _json(folder/'detach-sent-p0-native.json')
+                if not states or not end: continue
+                out.append(dict(tag=tag, where=where, path=[states[0]], hit_ids=[belt], request=end['request'], profile=d.get('profile', '').lower(),
+                                short='没找到能放下去的手臂姿态（画面停在刚拉出来的位置，红色是要放的那条带）'))
+    return out
+
+
 def _layered_views(carton_dir, target, world, *, model=None, limits=None):
     names = {o['id']: o for o in world or []}
     decisions = deciding_reasons(carton_dir, target); out = []
@@ -418,6 +472,15 @@ def _layered_views(carton_dir, target, world, *, model=None, limits=None):
                 g = groups.setdefault((key, 'NO_PATH', status), dict(stage=stage, words=words, profile=profile, n=0, first=None))
                 g['n'] += 1
                 if g['first'] is None: g['first'] = (f, request, result)
+        for v in _release_point_views(folder, names):
+            text = f"转运放箱（{PROFILE_WORDS.get(v['profile'], v['profile'])}后）· {v['where']}"; code = 'NO_RELEASE_REGION_POINT_PASSED'
+            view = dict(stage='transfer', target=target, search=folder.name, files=[f"release-region-{v['tag']}"], count=1, candidate=k, candidate_label=head,
+                        profile=v['profile'], attachment=v['request'].get('attachment'), order=order, kind='RELEASE_POINT', distance_m=None, path=v['path'],
+                        hit_ids=v['hit_ids'], short=f"{v['where']}：{v['short']}",
+                        deciding=any(code in r['codes'] and r['profile'] in (None, v['profile']) for r in rows))
+            view['text'] = f"{head} · {text}：{v['short']}"
+            view['label'] = f"{'★ ' if view['deciding'] else ''}{head} · {text} · " + v['short'].split('（')[0]
+            out.append(view)
         for (key, what, other), g in groups.items():
             f, request, detail = g['first']; loaded = g['stage'] in ('detach', 'transfer', 'release', 'return')
             view = dict(stage=g['stage'], target=target, search=folder.name, files=[f.name], count=g['n'], candidate=k, candidate_label=head,
@@ -429,7 +492,7 @@ def _layered_views(carton_dir, target, world, *, model=None, limits=None):
                 close = f"碰到{hit}" if near is not None and near <= 0 else f"离{hit}只有 {1000*near:.2f} mm" if near is not None else f"离{hit}太近"
                 if req is not None and (near is None or near > 0): close += f"（要求 ≥ {1000*req:.1f} mm）"
                 if detail.get('support'):
-                    close = f"越过了与{hit}贴着的那个面"
+                    close = f"越过了与{_plane_owner(request, b, names) or hit}贴着的那个面"
                 path = _until_failure(folder, request, detail)
                 whole = folder/f.name.replace('-end-precheck-sent-native.json', '-probe-path.npy')
                 if whole != f and whole.suffix == '.npy' and whole.exists():      # the end was judged alone: play the line to it
@@ -477,7 +540,7 @@ def candidate_summary(carton_dir, target, views):
             seen = [v for v in main if r['profile'] is None or v['profile'] == r['profile']]
             text = '、'.join(dict.fromkeys(v['short'] for v in seen))
             if 'FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT' in r['codes']: text += ('；' if text else '') + '另一条横带放不下这一箱'
-            text = text or '、'.join(object_name(a) + ' 与 ' + object_name(b) + ' 太近' for a, b in r['pairs']) or '、'.join(r['codes']) or '原因没写'
+            text = text or '、'.join(object_name(a) + ' 与 ' + object_name(b) + ' 太近' for a, b in r['pairs']) or '、'.join(CODE_WORDS.get(c, c) for c in r['codes']) or '原因没写'
             parts.append((name, text))
         # Several profiles with one and the same reason are one line.
         grouped = collections.OrderedDict()
