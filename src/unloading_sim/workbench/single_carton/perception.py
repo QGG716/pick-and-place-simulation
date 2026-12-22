@@ -319,7 +319,7 @@ def _recover_one(f,points,world_camera,item,masks,i,geometry,policy,options=None
     ``options`` (round 3 5.2/5.3, box_recovery_options.options): early reject, implementation."""
     options=options or {};implementation=options.get('implementation','PYTHON')
     from .measured_envelope import IMPLEMENTATION
-    from .geometry import ADJACENT_FACE_EDGE,adjacent_face_edge_policy
+    from .geometry import ADJACENT_FACE_EDGE,adjacent_face_edge_policy,NONPERPENDICULAR_FACES,nonperpendicular_faces_policy
     token=IMPLEMENTATION.set(implementation);edge=adjacent_face_edge_policy(geometry)
     state=None if edge is None else dict(policy=edge,used=False);edge_token=ADJACENT_FACE_EDGE.set(state)
     try:
@@ -328,6 +328,16 @@ def _recover_one(f,points,world_camera,item,masks,i,geometry,policy,options=None
             # adjacent_face_edge_policy never costs a carton: refused with the wider band, recovered as before.
             ADJACENT_FACE_EDGE.set(None)
             out=_recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
+        fitted=nonperpendicular_faces_policy(geometry)
+        if (fitted is not None and out[0]=='REJECTED' and
+                (out[2] or {}).get('measurement_failure')=='MASK_MIXED_NEIGHBOR_OR_NONCUBOID'):
+            # nonperpendicular_faces_policy: only a carton the unchanged recovery refuses gets here; if this
+            # fails too the original refusal stands.
+            ADJACENT_FACE_EDGE.set(None if edge is None else dict(policy=edge,used=False))
+            fitted_token=NONPERPENDICULAR_FACES.set(fitted)
+            try:again=_recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options,implementation)
+            finally:NONPERPENDICULAR_FACES.reset(fitted_token)
+            if again[0]=='BOX' and (again[1].get('quality') or {}).get('nonperpendicular_faces'):out=again
         return out
     finally:ADJACENT_FACE_EDGE.reset(edge_token);IMPLEMENTATION.reset(token)
 

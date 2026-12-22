@@ -828,7 +828,7 @@ def issues(c):
     try:debug_obstacles_policy(c)
     except ValueError as e:errors.append('debug_near_target_obstacles: '+str(e))
     from .measured_envelope import single_face_policy,continuation_policy,missing_boundary_policy,common_edge_policy,image_border_policy,side_cut_policy
-    from .geometry import adjacent_face_edge_policy,clipped_side_consistency_policy
+    from .geometry import adjacent_face_edge_policy,clipped_side_consistency_policy,nonperpendicular_faces_policy
     from .non_interpenetration import policy as ni_policy
     from .stack_support import resting_policy,support_front_policy
     from .site_scene import own_mask_claim_policy
@@ -837,7 +837,7 @@ def issues(c):
     for name,check in (('single_face_depth_policy',single_face_policy),('coplanar_continuation_policy',continuation_policy),
                        ('non_interpenetration_policy',ni_policy),('resting_contact_policy',resting_policy),
                        ('own_mask_claim_policy',own_mask_claim_policy),('adjacent_contact_policy',adjacent_policy),
-                       ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy),('face_common_edge_policy',common_edge_policy),('adjacent_face_edge_policy',adjacent_face_edge_policy),('clipped_side_consistency',clipped_side_consistency_policy),('image_border_policy',image_border_policy),('side_beyond_type_thickness_policy',side_cut_policy),
+                       ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy),('face_common_edge_policy',common_edge_policy),('adjacent_face_edge_policy',adjacent_face_edge_policy),('clipped_side_consistency',clipped_side_consistency_policy),('nonperpendicular_faces_policy',nonperpendicular_faces_policy),('image_border_policy',image_border_policy),('side_beyond_type_thickness_policy',side_cut_policy),
                        ('support_front_policy',support_front_policy)):
         try:check(geometry)
         except ValueError as e:errors.append(f'geometry.{name}: '+str(e))

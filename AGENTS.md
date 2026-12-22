@@ -1,3 +1,9 @@
+# December 22: cartons whose front and top are not square (option default OFF)
+
+User decision 2026-12-22 "改并离线验证". geometry.nonperpendicular_faces_policy retries only a carton refused as
+MASK_MIXED_NEIGHBOR_OR_NONCUBOID, with the same samples, 6 mm and 90 % against a cuboid fitted to both faces (max 3 deg).
+Evidence: docs/evidence/20261222_nonperpendicular/README.md. Third-layer planning is still NO_PLAN. Physical acceptance NOT_RUN.
+
 # December 22: reserved top pose and faster successor planning (options default OFF)
 
 User decisions 2026-12-22: one more top candidate, fix the failed in-batch preplans, and "落点由人清空，算法不用考虑".

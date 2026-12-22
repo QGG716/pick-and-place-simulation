@@ -4118,3 +4118,8 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 `docs/evidence/20261222_successor/options.json`。五次现场失败的接续按最终配置各重放两轮，全部在 20 s 内完成（8.6–18.3 s）。
 开启 `landing_cleared_by_operator` 后程序不防护落点上的箱子和人手，且不再等 3 s。右箱 7746c004 仍规划不出。
 现场树 `/home/jd/eco65-field/20261222-39fb1ee`，start.sh 已指向它。物理验收 NOT_RUN。
+
+## 2026-12-22 正面与顶面不垂直的箱子
+
+用户 "改并离线验证"。第三层左箱两面夹角偏 1.65°，被误判为混入邻箱。新增默认关闭的 `geometry.nonperpendicular_faces_policy`，
+容差和 90 % 要求不变。352 帧对比见 `docs/evidence/20261222_nonperpendicular/README.md`。第三层左右箱仍规划不出。物理验收 NOT_RUN。

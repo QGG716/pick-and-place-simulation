@@ -69,6 +69,47 @@ def clipped_side_consistency_policy(geometry=None):
     return value
 
 
+# geometry.nonperpendicular_faces_policy (user decision 2026-12-22 "改并离线验证"; absent = unchanged). Field frame
+# 35968f5d det 0: the front and the top of one clean, fully visible carton meet at 88.35 deg. The box is built square
+# on the front normal, so its top leaves the measured top by more than the 6 mm tolerance towards the back and the
+# carton was refused as a mixed mask (81 %). With {mode: CUBOID_FITTED_TO_BOTH_FACES, max_error_deg, basis} a carton
+# refused for that reason alone by the unchanged recovery is recovered once more (perception._recover_one), and there
+# the same test (same samples, 6 mm, 90 %) is made against the cuboid that shares the angle error between both faces.
+# Pose, contact face and thickness still come from the front; the envelope must cover every accepted sample as before.
+NONPERPENDICULAR_FACES_MODE = 'CUBOID_FITTED_TO_BOTH_FACES'
+NONPERPENDICULAR_FACES = _edge_contextvars.ContextVar('nonperpendicular_faces_policy', default=None)
+
+
+def nonperpendicular_faces_policy(geometry=None):
+    value = (geometry or {}).get('nonperpendicular_faces_policy')
+    if value is None: return None
+    if (not isinstance(value, dict) or set(value) != {'mode', 'max_error_deg', 'basis'}
+            or value['mode'] != NONPERPENDICULAR_FACES_MODE
+            or type(value['max_error_deg']) not in (int, float) or not 0 < value['max_error_deg'] <= 3
+            or not isinstance(value['basis'], str) or not value['basis'].strip()):
+        raise ValueError('NONPERPENDICULAR_FACES_POLICY_INVALID: {mode: '+NONPERPENDICULAR_FACES_MODE+', max_error_deg: 0-3, basis}')
+    return value
+
+
+def _fitted_cuboid_consistency(policy, all_points, main, side, side_points, thickness, residual_m):
+    """The surface consistency of the same samples against the cuboid fitted to both faces: (consistent, record),
+    or (None, record) when the faces are further from square than the policy allows."""
+    n, s = main['normal'], side['normal']
+    error = float(np.rad2deg(np.arcsin(np.clip(abs(n@s), 0, 1))))
+    record = dict(policy=dict(policy), orthogonality_error_deg=error)
+    if error > policy['max_error_deg'] or not len(side_points): return None, dict(record, reason='FACES_TOO_FAR_FROM_SQUARE')
+    # nearest orthonormal pair to the two measured normals: half of the error on each face
+    U, _, V = np.linalg.svd(np.column_stack((s, n)), full_matrices=False); Q = U@V
+    x, z = Q[:, 0], Q[:, 1]; y = np.cross(z, x)
+    top = float(np.median(side_points@x)); front = float(np.median(main['support']@z))
+    low = float(np.quantile(main['support']@x, .002)); y0, y1 = np.quantile(main['support']@y, [.002, .998])
+    size = np.array([top-low, y1-y0, thickness]); center = x*(top+low)/2+y*(y0+y1)/2+z*(front-thickness/2)
+    local = (all_points-center)@np.column_stack((x, y, z))
+    consistent = ((np.min(abs(abs(local)-size/2), axis=1) <= 3*residual_m)
+                  & (np.max(abs(local)-size/2, axis=1) <= 3*residual_m))
+    return consistent, dict(record, fitted_size_m=size.tolist(), surface_consistency=float(consistent.mean()))
+
+
 def adjacent_face_edge_policy(geometry=None):
     value = (geometry or {}).get('adjacent_face_edge_policy')
     if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'): return None
@@ -418,6 +459,13 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
             after=float(consistent.mean()), accepted_side_pixels_newly_counted=newly_counted,
             rule='BOTTOM_CLIPPED_TOP_MASK_ACCEPTED_CONNECTED_SIDE_PLANE_WITHIN_MEASURED_THICKNESS')
         evidence['clipped_side_consistency'] = side_consistency_record
+    fitted_record = None; fitted_policy = NONPERPENDICULAR_FACES.get()
+    if consistent.mean()<.90 and fitted_policy is not None and not single and not clipped:
+        before = float(consistent.mean())
+        fitted, fitted_record = _fitted_cuboid_consistency(fitted_policy, points[valid & ~behind_pixels], main, side,
+                                                           side_points, thickness, residual_m)
+        fitted_record['front_square_consistency'] = before; evidence['nonperpendicular_faces'] = fitted_record
+        if fitted is not None: consistent = fitted
     if consistent.mean()<.90:
         raise GeometryRejected('MASK_MIXED_NEIGHBOR_OR_NONCUBOID',dict(evidence,surface_consistency=float(consistent.mean())))
     # An unobserved break in the same plane is not a measured carton boundary.
@@ -483,7 +531,8 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
             **(dict(coplanar_continuation=coplanar_continuation) if coplanar_continuation else {}),
             **(dict(face_common_edge=common_edge) if common_edge else {}),
             **(dict(image_border=image_border) if image_border else {}),
-            **(dict(clipped_side_consistency=side_consistency_record) if side_consistency_record else {})))
+            **(dict(clipped_side_consistency=side_consistency_record) if side_consistency_record else {}),
+            **(dict(nonperpendicular_faces=fitted_record) if fitted_record else {})))
 
 
 SINGLE_FACE_PLACEHOLDER_THICKNESS_M = .001
