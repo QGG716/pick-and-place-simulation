@@ -401,7 +401,8 @@ def _layered_views(carton_dir, target, world, *, model=None, limits=None):
             failure = result.get('path_failure') or (result.get('failure') if isinstance(result.get('failure'), dict) else None)
             if failure and not failure.get('pair') and failure.get('support'):      # a contact plane, not a pair of bodies
                 failure = dict(failure, pair=[target, failure['support']])
-            hit = bool(failure and failure.get('pair') and failure.get('q_rad') is not None)
+            timed_out = bool(failure and 'DEADLINE_EXPIRED' in str(failure.get('reason')))      # an empty pair: nothing was hit
+            hit = bool(not timed_out and failure and failure.get('pair') and failure.get('q_rad') is not None)
             status = result.get('status')
             if hit:
                 g = groups.setdefault((key, 'HIT', failure['pair'][1]), dict(stage=stage, words=words, profile=profile, n=0, first=None, near=None))
@@ -409,6 +410,10 @@ def _layered_views(carton_dir, target, world, *, model=None, limits=None):
                 # The state shown is the first one along the line.
                 if g['first'] is None: g['first'] = (f, request, failure)
                 if near is not None: g['near'] = near if g['near'] is None else min(g['near'], near)
+            elif timed_out:
+                g = groups.setdefault((key, 'TIMEOUT', ''), dict(stage=stage, words=words, profile=profile, n=0, first=None))
+                g['n'] += 1
+                if g['first'] is None: g['first'] = (f, request, failure)
             elif status not in (None, 'SUCCESS') and request.get('op') == 'plan':
                 g = groups.setdefault((key, 'NO_PATH', status), dict(stage=stage, words=words, profile=profile, n=0, first=None))
                 g['n'] += 1
@@ -432,6 +437,9 @@ def _layered_views(carton_dir, target, world, *, model=None, limits=None):
                     path = [states[i] for i in np.unique(np.linspace(0, len(states) - 1, 200).round().astype(int))] + [path[-1]]
                 view.update(kind='COLLISION', distance_m=near, path=path, hit_ids=[x for x in (a, b) if x != target],
                             deciding=any((a, b) in r['pairs'] for r in mine), short=f"{subject}{close}")
+            elif what == 'TIMEOUT':
+                view.update(kind='TIMEOUT', distance_m=None, path=_until_failure(folder, request, detail), hit_ids=[], deciding=False,
+                            short='检查到一半，总时间用完了（不是碰撞，也不说明走不通）')
             else:
                 short, path = f"规划失败，速度降到最低仍不行" if (detail.get('lin_retry') or {}).get('final_velocity_scale') else '规划失败', None
                 if other == 'NATIVE_SOLVER_BUDGET_EXHAUSTED': short = f"{request.get('allowed_planning_time_s', '?')} s 内没找到路"
@@ -460,7 +468,8 @@ def candidate_summary(carton_dir, target, views):
         mine = [v for v in views if v.get('candidate') == k and v['search'] == folder.name]
         main = [v for v in mine if v['deciding']]; rows = decisions.get(k)
         if rows is None:
-            lines.append(f"{candidate_words(k, face, seals)}：没有写放弃原因"); continue
+            late = any(v['kind'] == 'TIMEOUT' for v in mine)
+            lines.append(f"{candidate_words(k, face, seals)}：" + ('时间用完，没搜完' if late else '没有写放弃原因（可能是时间用完，没搜完）')); continue
         stage = {'approach': '卡在接近段（还没碰到箱子）', 'contact': '接近能走，卡在压入', 'detach': '接近和压入能走，卡在把箱子拉出来或拉出以后'}.get(rows[0]['stage'], rows[0]['stage'])
         parts = []
         for r in rows:

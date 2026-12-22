@@ -147,3 +147,13 @@ def test_line_reach_says_when_no_reason_was_found():
     path, reach = FP.line_reach(_slide_model(), ([-2.]*6, [2.]*6), [0.]*6, goal)
     assert reach['why'] == 'OK' and '不能确定' in FP.reach_words(reach)
     np.testing.assert_allclose(path[-1], [.1, 0, 0, 0, 0, 0], atol=1e-5)
+
+
+def test_a_check_cut_by_the_deadline_is_not_shown_as_a_collision(tmp_path):
+    d = _layered(tmp_path); folder = d/'other-face-front'/f'{T}-3'; folder.mkdir()
+    _write(folder, 'approach-line-native.json', dict(op='validate', stage='approach', q_start=[0.]*6, probe_path=[[0.]*6, [1., 0, 0, 0, 0, 0]]),
+           dict(status='SUCCESS', path_failure=dict(pair=['', ''], reason='NATIVE_ABSOLUTE_DEADLINE_EXPIRED', edge=0, fraction=.2,
+                                                    q_rad=[.2, 0, 0, 0, 0, 0], required_pair_clearance_m=0.)))
+    views = FP.failure_views(d, T, WORLD); view = next(v for v in views if v['candidate'] == 3)
+    assert view['kind'] == 'TIMEOUT' and not view['hit_ids'] and '总时间用完' in view['text'] and '太近' not in view['text']
+    assert '候选 3 正吸：时间用完，没搜完' in '\n'.join(FP.candidate_summary(d, T, views))
