@@ -4117,4 +4117,4 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 用户 "一是顶吸可以多加一个候选……二是要解决连续抓取"、"落点由人清空，算法不用考虑"。新增选项默认关闭，合用的一组见
 `docs/evidence/20261222_successor/options.json`。五次现场失败的接续按最终配置各重放两轮，全部在 20 s 内完成（8.6–18.3 s）。
 开启 `landing_cleared_by_operator` 后程序不防护落点上的箱子和人手，且不再等 3 s。右箱 7746c004 仍规划不出。
-没有建现场树。物理验收 NOT_RUN。
+现场树 `/home/jd/eco65-field/20261222-39fb1ee`，start.sh 已指向它。物理验收 NOT_RUN。
