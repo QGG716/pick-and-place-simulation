@@ -86,3 +86,64 @@ def test_neighbour_info_and_words(tmp_path):
     assert words[1] == '静止时与临箱的重叠（只记录，不否决）：1 号箱 25.3 mm'
     assert words[2] == '去掉许可的脱垛复查（只记录）：1 号箱 相交（只在脱垛起点，不过的分块止于路线 25%），之后的分块全部通过'
     assert FP.neighbour_words(dict(ids=[], rest=[], recheck=None))[0].startswith('脱垛段没有点名临箱')
+
+
+def _layered(tmp_path):
+    """One target of the layered search: a top grip rejected in its pull, a front grip in other-face-front."""
+    d = tmp_path/'task'; top = d/f'{T}-1'; front = d/'other-face-front'/f'{T}-2'; top.mkdir(parents=True); front.mkdir(parents=True)
+    q0, q1 = [0.]*6, [1., 0, 0, 0, 0, 0]; attach = dict(id=T, size=[.2, .15, .12], pose=np.eye(4).tolist())
+    (d/f'{T}-layered-search.json').write_text(json.dumps(dict(planning_order=[1], candidates=[dict(index=1, face='top', axis='Y', seals=12)])))
+    hit = dict(pair=['link_2', 'part_000'], edge=0, fraction=0., q_rad=q1, surface_distance_m=-1., required_pair_clearance_m=.005)
+    for name, failure in (('detach-top_grip_front_pull-end-precheck-sent', hit), ('detach-top_grip_front_pull-sent-p4', dict(hit, pair=['link_2', 'part_014_lip'])),
+                          ('detach-top_grip_front_pull-sent-p5', dict(hit, pair=['link_2', 'part_014_lip'], q_rad=[.9, 0, 0, 0, 0, 0])),
+                          ('detach-zx-sent-p2', dict(reason='SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION', support='x_support_adj4', edge=0, fraction=0., q_rad=q1))):
+        _write(top, name + '-native.json', dict(op='validate', stage='detach', q_start=q0, probe_path=[q0, q1], attachment=attach),
+               dict(status='SUCCESS', path_failure=failure))
+    np.save(top/'detach-top_grip_front_pull-probe-path.npy', np.linspace(q0, q1, 50))
+    goal = np.eye(4); goal[0, 3] = 3.
+    _write(top, 'detach-lift_first-pilz-ladder-native.json', dict(op='plan', stage='detach', planner_id='LIN', q_start=q0, goal_pose=goal.tolist(), attachment=attach),
+           dict(status='NATIVE_PLANNING_FAILED', lin_retry=dict(final_velocity_scale=.05)))
+    _write(front, 'release-region-return-line-outward-0-native.json', dict(op='validate', stage='return', q_start=q0, probe_path=[q0, q1]),
+           dict(status='SUCCESS', path_failure=dict(hit, pair=['part_027', 'site_layout_layout_part_125'])))
+    reason = ('detach:ALL_PROFILES_REJECTED:[{"profile": "TOP_GRIP_FRONT_PULL", "reason": "detach:SENT_PATH_REJECTED:{\'pair\': [\'link_2\', \'part_000\'], '
+              '\'reason\': \'INTERSECTION_OR_CONTACT\'"}, {"profile": "LIFT_FIRST", "reason": "detach:NATIVE_REJECTED:NATIVE_PLANNING_FAILED"}]')
+    (d/'planning-failures.json').write_text(json.dumps(dict(failures=[dict(target=T, candidate=1, reason=reason), dict(
+        target=T, candidate=2, reason='detach:ALL_PROFILES_REJECTED:[{"profile": "OUTWARD", "reason": "RETURN_EMPTY_LINE:{\\"pair\\": '
+                                      '[\\"part_027\\", \\"site_layout_layout_part_125\\"]}"}]')])))
+    return d
+
+
+def _slide_model():
+    """A one-axis tool: joint 1 moves the tool along X (display kinematics are checked against this)."""
+    def tcp(q):
+        P = np.eye(4); P[:3, 3] = q[:3]
+        c, s = np.cos(q[3:]), np.sin(q[3:])
+        P[:3, :3] = (np.array([[1, 0, 0], [0, c[0], -s[0]], [0, s[0], c[0]]]) @ np.array([[c[1], 0, s[1]], [0, 1, 0], [-s[1], 0, c[1]]])
+                     @ np.array([[c[2], -s[2], 0], [s[2], c[2], 0], [0, 0, 1]]))
+        return P
+    return SimpleNamespace(tcp=tcp)
+
+
+def test_layered_search_names_each_candidate_and_puts_the_planners_reason_first(tmp_path):
+    d = _layered(tmp_path); limits = ([-2.]*6, [2.]*6)
+    views = FP.failure_views(d, T, WORLD, model=_slide_model(), limits=limits)
+    first = views[0]
+    assert first['deciding'] and first['label'].startswith('★ 候选 1 顶吸 12 杯 长边沿 Y · 脱垛 · 顶吸外拉（余量 120 mm） · 终点')
+    assert first['hit_ids'] == ['link_2', 'part_000'] and '大臂 link_2碰到吸具件 part_000' in first['text']
+    assert len(first['path']) > 40                                   # the end check plays the whole pull, not one state
+    lift = next(v for v in views if v['profile'] == 'lift_first')
+    assert lift['deciding'] and 'J1 到上限位（115°）' in lift['short'] and '按运动学推算，只供显示' in lift['short']
+    lips = [v for v in views if 'part_014_lip' in v['label']]
+    assert len(lips) == 1 and lips[0]['count'] == 2 and not lips[0]['deciding']       # the chunks of one path are one line
+    plane = next(v for v in views if v['profile'] == 'zx')
+    assert plane['kind'] == 'COLLISION' and '越过了与' in plane['short']
+    assert views[-1]['candidate'] == 2 and views[-1]['deciding'] and views[-1]['hit_ids'] == ['part_027', 'site_layout_layout_part_125']
+    text = '\n'.join(FP.candidate_summary(d, T, views))
+    assert '候选 1 顶吸 12 杯 长边沿 Y：接近和压入能走' in text and '候选 2 正吸' in text
+
+
+def test_line_reach_says_when_no_reason_was_found():
+    goal = np.eye(4); goal[0, 3] = .1
+    path, reach = FP.line_reach(_slide_model(), ([-2.]*6, [2.]*6), [0.]*6, goal)
+    assert reach['why'] == 'OK' and '不能确定' in FP.reach_words(reach)
+    np.testing.assert_allclose(path[-1], [.1, 0, 0, 0, 0, 0], atol=1e-5)

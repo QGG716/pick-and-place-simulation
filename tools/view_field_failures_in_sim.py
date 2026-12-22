@@ -43,6 +43,14 @@ Since 2026-12-11 (user "把作业停下的原因，做到三维查看器里", ``
   one (HIDDEN_EXTENT_...) by the box around its visible depth returns (amber, only the part it shows); choosing a
   pressed carton marks it magenta and the cartons on top of it red.
 
+Since 2026-12-22 (user "把失败原因做到三维查看器里"), for records of the layered search:
+
+- every candidate (which face, how many cups) has its own lines; the reason the planner itself gave it up for is marked ★
+  and listed first, the text panel says per candidate how far it got and why it ended;
+- the reason and the two things that touch are written into the 3D picture; "看碰撞处" puts the camera at them;
+- a tool line the native planner refused without a reason gets a kinematic one (how far the arm can follow the line with
+  the tool attitude kept), labelled as computed for display; the text panel scrolls and no longer covers the 3D view.
+
 ``--screenshot PREFIX`` writes the window for each round and target (a failed one at its first failed line's failing
 state; every row of a stop entry) and exits; ``--all-jobs`` does that for every job of the tree.
 """
@@ -399,10 +407,16 @@ def main():
     if not items:
         raise SystemExit('没有可显示的轮次')
     config_path = args.config
+    if config_path is None and not args.replay:      # the configuration the shown job itself ran with
+        used = (job.get('job') or {}).get('config_path')
+        config_path = Path(used) if used and Path(used).exists() else None
     if config_path is None:
         for line in (tree/'start-field.sh').read_text().splitlines():
-            if line.startswith('CFG='):
+            if line.startswith('CFG=') and '$(' not in line:
                 config_path = Path(line.split('=', 1)[1].strip().strip('"').replace('$T', str(tree)))
+
+    if config_path is None:
+        raise SystemExit('找不到这次作业用的配置，请用 --config 指定')
 
     import tkinter as tk
     from tkinter import ttk
@@ -538,6 +552,16 @@ def main():
                 for g in d.ids(oid) + d.ids('robot:' + str(oid)):
                     d.model.geom_rgba[g] = _rgba(colour, .95); state['painted'].append(g)
 
+    def hit_points(view):
+        """[(id, xyz)]: where the highlighted robot / tool / layout parts of the chosen failed line are now."""
+        d = getattr(view, 'display', None); current = state.get('current')
+        if d is None or not current: return []
+        out = []
+        for oid in current.get('hit_ids') or []:
+            geoms = d.ids(oid) + d.ids('robot:' + str(oid))
+            if geoms: out.append((oid, np.mean([d.data.geom_xpos[g] for g in geoms], 0)))
+        return out
+
     def decorate(view):
         """Once per 3D view: the failed-line wording of the playback line, the highlight painter."""
         motion = getattr(view, 'motion', None)
@@ -574,6 +598,30 @@ def main():
                     view._panel(image, (xy[0] - sp.width / 2 - 7, xy[1] - 13, xy[0] + sp.width / 2 + 7, xy[1] + 13), .6)
                     scene_gpu._put(image, text, 15, colour, xy, 'mm')
             view._overlay = overlay_with_shift
+            shifted = view._overlay
+
+            def overlay_with_reason(image, q, source):
+                """The chosen failed line's reason and the names of the two things that touch, in the 3D picture."""
+                shifted(image, q, source)
+                current = state.get('current')
+                if not current or view.renderer is None or current.get('short') is None: return
+                w, h = image.size
+                def put(words, size, colour, xy):
+                    sp = scene_gpu._sprite(words, size, colour)
+                    x = float(np.clip(xy[0], sp.width / 2 + 10, max(w - sp.width / 2 - 10, sp.width / 2 + 10)))
+                    view._panel(image, (x - sp.width / 2 - 8, xy[1] - size, x + sp.width / 2 + 8, xy[1] + size), .75)
+                    scene_gpu._put(image, words, size, colour, (x, xy[1]), 'mm')
+                put(f"{current['candidate_label']} · {current['short'].split('。')[0]}", 18, (255, 150, 150), (w / 2, h - 60))
+                if '。' in current['short']:
+                    put(current['short'].split('。', 1)[1], 15, (255, 214, 140), (w / 2, h - 26))
+                used = []
+                for oid, xyz in hit_points(view):
+                    xy = view.project(xyz, w, h)[0]
+                    if xy is None: continue
+                    x, y = xy[0], float(np.clip(xy[1] - 34, 60, h - 100))
+                    while any(abs(y - u[1]) < 30 and abs(x - u[0]) < 260 for u in used): y += 32
+                    used.append((x, y)); put(FP.object_name(oid, state.get('names')), 15, (255, 120, 120), (x, y))
+            view._overlay = overlay_with_reason
 
     config = load_config(config_path)
     installation = Installation.load(config['execution']['installation'])
@@ -596,7 +644,7 @@ def main():
         key = (str(item['dir']), target)
         if key not in state['cache']:
             try:
-                state['cache'][key] = FP.failure_views(item['dir'], target, world)
+                state['cache'][key] = FP.failure_views(item['dir'], target, world, model=model, limits=FP.urdf_limits(URDF))
             except Exception as e:      # display only: a record this reader does not understand is shown, not hidden
                 state['cache'][key] = [dict(label='读失败记录出错', text=f'读失败记录出错 {type(e).__name__}: {e}', path=None, hit_ids=[],
                                             stage='?', attachment=None, kind='ERROR', target=target)]
@@ -645,6 +693,16 @@ def main():
         return state['view'] is not None and M.camera_view(state['view'], state['item']['geo'].name, state['view'].manager.boxes) and state['view'].draw()
     ttk.Button(top, text='相机视角', command=camera).pack(side='left', padx=(10, 0))
 
+    def hit_view():
+        """The camera at the place the chosen failed line touches."""
+        view = state['view']; points = [x[1] for x in hit_points(view)] if view is not None else []
+        robot = [x for x in points if np.linalg.norm(x[:2]) < 1.2]
+        if not robot or not hasattr(view, 'camera'): return False
+        cam = view.camera; cam.type = view.mj.mjtCamera.mjCAMERA_FREE
+        cam.lookat[:] = np.mean(robot, 0); cam.distance = .95; cam.azimuth = 60.; cam.elevation = -12.
+        return view.draw()
+    ttk.Button(top, text='看碰撞处', command=hit_view).pack(side='left', padx=(6, 0))
+
     def base_view(draw=True):
         """From the side (the -Y side, looking along +Y): the base before and after the shift and the stack in one view."""
         state['cam_mode'] = 'base'
@@ -672,7 +730,7 @@ def main():
     top2 = ttk.Frame(root); top2.pack(side='top', fill='x', padx=6, pady=(4, 0))
     ttk.Label(top2, text='失败线路').pack(side='left', padx=(0, 2))
     pvar = tk.StringVar()
-    pbox = ttk.Combobox(top2, textvariable=pvar, values=[], state='readonly', width=64); pbox.pack(side='left')
+    pbox = ttk.Combobox(top2, textvariable=pvar, values=[], state='readonly', width=100); pbox.pack(side='left')
     only_failed = tk.BooleanVar(value=False)
 
     def refilter():
@@ -686,7 +744,24 @@ def main():
     if totals:
         ttk.Label(top2, textvariable=total_var, foreground='#2a6').pack(side='left', padx=(16, 0))
     panel = ttk.Frame(root); panel.pack(side='top', fill='x', padx=6, pady=(4, 0))
-    text = tk.Label(panel, anchor='nw', justify='left', font=('Noto Sans CJK SC', 9), wraplength=980, bd=2, relief='groove', padx=6, pady=4)
+    class TextPanel(ttk.Frame):
+        """Read-only text of a fixed height with a scrollbar: a long failure list must not push the 3D view out."""
+        def __init__(self, parent):
+            super().__init__(parent)
+            self.words = ''; self.box = tk.Text(self, height=13, wrap='word', font=('Noto Sans CJK SC', 10), bd=2, relief='groove', padx=6, pady=4)
+            bar = ttk.Scrollbar(self, command=self.box.yview); self.box.configure(yscrollcommand=bar.set, state='disabled')
+            bar.pack(side='right', fill='y'); self.box.pack(side='left', fill='both', expand=True)
+            self.box.tag_configure('now', foreground='#c01818', font=('Noto Sans CJK SC', 10, 'bold'))
+
+        def configure(self, text=None, **kw):
+            if text is None: return super().configure(**kw)
+            self.words = text; self.box.configure(state='normal'); self.box.delete('1.0', 'end')
+            for line in text.split('\n'): self.box.insert('end', line + '\n', ('now',) if line.startswith('▶') else ())
+            self.box.configure(state='disabled')
+
+        def cget(self, key):
+            return self.words if key == 'text' else super().cget(key)
+    text = TextPanel(panel)
     text.grid(row=0, column=0, sticky='nsew'); panel.columnconfigure(0, weight=1)
     rgb_label = tk.Label(panel, cursor='hand2', bd=2, relief='groove'); rgb_label.grid(row=0, column=1, sticky='ne', padx=(6, 0))
     ttk.Label(root, foreground='#556', text='品红 = 选中的失败 / 被压箱 · 红 = 它碰到 / 间距不足的对象（挡板、上盖板、临箱、点云块、吸盘唇边）、静止重叠的对象或压在它上面的箱 · '
@@ -800,6 +875,7 @@ def main():
             lines = review_paths(lines)
         line = min(line, max(len(lines) - 1, 0)); state['line'] = line
         current = lines[line] if lines else None
+        state['current'] = current; state['names'] = names
         if current and current.get('landed'):
             # The empty-return request contains the settled envelope. Showing
             # this carton back on the stack would hide a time-zero collision.
@@ -860,6 +936,9 @@ def main():
                                   extra_objects=extras_of(item) + belt_boxes(belt['receiver'] if belt else None), base_shift=shift,
                                   observation=SimpleNamespace(q_start=np.asarray(plan['q_start'], float) if plan else None),
                                   vacuum=SimpleNamespace(holding=False))
+        lift = item.get('lift') or (M.read_json(item['geo']/'observation.json', {}) or {}).get('lift_state')
+        if lift and lift.get('overall_height_m') and not args.review_set:
+            manager.lift_display_state = lambda: lift      # the measured height the round was planned at
         if args.review_set:
             manager.lift_display_state = lambda: item['lift']
             manager.extra_objects = extras_of(item)
@@ -879,6 +958,9 @@ def main():
                 base_view(draw=False)
             else:
                 M.camera_view(view, item['geo'].name, boxes, back_m=back, az_offset=az, elevation=elev)
+        if hasattr(manager, 'lift_display_state') and hasattr(view, 'follow_lift') and not args.review_set:
+            view.follow_lift()
+        state['aim'] = current if current and current.get('candidate') is not None and current.get('hit_ids') else None
         rnd = item['rnd']
         head = [f"{item['time']} · {rnd.get('plan_source', '')} · 观测 {str(rnd.get('observation_id', ''))[:8]} · {world_note}",
                 f"顺序 {(rnd.get('target_order') or {}).get('order')} · 本批 {rnd.get('batch_queue')} · 结果 {rnd.get('planning') or '没进规划'}"
@@ -888,7 +970,15 @@ def main():
             head = (summary['lines'] if item.get('stop') else [item['job']['title']]) + head
         body = [f"{'▶ ' if k == row else '  '}{r[0]} 号 {OUT_TEXT[r[2]]}：{r[3][:200]}" for k, r in enumerate(rows)]
         extra = []
-        if lines:
+        layered = bool(lines and lines[0].get('candidate') is not None)
+        if layered:
+            # What is shown now and why the planner gave up come first; the detailed list is the 失败线路 box.
+            state_words = {'PLANNED': '规划成功', 'FAILED': '失败'}
+            body = [f"▶ 正在看：{sel[0]} 号箱 · {current['text']}", '', f"{sel[0]} 号箱为什么没规划出来："]
+            body += ['  ' + x for x in FP.candidate_summary(item['dir'], target, lines)]
+            body += ['', '这一帧的其它箱：' + '；'.join(f"{r[0]} 号 {state_words.get(r[2], OUT_TEXT[r[2]])}" for k, r in enumerate(rows) if k != row),
+                     f"“失败线路”里共 {len(lines)} 条：★ 是规划器放弃的直接原因，其余是途中也没通过的检查", '']
+        elif lines:
             extra.append(f"{sel[0]} 号的失败线路（{len(lines)} 类，在“失败线路”里选一类回放）：")
             extra += [f"{'▶ ' if k == line else '  '}{v['text']}" for k, v in enumerate(lines)]
         if neighbour is not None:
@@ -914,7 +1004,7 @@ def main():
             view.motion.sync(manager)
             if current and view.motion.timeline is not None:
                 view.motion.seek(view.motion.timeline.total)
-        text.configure(text='\n'.join(head + body + extra))
+        text.configure(text='\n'.join(body + head + extra if layered else head + body + extra))
         view._sig = None; view.refresh(); view.draw(); show_rgb()
         root.title(f"三维仿真 · 规划成功与失败 · 作业停下的原因 · {item['time']} · {sel[0] if sel else ''} 号（只读）")
         if plan is not None and args.screenshot is None and not args.review_set:
@@ -929,10 +1019,16 @@ def main():
     tbox.bind('<<ComboboxSelected>>', lambda _: show(state['item'], list(tbox.cget('values')).index(tvar.get())))
     pbox.bind('<<ComboboxSelected>>', lambda _: show(state['item'], state['row'], list(pbox.cget('values')).index(pvar.get())))
 
+    def aim():
+        """Once per chosen failed line, when it has played to its failing state: look at the place that touches."""
+        tl = getattr(getattr(state['view'], 'motion', None), 'timeline', None)
+        if state.get('aim') is None or tl is None or getattr(state['view'], 'display', None) is None: return
+        if state['aim'] is state.get('current') and hit_view(): state['aim'] = None
+
     def tick():
         try:
             if not root.winfo_exists(): return
-            if state['view'] is not None: state['view'].refresh()
+            if state['view'] is not None: state['view'].refresh(); aim()
             root.after(200, tick)
         except tk.TclError: pass
     show(items[0], 0); tick()
@@ -955,7 +1051,7 @@ def main():
                 if entry is not None:
                     jvar.set(entry['title']); by_label.clear(); by_label.update({item_label(i): i for i in entry_items})
                 show(item, k, new_job=True)
-                if args.review_set:
+                if args.review_set or getattr(view.manager, 'lift_display_state', None):
                     # Switching measured heights rebuilds the STEP model
                     # asynchronously. Never capture its empty loading frame.
                     deadline = time.monotonic() + 300
@@ -975,6 +1071,7 @@ def main():
                     view.motion.seek(tl.total); view._sig = None; view.refresh()    # the failing state
                 elif r[2] == 'PLANNED' and args.at_release and tl is not None and tl.release_t is not None:
                     view.motion.seek(tl.release_t - .05); view._sig = None; view.refresh()    # at the release
+                hit_view()
                 for _ in range(15): root.update(); time.sleep(.03)
                 prefix = f"{(entry or job)['id'][:8]}-" if not args.replay else ''
                 out = args.screenshot.with_name(f"{args.screenshot.stem}-{prefix}{'stop-' if item.get('stop') else ''}{item['task'].replace('/', '-')[:20]}-{r[0]}.png")

@@ -4123,3 +4123,9 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 
 用户 "改并离线验证"。第三层左箱两面夹角偏 1.65°，被误判为混入邻箱。新增默认关闭的 `geometry.nonperpendicular_faces_policy`，
 容差和 90 % 要求不变。352 帧对比见 `docs/evidence/20261222_nonperpendicular/README.md`。第三层左右箱仍规划不出。物理验收 NOT_RUN。
+
+## 2026-12-22 第三层规划不出来的原因；失败原因进三维查看器
+
+箱堆比当天成功时近了 33–40 mm，顶吸外拉时大臂碰吸具、肩部碰箱。离线退 35 mm 两箱都能规划，退 20 mm 只有左箱能。
+查看失败原因：`bash tools/view_failures.sh`（只读）。先 Z 后 X 在第三层还没规划成功，没有放进配置。
+证据 `docs/evidence/20261222_third_layer_viewer/README.md`。物理验收 NOT_RUN。

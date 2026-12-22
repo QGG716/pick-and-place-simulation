@@ -1,3 +1,10 @@
+# December 22: why a layered search failed, in the 3D viewer (display only)
+
+User request 2026-12-22 "把失败原因做到三维查看器里". tools/view_failures.sh opens the newest field job; per candidate it shows the
+planner's own reason first (★) and the two bodies that touch. Kinematic reasons for native LIN refusals are computed for
+display and are never planning results. Third-layer cause and experiments: docs/evidence/20261222_third_layer_viewer/README.md.
+No planner, configuration or device change. Physical acceptance NOT_RUN.
+
 # December 22: cartons whose front and top are not square (option default OFF)
 
 User decision 2026-12-22 "改并离线验证". geometry.nonperpendicular_faces_policy retries only a carton refused as

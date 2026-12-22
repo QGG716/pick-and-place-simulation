@@ -34,16 +34,20 @@ def object_name(oid, world_by_id=None):
     if o.get('category') == 'site_layout_cad' or s.startswith('site_layout_'):
         part = s.replace('site_layout_layout_', '')
         name = str(o.get('name') or '')
+        if '整体模型' in name and 'BEZ' in name:
+            name = '输送带'
         if '挡板' in name and o.get('pose') is not None:
             return f"{'左' if np.asarray(o['pose'], float)[1, 3] < 0 else '右'}侧挡板（{part}）"
         return f"{name or '布局件'}（{part}）"
     m = re.search(r'carton-(\d+)$', s)
     if m:
         return f'{m.group(1)} 号箱'
+    if s.startswith('part_') and s.endswith('_rigid'):
+        return f'吸盘杆 {s}'
     if s.startswith('part_') and s.endswith('_lip'):
         return f'吸盘唇边 {s}'
     if re.fullmatch(r'link_\d', s):
-        return f'机械臂 {s}'
+        return {'link_1': '肩部', 'link_2': '大臂', 'link_3': '小臂'}.get(s, '机械臂') + f' {s}'
     if re.fullmatch(r'part_\d+', s):
         return f'吸具件 {s}'
     cat = o.get('category') or ('adjacent_contact' if '_adj' in s else 'neighbor_shadow' if 'neighbor_shadow' in s else 'observed' if 'observed' in s else '')
@@ -73,6 +77,38 @@ def _kind(name):
             return stage, words + branch, key
     stage = n.split('-')[0]
     return stage, n, n
+
+
+PROFILE_WORDS = {'outward': '直接拉出', 'top_grip_front_pull': '顶吸外拉（余量 120 mm）', 'top_grip_front_pull_060mm': '顶吸外拉（余量 60 mm）',
+                 'diagonal_45': '斜向 45° 拉出', 'lift_first': '先抬升', 'vertical_clearance': '竖直抬离', 'vertical_full_height': '竖直抬满箱高',
+                 'zx': '先抬升再外拉', 'base_z_then_base_x': '先抬升再外拉', 'side': '横移后外拉'}
+
+
+def _layered_kind(name):
+    """(stage, words, group key, detach profile | None) of a record of the layered search (2026-12-21): its detach names
+    carry the profile, and the chunks of one sent path (-p0 ... -p9) are one line."""
+    n = re.sub(r'-p\d+$', '', name.replace('-native.json', ''))
+    m = re.match(r'release-region-(transfer-line|transfer-coarse|return-line|loaded|withdraw-ik|ik)-(.+?)-\d+(?:-.*)?$', n)
+    if m:
+        kind, profile = m.groups()
+        stage = {'return-line': 'return', 'loaded': 'release', 'withdraw-ik': 'return', 'ik': 'release'}.get(kind, 'transfer')
+        text = {'return-line': '放箱后空手退回', 'loaded': '放箱位', 'withdraw-ik': '放箱后退离', 'ik': '放箱位逆解'}.get(kind, '带箱转运直线')
+        return stage, f"{text}（{PROFILE_WORDS.get(profile, profile)}）", f"{'transfer-line' if stage == 'transfer' else kind}-{profile}", profile
+    if n.startswith('detach'):
+        base = re.sub(r'-(end-precheck-sent|end-precheck|pilz-ladder|sent|step|lift|outward)$', '', n[len('detach'):].lstrip('-'))
+        if n in ('detach-end-precheck-sent', 'detach-end-precheck', 'detach-pilz-ladder', 'detach-sent'): base = ''
+        if base.startswith(('endpoint', 'transfer')):
+            return None
+        profile = base or 'outward'
+        end = 'end-precheck' in n
+        return ('detach', f"脱垛 · {PROFILE_WORDS.get(profile, profile)}" + (' · 终点' if end else ''),
+                f"detach-{profile}" + ('-end' if end else ''), profile)
+    m = re.match(r'approach-(?:via|blend|sent|ompl|pilz|endpoint)', n)
+    if m or n == 'approach':
+        text = {'approach-via': '接近段 · 绕行点', 'approach-blend': '接近段 · 圆弧过渡', 'approach-sent': '接近段 · 下发路径',
+                'approach-endpoint': '接近段 · 终点'}.get(m.group(0) if m else '', '接近段 · 自动找路（OMPL / Pilz）')
+        return 'approach', text, 'approach-' + text, None
+    return None
 
 
 def _probe_states(folder, request):
@@ -132,9 +168,124 @@ def _coarse_failure(d):
     return dict(request, probe_path=[a.tolist(), b.tolist()]), dict(d['result'], path_failure=failure)
 
 
-def failure_views(carton_dir, target, world=None, *, search_dir=None):
-    """[view] for one searched target in one carton folder (batch_feasibility carton-k or a task record)."""
+def candidate_folders(carton_dir, target):
+    """[(folder, candidate index, 'top' | 'front' | None, cups and tool direction (words) | None)]: the search folders of a target, including the
+    ones of the layered search's other face (``other-face-front/``), in the order they were searched."""
     carton_dir = Path(carton_dir)
+    layered = _json(carton_dir/f'{target}-layered-search.json') or {}
+    info = {c.get('index'): c for c in layered.get('candidates') or []}
+    order = layered.get('planning_order') or []
+    out = []
+    for folder in list(carton_dir.glob(f'{target}-*')) + list(carton_dir.glob(f'other-face-*/{target}-*')):
+        m = re.fullmatch(re.escape(str(target)) + r'-(\d+)', folder.name)
+        if not folder.is_dir() or not m:
+            continue
+        k = int(m.group(1)); other = folder.parent != carton_dir
+        row = {} if other else info.get(k) or {}
+        face = folder.parent.name[len('other-face-'):] if other else row.get('face')
+        out.append(((other, order.index(k) if k in order else len(order) + k), (folder, k, face, _grip_words(row))))
+    return [x[1] for x in sorted(out, key=lambda x: x[0])]
+
+
+def _grip_words(row):
+    return ' '.join(x for x in (f"{row['seals']} 杯" if row.get('seals') else '', f"长边沿 {row['axis']}" if row.get('axis') else '') if x) or None
+
+
+def candidate_words(k, face=None, grip=None):
+    return f"候选 {k}" + ({'top': ' 顶吸', 'front': ' 正吸'}.get(face, '')) + (f" {grip}" if grip else '')
+
+
+def deciding_reasons(carton_dir, target):
+    """{candidate index: [dict(profile, pair, code, text)]}: why the planner gave each candidate up, from planning-failures.json (its
+    reason text is cut at a length limit, so it is read by pattern, not as JSON)."""
+    d = _json(Path(carton_dir)/'planning-failures.json') or _json(Path(carton_dir)/'skipped-target-failures.json') or {}
+    out = {}
+    for f in (d if isinstance(d, list) else d.get('failures') or []):
+        if f.get('target') != target or f.get('candidate') is None:
+            continue
+        r = str(f.get('reason') or ''); parts = re.split(r'"profile": "', r)
+        rows = []
+        for part in (parts[1:] or [r]):
+            profile = part.split('"', 1)[0].lower() if len(parts) > 1 else None
+            clean = part.replace('\\', '')
+            pairs = [tuple(m) for m in re.findall(r"""['"]pair['"]: \[['"]([^'"]+)['"], ['"]([^'"]+)['"]\]""", clean)]
+            codes = [c for c in ('NATIVE_SOLVER_BUDGET_EXHAUSTED', 'NATIVE_PLANNING_FAILED', 'IK_NOT_FOUND', 'NO_RELEASE_REGION_POINT_PASSED',
+                                 'FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT', 'WRIST_BRANCH_REJECTED', 'REACH_OVER', 'CLEARANCE_INSUFFICIENT',
+                                 'INTERSECTION_OR_CONTACT') if c in clean]
+            rows.append(dict(profile=profile, pairs=list(dict.fromkeys(pairs)), codes=codes, stage=r.split(':', 1)[0], text=clean[:300]))
+        out[int(f['candidate'])] = rows
+    return out
+
+
+def urdf_limits(urdf):
+    """(lower, upper) of the six revolute joints of the official URDF, in joint order (display only)."""
+    import xml.etree.ElementTree as ET
+    rows = [j.find('limit').attrib for j in ET.parse(urdf).getroot().findall('joint') if j.get('type') == 'revolute'][:6]
+    return [float(r['lower']) for r in rows], [float(r['upper']) for r in rows]
+
+
+def line_reach(model, limits, q_start, goal_pose, *, step_m=.002):
+    """Display-only kinematics of a tool line the native planner gave no reason for: follow the line from ``q_start`` with
+    the tool attitude kept, and say where it stops. (path, dict(done_m, total_m, joint, side, why)). ``why``: LIMIT (a joint
+    reaches its limit), LOST (no nearby joint solution: out of reach / singular) or OK (the line exists; the native
+    refusal has another cause). It checks no collision and is not a planning result."""
+    q = np.asarray(q_start, float).copy(); lower, upper = (np.asarray(x, float) for x in limits)
+    A, B = np.asarray(model.tcp(q), float), np.asarray(goal_pose, float)
+    total = float(np.linalg.norm(B[:3, 3] - A[:3, 3])); n = max(1, int(np.ceil(total / step_m)))
+
+    def rotvec(R):
+        c = np.clip((np.trace(R) - 1) / 2, -1, 1); a = np.arccos(c)
+        v = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+        return v / 2 if a < 1e-6 else v * a / (2 * np.sin(a))
+
+    def error(x, T):
+        P = np.asarray(model.tcp(x), float)
+        return np.r_[T[:3, 3] - P[:3, 3], .2 * rotvec(T[:3, :3] @ P[:3, :3].T)]
+    turn = rotvec(B[:3, :3] @ A[:3, :3].T); path = [q.copy()]
+    for k in range(1, n + 1):
+        u = k / n; T = np.eye(4); T[:3, 3] = A[:3, 3] + u * (B[:3, 3] - A[:3, 3]); a = np.linalg.norm(turn) * u
+        if a > 1e-9:
+            w = turn / np.linalg.norm(turn); K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
+            T[:3, :3] = (np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K) @ A[:3, :3]
+        else:
+            T[:3, :3] = A[:3, :3]
+        x = q.copy()
+        for _ in range(40):
+            e = error(x, T)
+            if np.linalg.norm(e) < 1e-6: break
+            J = np.array([(error(x, T) - error(x + d, T)) / 1e-6 for d in 1e-6 * np.eye(6)]).T
+            x = x + np.clip(J.T @ np.linalg.solve(J @ J.T + 1e-8 * np.eye(6), e), -.1, .1)
+        done = total * (k - 1) / n
+        if np.linalg.norm(error(x, T)) > 1e-5 or np.max(np.abs(x - q)) > .35:
+            return path, dict(done_m=done, total_m=total, joint=None, side=None, why='LOST', elbow_deg=float(np.degrees(q[2])))
+        bad = np.flatnonzero((x < lower - 1e-9) | (x > upper + 1e-9))
+        if len(bad):
+            j = int(bad[0]); return path, dict(done_m=done, total_m=total, joint=j + 1, side='上' if x[j] > upper[j] else '下',
+                                               limit_deg=float(np.degrees(upper[j] if x[j] > upper[j] else lower[j])), why='LIMIT')
+        q = x; path.append(q.copy())
+    return path, dict(done_m=total, total_m=total, joint=None, side=None, why='OK')
+
+
+def reach_words(r):
+    head = f"（按运动学推算，只供显示）沿直线 {1000*r['total_m']:.0f} mm"
+    if r['why'] == 'LIMIT':
+        return head + f"里走到 {1000*r['done_m']:.0f} mm 时 J{r['joint']} 到{r['side']}限位（{r['limit_deg']:.0f}°）"
+    if r['why'] == 'LOST':
+        return head + f"里走到 {1000*r['done_m']:.0f} mm 后" + (
+            f"手臂已接近伸直（J3 {r['elbow_deg']:.0f}°），够不到了" if abs(r['elbow_deg']) < 12 else f"没有连续的关节解（J3 {r['elbow_deg']:.0f}°，够不到或在奇异位附近）")
+    return head + '都够得到，也没到关节限位；原生规划拒绝的原因没有记录，不能确定'
+
+
+def failure_views(carton_dir, target, world=None, *, search_dir=None, model=None, limits=None):
+    """[view] for one searched target in one carton folder (batch_feasibility carton-k or a task record).
+
+    With the layered search's records (2026-12-21) every view belongs to one candidate, the planner's own reason for
+    giving that candidate up is marked (``deciding``) and comes first, and with ``model`` and ``limits`` (lower, upper joint
+    limits) a tool line without a native reason gets a display-only kinematic one (``line_reach``)."""
+    carton_dir = Path(carton_dir)
+    layered = (carton_dir/f'{target}-layered-search.json').exists()
+    if layered:
+        return _layered_views(carton_dir, target, world, model=model, limits=limits)
     world_by_id = {o['id']: o for o in world or []}
     groups = collections.OrderedDict(); totals = collections.Counter()
     for folder in sorted(p for p in carton_dir.glob(f'{target}-*') if p.is_dir()):
@@ -224,6 +375,107 @@ def failure_views(carton_dir, target, world=None, *, search_dir=None):
         views.append(view)
     views.sort(key=lambda v: (STAGE_ORDER.index(v['stage']) if v['stage'] in STAGE_ORDER else 9, v['kind'] != 'COLLISION', -v['count']))
     return views
+
+
+def _layered_views(carton_dir, target, world, *, model=None, limits=None):
+    names = {o['id']: o for o in world or []}
+    decisions = deciding_reasons(carton_dir, target); out = []
+    for order, (folder, k, face, seals) in enumerate(candidate_folders(carton_dir, target)):
+        head = candidate_words(k, face, seals); rows = decisions.get(k, []); groups = collections.OrderedDict(); totals = collections.Counter()
+        natural = lambda p: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', p.name)]
+        for f in sorted(folder.glob('*-native.json'), key=natural):
+            d = _json(f)
+            if not isinstance(d, dict) or not isinstance(d.get('result'), dict) or not isinstance(d.get('request'), dict):
+                continue
+            request, result = d['request'], d['result']
+            if f.name.startswith('release-region-transfer-coarse-'):
+                coarse = _coarse_failure(d)
+                if coarse is None: continue
+                request, result = coarse
+            kind = _layered_kind(f.name)
+            if kind is None:
+                stage, words, key = _kind(f.name); profile = None
+            else:
+                stage, words, key, profile = kind
+            totals[key] += 1
+            failure = result.get('path_failure') or (result.get('failure') if isinstance(result.get('failure'), dict) else None)
+            if failure and not failure.get('pair') and failure.get('support'):      # a contact plane, not a pair of bodies
+                failure = dict(failure, pair=[target, failure['support']])
+            hit = bool(failure and failure.get('pair') and failure.get('q_rad') is not None)
+            status = result.get('status')
+            if hit:
+                g = groups.setdefault((key, 'HIT', failure['pair'][1]), dict(stage=stage, words=words, profile=profile, n=0, first=None, near=None))
+                g['n'] += 1; near = failure.get('surface_distance_m')
+                # The state shown is the first one along the line.
+                if g['first'] is None: g['first'] = (f, request, failure)
+                if near is not None: g['near'] = near if g['near'] is None else min(g['near'], near)
+            elif status not in (None, 'SUCCESS') and request.get('op') == 'plan':
+                g = groups.setdefault((key, 'NO_PATH', status), dict(stage=stage, words=words, profile=profile, n=0, first=None))
+                g['n'] += 1
+                if g['first'] is None: g['first'] = (f, request, result)
+        for (key, what, other), g in groups.items():
+            f, request, detail = g['first']; loaded = g['stage'] in ('detach', 'transfer', 'release', 'return')
+            view = dict(stage=g['stage'], target=target, search=folder.name, files=[f.name], count=g['n'], candidate=k, candidate_label=head,
+                        profile=g['profile'], attachment=request.get('attachment') if loaded else None, order=order)
+            mine = [r for r in rows if r['stage'] == g['stage'] or (r['profile'] is not None and r['profile'] == g['profile'])]
+            if what == 'HIT':
+                a, b = map(str, detail['pair']); near, req = g['near'], detail.get('required_pair_clearance_m')
+                subject = '被抓箱' if a == target else object_name(a, names); hit = '被抓箱' if b == target else object_name(b, names)
+                close = f"碰到{hit}" if near is not None and near <= 0 else f"离{hit}只有 {1000*near:.2f} mm" if near is not None else f"离{hit}太近"
+                if req is not None and (near is None or near > 0): close += f"（要求 ≥ {1000*req:.1f} mm）"
+                if detail.get('support'):
+                    close = f"越过了与{hit}贴着的那个面"
+                path = _until_failure(folder, request, detail)
+                whole = folder/f.name.replace('-end-precheck-sent-native.json', '-probe-path.npy')
+                if whole != f and whole.suffix == '.npy' and whole.exists():      # the end was judged alone: play the line to it
+                    states = np.load(whole, allow_pickle=False)
+                    path = [states[i] for i in np.unique(np.linspace(0, len(states) - 1, 200).round().astype(int))] + [path[-1]]
+                view.update(kind='COLLISION', distance_m=near, path=path, hit_ids=[x for x in (a, b) if x != target],
+                            deciding=any((a, b) in r['pairs'] for r in mine), short=f"{subject}{close}")
+            else:
+                short, path = f"规划失败，速度降到最低仍不行" if (detail.get('lin_retry') or {}).get('final_velocity_scale') else '规划失败', None
+                if other == 'NATIVE_SOLVER_BUDGET_EXHAUSTED': short = f"{request.get('allowed_planning_time_s', '?')} s 内没找到路"
+                q0 = np.asarray(request['q_start'], float)
+                if request.get('planner_id') == 'LIN' and request.get('goal_pose') is not None and model is not None and limits is not None:
+                    try:
+                        path, reach = line_reach(model, limits, q0, request['goal_pose']); short += '。' + reach_words(reach)
+                    except Exception as e:      # display only
+                        short += f'（推算出错 {type(e).__name__}）'
+                if path is None:
+                    goal = request.get('q_goal'); path = [q0] + ([np.asarray(goal, float)] if goal is not None else [])
+                view.update(kind='NO_PATH', distance_m=None, path=path, hit_ids=[], short=short,
+                            deciding=any(other in r['codes'] and not r['pairs'] for r in mine))
+            view['text'] = f"{head} · {g['words']}：{view['short']}"
+            view['label'] = f"{'★ ' if view['deciding'] else ''}{head} · {g['words']} · " + view['short'].split('。')[0].split('（要求')[0]
+            out.append(view)
+    # Per candidate the planner's own reasons first, then the lines in motion order.
+    out.sort(key=lambda v: (v['order'], not v['deciding'], STAGE_ORDER.index(v['stage']) if v['stage'] in STAGE_ORDER else 9, v['kind'] != 'COLLISION'))
+    return out
+
+
+def candidate_summary(carton_dir, target, views):
+    """Lines (Chinese): per candidate how far it got and what the planner gave it up for."""
+    decisions = deciding_reasons(carton_dir, target); lines = []
+    for folder, k, face, seals in candidate_folders(carton_dir, target):
+        mine = [v for v in views if v.get('candidate') == k and v['search'] == folder.name]
+        main = [v for v in mine if v['deciding']]; rows = decisions.get(k)
+        if rows is None:
+            lines.append(f"{candidate_words(k, face, seals)}：没有写放弃原因"); continue
+        stage = {'approach': '卡在接近段（还没碰到箱子）', 'contact': '接近能走，卡在压入', 'detach': '接近和压入能走，卡在把箱子拉出来或拉出以后'}.get(rows[0]['stage'], rows[0]['stage'])
+        parts = []
+        for r in rows:
+            name = PROFILE_WORDS.get(r['profile'], r['profile'])
+            seen = [v for v in main if r['profile'] is None or v['profile'] == r['profile']]
+            text = '、'.join(dict.fromkeys(v['short'] for v in seen))
+            if 'FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT' in r['codes']: text += ('；' if text else '') + '另一条横带放不下这一箱'
+            text = text or '、'.join(object_name(a) + ' 与 ' + object_name(b) + ' 太近' for a, b in r['pairs']) or '、'.join(r['codes']) or '原因没写'
+            parts.append((name, text))
+        # Several profiles with one and the same reason are one line.
+        grouped = collections.OrderedDict()
+        for name, text in parts: grouped.setdefault(text, []).append(name)
+        lines.append(f"{candidate_words(k, face, seals)}：{stage}")
+        lines += [f"    {'、'.join(n for n in names if n) + '：' if any(names) else ''}{text}" for text, names in grouped.items()]
+    return lines
 
 
 def _contact_end(folder, q_start):
