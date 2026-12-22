@@ -685,6 +685,14 @@ def _build_scene(observation,result,boxes,config,self_filter,neighbor_depth_m,un
     front_setting=support_front_policy(geometry)
     stack_bodies,stack_evidence=infer_supports(observation,result,boxes,unresolved_cartons,config,geometry,
         world_points,valid,outside_ignored)
+    from .measured_envelope import missing_boundary_policy,match_type_to_support,support_reach_toward_camera
+    if ((missing_boundary_policy(geometry) or {}).get('carton_types') or {}).get('support_bound_match') is not None:
+        for box in boxes:
+            if (box.get('uncertainty') or {}).get('kind')!='MEASURED_BOUNDARY_INTERVALS':continue
+            lowers=[result.masks[r['lower_index']] for r in stack_evidence
+                    if r.get('status')=='APPLIED' and r.get('upper_id')==box['id']]
+            match_type_to_support(box,geometry,support_reach_toward_camera(box,lowers,world_points,valid,
+                                                                           np.asarray(observation.world_camera,float)[:3,3]))
     claimed=np.zeros(valid.shape,bool);flying=np.zeros(valid.shape,bool);evidence=[]
     own_first=own_mask_claim_policy(geometry);resolved={b['detection_index'] for b in boxes}
     no_return=~(np.isfinite(points).all(-1)&(points[...,2]>.1)) if own_first else None

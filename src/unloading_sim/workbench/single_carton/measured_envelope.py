@@ -166,11 +166,18 @@ def carton_types_policy(value,size_m,geometry):
     At least two types, unique names, the first type's size equal to size_m. face_match (absent =
     EVIDENCED_EDGES): see checked_type_extents."""
     if value is None:return None
-    if (not isinstance(value,dict) or set(value)-{'types','basis','face_match'} or not isinstance(value.get('basis'),str)
+    if (not isinstance(value,dict) or set(value)-{'types','basis','face_match','support_bound_match'} or not isinstance(value.get('basis'),str)
             or not value['basis'].strip() or not isinstance(value.get('types'),list) or len(value['types'])<2
             or value.get('face_match','EVIDENCED_EDGES') not in FACE_MATCH_MODES):
         raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_INVALID: {types: [{name, size_m}, ...] (at least two), '
                          'face_match: EVIDENCED_EDGES | SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION, basis}')
+    support=value.get('support_bound_match')
+    if support is not None and (not isinstance(support,dict) or set(support)!={'mode','basis'}
+            or support['mode'] not in ('DISABLED',SUPPORT_BOUND_MODE) or not str(support['basis']).strip()):
+        raise ValueError('CARTON_TYPES_SUPPORT_BOUND_MATCH_INVALID: {mode: DISABLED | '+SUPPORT_BOUND_MODE+', basis}')
+    if support is not None and support['mode']=='DISABLED':support=None
+    if support is not None and value.get('face_match')!='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION':
+        raise ValueError('CARTON_TYPES_SUPPORT_BOUND_MATCH_NEEDS_SPAN_FACE_MATCH')
     types=[];names=set()
     for t in value['types']:
         if (not isinstance(t,dict) or set(t)!={'name','size_m'} or not isinstance(t['name'],str) or not t['name'].strip()
@@ -180,7 +187,90 @@ def carton_types_policy(value,size_m,geometry):
         names.add(t['name']);types.append(dict(name=t['name'],size_m=[float(v) for v in t['size_m']]))
     if types[0]['size_m']!=[float(v) for v in size_m]:
         raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_FIRST_MUST_BE_SIZE_M')
-    return dict(types=types,basis=value['basis'],tie_m=TYPE_TIE_M,face_match=value.get('face_match','EVIDENCED_EDGES'))
+    out=dict(types=types,basis=value['basis'],tie_m=TYPE_TIE_M,face_match=value.get('face_match','EVIDENCED_EDGES'))
+    if support is not None:out['support_bound_match']=dict(support)
+    return out
+
+
+def _pick_type(rows,types):
+    """(chosen row, tied rows) of span_matched_extents: most matched spans, smallest error, a tie takes the largest type."""
+    most=max(len(r['matched_axes']) for r in rows)
+    best=min(r['error_m'] for r in rows if len(r['matched_axes'])==most)
+    tied=[r for r in rows if len(r['matched_axes'])==most and r['error_m']<=best+TYPE_TIE_M+1e-12]
+    return max(tied,key=lambda r:(float(np.prod(types[r['index']]['size_m'])),r['extents'][2],r['order'][2]==2,
+                                  -r['index'],-rows.index(r))),tied
+
+
+# carton_types.support_bound_match (user 2026-12-22 "先只改箱型识别", field job e6d6f041: a 168 x 132 x 107 mm carton lying on
+# its support tied with LARGE_233 standing 233 mm high, the tie took the largest type and the clearance check put its bottom
+# into the belt). The own measured thickness stays a lower bound and excludes nothing: large cartons are often seen thin.
+# What excludes a type is the surface the carton stands on. Absent / DISABLED = unchanged.
+SUPPORT_BOUND_MODE='EXCLUDE_TYPES_ABOVE_THE_SUPPORT_BOUND'
+
+
+def support_reach_toward_camera(box,lower_masks,world_points,valid,camera_position):
+    """How far (m) the supporting instances reach past the box's camera-facing sides, in the height band of the support
+    plane and over the box's own width; None without a return. The support plane is accepted from returns within a 3 mm pad
+    of the box's footprint, so a carton touching the box in front gives one too while it hides the box's lower part."""
+    from .site_scene import SUPPORT_BELOW_M
+    m=box.get('measured_box') or box;T=np.asarray(m['pose'],float);half=np.asarray(m['size_m'],float)/2
+    R=T[:3,:3];axis=int(np.argmax(abs(R[2])));side=-int(np.sign(R[2,axis]))
+    interval=next((i for i in box['uncertainty']['intervals'] if (i['axis'],i['side'])==(axis,side)),None)
+    if interval is None or not lower_masks:return None
+    seen=np.zeros(valid.shape,bool)
+    for lower in lower_masks:seen|=np.asarray(lower,bool)
+    local=(world_points[seen&valid]-T[:3,3])@R;camera=R.T@(np.asarray(camera_position,float)-T[:3,3])
+    local=local[abs(local[:,axis]-float(interval['outer_m']))<=SUPPORT_BELOW_M]
+    planar=[a for a in range(3) if a!=axis];reach=[]
+    for a in planar:
+        if abs(camera[a])<=half[a]:continue
+        other=[b for b in planar if b!=a][0];strip=local[abs(local[:,other])<=half[other]]
+        if len(strip):reach.append(float((np.sign(camera[a])*strip[:,a]).max()-half[a]))
+    return max(reach) if reach else None
+
+
+def match_type_to_support(box,geometry,support_reach_m):
+    """Re-pick the carton type in place when the picked one is taller than the carton can be: one side of an axis ends at the
+    support plane, the opposite side is a direct depth boundary, and the type's edge on that axis exceeds that span by more
+    than the tolerance. The new type must match both face spans and lie inside the unchanged envelope on every axis, else the
+    first pick stays. It also stays when the support reaches toward the camera as far as a carton would (support_reach_m, see
+    support_reach_toward_camera; the smallest type edge less the tolerance) or that is unknown: it may then stand in front and
+    hide the lower part of a taller carton. Only the type record changes, never the pose, the size or a bound. Returns the
+    record or None."""
+    policy=missing_boundary_policy(geometry) or {};carton=policy.get('carton_types') or {}
+    u=box.get('uncertainty') or {};check=u.get('thickness_check') or {}
+    if (carton.get('support_bound_match') is None or check.get('result')!='SPAN_MATCHED_TYPE' or
+            u.get('kind')!='MEASURED_BOUNDARY_INTERVALS' or not check.get('candidates')):return None
+    tol=float(check['tolerance_m']);sides={(i['axis'],i['side']):i for i in u['intervals']};limits={}
+    for a in range(3):
+        if a==2 and check.get('measured_thickness_m') is None:continue      # a lone face: no measured edge toward the support
+        pair=[sides.get((a,-1)),sides.get((a,1))]
+        if None in pair:continue
+        for support,other in (pair,pair[::-1]):
+            if support['method']=='CONFIRMED_STACK_SUPPORT_PLANE' and other['method']=='DIRECT_DEPTH_BOUNDARY':
+                limits[a]=abs(float(pair[1]['outer_m'])-float(pair[0]['outer_m']))
+    excess=lambda extents:[a for a,span in limits.items() if extents[a]>span+tol+1e-12]
+    if not excess(check['axis_extents_m']):return None
+    envelope=np.asarray(u['upper_m'],float)-np.asarray(u['lower_m'],float)
+    reach_limit=min(min(t['size_m']) for t in carton['types'])-tol
+    record=dict(carton['support_bound_match'],support_reach_m=support_reach_m,support_reach_limit_m=reach_limit,axis_span_limits_m={str(a):v for a,v in limits.items()},tolerance_m=tol,
+                previous=dict(carton_type=check['carton_type'],size_index_per_axis=check['size_index_per_axis'],
+                              axis_extents_m=check['axis_extents_m']))
+    if support_reach_m is None or support_reach_m>=reach_limit:
+        record.update(result='PREVIOUS_TYPE_KEPT',reason='THE_SUPPORT_MAY_STAND_IN_FRONT_AND_HIDE_THE_LOWER_PART')
+        check['support_bound_match']=record;return record
+    rows=[r for r in check['candidates'] if not excess(r['extents'])]
+    pick,tied=_pick_type(rows,carton['types']) if rows else (None,[])
+    if pick is None or len(pick['matched_axes'])<2 or np.any(np.asarray(pick['extents'],float)>envelope+1e-9):
+        record.update(result='PREVIOUS_TYPE_KEPT',reason='NO_OTHER_TYPE_MATCHES_BOTH_SPANS_INSIDE_THE_ENVELOPE')
+        check['support_bound_match']=record;return record
+    k=pick['index'];t=carton['types'][k]
+    check.update(size_index_per_axis=list(pick['order']),axis_extents_m=list(pick['extents']),thickness_m=pick['extents'][2],
+                 matched_face_axes=list(pick['matched_axes']),
+                 carton_type=dict(index=k,name=t['name'],size_m=list(t['size_m']),selection='SUPPORT_BOUND_EXCLUDED_TALLER_TYPES',
+                                  tie_m=TYPE_TIE_M,tied=sorted({r['name'] for r in tied},key=[x['name'] for x in carton['types']].index)))
+    record['result']='TYPE_CHANGED';check['support_bound_match']=record
+    return record
 
 
 def span_matched_extents(policy,span,evidenced,measured_thickness,truncated=(False,False)):
@@ -222,11 +312,7 @@ def span_matched_extents(policy,span,evidenced,measured_thickness,truncated=(Fal
     rows=consistent
     if not rows:
         return None,None,dict(record,result='CARTON_SIZE_MISMATCH',reason='NO_CARTON_TYPE_MATCHES')
-    most=max(len(r['matched_axes']) for r in rows)
-    best=min(r['error_m'] for r in rows if len(r['matched_axes'])==most)
-    tied=[r for r in rows if len(r['matched_axes'])==most and r['error_m']<=best+TYPE_TIE_M+1e-12]
-    pick=max(tied,key=lambda r:(float(np.prod(types[r['index']]['size_m'])),r['extents'][2],r['order'][2]==2,
-                                -r['index'],-rows.index(r)))
+    pick,tied=_pick_type(rows,types)
     k=pick['index'];t=types[k]
     record.update(result='SPAN_MATCHED_TYPE',size_index_per_axis=pick['order'],axis_extents_m=pick['extents'],
                   thickness_m=pick['extents'][2],matched_face_axes=pick['matched_axes'],
