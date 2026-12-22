@@ -17,6 +17,7 @@ from ..coordinates import rigid
 from .geometry import corners,contact_candidates,candidate_contact_check,transform,obb_overlap_depth,seal_contour_policy,opening_ring
 from .config import release_policy_evidence,start_joint_check,execution_lock,tool_robot_clearance,pair_clearance,absent_tool_parts,wrist_branch_limits,wrist_branch_violation,observation_start
 from .. import timing
+from . import planning_early_stop
 from . import posture
 from . import cycle_structure
 from . import side_detach
@@ -3465,17 +3466,27 @@ class SinglePlanner(EmptyPlanner):
             except ValueError as error:
                 if not str(error).startswith(('INTERPOLATION_LIMIT','DISCRETE_COMMAND_LIMIT')) or factor==SEND_SLOWDOWN_STEPS[-1]:raise
                 progress(f'{record} 插值后超出关节限值（{error}），发送时间放大到 ×{scale*SEND_SLOWDOWN_STEPS[SEND_SLOWDOWN_STEPS.index(factor)+1]:g}')
-    def plan_segment(self,context,goal,stage,scale,folder,progress,linear=False,cancelled=None,record=None,client=None,ompl_only=False,via=None):
+    def plan_segment(self,context,goal,stage,scale,folder,progress,linear=False,cancelled=None,record=None,client=None,ompl_only=False,via=None,pose_search=True):
         """Native plan and send-grid preparation, without the final dense check.
 
         ``ompl_only`` (pilz_sent_path_ompl_fallback, 2026-11-25): the Pilz PTP
         of this joint goal was planned and its sent path rejected by the audit
-        (decision B); the same goal goes straight to the unchanged OMPL fallback."""
+        (decision B); the same goal goes straight to the unchanged OMPL fallback.
+        ``pose_search`` False (planning_early_stop.approach_ompl): no OMPL search after a failed direct plan."""
         record=record or stage;progress('原生规划 '+record)
         req=self.plan_request(context,goal,linear)
         if ompl_only and linear:raise ValueError('OMPL_ONLY_REQUIRES_JOINT_SEGMENT')
+        if 'goal_pose' in req:
+            excess=planning_early_stop.goal_excess(self,req['goal_pose'])
+            if excess is not None:
+                # planning_early_stop.unreachable_goal: no joint solution exists on any branch, so nothing is dispatched.
+                skipped=dict(status=planning_early_stop.GOAL_BEYOND_REACH,stage=stage,record=record,excess_m=round(excess,6),goal_pose=req['goal_pose'],
+                             rule='ELBOW_INDEPENDENT_EXTENSION_BOUND; NOT_DISPATCHED')
+                self.write_evidence(folder/(record+'-beyond-reach.json'),skipped,'beyond-reach.json')
+                progress(f'{record} 终点超出手臂伸展范围 {excess*1000:.1f} mm，任何构型都到不了，未启动规划')
+                raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:{planning_early_stop.GOAL_BEYOND_REACH}',skipped)
         preparers=self.send_preparers(client)
-        if self.native_segment_scope(context,stage,linear,via,ompl_only,client) is None:
+        if pose_search and self.native_segment_scope(context,stage,linear,via,ompl_only,client) is None:
             # candidate_loop_implementation NATIVE_IN_PROCESS, slice SEGMENT (round 2 section 4 step 1):
             # the native part of this function in one worker request (sc_plan_segment).
             return self.native_plan_segment(context,goal,stage,scale,folder,progress,linear,cancelled,record,client,req)
@@ -3519,11 +3530,19 @@ class SinglePlanner(EmptyPlanner):
             self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=result,fast_tier=FAST_TIER_NO_OMPL),'segment-native.json')
             raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:{FAST_TIER_NO_OMPL}',dict(status=FAST_TIER_NO_OMPL,pilz_status=result.get('status'),record=record))
         if result.get('status')!='SUCCESS' and not linear and not str(result.get('status','')).startswith('INVALID_START'):
+            if not pose_search:
+                # planning_early_stop.approach_ompl: the endpoint screen found no approach IK and the direct plan found
+                # none either. Inconclusive like an exhausted search (budget.snapshot), never infeasible.
+                self.write_evidence(folder/(record+'-native.json'),dict(request=req,result=result,ompl=planning_early_stop.OMPL_NOT_STARTED),'segment-native.json')
+                progress(f'{stage} 直连未通过（{result.get("status")}），且没有找到逆解，未启动避让搜索')
+                raise SegmentRejected(stage,f'{stage}:NATIVE_REJECTED:{planning_early_stop.OMPL_NOT_STARTED}',
+                                      dict(status=planning_early_stop.OMPL_NOT_STARTED,pilz_status=result.get('status'),record=record))
             # A new native search, with the identical loaded scene, never reverse playback.
             # Optional OMPL-only budget (user decision 2026-11-21, 5 s in the field);
             # absent keeps the Pilz request's budget, i.e. native_solver_budget_s.
             req.update(pipeline_id='ompl',planner_id='RRTConnectkConfigDefault',
-                       allowed_planning_time_s=float(self.site.get('native_ompl_budget_s',req['allowed_planning_time_s'])))
+                       allowed_planning_time_s=planning_early_stop.ompl_budget(self.site,stage,'q_goal' in req,
+                           self.site.get('native_ompl_budget_s',req['allowed_planning_time_s'])))
             # The OMPL request keeps the configured waypoint check (decision B covers Pilz only).
             if req.get('solution_path_check')==SOLUTION_CHECK_DEFERRED:
                 if self.site.get('solution_path_check','PIPELINE')=='CLEARANCE_PREDICATE':req['solution_path_check']='CLEARANCE_PREDICATE'
@@ -3691,7 +3710,7 @@ class SinglePlanner(EmptyPlanner):
                                             world=chain['world'].tolist(),tool=chain['tool'].tolist()),
                                  velocity=np.asarray(vmax,float).tolist(),acceleration=np.asarray(amax,float).tolist(),cartesian=cartesian,
                                  fraction=float(self.site['lin_time_parametrization'].get('joint_limit_fraction',.95)))
-        ompl_budget=float(self.site.get('native_ompl_budget_s',req['allowed_planning_time_s']))
+        ompl_budget=planning_early_stop.ompl_budget(self.site,stage,'q_goal' in req,self.site.get('native_ompl_budget_s',req['allowed_planning_time_s']))
         op=dict(op='sc_plan_segment',identity=self.init['identity'],request=sent,record=record,stage=stage,linear=bool(linear),
                 ladder=bool(linear and self.site.get('native_lin_ladder')),lin_retry_scales=list(LIN_RETRY_SCALES),
                 lin_retry_scales_named=[[f,f'{f:g}'] for f in LIN_RETRY_SCALES],
@@ -4656,7 +4675,8 @@ class SinglePlanner(EmptyPlanner):
             if concurrent and known is not None and len(clients)>2:
                 approach_future=pool.submit(on(clients[2]),self.context(q,world,box,candidate,'approach'),list(known),'approach',scale,sub,progress,False,cancelled,ompl_only=approach_ompl,via=via)
             if known is None:
-                approach=plan(self.context(q,world,box,candidate,'approach'),candidate['precontact_pose'],'approach',scale,sub,progress,cancelled=cancelled)
+                search=dict(pose_search=False) if planning_early_stop.no_pose_search(self.site,screen) else {}
+                approach=plan(self.context(q,world,box,candidate,'approach'),candidate['precontact_pose'],'approach',scale,sub,progress,cancelled=cancelled,**search)
                 qpre=approach['prepared']['points'][-1]['q']
                 # A pose-goal approach picks its own IK branch: the approach-
                 # branch gates apply to it as to the screened branches (user

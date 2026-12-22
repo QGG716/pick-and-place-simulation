@@ -908,6 +908,12 @@ def issues(c):
             errors.append('native_ompl_budget_basis：设置 native_ompl_budget_s 时必须写明依据')
         if c.get('planning_module')=='NATIVE':
             errors.append('native_ompl_budget_s：仅 PYTHON 规划流程支持（planning_module=NATIVE 的复合请求未实现）')
+    # planning_early_stop (offline option 2026-12-22; absent = unchanged).
+    from . import planning_early_stop
+    try:early=planning_early_stop.policy(c)
+    except ValueError as e:errors.append('planning_early_stop: '+str(e))
+    else:
+        if early is not None and c.get('planning_module')=='NATIVE':errors.append('planning_early_stop：仅 PYTHON 规划流程支持')
     # Optional: absent keeps the per-request budgets; present sets one absolute
     # planning deadline from prepare_plan entry, and expiry is budget exhaustion.
     deadline=c.get('planning_deadline_s')

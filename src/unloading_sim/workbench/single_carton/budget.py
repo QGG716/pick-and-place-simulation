@@ -29,6 +29,7 @@ def snapshot(self,boxes,failures,selected,error,deadline=None):
     every underlying geometry hypothesis is infeasible; keep those unsearched.
     """
     from .planner import DEADLINE_REPLY_RESERVE_S
+    from .planning_early_stop import OMPL_NOT_STARTED
     targets=[]
     for box in selected_targets(boxes,selected):
         ident=box['id'];counts=self.search_counts.get(ident)
@@ -37,7 +38,7 @@ def snapshot(self,boxes,failures,selected,error,deadline=None):
         unresolved=any(f['reason'].startswith('GEOMETRY_UNCERTAINTY_') for f in level)
         failed={f['candidate'] for f in failures if f.get('target')==ident and 'candidate' in f}
         exhausted={f['candidate'] for f in failures if f.get('target')==ident and 'candidate' in f
-                   and 'NATIVE_SOLVER_BUDGET_EXHAUSTED' in f['reason']}
+                   and ('NATIVE_SOLVER_BUDGET_EXHAUSTED' in f['reason'] or OMPL_NOT_STARTED in f['reason'])}
         # deadline_ompl_fallback NOT_STARTED_WHEN_SHORT (decision E): a candidate
         # with a fallback that was not started is unsearched, whatever its
         # recorded failure says, unless it was accepted.

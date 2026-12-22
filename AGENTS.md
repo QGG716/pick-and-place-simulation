@@ -1,3 +1,11 @@
+# December 22: carton type against the support bound; early stop of hopeless searches (options default OFF)
+
+User decisions 2026-12-22 "先只改箱型识别" and "另一个对话的修改，也一并加入现场树". carton_types.support_bound_match picks the type again
+when the confirmed support plane shows the picked type is too tall; never from a thin measurement alone, and not when the support may
+stand in front of the carton (reach toward the camera of at least the smallest type edge less the tolerance, or unknown). Only the
+type record changes. planning_early_stop leaves out goals beyond the arm's extension and searches without an IK solution.
+Evidence: docs/evidence/20261222_carton_type_support/README.md. Physical acceptance NOT_RUN.
+
 # December 22: offline attempts of a field job in the 3D viewer (display only)
 
 `tools/view_failures.sh` lists offline replays of a job's cartons after its field rounds, from `attempts.json` (job, round, dir, detection_index, label) under `outputs/field-candidate/*/` or `--attempts`. The job id must match and the replay must be of that round's observation. Display only: no planning or check changed. Refused release points, lift-then-pull legs and searches of the other face only are shown too. Physical acceptance NOT_RUN.

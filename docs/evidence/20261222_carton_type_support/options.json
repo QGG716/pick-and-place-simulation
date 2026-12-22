@@ -1,0 +1,23 @@
+{
+ "geometry": {
+  "missing_boundary_policy": {
+   "carton_types": {
+    "support_bound_match": {
+     "mode": "EXCLUDE_TYPES_ABOVE_THE_SUPPORT_BOUND",
+     "basis": "User 2026-12-22 \"先只改箱型识别\": field job e6d6f041, two small cartons were matched as LARGE_233"
+    }
+   }
+  }
+ },
+ "planning_early_stop": {
+  "unreachable_goal": {
+   "mode": "REJECT_GOAL_BEYOND_ARM_EXTENSION",
+   "margin_m": 0.001
+  },
+  "approach_ompl": {
+   "mode": "NO_POSE_GOAL_SEARCH_WITHOUT_IK",
+   "joint_goal_budget_s": 1.0
+  },
+  "basis": "User 2026-12-22 \"离线实现第1、2项\", \"另一个对话的修改，也一并加入现场树\""
+ }
+}
