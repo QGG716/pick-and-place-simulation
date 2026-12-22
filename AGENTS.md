@@ -1,3 +1,10 @@
+# December 22: reserved top pose and faster successor planning (options default OFF)
+
+User decisions 2026-12-22: one more top candidate, fix the failed in-batch preplans, and "落点由人清空，算法不用考虑".
+top_reach_backup adds a third top pose inside the nominal reach. landing_cleared_by_operator leaves only the previous
+landed carton out of the scene and requires clearing_time_s 0; no other check changes. Other options save preplan time.
+See docs/evidence/20261222_successor/README.md. Offline replays only. Physical acceptance NOT_RUN.
+
 # December 21: field layered pick at the measured stationary height
 
 User decision 2026-12-21 “把12 月 19–21 日的所有改进都加入现场树” and “先用实测停稳高度规划，补齐两点标定和安全范围后开放自动升降”.

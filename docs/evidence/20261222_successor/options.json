@@ -1,0 +1,19 @@
+{
+  "layered_pick": {
+    "top_reach_backup": {
+      "reserve_m": 0.005,
+      "basis": "User 2026-12-22: one more top pose, away from the edge of the nominal reach"
+    },
+    "upper_followup_transverse": false,
+    "full_successor_budget": true,
+    "clearing_retry_first": true,
+    "parallel_approach_vias": true,
+    "nearest_receiver_first": true,
+    "landing_cleared_by_operator": {
+      "basis": "User 2026-12-22 \"落点由人清空，算法不用考虑\""
+    }
+  },
+  "receiver_clearing": {
+    "clearing_time_s": 0
+  }
+}

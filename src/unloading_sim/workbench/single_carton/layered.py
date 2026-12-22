@@ -20,7 +20,8 @@ def settings(config):
                  'lift_stack_record_only','upper_followup_transverse','refine_top_reach','low_belt_transfer','refresh_hidden_top',
                  'defer_first_top','compact_candidates','batch_lift_envelope','omit_lift_diagnostics',
                  'reuse_identical_audits','direct_layer_pair','rolling_layer','streamline_planning','strict_pose_budget','wrist_across_poses',
-                 'screen_landed_top','top_transfer_lead','reachable_top_first','landing_escape_first','parallel_landing_via'):
+                 'screen_landed_top','top_transfer_lead','reachable_top_first','landing_escape_first','parallel_landing_via',
+                 'nearest_receiver_first','full_successor_budget','clearing_retry_first','parallel_approach_vias'):
         if flag in value and type(value[flag]) is not bool:
             raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
     if (value.get('compact_candidates') or value.get('defer_first_top')) and not value.get('direct_lazy_poses'):
@@ -36,6 +37,25 @@ def settings(config):
         raise ValueError('TOP_POLICY_REQUIRES_STRICT_POSE_BUDGET')
     if value.get('parallel_landing_via') and not value.get('landing_escape_first'):
         raise ValueError('PARALLEL_LANDING_REQUIRES_ESCAPE_VIA')
+    if value.get('full_successor_budget') and not value.get('rolling_layer'):
+        raise ValueError('FULL_SUCCESSOR_BUDGET_REQUIRES_ROLLING_LAYER')
+    if value.get('clearing_retry_first') and not value.get('direct_layer_pair'):
+        raise ValueError('CLEARING_RETRY_REQUIRES_DIRECT_PAIR')
+    if 'landing_cleared_by_operator' in value:
+        cleared = value['landing_cleared_by_operator']
+        if not isinstance(cleared, dict) or set(cleared) != {'basis'} or not cleared['basis']:
+            raise ValueError('LANDING_CLEARED_BY_OPERATOR_BASIS_REQUIRED')
+        # One policy: no landed carton in the scene and no timed wait for it either.
+        receiver = (config.get('continuous_job') or {}).get('receiver_clearing') or {}
+        if receiver.get('clearing_time_s') != 0:
+            raise ValueError('LANDING_CLEARED_BY_OPERATOR_REQUIRES_ZERO_CLEARING_TIME')
+    if 'top_reach_backup' in value:
+        backup = value['top_reach_backup']
+        if (not isinstance(backup, dict) or set(backup) != {'reserve_m','basis'} or not backup['basis'] or
+                type(backup['reserve_m']) not in (int, float) or not 0 < backup['reserve_m'] <= .05):
+            raise ValueError('TOP_REACH_BACKUP_INVALID')
+        if not value.get('strict_pose_budget'):
+            raise ValueError('TOP_REACH_BACKUP_REQUIRES_STRICT_POSE_BUDGET')
     z = value.get('upper_from_m')
     if type(z) not in (int, float) or not np.isfinite(z) or not 0 <= z <= 1:
         raise ValueError('LAYER_BOUNDARY_INVALID')

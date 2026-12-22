@@ -1251,6 +1251,9 @@ class TaskManager:
                     observation_id=getattr(head['result'],'observation_id',observation.frame.observation_id))
                 extra['layer_inputs']=dict(prior=prior,removed=removed,result=masks)
                 count=max(1,len(batch.get('remaining',selected)))
+                if self.config['layered_pick'].get('full_successor_budget'):
+                    # field_layered.prepare keeps only the first eligible successor: nothing to share the time with.
+                    count=1
                 from .layered import low_detach
                 if low_detach(self.config['layered_pick'],prior) is not None:
                     # The worker knows which successors already failed the release

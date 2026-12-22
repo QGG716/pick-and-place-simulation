@@ -159,7 +159,7 @@ def prepare(config, policy, observation, boxes, result, scene, selected, cancell
                     # sealing interval for a collision-checked YZ withdrawal.
                     row['top_skipped']='INSUFFICIENT_PREDICTED_LIP_GAP_AT_EMPTY_START'
                     faces=[dict(faces[1],high_front_backup=True)]
-            shared=release.points(faces,policy,belts,compact=True)
+            shared=release.points(faces,policy,belts,compact=True,nearest=bool(setting.get('nearest_receiver_first')))
             if not shared:
                 raise ValueError('NO_TRANSVERSE_POINT_AT_CONFIRMED_HEIGHT')
             chosen=[dict(f,layered_points=shared) for f in faces]

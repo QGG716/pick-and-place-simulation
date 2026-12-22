@@ -2368,6 +2368,18 @@ class SinglePlanner(EmptyPlanner):
             return result
         return combine(rows[:4]),combine(rows[4:])
 
+    def approach_vias_checks(self,q,vias,qa,world,box,candidate,folder,tag,cancelled,workers):
+        """The next vias of the ordered list, one per idle precheck worker: the same two line checks each.
+        The caller still walks them in order, so the chosen via is the one the serial search would choose."""
+        def check(row,client):
+            _,mark,back,v=row
+            first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}{mark}-{back:g}-1',cancelled,client)
+            return first,(self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}{mark}-{back:g}-2',cancelled,client)
+                          if first['clear'] else None)
+        chunk=vias[:max(1,min(8,len(workers)))]
+        with ThreadPoolExecutor(max_workers=len(chunk),thread_name_prefix='approach-vias') as pool:
+            return [f.result() for f in [pool.submit(check,row,client) for row,client in zip(chunk,workers)]]
+
     def endpoint_precheck(self,q,world,box,candidate,attachment,folder,cancelled=None,solutions=None,
                           branches_override=None,label='',client=None):
         """Classify a candidate's task endpoints before any path search.
@@ -2466,13 +2478,20 @@ class SinglePlanner(EmptyPlanner):
                             # the retreat from this start and this observation goal.
                             escape=np.asarray(q)+.72*(np.asarray(self.return_goal(q))-q)
                             vias.insert(0,('TOWARD_HOME','-escape',0.,escape.tolist()))
-                        for wrist,mark,back,v in vias:
+                        spread={}
+                        for n,(wrist,mark,back,v) in enumerate(vias):
                             workers=(self.checkers() if wrist=='TOWARD_HOME' and branches_override is None
                                      and client is self.client and (self.site.get('layered_pick') or {}).get('parallel_landing_via')
                                      else [])
                             if len(workers)>=6:
                                 first,second=self.landing_via_checks(q,v,qa,world,box,candidate,folder,
                                     f'{tag}{mark}-{back:g}',cancelled,workers)
+                            elif (wrist!='TOWARD_HOME' and branches_override is None and client is self.client
+                                    and (self.site.get('layered_pick') or {}).get('parallel_approach_vias')):
+                                if n not in spread:
+                                    spread.update(enumerate(self.approach_vias_checks(q,vias[n:],qa,world,box,candidate,folder,
+                                        tag,cancelled,self.checkers()),n))
+                                first,second=spread[n]
                             else:
                                 first=self.approach_line_check(q,v,world,box,candidate,folder,f'{tag}{mark}-{back:g}-1',cancelled,client)
                                 second=self.approach_line_check(v,qa,world,box,candidate,folder,f'{tag}{mark}-{back:g}-2',cancelled,client) if first['clear'] else None
@@ -2852,7 +2871,11 @@ class SinglePlanner(EmptyPlanner):
             out=dict(policy=dict(self.target_cup_setting()),status='RECORD_FAILED_NOT_A_DECISION',error=str(e)[:500],wall_s=time.monotonic()-started)
         self.write_evidence(folder/(record+'-target-cup-contact.json'),out,'target-cup-contact.json')
         return out
+    def landing_cleared_by_operator(self):
+        return ((getattr(self,'site',None) or {}).get('layered_pick') or {}).get('landing_cleared_by_operator')
     def drop_stages(self):
+        if self.landing_cleared_by_operator():
+            return ()   # user 2026-12-22: a person empties the landing place; every other obstacle stays
         if getattr(self,'conditional_layer_detach',False):
             return ('approach','contact')
         return PRE_GATE_STAGES
@@ -4757,6 +4780,11 @@ class SinglePlanner(EmptyPlanner):
                         progress('先抬升再外拉受上箱落点限制，复核空载等清空后的路径')
                         break
                     progress(f'脱垛 {name} 的发送审计未通过，放弃这一档（未再为它选释放点）')
+                    if self.clearing_retry_due(name,refusal['reason']):
+                        # Only the previous landing is in the way. Go to the existing wait-before-grip retry now
+                        # instead of after every other profile; that retry still offers all remaining profiles.
+                        progress('前拉只受上一箱落点限制，先复核空载等清空后的路径')
+                        break
                     continue
                 if returning is None:continue
                 return dict(r,extraction=extraction,returning=returning,profile=name,
@@ -4908,8 +4936,11 @@ class SinglePlanner(EmptyPlanner):
                 return self._plan_candidate_chain(q,world,box,candidate,sub,screened,progress,cancelled,clients,r,
                                                   concurrent,primary,helper,plan,on,scale,tcp,release_supports,pool,retry_zx=retry_path)
         raise SegmentRejected('detach','detach:ALL_PROFILES_REJECTED:'+json.dumps(r['rejected'],ensure_ascii=False))
+    def clearing_retry_due(self,name,reason):
+        return bool(self.site.get('layered_pick',{}).get('clearing_retry_first') and name.startswith('TOP_GRIP_FRONT_PULL')
+                    and self.can_retry_after_clearing() and self.drop_obstacle['object']['id'] in reason)
     def can_retry_after_clearing(self):
-        return (getattr(self,'layered_active',False) and self.drop_obstacle and
+        return (getattr(self,'layered_active',False) and self.drop_obstacle and not self.landing_cleared_by_operator() and
                 self.site['layered_pick'].get('direct_layer_pair') and
                 (self.drop_obstacle.get('offline_layer_pair') or
                  (self.site['layered_pick']['mode']=='FIELD_LAYERED_PICK' and self.drop_obstacle.get('field_layer_pair')
@@ -7441,6 +7472,9 @@ class SinglePlanner(EmptyPlanner):
                     plan['receiver_drop_assumption']=dict(previous_drop=self.drop_obstacle,stages_with_previous_drop=list(self.drop_stages()),
                         stages_previous_drop_cleared=[s['stage'] for s in segments if s['stage'] not in self.drop_stages()],
                         gate='TRANSFER_NOT_COMMITTED_BEFORE_T_RELEASE_PLUS_CLEARING_TIME',basis=self.drop_obstacle.get('basis'))
+                    if self.landing_cleared_by_operator():
+                        plan['receiver_drop_assumption'].update(gate='LANDING_CLEARED_BY_OPERATOR_NOT_MEASURED',
+                            basis=self.landing_cleared_by_operator()['basis'])
                     if self.conditional_layer_detach:
                         plan['receiver_drop_assumption'].update(conditional_detach=True,conflicts=self.drop_conflicts)
                 if self.release_side() is not None:

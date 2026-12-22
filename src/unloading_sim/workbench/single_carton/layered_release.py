@@ -37,7 +37,7 @@ def transverse(measurement):
     return measurement['layer']=='LOWER' or measurement.get('upper_followup_transverse', False)
 
 
-def points(bindings, policy, belts, *, compact=False):
+def points(bindings, policy, belts, *, compact=False, nearest=False):
     limit = 2 if compact else 3
     if not transverse(bindings[0]['layer_measurement']):
         region = policy['position_region']
@@ -82,6 +82,10 @@ def points(bindings, policy, belts, *, compact=False):
                 if len(result)>=limit:break
                 add(b, xy + sign*np.eye(2)[axis]*(room[axis]-.002))
         return result
+    if nearest:
+        # The same points, the belt beside the carton first: the shorter carried turn (user 2026-12-22).
+        y = float(np.asarray(bindings[0]['measured_box']['pose'])[1,3])
+        fits.sort(key=lambda f: abs(f[1][1]-y))
     for b,xy,_ in fits:
         if len(result)>=limit:return result
         add(b,xy)

@@ -39,6 +39,7 @@ def context(planner, box, cancelled):
                 across=setting.get('wrist_across_poses',False) and box.get('grip_face')=='front'
                        and box.get('layer_measurement',{}).get('layer')=='UPPER',
                 refine=setting.get('refine_top_reach', False), compact=setting.get('compact_candidates',False),
+                reach_backup=setting.get('top_reach_backup') if box.get('grip_face')=='top' or box.get('layer_measurement',{}).get('layer')=='LOWER' else None,
                 defer=setting.get('defer_first_top',False), strict=setting.get('strict_pose_budget',False), observation=observation)
 
 
@@ -60,13 +61,17 @@ def reserve_release(ctx, box, nominal, point, belt):
             if not any([(p['receiver'] or {}).get('id'),list(np.round(p['xy'],6))]==key for p in data['points']):
                 raise ValueError('UNREGISTERED_RELEASE_POINT')
         if ((key not in points and len(points)>=limit) or
-                (pair not in combinations and len(combinations)>=limit**2)):
+                (pair not in combinations and len(combinations)>=limit*(3 if ctx.get('reach_backup') else limit))):
             raise ValueError('DIRECT_RELEASE_COMBINATION_LIMIT')
         if key not in points:
             points.append(key)
         if pair not in combinations:
             combinations.append(pair)
         data['events'].append(dict(event='RELEASE_CHECK', pose=pair['tcp'], receiver=receiver, point=xy))
+
+
+# top_reach_backup (user 2026-12-22): a third top pose, away from the edge of the nominal reach.
+TOP_BACKUP_SLOT = 2
 
 
 def intervals(rings, R, center, uv, half, margin, stats=None):
@@ -164,11 +169,12 @@ def reach_disk(model,R,center,face_center,uv,pre,n):
     return disks
 
 
-def elbow_disks(model, R, center, fc, uv, pre, n):
+def elbow_disks(model, R, center, fc, uv, pre, n, reserve=0.):
     """Nominal ECO65 elbow plane at the face centre, including the lateral J4 offset.
 
     J4 to J5 is perpendicular to the J4 axis and the flange axis. Use its
     outward branch. Only J2-J3 and J3-J4 can be counted as free arm length.
+    ``reserve`` shortens both disks: a pose on the nominal edge is often not solvable by IK.
     """
     joints = model.robot.joints
     if len(joints) != 6:
@@ -195,7 +201,10 @@ def elbow_disks(model, R, center, fc, uv, pre, n):
         r2 = length**2 - float(w @ n)**2
         if r2 <= 0:
             return None
-        disks.append((-uv.T @ w, np.sqrt(r2)))
+        radius = np.sqrt(r2) - reserve
+        if radius <= 0:
+            return None
+        disks.append((-uv.T @ w, radius))
     return disks
 
 
@@ -232,7 +241,7 @@ def registered_reach(row,xy,disks):
     return all(np.linalg.norm(xy-c)<=r+1e-12 for c,r in disks)
 
 
-def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False,reference=None,reach_first=False):
+def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,compact=False,previous=None,strict=False,reference=None,reach_first=False,reserve=0.):
     ids,rings,ring_lists,lip_points,center,normal,physical,projections,passive,margin,pre,face_tree=args
     top=box['grip_face']=='top'
     face=geo.bound_top_face(box,search) if top else next((f for f in box['faces'] if f['observed'] and
@@ -265,7 +274,8 @@ def choose(box,search,args,start,q6,bounds,slot,model,refine=False,stats=None,co
         wanted = reference['axis'] if reference and not top else None
         wrist,sign,R,axis=min(rotations,key=lambda x:(x[1]+axis_name!=wanted,x[0],x[1]))
         groups=(intersection_groups if compact else intervals)(rings,R,center,uv,half,margin+.002,stats)
-        disks=(elbow_disks if refine else reach_disk)(model,R,center,fc,uv,pre,n) if top and (slot==1 or compare) else None
+        disks=(elbow_disks(model,R,center,fc,uv,pre,n,reserve) if refine else reach_disk(model,R,center,fc,uv,pre,n)) if top and (
+            slot in (1,TOP_BACKUP_SLOT) or compare) else None
         if strict:
             across=int(np.argmax(abs(uv[1])))
             preferred=uv.T@(-fc+R@center)
@@ -369,7 +379,9 @@ def candidates(box,search,args,start,q6,bounds,*,context):
 
 def _generate(box,search,args,start,q6,bounds,*,context):
     data=context['data'];guard=context['guard'];top=box['grip_face']=='top';upper=box['layer_measurement']['layer']=='UPPER'
-    slots=range(2) if top else range(3) if upper else [2]
+    backup=context.get('reach_backup') if top else None
+    # The reserved pose is tried before the pose on the nominal reach edge: fewer cups, but solvable.
+    slots=(0,TOP_BACKUP_SLOT,1) if backup else range(2) if top else range(3) if upper else [2]
     for slot in slots:
         guard()
         slotkey=[box['grip_face'],slot]
@@ -377,7 +389,7 @@ def _generate(box,search,args,start,q6,bounds,*,context):
         # Never hold the lock across a yield or any planning / IPC operation.
         with _ledger_lock:
             guard()
-            if slotkey in data['slots'] or len(data['candidates']) >= (2 if context['compact'] else 3):continue
+            if slotkey in data['slots'] or len(data['candidates']) >= (3 if context.get('reach_backup') or not context['compact'] else 2):continue
             if (top and slot==1 and context.get('reach_first') and box.get('centerline_front_backup')
                     and data['candidates'] and data['candidates'][0].get('basis')=='ELBOW_CHORD_REGION'):
                 data['events'].append(dict(event='RESERVE_FRONT',reason='REACHABLE_TOP_ALREADY_TRIED'))
@@ -394,7 +406,8 @@ def _generate(box,search,args,start,q6,bounds,*,context):
             t=time.monotonic();picked=choose(box,search,args,start,q6,bounds,slot,context['model'],context.get('refine',False),
                 data.setdefault('geometry_work',dict(interval_loops=0,unique_intervals=0,scored=0,reach_checks=0)),context['compact'],
                 next((r.get('axis') for r in data['candidates'] if r['face']=='front'),None),strict=context.get('strict',False),reference=context.get('reference'),
-                reach_first=context.get('reach_first',False) and box.get('centerline_front_backup',False))
+                reach_first=context.get('reach_first',False) and box.get('centerline_front_backup',False),
+                **(dict(reserve=backup['reserve_m']) if slot==TOP_BACKUP_SLOT and backup else {}))
             data['times']['direct']+=time.monotonic()-t
             if picked is None:continue
             _,R,axis,toward,xy,anticipated,keys,face,rings,pre,n,long,basis=picked
