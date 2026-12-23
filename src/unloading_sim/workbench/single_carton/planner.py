@@ -2891,6 +2891,13 @@ class SinglePlanner(EmptyPlanner):
         pairs=[['base_link','robot_mount_plate']]
         if contact or loaded:pairs += [[box['id'],lip] for lip in lips]
         support_record=None
+        neighbour_setting=self.payload_neighbour_setting() if loaded and stage=='detach' else None
+        adjacent_supports=[];pairs_start=len(pairs)
+        if neighbour_setting is not None and neighbour_setting['reach_m'] is None:
+            # NO_LIMIT (user decision 2026-12-23 "外拉时允许与邻箱接触，不再设置条件与阈值"): the planes toward the
+            # neighbours are no detach rule; their pieces are allowed neighbours below (detach_supports lists them first).
+            adjacent_supports=[s for s in supports if s.get('kind')=='ADJACENT_CONTACT']
+            supports=[s for s in supports if s.get('kind')!='ADJACENT_CONTACT']
         if loaded and self.payload_support_setting() is not None:
             # payload_support_contact RECORD_ONLY (user decision 2026-12-07): the carried carton
             # vs every support body is allowed (the worker adds these pairs after the supports,
@@ -2906,15 +2913,17 @@ class SinglePlanner(EmptyPlanner):
             supports=kept
         else:pairs += [[box['id'],s['id']] for s in supports]
         neighbour_record=None
-        if loaded and stage=='detach' and self.payload_neighbour_setting() is not None:
+        if neighbour_setting is not None:
             # payload_neighbour_contact (user decision 2026-12-10 "脱垛段允许被抓箱与其临箱接触"): in the detach the
             # carried carton vs every neighbouring carton is allowed (the worker adds these pairs after the payload
             # support pairs, native capability payload_neighbour_record_only_v1); the record re-check drops them.
             named={s['id'] for s in supports}|set((support_record or {}).get('object_ids') or [])
-            ids=[i for i,_,_ in self.payload_neighbour_objects(world,box) if i not in named]
+            ids=[s['id'] for s in adjacent_supports if s['id'] not in named]
+            ids+=[i for i,_,_ in self.payload_neighbour_objects(world,box) if i not in named and i not in set(ids)]
             if ids:
-                setting=self.payload_neighbour_setting()
+                setting=neighbour_setting
                 neighbour_record=dict(basis=setting['basis'],object_ids=ids,reach_m=setting['reach_m'])
+                if adjacent_supports:neighbour_record.update(adjacent_supports=[dict(s) for s in adjacent_supports],pairs_start=pairs_start)
                 pairs += [[box['id'],i] for i in ids]
         native_pairs=self.allowed_pairs_native()
         neighbor_lips=self.neighbor_lip_objects(world,box)

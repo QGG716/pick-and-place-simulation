@@ -1,3 +1,11 @@
+# December 23: neighbour rules while a carton is pulled out (options default OFF)
+
+User decisions 2026-12-23 "改并离线验证", "外拉时允许与邻箱接触，不再设置条件与阈值", "箱子压进下方支撑箱的相关判据也一并去掉".
+adjacent_contact_policy.shared_lower_side puts a top-bound carton's plane toward the carton beside it on the side that separates them
+(it was on the front or back by the sign of a 0.1-1.9 mm offset). payload_neighbour_contact NO_LIMIT: in the detach stage only, the
+carried carton only, no reach and no 0.4 mm plane. payload_support_contact RECORD_ONLY was already on. Robot, tool and cups keep every
+rule. Evidence: docs/evidence/20261223_neighbour_contact/README.md. Physical acceptance NOT_RUN.
+
 # December 22: carton type against the support bound; early stop of hopeless searches (options default OFF)
 
 User decisions 2026-12-22 "先只改箱型识别" and "另一个对话的修改，也一并加入现场树". carton_types.support_bound_match picks the type again

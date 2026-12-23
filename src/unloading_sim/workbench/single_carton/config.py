@@ -598,10 +598,10 @@ def issues(c):
             if c.get('planning_module')=='NATIVE':errors.append('detach_side_step 仅 PYTHON 规划流程支持')
             if cs.get('mode')!='OBSERVATION_RELEASE_SEPARATE' or cs.get('loaded_motion')!='DETACH_TRANSFER_ONE_SEGMENT':
                 errors.append('detach_side_step 需要 cycle_structure OBSERVATION_RELEASE_SEPARATE 与 loaded_motion DETACH_TRANSFER_ONE_SEGMENT')
-    from .payload_neighbour import issues as payload_neighbour_issues,MODE as PAYLOAD_NEIGHBOUR_MODE
+    from .payload_neighbour import issues as payload_neighbour_issues,MODES as PAYLOAD_NEIGHBOUR_MODES
     pn=c.get('payload_neighbour_contact')
     errors.extend(payload_neighbour_issues(pn))
-    if isinstance(pn,dict) and pn.get('mode')==PAYLOAD_NEIGHBOUR_MODE and c.get('planning_module')=='NATIVE':
+    if isinstance(pn,dict) and pn.get('mode') in PAYLOAD_NEIGHBOUR_MODES and c.get('planning_module')=='NATIVE':
         errors.append('payload_neighbour_contact 仅 PYTHON 规划流程支持')
     ob=c.get('own_support_binding')
     # User decision 2026-12-08 ("'任何物体只要顶面贴着箱底（0.4 mm 以内）就算支撑'，这个条件是不合理的"):

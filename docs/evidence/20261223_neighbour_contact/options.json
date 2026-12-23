@@ -1,0 +1,14 @@
+{
+  "geometry.adjacent_contact_policy (added keys)": {
+    "shared_lower_side": "SIDE_THAT_SEPARATES",
+    "shared_lower_side_basis": "User 2026-12-23 \"改并离线验证\", field job cd34177f: the boundary toward the carton beside it was put on the front or the back of a top-gripped carton by the sign of a 0.1-1.9 mm offset"
+  },
+  "payload_neighbour_contact": {
+    "mode": "PAYLOAD_NEIGHBOUR_CONTACT_DETACH_NO_LIMIT",
+    "basis": "User decision 2026-12-23 \"外拉时允许与邻箱接触，不再设置条件与阈值\"; extends the decision of 2026-12-10 \"脱垛段允许被抓箱与其临箱接触\""
+  },
+  "payload_support_contact (already on in the field)": {
+    "mode": "PAYLOAD_SUPPORT_CONTACT_RECORD_ONLY",
+    "basis": "User decision 2026-12-07 \"与支撑体的碰撞，只记录，不否决\", scope \"只限被抓的箱子\" (field job d1845009: the right carton rejected by SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION at the detach end); loaded stages only: carried carton vs support bodies allowed, support-plane rule left out, every loaded sent path re-checked with the unchanged rules as a record; robot, tool and cups keep every rule"
+  }
+}

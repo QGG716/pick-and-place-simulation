@@ -4143,3 +4143,10 @@ payload_neighbour_contact 打开时，这类从别的箱子贴邻块切出的顶
 已选箱型明显高于支撑面到箱顶的距离时重选；支撑箱可能挡在前面时不改。309 帧历史记录只有这两箱改变，离线重放都能规划（16.4 / 14.2 s）。
 同时并入默认关闭的 `planning_early_stop`：够不着的终点不规划，没有逆解不做避让搜索，关节目标的搜索预算改为 1 s。
 证据 `docs/evidence/20261222_carton_type_support/README.md`。物理验收 NOT_RUN。
+
+## 2026-12-23 侧边箱误判“拉不出来”；外拉时不再限制碰邻箱
+
+作业 cd34177f 有 5 轮先在侧边箱上白花约 25 s：程序把与邻箱之间的面设到了箱子前面。新增默认关闭的
+`adjacent_contact_policy.shared_lower_side`（面设在两箱真正分开的一侧）和 `payload_neighbour_contact` 的 NO_LIMIT 模式
+（外拉段被抓箱碰邻箱只记录，没有距离条件和 0.4 mm 限值）。压进下方支撑箱原来就只记录。6 轮离线重放都一次成功，10.6–12.4 s。
+机械臂和吸盘的碰撞检查不变。证据 `docs/evidence/20261223_neighbour_contact/README.md`。物理验收 NOT_RUN。

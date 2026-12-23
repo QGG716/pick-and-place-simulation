@@ -42,7 +42,31 @@ def policy(geometry):
     lone = value.get('lone_face_depth')
     if lone is not None and (lone != LONE_FACE_FRONT_BAND or not str(value.get('lone_face_basis', '')).strip()):
         raise ValueError('ADJACENT_CONTACT_LONE_FACE_DEPTH_INVALID: lone_face_depth '+LONE_FACE_FRONT_BAND+' with lone_face_basis')
+    side = value.get('shared_lower_side')
+    if side is not None and (side != SEPARATING_SIDE or not str(value.get('shared_lower_side_basis', '')).strip()):
+        raise ValueError('ADJACENT_CONTACT_SHARED_LOWER_SIDE_INVALID: shared_lower_side '+SEPARATING_SIDE+' with shared_lower_side_basis')
     return dict(value, max_gap_m=float(gap))
+
+
+# shared_lower_side (user 2026-12-23 "改并离线验证", field job cd34177f): stack_support.shared_lower_world puts the boundary
+# toward the other upper on the box's horizontal axis from ``_sides`` - the less vertical of the axes 0 and 1. That holds
+# for a front-bound box (axis 2 = front normal, one of 0 / 1 vertical). A top-bound box has axis 2 up: 0 and 1 are both
+# horizontal, their z components are tilt noise (0.005 against 0.007), and for two cartons side by side the boundary landed
+# on the front or the back, by the sign of a 0.1-1.9 mm centre offset. On the front it refused every pull toward the robot
+# (315 mm past the plane), whatever the grip. SIDE_THAT_SEPARATES: for a box with axis 2 up the boundary is on the axis
+# along which the two envelopes are farthest apart (or overlap least). Front-bound boxes are unchanged. Absent: unchanged.
+SEPARATING_SIDE = 'SIDE_THAT_SEPARATES'
+UP_AXIS_MIN_COS = float(np.cos(np.radians(45.)))
+
+
+def separating_side(T, half, other_corners):
+    """(axis, sign, gap_m) toward another carton for a box whose axis 2 is up; None for a front-bound box."""
+    if abs(T[2, 2]) < UP_AXIS_MIN_COS:
+        return None
+    local = (np.asarray(other_corners, float)-T[:3, 3])@T[:3, :3]
+    gaps = [(float(max(local[:, a].min()-half[a], -half[a]-local[:, a].max())), a) for a in (0, 1)]
+    gap, axis = max(gaps, key=lambda g: g[0])
+    return axis, (1. if float(local[:, axis].mean()) >= 0 else -1.), gap
 
 
 # lone_face_depth (2026-12-08, multi-layer preparation on the field frames of 18:12-18:14: two large cartons standing side

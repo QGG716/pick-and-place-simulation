@@ -21,10 +21,21 @@ User decision 2026-12-10: "脱垛段允许被抓箱与其临箱接触，这可�
 - each detach sent path is checked again without the permission, as a record only (``*-payload-neighbour-contact.json``).
 
 reach_m 0.02 m (the measured-neighbour seam gap limit) is the implementer's value.
+
+User decision 2026-12-23 "外拉时允许与邻箱接触，不再设置条件与阈值" (field job cd34177f: the pull ran along the plane toward the
+carton beside it and that plane allows 0.4 mm). ``mode: PAYLOAD_NEIGHBOUR_CONTACT_DETACH_NO_LIMIT`` (no ``reach_m``):
+
+- every object that stands for another carton (CATEGORIES) is allowed, whatever its distance;
+- the target's own adjacent-contact planes (kind ADJACENT_CONTACT: the plane toward a neighbour, 0.4 mm) are no detach
+  rule any more: their pieces join the allowed neighbours and leave ``supports``; the record re-check puts them back;
+- unchanged: the detach stage only, the carried carton only; robot, tool and cups keep every rule against them; the
+  supports under the target, observed returns, fixed layout and boundaries keep every rule.
 """
 import numpy as np
 
 MODE = 'PAYLOAD_NEIGHBOUR_CONTACT_DETACH_RECORD_ONLY'
+NO_LIMIT = 'PAYLOAD_NEIGHBOUR_CONTACT_DETACH_NO_LIMIT'
+MODES = (MODE, NO_LIMIT)
 STAGE = 'detach'
 CATEGORIES = ('carton', 'adjacent_contact', 'unresolved_carton_volume', 'neighbor_shadow')
 DEFAULT_REACH_M = .02
@@ -40,6 +51,8 @@ def policy(site):
     problems = issues(value)
     if problems:
         raise ValueError('PAYLOAD_NEIGHBOUR_CONTACT_INVALID: ' + '; '.join(problems))
+    if value['mode'] == NO_LIMIT:
+        return dict(mode=NO_LIMIT, reach_m=None, basis=str(value['basis']))
     return dict(mode=MODE, reach_m=float(value.get('reach_m', DEFAULT_REACH_M)), basis=str(value['basis']))
 
 
@@ -52,8 +65,10 @@ def issues(value):
     if value.get('mode') == 'DISABLED':
         return []
     out = []
-    if value.get('mode') != MODE:
-        out.append(f'payload_neighbour_contact.mode: DISABLED or {MODE}')
+    if value.get('mode') not in MODES:
+        out.append(f'payload_neighbour_contact.mode: DISABLED, {MODE} or {NO_LIMIT}')
+    if value.get('mode') == NO_LIMIT and 'reach_m' in value:
+        out.append(f'payload_neighbour_contact.reach_m does not apply to {NO_LIMIT}')
     if not str(value.get('basis', '')).strip():
         out.append('payload_neighbour_contact.basis required')
     reach = value.get('reach_m', DEFAULT_REACH_M)
@@ -93,7 +108,7 @@ def neighbours(world, box, setting, excluded=()):
         if o['id'] in excluded or o.get('category') not in CATEGORIES:
             continue
         g = gap_m(box, o)
-        if g is not None and g <= setting['reach_m']:
+        if setting['reach_m'] is None or g is not None and g <= setting['reach_m']:
             out.append((o['id'], o.get('category'), g))
     return out
 
@@ -106,7 +121,13 @@ def without_permission(context):
     spec = {k: v for k, v in context['single_carton_contact'].items() if k != RECORD_KEY}
     target = spec['target_id']; named = set(r['object_ids'])
     out = dict(context, single_carton_contact=spec)
+    planes = r.get('adjacent_supports') or []  # NO_LIMIT: the contact planes taken out of the supports, back in front
+    if planes:
+        spec['supports'] = [dict(s) for s in planes] + list(spec['supports'])
     if 'allowed_pairs' in context:  # absent with allowed_pairs_derivation NATIVE_FROM_SPEC (derived natively from spec)
         out['allowed_pairs'] = [p for p in context['allowed_pairs'] if not (p[0] == target and p[1] in named)]
+        if planes:
+            k = r['pairs_start']
+            out['allowed_pairs'][k:k] = [[target, s['id']] for s in planes]
     out.pop(RECORD_KEY, None)
     return out

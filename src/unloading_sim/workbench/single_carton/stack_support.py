@@ -819,7 +819,7 @@ def shared_lower_world(world,target,boxes,planes,setting=None):
     pieces stay ordinary obstacles. Returns (world, records); the input world
     itself when nothing applies.
     """
-    from .adjacent_contact import _vertices,_sides,_clip_to_plane
+    from .adjacent_contact import _vertices,_sides,_clip_to_plane,separating_side
     own={o['detection_index'] for o in world if o.get('category')=='confirmed_stack_support'
          and o.get('supports_target_id')==target['id'] and 'detection_index' in o}
     others={b['id']:b for b in boxes if b['id']!=target['id']}
@@ -831,11 +831,15 @@ def shared_lower_world(world,target,boxes,planes,setting=None):
     contact=dict(setting or {},basis=(setting or {}).get('basis') or basis)
     def boundary(upper):
         c=np.asarray(upper['corners_m'],float).mean(0)
+        # shared_lower_side (user 2026-12-23): a top-bound target takes the side that really faces the other upper.
+        found=separating_side(T,half,upper['corners_m']) if (setting or {}).get('shared_lower_side') else None
         for plane in mine:
+            if found is not None and (plane['axis'],plane['side'])!=(found[0],int(found[1])):continue
             if float(np.asarray(plane['normal_world'],float)@c)<plane['offset_m']:return plane,'ADJACENT_CONTACT_PLANE'
-        sign=1. if float(T[:3,axis]@(c-centre))>=0 else -1.
-        n=-sign*T[:3,axis];point=centre+T[:3,axis]*sign*half[axis]
-        return dict(target_id=target['id'],axis=axis,side=int(sign),normal_world=n.tolist(),offset_m=float(n@point)),'TARGET_ENVELOPE_LATERAL_SIDE'
+        a,sign=(axis,1. if float(T[:3,axis]@(c-centre))>=0 else -1.) if found is None else found[:2]
+        n=-sign*T[:3,a];point=centre+T[:3,a]*sign*half[a]
+        return (dict(target_id=target['id'],axis=a,side=int(sign),normal_world=n.tolist(),offset_m=float(n@point)),
+                'TARGET_ENVELOPE_LATERAL_SIDE' if found is None else 'TARGET_ENVELOPE_SIDE_FACING_THE_OTHER_UPPER')
     out=[];records=[]
     for o in world:
         upper=others.get(o.get('supports_target_id'))
