@@ -1,0 +1,18 @@
+{
+ "geometry.side_beyond_type_thickness_policy (added keys)": {
+  "clipped_by_image": "CUT_AT_THE_TYPE_THICKNESS_TOO"
+ },
+ "geometry.missing_boundary_policy.carton_types.types (appended)": {
+  "name": "LARGE_233_168",
+  "size_m": [
+   0.233,
+   0.168,
+   0.133
+  ]
+ },
+ "carton_types basis (appended)": "user 2026-12-23 \"0号箱是233*133*168\": LARGE_233_168",
+ "top_grip_upper_arm_gate": {
+  "mode": "APPLIED_TO_TOP_GRIP_CANDIDATES",
+  "basis": "User 2026-12-23: middle and lower layers keep the upper-arm gate (80 deg), job 5d3df01b carton 1 searched a branch 92 deg from vertical"
+ }
+}

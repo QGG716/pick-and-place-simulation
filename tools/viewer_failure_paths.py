@@ -174,7 +174,7 @@ def _coarse_failure(d):
 PROFILE_ALIAS = {'base_z_then_base_x': 'zx'}      # the name in the failure text -> the name in the record files
 CODE_WORDS = {'NATIVE_SOLVER_BUDGET_EXHAUSTED': '限定时间内没找到路', 'NATIVE_PLANNING_FAILED': '规划失败', 'IK_NOT_FOUND': '手臂摆不到那个姿态',
               'NO_RELEASE_REGION_POINT_PASSED': '拉得出来，但没有一个放箱点走得通', 'WRIST_BRANCH_REJECTED': '腕部姿态不允许',
-              'CLEARANCE_INSUFFICIENT': '间距不够', 'INTERSECTION_OR_CONTACT': '碰到了',
+              'GOAL_BEYOND_ARM_EXTENSION': '终点比手臂伸直还远，够不着', 'CLEARANCE_INSUFFICIENT': '间距不够', 'INTERSECTION_OR_CONTACT': '碰到了',
               'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION': '被抓箱越过了与临箱贴着的那个面'}
 
 
@@ -223,7 +223,7 @@ def deciding_reasons(carton_dir, target):
             clean = part.replace('\\', '')
             pairs = [tuple(m) for m in re.findall(r"""['"]pair['"]: \[['"]([^'"]+)['"], ['"]([^'"]+)['"]\]""", clean)]
             codes = [c for c in ('NATIVE_SOLVER_BUDGET_EXHAUSTED', 'NATIVE_PLANNING_FAILED', 'IK_NOT_FOUND', 'NO_RELEASE_REGION_POINT_PASSED',
-                                 'FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT', 'WRIST_BRANCH_REJECTED', 'REACH_OVER', 'CLEARANCE_INSUFFICIENT',
+                                 'GOAL_BEYOND_ARM_EXTENSION', 'FOOTPRINT_NOT_INSIDE_THE_TRANSVERSE_BELT', 'WRIST_BRANCH_REJECTED', 'REACH_OVER', 'CLEARANCE_INSUFFICIENT',
                                  'INTERSECTION_OR_CONTACT', 'SINGLE_CARTON_PAYLOAD_SUPPORT_PENETRATION') if c in clean]
             profile = PROFILE_ALIAS.get(profile, profile)
             rows.append(dict(profile=profile, pairs=list(dict.fromkeys(pairs)), codes=codes, stage=r.split(':', 1)[0], text=clean[:300]))
@@ -252,8 +252,14 @@ def line_reach(model, limits, q_start, goal_pose, *, step_m=.002):
         v = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
         return v / 2 if a < 1e-6 else v * a / (2 * np.sin(a))
 
+    def tcp(x):
+        # A trial step may pass a joint limit, which ``CoordinateModel.tcp`` refuses; the limit is judged below on the solution.
+        if hasattr(model, 'robot'):
+            return model.world_from_base @ model.robot.named_link_frames(x)['link_6'] @ model.tool.matrix
+        return model.tcp(x)
+
     def error(x, T):
-        P = np.asarray(model.tcp(x), float)
+        P = np.asarray(tcp(x), float)
         return np.r_[T[:3, 3] - P[:3, 3], .2 * rotvec(T[:3, :3] @ P[:3, :3].T)]
     turn = rotvec(B[:3, :3] @ A[:3, :3].T); path = [q.copy()]
     for k in range(1, n + 1):
@@ -431,6 +437,33 @@ def _release_point_views(folder, names):
     return out
 
 
+def _beyond_reach_views(folder, starts, model=None, limits=None):
+    """The lines left out because their goal is farther than the stretched arm (planning_early_stop, 2026-12-22). Nothing was
+    planned for them; the line shown is the display-only one from the contact state toward that goal."""
+    out = []
+    for f in sorted(folder.glob('*beyond-reach.json')):
+        d = _json(f) or {}
+        kind = _layered_kind(str(d.get('record')))
+        if d.get('status') != 'GOAL_BEYOND_ARM_EXTENSION' or kind is None: continue
+        stage, words, _, profile = kind; path = []
+        q0 = starts.get(profile) or next((q for q in starts.values() if q is not None), None) or _contact_state(folder)
+        if q0 is not None:
+            path = [np.asarray(q0, float)]
+            if model is not None and limits is not None and d.get('goal_pose') is not None:
+                path = line_reach(model, limits, q0, d['goal_pose'])[0]
+        out.append(dict(stage=stage, words=words, profile=profile, files=[f.name], path=path,
+                        short=f"终点比手臂伸直还远 {1000*float(d.get('excess_m') or 0):.0f} mm，够不着，没有规划"))
+    return out
+
+
+def _contact_state(folder):
+    """The joint state at the end of the contact line, from the search's own records."""
+    try:
+        return np.load(folder/'contact-probe-path.npy', allow_pickle=False)[-1]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 def _layered_views(carton_dir, target, world, *, model=None, limits=None):
     names = {o['id']: o for o in world or []}
     decisions = deciding_reasons(carton_dir, target); out = []
@@ -472,6 +505,14 @@ def _layered_views(carton_dir, target, world, *, model=None, limits=None):
                 g = groups.setdefault((key, 'NO_PATH', status), dict(stage=stage, words=words, profile=profile, n=0, first=None))
                 g['n'] += 1
                 if g['first'] is None: g['first'] = (f, request, result)
+        starts = {g['profile']: g['first'][1].get('q_start') for g in groups.values() if g['stage'] == 'detach' and g['first'][1].get('op') == 'plan'}
+        for v in _beyond_reach_views(folder, starts, model, limits):
+            deciding = any('GOAL_BEYOND_ARM_EXTENSION' in r['codes'] and r['profile'] in (None, v['profile']) for r in rows)
+            view = dict(v, target=target, search=folder.name, count=1, candidate=k, candidate_label=head, attachment=None, order=order,
+                        kind='NO_PATH', distance_m=None, hit_ids=[], deciding=deciding)
+            view['text'] = f"{head} · {v['words']}：{v['short']}"
+            view['label'] = f"{'★ ' if deciding else ''}{head} · {v['words']} · {v['short']}"
+            out.append(view)
         for v in _release_point_views(folder, names):
             text = f"转运放箱（{PROFILE_WORDS.get(v['profile'], v['profile'])}后）· {v['where']}"; code = 'NO_RELEASE_REGION_POINT_PASSED'
             view = dict(stage='transfer', target=target, search=folder.name, files=[f"release-region-{v['tag']}"], count=1, candidate=k, candidate_label=head,

@@ -1061,6 +1061,9 @@ def is_top_grip(candidate):
 
 
 TOP_GRIP_UPPER_ARM_GATE_MODE='NOT_APPLIED_TO_TOP_GRIP_CANDIDATES'
+# User 2026-12-23 (middle and lower layers keep the upper-arm gate): the explicit opposite, same behaviour as no entry. The
+# layered flow accepts either one.
+TOP_GRIP_UPPER_ARM_GATE_APPLIED='APPLIED_TO_TOP_GRIP_CANDIDATES'
 
 
 def top_grip_upper_arm_gate(site):
@@ -1074,10 +1077,11 @@ def top_grip_upper_arm_gate(site):
     NEAREST_GRASP_BRANCH's reference choice (not a rejection, absent in the field variants) still uses the gate."""
     value=(site or {}).get('top_grip_upper_arm_gate')
     if value is None:return None
-    if (not isinstance(value,dict) or value.get('mode')!=TOP_GRIP_UPPER_ARM_GATE_MODE or set(value)-{'mode','basis'}
-            or not str(value.get('basis','')).strip()):
-        raise ValueError('TOP_GRIP_UPPER_ARM_GATE_INVALID: {mode: NOT_APPLIED_TO_TOP_GRIP_CANDIDATES, basis}')
-    return value
+    if (not isinstance(value,dict) or value.get('mode') not in (TOP_GRIP_UPPER_ARM_GATE_MODE,TOP_GRIP_UPPER_ARM_GATE_APPLIED)
+            or set(value)-{'mode','basis'} or not str(value.get('basis','')).strip()):
+        raise ValueError('TOP_GRIP_UPPER_ARM_GATE_INVALID: {mode: NOT_APPLIED_TO_TOP_GRIP_CANDIDATES | '
+                         'APPLIED_TO_TOP_GRIP_CANDIDATES, basis}')
+    return None if value['mode']==TOP_GRIP_UPPER_ARM_GATE_APPLIED else value
 
 
 def upper_arm_gate_off(site,candidate):

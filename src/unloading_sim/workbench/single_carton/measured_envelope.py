@@ -132,14 +132,19 @@ def image_border_policy(geometry=None):
 # 把两个箱子识别为了一个"): with the span face match, a side measured deeper than the type matched by both face spans
 # continues into the carton behind; it is cut at the type thickness + 5 mm (geometry._side_within_type_thickness).
 SIDE_CUT_MODE='CARTON_BEHIND_BEYOND_THE_TYPE_THICKNESS'
+# Its option ``clipped_by_image`` (user 2026-12-23, job 5d3df01b round 4: two 233 x 133 x 168 mm cartons were measured 205 and
+# 230 mm high, their fronts coplanar with the carton below and the mask running over the seam to the image bottom): the same
+# cut also for a mask that reaches the image border. Absent = such a mask is not cut (unchanged).
+SIDE_CUT_CLIPPED='CUT_AT_THE_TYPE_THICKNESS_TOO'
 
 
 def side_cut_policy(geometry=None):
     value=(geometry or {}).get('side_beyond_type_thickness_policy')
     if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
-    if (not isinstance(value,dict) or value.get('mode')!=SIDE_CUT_MODE or set(value)-{'mode','basis'}
+    if (not isinstance(value,dict) or value.get('mode')!=SIDE_CUT_MODE or set(value)-{'mode','basis','clipped_by_image'}
+            or value.get('clipped_by_image',SIDE_CUT_CLIPPED)!=SIDE_CUT_CLIPPED
             or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
-        raise ValueError('SIDE_BEYOND_TYPE_THICKNESS_POLICY_INVALID: {mode: '+SIDE_CUT_MODE+', basis}')
+        raise ValueError('SIDE_BEYOND_TYPE_THICKNESS_POLICY_INVALID: {mode: '+SIDE_CUT_MODE+', basis, clipped_by_image (optional): '+SIDE_CUT_CLIPPED+'}')
     types=(missing_boundary_policy(geometry) or {}).get('carton_types') or {}
     if types.get('face_match')!='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION':
         raise ValueError('SIDE_BEYOND_TYPE_THICKNESS_POLICY_NEEDS_SPAN_FACE_MATCH')

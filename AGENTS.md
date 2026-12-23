@@ -1,3 +1,11 @@
+# December 23: carton height ran over the seam onto the lower carton; upper-arm gate for top grips (options default off)
+
+Field job 5d3df01b round 4 found no plan for either carton. Their fronts are coplanar with the carton below and the masks reach the image bottom, so 168 mm cartons measured 205 / 230 mm high: carton 0 matched no type and was dropped before search; carton 1's correct arm branch pulled free but its transfer hit neighbour blocks, and only then was a branch 92 deg from vertical tried (gate off for top grips since 2026-12-17). The earlier "stack too close" reading was not the root cause.
+- `geometry.side_beyond_type_thickness_policy.clipped_by_image: CUT_AT_THE_TYPE_THICKNESS_TOO` cuts such masks too, only when both face spans match one type.
+- `top_grip_upper_arm_gate.mode: APPLIED_TO_TOP_GRIP_CANDIDATES` keeps the 80 deg gate for top grips; the layered flow accepts it.
+- Carton type 233 x 168 x 133 goes into the field config with the next tree. The 160 mm type stays; ties take the larger.
+Offline at the original position both cartons plan; all 8 targets of the four rounds pass. Evidence: `docs/evidence/20261223_front_over_lower_carton/README.md`. Physical acceptance NOT_RUN.
+
 # December 23: neighbour rules while a carton is pulled out (options default OFF)
 
 User decisions 2026-12-23 "改并离线验证", "外拉时允许与邻箱接触，不再设置条件与阈值", "箱子压进下方支撑箱的相关判据也一并去掉".

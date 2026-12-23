@@ -411,7 +411,7 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
                                   placeholder_thickness_m=thickness)
     else:
         thickness, side_points, thickness_evidence = connected_side_thickness(points, main, side, face_center)
-        if side_cut is not None and not clipped:
+        if side_cut is not None and (not clipped or side_cut[0].get('clipped_by_image')):
             thickness, side_points, cut = _side_within_type_thickness(side_cut, size2, thickness, side_points, n, face_center)
             if cut is not None:
                 thickness_evidence = dict(thickness_evidence, side_beyond_type_thickness=cut)

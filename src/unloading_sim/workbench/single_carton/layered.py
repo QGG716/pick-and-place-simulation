@@ -67,7 +67,7 @@ def settings(config):
     if (config.get('planning_module') != 'PYTHON' or
             config.get('cycle_structure', {}).get('mode') != 'OBSERVATION_RELEASE_SEPARATE' or
             config.get('posture_preference', {}).get('upper_arm_max_from_vertical_deg') != 80 or
-            config.get('top_grip_upper_arm_gate', {}).get('mode') != 'NOT_APPLIED_TO_TOP_GRIP_CANDIDATES' or
+            config.get('top_grip_upper_arm_gate', {}).get('mode') not in ('NOT_APPLIED_TO_TOP_GRIP_CANDIDATES', 'APPLIED_TO_TOP_GRIP_CANDIDATES') or
             config.get('grip_face_policy') or config.get('deterministic_search') or config.get('release_pose', {}).get('transverse_belts', {}).get('tool_orientation') or
             any((config.get(k) or {}).get('mode','OFF') != 'OFF' for k in
                 ('multi_target_planning','fast_planning','cross_cycle_inheritance','release_side_cache'))):

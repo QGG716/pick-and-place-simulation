@@ -166,6 +166,28 @@ def words(reason, evidence=None):
     return (text + '：' if text else '') + ('、'.join(dict.fromkeys(codes)) if codes else r[:90])
 
 
+def preparation_refusals(task_dir):
+    """{target id: words} of the cartons the layer preparation left out before any search (task events, 2026-12-23)."""
+    path = task_dir/'events.jsonl'; out = {}
+    boxes = {b['detection_index']: b['id'] for b in (M.read_json(task_dir/'geometry.json', {}) or {}).get('boxes') or []}
+    if not path.exists(): return out
+    for line in path.read_text().splitlines():
+        if 'field_layer_preparation' not in line: continue
+        try: e = json.loads(line)
+        except ValueError: continue
+        if e.get('kind') != 'field_layer_preparation': continue
+        for r in e.get('targets') or []:
+            code = r.get('rejected')
+            if not code or r.get('index') not in boxes: continue
+            text = MORE_REASONS.get(code, code)
+            if code == 'REOBSERVE_BOTTOM_ENVELOPE_CONSUMES_RELEASE_GAP' and r.get('margins'):
+                m = max(r['margins'], key=lambda x: x['remaining_m'])
+                text = (f"箱底看不准：规划用的箱子模型底面比实测箱底低 {1000*m['bottom_extension_m']:.1f} mm，"
+                        f"按这个底面放箱还差 {-1000*m['remaining_m']:.1f} mm 间隙")
+            out[boxes[r['index']]] = '没有搜索，准备阶段就排除了：' + text
+    return out
+
+
 def target_failures(task_dir, target_ids):
     """{target id: [reason in words, ...]} and {target id: dict(overlap=[ids], close=[ids])} for one task record."""
     reasons = collections.defaultdict(list); marks = collections.defaultdict(lambda: dict(overlap=[], close=[]))
@@ -180,9 +202,12 @@ def target_failures(task_dir, target_ids):
         for h in ev.get('intersections') or []:
             if h['overlap_depth_m'] > PAYLOAD_REST_DEPTH_M:
                 marks[t]['overlap'].append(h['id'])
+    prepared = preparation_refusals(task_dir)
     for t in target_ids:
         if reasons.get(t):
             continue
+        if t in prepared:
+            reasons[t].append(prepared[t]); continue
         # Older records (before skipped-target-failures.json): the target's own files.
         rest = M.read_json(task_dir/f'{t}-payload-rest-check.json') or {}
         hits = [h for h in rest.get('intersections') or [] if h['overlap_depth_m'] > PAYLOAD_REST_DEPTH_M]
