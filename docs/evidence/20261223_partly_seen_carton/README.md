@@ -34,3 +34,7 @@
 
 ## 未验证
 无设备连接、无运动。物理验收 NOT_RUN。
+
+## 回归与现场树
+- 回归（不含 M710，原生 dev30）2748 通过、81 失败。其中 2 个不在基线里（test_batch_plans_the_next_carton…、test_dedicated_record_audits…），满载时撞时间上限，单独各重跑 3 次均通过。
+- 现场树 `20261223-e05fa95`，三箱重放 PLAN_READY，13.2 / 7.1 / 4.9 s；4 份配置检查通过，start.sh 已切换。
