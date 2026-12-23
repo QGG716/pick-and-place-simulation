@@ -125,6 +125,25 @@ IMAGE_BORDER_MODE='CLIPPED_EDGE_AT_CARTON_TYPE'
 PARTLY_SEEN_MODE='WHOLE_TOP_FACE_GIVES_THE_TYPE_HEIGHT'
 
 
+# carton_types.own_surface_growth (field jobs 4d0a8b0f round 8, 8cca53b0 round 6, 2026-12-23): the own-surface growth follows
+# depth-connected returns. The front of the carton below (or the top of the one beside) is coplanar, so the growth ran over the
+# seam: in 158 field frames the bottom moved out 154 times, 135 times by more than 10 mm, for every type. The samples just
+# excluded as "beyond the robust far end, another surface" were taken back in. Later support / neighbour planes usually cut it
+# back; where they did not, the release gap was gone and the carton was refused before any search. With the option and both
+# face spans matched to a type, a surface that runs on past the longest matching edge (+ the type tolerance + the pad) is not
+# this carton's alone: on that side the bound is the type's (+ pad), never less than the measured or directly seen edge. A
+# surface that ends within the type still grows the bound. No type, or a span cut by the image: unchanged.
+GROWTH_MODE='WITHIN_THE_MATCHED_TYPES'
+
+
+def growth_edges(missing,record):
+    """The longest edge per box axis of the types that match both face spans, or None (growth not limited)."""
+    if ((missing or {}).get('carton_types') or {}).get('own_surface_growth')!=GROWTH_MODE:return None
+    if len((record or {}).get('matched_face_axes') or [])<2:return None
+    rows=[r['extents'] for r in record['candidates'] if len(r['matched_axes'])==2]
+    return [max(float(e[a]) for e in rows) for a in range(3)]
+
+
 def image_border_policy(geometry=None):
     value=(geometry or {}).get('image_border_policy')
     if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
@@ -180,7 +199,7 @@ def carton_types_policy(value,size_m,geometry):
     At least two types, unique names, the first type's size equal to size_m. face_match (absent =
     EVIDENCED_EDGES): see checked_type_extents."""
     if value is None:return None
-    if (not isinstance(value,dict) or set(value)-{'types','basis','face_match','support_bound_match'} or not isinstance(value.get('basis'),str)
+    if (not isinstance(value,dict) or set(value)-{'types','basis','face_match','support_bound_match','own_surface_growth'} or not isinstance(value.get('basis'),str)
             or not value['basis'].strip() or not isinstance(value.get('types'),list) or len(value['types'])<2
             or value.get('face_match','EVIDENCED_EDGES') not in FACE_MATCH_MODES):
         raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_INVALID: {types: [{name, size_m}, ...] (at least two), '
@@ -201,7 +220,11 @@ def carton_types_policy(value,size_m,geometry):
         names.add(t['name']);types.append(dict(name=t['name'],size_m=[float(v) for v in t['size_m']]))
     if types[0]['size_m']!=[float(v) for v in size_m]:
         raise ValueError('MISSING_BOUNDARY_CARTON_TYPES_FIRST_MUST_BE_SIZE_M')
+    growth=value.get('own_surface_growth')
+    if growth is not None and (growth!=GROWTH_MODE or value.get('face_match')!='SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION'):
+        raise ValueError('CARTON_TYPES_OWN_SURFACE_GROWTH_INVALID: '+GROWTH_MODE+', needs face_match SPANS_WITHIN_TOLERANCE_ANY_ORIENTATION')
     out=dict(types=types,basis=value['basis'],tie_m=TYPE_TIE_M,face_match=value.get('face_match','EVIDENCED_EDGES'))
+    if growth is not None:out['own_surface_growth']=growth
     if support is not None:out['support_bound_match']=dict(support)
     return out
 
@@ -1021,6 +1044,7 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         # band are contained (no extra pad: the 3 mm allowance is in the plane
         # bound), returns farther in front are not this face and are only
         # recorded (field 67dbcaac: 95 px of corner noise 4-12 mm in front).
+        edges=growth_edges(missing_policy,thickness_record)
         from .site_scene import TARGET_PLANE_BAND_M
         face_band=float(measured_hi[2])+TARGET_PLANE_BAND_M
         b['quality']['own_surface_points_in_front_beyond_face_band']=int((e[:,2]>face_band).sum())
@@ -1030,6 +1054,11 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
                 within=e[:,2][e[:,2]<=face_band]
                 reach=float(within.max()) if len(within) else -np.inf
             else:reach=float(e[:,a].min()-pad[a] if sign<0 else e[:,a].max()+pad[a])
+            if edges is not None and not (a==2 and sign>0):
+                bound=(high[a]-edges[a]-pad[a] if sign<0 else low[a]+edges[a]+pad[a])
+                if (reach-(bound+sign*missing_policy['thickness_check']['tolerance_m']))*sign>0:
+                    interval['own_surface_beyond_type']=dict(reach_m=reach,type_bound_m=float(bound),longest_edge_m=edges[a],rule=GROWTH_MODE)
+                    reach=float(bound)
             if (reach-interval['outer_m'])*sign>0:
                 interval['own_surface_extension']=dict(previous_outer_m=interval['outer_m'],outer_m=reach,
                     points=int(extra.sum()),basis=OWN_SURFACE_BASIS,rule='OWN_MASK_DEPTH_CONNECTED_RETURNS_PLUS_PAD')

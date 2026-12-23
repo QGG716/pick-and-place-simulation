@@ -1556,6 +1556,11 @@ class ContinuousJob:
         if self.stop_requested.is_set():
             return dict(action='WAIT', reason='STOP_REQUESTED')
         waited = cycle.clock() - cycle.entered
+        # layered_pick.wait_for_late_plan (field job 8cca53b0, 2026-12-23: the next plan was ready 0.5 s after the release, the
+        # arm had already started back, the plan was dropped and the carton planned again from a new frame): wait at rest at the
+        # release pose, as the user decided for a direct next start on 2026-12-09, until the plan's own fixed deadline at the latest.
+        late = (rolling and pre['thread'].is_alive() and self.config['layered_pick'].get('wait_for_late_plan') is True
+                and pre.get('deadline_s') is not None and self.clock() < pre['started'] + pre['deadline_s'])
         if rolling:
             from ..single_carton.layered_link import confirmed
             if debug_removal(self.config.get('vacuum')):
@@ -1566,12 +1571,14 @@ class ContinuousJob:
                         or cycle.release_s is None or cycle.vacuum.holding):
                     raise ValueError('DEBUG_RELEASE_PHASE_NOT_COMPLETE')
                 cycle.vacuum.check_shared_board()
-                cycle.record(kind='debug_handover_after_external_removal',pressure=cycle.pressure_evidence(),
+                if not late: cycle.record(kind='debug_handover_after_external_removal',pressure=cycle.pressure_evidence(),
                              valve_write_ok=cycle.release_sent,pressure_required=False)
             elif cycle.record_only is not None and not confirmed(cycle):
                 pre['cancel'].set()
                 return dict(action='RETURN', reason='PRESSURE_UNCONFIRMED_REOBSERVE')
         if pre['thread'].is_alive():
+            if late:
+                return dict(action='WAIT', reason='NEXT_CARTON_STILL_PLANNING')
             if rolling:
                 return dict(action='RETURN', reason='NO_BOUNDED_READY_COST')
             if waited > self.settings['plan_validity_s']:

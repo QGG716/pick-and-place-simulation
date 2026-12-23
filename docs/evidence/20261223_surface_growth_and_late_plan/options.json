@@ -1,0 +1,14 @@
+{
+ "geometry.missing_boundary_policy.carton_types": {
+  "own_surface_growth": "WITHIN_THE_MATCHED_TYPES"
+ },
+ "layered_pick": {
+  "wait_for_late_plan": true
+ },
+ "start-field.sh": {
+  "export": {
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "why": "unset, OpenBLAS starts one thread per CPU; must be set before numpy is imported"
+ }
+}

@@ -1,3 +1,11 @@
+# December 23: own-surface growth stops at the matched carton type; wait for a slightly late next plan (options default off)
+
+Field job 8cca53b0 stopped on the fourth-layer left carton: its envelope bottom was 61 mm below the measured bottom, so the release gap was gone before any search. The own-surface growth follows depth-connected returns and ran over the seam onto the coplanar front of the carton below (154 of 158 field frames; later support planes usually hid it).
+- `carton_types.own_surface_growth: WITHIN_THE_MATCHED_TYPES`: with both face spans matched, a surface running past the longest matching edge is not evidence for that edge; the type bound is used. Growth within the type, or without a certain type, is unchanged.
+- `layered_pick.wait_for_late_plan`: after a confirmed release the arm rests at the release pose until the in-batch plan's own 20 s deadline instead of returning and dropping the plan.
+- Launchers must export `OPENBLAS_NUM_THREADS=1` before Python starts: unset, the idle workbench window used 3.2 cores. Offline replays always set it. Do not run more than 4 replays or test files at once while the workbench is open: the kernel OOM killer took its planning process.
+Evidence: `docs/evidence/20261223_surface_growth_and_late_plan/README.md`. Physical acceptance NOT_RUN.
+
 # December 23: merged masks split at top-face height steps; empty return through a via; why the next carton was not direct (options default off)
 
 Three field jobs (9a2843e6, 9e6135f5, cb22a3de) stopped on one mask over a fourth-layer carton and the fifth-layer cartons beside it, 0.12 m lower. One advance plan ran out of its 20 s because the empty return passed a side panel at 1.497 mm (1.5 required) and the same return was checked again for every pull profile.
