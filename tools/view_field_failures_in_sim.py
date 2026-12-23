@@ -53,6 +53,10 @@ Since 2026-12-22 (user "把失败原因做到三维查看器里"), for records o
 
 ``--screenshot PREFIX`` writes the window for each round and target (a failed one at its first failed line's failing
 state; every row of a stop entry) and exits; ``--all-jobs`` does that for every job of the tree.
+
+Since 2026-12-23 (user "第 1、2 轮之间为什么没有连续抓取，这条做到三维查看器里", ``tools/viewer_continuity.py``): a round after which
+the arm went back instead of going straight to the next carton has an entry 没接上 in the carton list: the next carton
+magenta in that round's own frame, the carton on top of it, the reason and the time it cost.
 """
 import argparse
 import collections
@@ -71,6 +75,7 @@ sys.path.insert(0, str(ROOT/'tools'))
 import view_multi_type_in_sim as M  # noqa: E402  (helpers: colours, RGB fonts, camera placement, type colouring)
 import viewer_failure_paths as FP  # noqa: E402
 import viewer_job_stop as JS  # noqa: E402
+import viewer_continuity as VC  # noqa: E402
 
 OVERLAP, TARGET_CAT, CLOSE, NEIGHBOUR = '静止重叠的对象', '没规划出来的这一箱', '碰到 / 间距不足的对象', '脱垛段允许接触的临箱'
 PRESSED, UNSEEN, ON_TOP = '下层·被压（这轮不抓）', '看不全（只画看得到的部分）', '压在选中箱上面的箱'
@@ -285,6 +290,7 @@ def round_rows(records, rnd, task_dir, geo_dir=None):
 def job_items(records, entry):
     """The entries of one job: every round with a task record, and the round it stopped at (``stop``)."""
     out = []; rounds = entry['job'].get('rounds') or []
+    gaps = VC.gaps(records, entry)
     stop_no = entry['summary']['stop_round'] if entry['job'].get('state') == 'ENDED' else None
     for rnd in rounds:
         task = rnd.get('task_id'); stop = rnd.get('round') == stop_no
@@ -293,7 +299,12 @@ def job_items(records, entry):
             rows, marks = round_rows(records, rnd, records/task)
             if rnd.get('grip_failed'):
                 rows = [r if r[2] != 'PLANNED' else (r[0], r[1], r[2], '规划成功并执行了，但吸盘没吸住（真空没建立，箱子留在原处）') for r in rows]
-            out.append(dict(rnd=rnd, task=task, dir=records/task, geo=records/task, rows=rows, marks=marks, taken=[],
+            gap = gaps.get(rnd['round'])
+            if gap is not None:      # its own entry in the carton list: the next carton, and why the arm went back first
+                at = next((k + 1 for k, r in enumerate(rows) if r[2] == 'PLANNED'), 0)
+                title = f"第 {rnd['round']}、{gap['after']} 轮之间没有连续抓取：" if gap['after'] else '抓完这一箱没有接着抓：'
+                rows.insert(at, (gap['next'], None, 'GAP', title + '；'.join(gap['lines'])))
+            out.append(dict(rnd=rnd, gap=gap, task=task, dir=records/task, geo=records/task, rows=rows, marks=marks, taken=[],
                             time=time_text, kind=rnd.get('plan_source', ''), stop=stop, job=entry))
         elif stop:
             frame = JS.stop_frame_task(records, rnd)
@@ -663,6 +674,11 @@ def main():
                 """The chosen failed line's reason and the names of the two things that touch, in the 3D picture."""
                 shifted(image, q, source)
                 current = state.get('current')
+                if state.get('gap') and view.renderer is not None:
+                    w, h = image.size; sp = scene_gpu._sprite(state['gap'], 18, (255, 214, 140))
+                    view._panel(image, (w/2 - sp.width/2 - 8, h - 78, w/2 + sp.width/2 + 8, h - 42), .75)
+                    scene_gpu._put(image, state['gap'], 18, (255, 214, 140), (w/2, h - 60), 'mm')
+                    return
                 if not current or view.renderer is None or current.get('short') is None: return
                 w, h = image.size
                 def put(words, size, colour, xy):
@@ -828,9 +844,9 @@ def main():
               'RGB：绿 成功 · 红 失败 · 灰蓝 没搜 · 浅紫 被压 · 琥珀 看不全 · 灰 被拒 · 只读：成功箱回放记录里的计划，失败箱回放被否掉的线路').pack(fill='x', padx=8)
 
     OUT_RGB = dict(PARTIAL=(250, 170, 64), PLANNED=(61, 220, 132), FAILED=(255, 70, 70), NOT_SEARCHED=(120, 160, 220), OTHER_LAYER=(120, 160, 220),
-                   SKIPPED=M.LOWER_RGB, LOWER=M.LOWER_RGB, REFUSED=(170, 170, 170), UNSEEN=(255, 179, 71))
+                   SKIPPED=M.LOWER_RGB, LOWER=M.LOWER_RGB, REFUSED=(170, 170, 170), UNSEEN=(255, 179, 71), GAP=(232, 121, 249))
     OUT_TEXT = dict(PARTIAL='仅脱垛', PLANNED='成功', FAILED='失败', NOT_SEARCHED='未搜', OTHER_LAYER='本批外', SKIPPED='被压', LOWER='被压', REFUSED='拒',
-                    UNSEEN='看不全')
+                    UNSEEN='看不全', GAP='没接上')
 
     def first_row(item):
         """The first failed row of an entry (else its first row)."""
@@ -907,7 +923,7 @@ def main():
         new = state['item'] is not item or state['view'] is None or new_job
         state.update(item=item, row=row, line=line)
         rows = item['rows']
-        tlabels = [f"{r[0]} 号 · {OUT_TEXT[r[2]]} · {r[3][:60]}" for r in rows]
+        tlabels = [f"{'—' if r[0] is None else r[0]} 号 · {OUT_TEXT[r[2]]} · {r[3][:60]}" for r in rows]
         tbox.configure(values=tlabels); tvar.set(tlabels[row] if tlabels else '')
         rvar.set(item_label(item))
         if len(totals) > 3 and item.get('group') in group_totals:total_var.set(group_totals[item['group']])
@@ -935,6 +951,7 @@ def main():
         line = min(line, max(len(lines) - 1, 0)); state['line'] = line
         current = lines[line] if lines else None
         state['current'] = current; state['names'] = names
+        state['gap'] = (item.get('gap') or {}).get('short') if sel and sel[2] == 'GAP' else None
         if current and current.get('landed'):
             # The empty-return request contains the settled envelope. Showing
             # this carton back on the stack would hide a time-zero collision.
@@ -964,6 +981,9 @@ def main():
                 under = ((rejected.get(sel[0]) or {}).get('evidence') or {}).get('resting_under')
                 if under:
                     on_top.add(under)
+            if sel and sel[2] == 'GAP' and sel[0] is not None:
+                highlight_target = det_id(sel[0])
+                if (item.get('gap') or {}).get('under'): on_top.add(item['gap']['under'])
         state['highlight'] = dict(target=highlight_target, overlap=set(marks['overlap']), close=close,
                                   neighbour=set(neighbour['ids']) if neighbour else set(), pressed=pressed, on_top=on_top)
         plan = None
@@ -1027,7 +1047,7 @@ def main():
         if item.get('job') is not None:
             summary = item['job']['summary']
             head = (summary['lines'] if item.get('stop') else [item['job']['title']]) + head
-        body = [f"{'▶ ' if k == row else '  '}{r[0]} 号 {OUT_TEXT[r[2]]}：{r[3][:200]}" for k, r in enumerate(rows)]
+        body = [f"{'▶ ' if k == row else '  '}{'—' if r[0] is None else r[0]} 号 {OUT_TEXT[r[2]]}：{r[3] if r[2] == 'GAP' else r[3][:200]}" for k, r in enumerate(rows)]
         extra = []
         layered = bool(lines and lines[0].get('candidate') is not None)
         if layered:
@@ -1108,9 +1128,9 @@ def main():
         for item in entry_items:
             if args.only_attempts and not item.get('attempt'): continue
             for k, r in enumerate(item['rows']):
-                if r[2] not in ('PLANNED', 'PARTIAL', 'FAILED') and not item.get('stop'):
+                if r[2] not in ('PLANNED', 'PARTIAL', 'FAILED', 'GAP') and not item.get('stop'):
                     continue
-                if item.get('stop') and k > 0 and r[2] not in ('PLANNED', 'FAILED', 'SKIPPED', 'LOWER', 'UNSEEN'):
+                if item.get('stop') and k > 0 and r[2] not in ('PLANNED', 'FAILED', 'GAP', 'SKIPPED', 'LOWER', 'UNSEEN'):
                     continue
                 if entry is not None:
                     jvar.set(entry['title']); by_label.clear(); by_label.update({item_label(i): i for i in entry_items})
@@ -1138,7 +1158,7 @@ def main():
                 hit_view()
                 for _ in range(15): root.update(); time.sleep(.03)
                 prefix = f"{(entry or job)['id'][:8]}-" if not args.replay else ''
-                out = args.screenshot.with_name(f"{args.screenshot.stem}-{prefix}{'stop-' if item.get('stop') else ''}{item['task'].replace('/', '-')[:20]}-{r[0]}.png")
+                out = args.screenshot.with_name(f"{args.screenshot.stem}-{prefix}{'stop-' if item.get('stop') else ''}{item['task'].replace('/', '-')[:20]}-{r[0]}{'-gap' if r[2] == 'GAP' else ''}.png")
                 try:
                     from PIL import ImageGrab
                     root.update(); x, y = root.winfo_rootx(), root.winfo_rooty()

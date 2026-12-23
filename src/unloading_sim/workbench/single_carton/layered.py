@@ -21,7 +21,7 @@ def settings(config):
                  'defer_first_top','compact_candidates','batch_lift_envelope','omit_lift_diagnostics',
                  'reuse_identical_audits','direct_layer_pair','rolling_layer','streamline_planning','strict_pose_budget','wrist_across_poses',
                  'screen_landed_top','top_transfer_lead','reachable_top_first','landing_escape_first','parallel_landing_via',
-                 'nearest_receiver_first','full_successor_budget','clearing_retry_first','parallel_approach_vias'):
+                 'nearest_receiver_first','full_successor_budget','clearing_retry_first','parallel_approach_vias','empty_return_via'):
         if flag in value and type(value[flag]) is not bool:
             raise ValueError('LAYERED_OPTION_MUST_BE_BOOLEAN:'+flag)
     if (value.get('compact_candidates') or value.get('defer_first_top')) and not value.get('direct_lazy_poses'):

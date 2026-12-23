@@ -889,6 +889,18 @@ def landing_escape_needed(site,box,status):
                         for obj in (status.get('failure') or {}).get('pair',())))
 
 
+EMPTY_RETURN_SAME_RELEASE_RAD=1e-3   # one release configuration, found again for another pull (they differ by the IK residual)
+
+
+def empty_return_vias(start,goal):
+    """(name, via) of the empty return ``start`` -> ``goal``; every joint of a via is one of the two ends', so inside the bounds."""
+    start=np.asarray(start,float);goal=np.asarray(goal,float);out=[]
+    for name,joints in (('arm-up-first',(0,3,4,5)),('wrist-last',(5,)),('wrist-first',(0,1,2,3,4))):
+        via=goal.copy();via[list(joints)]=start[list(joints)]
+        if np.max(np.abs(via-start))>1e-6 and np.max(np.abs(via-goal))>1e-6:out.append((name,via.tolist()))
+    return out
+
+
 def approach_vias(q,qa,lower,upper,keep_attitude_of=None,wrist_from=None):
     """(tilt_deg, via) in increasing back tilt: ``q``'s upper arm and forearm
     with ``qa``'s J1 and wrist, the upper arm tilted back by 0, 5, 10 ... deg
@@ -5067,7 +5079,8 @@ class SinglePlanner(EmptyPlanner):
             released=dict(released,released_carton_in_return_world=drop,withdraw_basis=self.cycle_policy.get('withdraw_basis'))
             wrong=cycle_structure.goal_violation(self.cycle_policy,'return_j1',q_rel,q)
             if wrong:raise SegmentRejected('return_empty','return_empty:J1_DIRECTION_REJECTED:'+json.dumps(wrong),dict(status='J1_DIRECTION_REJECTED',failure=wrong))
-            empty_return=plan(self.context(q_rel,dropped,rbox,rcandidate,'return_empty'),list(q),'return_empty',scale,sub,progress,False,cancelled)
+            empty_return=plan(self.context(q_rel,dropped,rbox,rcandidate,'return_empty'),list(q),'return_empty',scale,sub,progress,False,cancelled,
+                              **(dict(via=[r['return_empty_via']]) if r.get('return_empty_via') else {}))
             self.check_j1_direction(empty_return,'return_j1')
             if np.max(abs(np.asarray(empty_return['prepared']['points'][-1]['q'])-np.asarray(q)))>1e-7:raise ValueError('RETURN_EMPTY_NOT_AT_Q_START')
             return dict(withdrawal=None,empty_return=empty_return,released_carton=released,withdraw_distance_m=0.)
@@ -5090,6 +5103,19 @@ class SinglePlanner(EmptyPlanner):
         self.check_j1_direction(empty_return,'return_j1')
         if np.max(abs(np.asarray(empty_return['prepared']['points'][-1]['q'])-np.asarray(q)))>1e-7:raise ValueError('RETURN_EMPTY_NOT_AT_Q_START')
         return dict(withdrawal=withdrawal,empty_return=empty_return,released_carton=released,withdraw_distance_m=standoff)
+    def empty_return_via(self,context,start,goal,folder,tag,cancelled=None,client=None):
+        """layered_pick.empty_return_via (user 2026-12-23 "改并离线验证"; job 9a2843e6: from a release with J6 at 126 deg the
+        joint line home turned the wrist 213 deg while the arm rose, and the tool passed a side panel at 1.497 mm of the
+        required 1.5 mm; the same grip turned half round passed). One via of the empty return: arm up first, wrist last,
+        wrist first. Both legs take the unchanged return check; the plan through it takes the unchanged sent-path audit."""
+        rows=[]
+        try:
+            for name,via in empty_return_vias(start,goal):
+                legs,clear=self.via_legs(context,[list(map(float,start)),via,list(map(float,goal))],folder,f'return-empty-via-{tag}-{name}',cancelled,client,{})
+                rows.append(dict(name=name,via=via,legs=legs,conclusion='PASS' if clear else 'REJECTED'))
+                if clear:return via
+            return None
+        finally:self.write_evidence(folder/f'return-empty-via-{tag}.json',rows,'return-via.json',ensure_ascii=False)
     def return_goal(self,q):
         """Where the empty return ends: q_start, or with cycle_structure
         return_to OBSERVATION_START_KEEP_J1 (user decision 2026-12-02, manual
@@ -5383,6 +5409,24 @@ class SinglePlanner(EmptyPlanner):
         def line_states(a,b,step=np.deg2rad(.05)):
             n=max(2,int(np.ceil(np.max(np.abs(b-a))/step))+1)
             return a+(b-a)*np.linspace(0.,1.,n)[:,None]
+        around=self.site['layered_pick'].get('empty_return_via') if layered else None
+        def return_refused(row,qR):
+            """empty_return_via: the empty return starts at the release and does not depend on the pull: a release whose
+            line and vias were refused for another pull of this grip is not checked again."""
+            if not around:return False
+            for known,reason in list(r.get('return_refused') or ()):
+                if np.max(np.abs(np.asarray(known)-qR))<=EMPTY_RETURN_SAME_RELEASE_RAD:
+                    reject(row,'RETURN_EMPTY_REFUSED_FOR_ANOTHER_PULL:'+reason);return True
+            return False
+        def return_around(row,context,qw,back,tag,client,cancelled):
+            """The empty return's straight joint line is refused: True with row['return_via'] when a line through one via
+            passes the same check, else False with the row rejected."""
+            reason='RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str)
+            via=self.empty_return_via(context,qw,q,sub,tag,cancelled,client) if around else None
+            if via is None:
+                if around:r.setdefault('return_refused',[]).append((np.asarray(qw,float).tolist(),reason))
+                reject(row,reason);return False
+            row['return_via']=via;row['screen']['return_line']='CLEAR_THROUGH_A_VIA';return True
         consulted=set()   # points whose screen read the return-line reuse flag (release_region_point_dispatch)
         region_cancelled=cancelled
         def screen(k,key,client,line_reused=None,stop=None):
@@ -5397,6 +5441,7 @@ class SinglePlanner(EmptyPlanner):
                 option=release_option(row,key,tag,client,cancelled)
                 if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                if return_refused(row,qR):return row
                 release=self.release_check(qR,r['attachment'],box,world)
                 def loaded_endpoint():
                     at_release=self.native_call(dict(self.context(qR,world,box,candidate,'transfer',r['attachment'],release_supports),op='validate'),
@@ -5464,9 +5509,10 @@ class SinglePlanner(EmptyPlanner):
                     row['screen']['return_line']='PASSED_BEFORE_RELEASE_SIDE_CACHE_FULL_AUDIT_DECIDES'
                     row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY',return_line_reused=True)
                     return row
-                back=self.joint_line_check(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q,sub,'release-region-return-line-'+tag,cancelled,client)
+                back_context=self.context(qw,release_world,rbox,rcandidate,'return_empty')
+                back=self.joint_line_check(back_context,qw,q,sub,'release-region-return-line-'+tag,cancelled,client)
                 row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
-                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
+                if not back['clear'] and not return_around(row,back_context,qw,back,tag,client,cancelled):return row
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
         # A compact lane already owns three clients. Its first point is a
@@ -5488,6 +5534,7 @@ class SinglePlanner(EmptyPlanner):
                 option=release_option(row,key,tag,client)
                 if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                if return_refused(row,qR):return row
                 release=self.release_check(qR,r['attachment'],box,world)
                 line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
                 if line_first:row['screen_order']='LINE_FIRST'
@@ -5511,7 +5558,8 @@ class SinglePlanner(EmptyPlanner):
                     line_request,line_audit=line_request_of(qR,row)
                     add('line',line_request,'release-region-transfer-line-'+tag)
                     if landing_error is None and not wrong_return:
-                        back_request,back_audit=self.joint_line_request(self.context(qw,release_world,rbox,rcandidate,'return_empty'),qw,q)
+                        back_context=self.context(qw,release_world,rbox,rcandidate,'return_empty')
+                        back_request,back_audit=self.joint_line_request(back_context,qw,q)
                         add('back',back_request,'release-region-return-line-'+tag)
                 pre=precheck_holder.get('prepared') if precheck_holder.get('point')==k else None
                 if pre is not None:
@@ -5561,7 +5609,7 @@ class SinglePlanner(EmptyPlanner):
                 if wrong_return:reject(row,'RETURN_J1:'+json.dumps(wrong_return));finish();return row
                 back=self.joint_line_result(reply('back'),back_audit,started)
                 row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
-                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));finish();return row
+                if not back['clear'] and not return_around(row,back_context,qw,back,tag,client,cancelled):finish();return row
                 finish()
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
@@ -5579,6 +5627,7 @@ class SinglePlanner(EmptyPlanner):
                 option=release_option(row,key,tag,client)
                 if option is None:return row
                 qR,goal,check=option;row.update(q_release=qR.tolist(),check=check)
+                if return_refused(row,qR):return row
                 release=self.release_check(qR,r['attachment'],box,world)
                 line_first=release_region_screen_order(getattr(self,'site',None))=='LINE_FIRST'
                 if line_first:row['screen_order']='LINE_FIRST'
@@ -5668,7 +5717,7 @@ class SinglePlanner(EmptyPlanner):
                 if wrong_return:reject(row,'RETURN_J1:'+json.dumps(wrong_return));return row
                 back=self.joint_line_result(reached('back'),back_audit,started)
                 row['screen']['return_line']=back['conclusion'] if back['clear'] else back['failure']
-                if not back['clear']:reject(row,'RETURN_EMPTY_LINE:'+json.dumps(back['failure'],default=str));return row
+                if not back['clear'] and not return_around(row,back_context,qw,back,tag,client,cancelled):return row
             row['_']=dict(qR=qR,goal=goal,release=release,minimum=verdict is not None and verdict['status']=='MINIMUM_ONLY')
             return row
         pending=[(k,(round(p[0],6),round(p[1],6))) for k,p in enumerate(points) if (round(p[0],6),round(p[1],6)) not in done]
@@ -5709,7 +5758,7 @@ class SinglePlanner(EmptyPlanner):
             if found['minimum'] and fallback is not None:
                 reject(row,'TRANSFER_LINE_LAYOUT_CLEARANCE_MINIMUM_ONLY_FALLBACK_ALREADY_KEPT')
                 tried.append(dict(profile=name,point=row['point'],reason=row['reason']));return False
-            k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'])
+            k=row['order'];option_r=dict(r,q_release=found['qR'].tolist(),release=found['release'],return_empty_via=row.get('return_via'))
             # Tried once per target: after a later rejection every return line is checked again.
             if found.get('return_line_reused'):r['return_line_reused']=True
             detach_failed()

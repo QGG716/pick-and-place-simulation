@@ -1,3 +1,11 @@
+# December 23: merged masks split at top-face height steps; empty return through a via; why the next carton was not direct (options default off)
+
+Three field jobs (9a2843e6, 9e6135f5, cb22a3de) stopped on one mask over a fourth-layer carton and the fifth-layer cartons beside it, 0.12 m lower. One advance plan ran out of its 20 s because the empty return passed a side panel at 1.497 mm (1.5 required) and the same return was checked again for every pull profile.
+- `geometry.stacked_mask_split.top_steps: SPLIT_AT_TOP_FACE_HEIGHT_STEPS`: separate upward faces at least 5 cm apart in height become separate detections; the highest keeps the index. Cartons of one height in one mask are not split.
+- `layered_pick.empty_return_via`: a refused straight return tries three one-via returns with the unchanged checks and clearance. A release refused once is not checked again for another pull of the same grip.
+- `tools/viewer_continuity.py` (display only): the failure viewer lists the next carton as 没接上 with the reason the arm went back first.
+Evidence: `docs/evidence/20261223_merged_mask_and_empty_return/README.md`. Physical acceptance NOT_RUN.
+
 # December 23: partly seen cartons take the type height; carried carton vs scissor lift and cross belts exempt (options default off)
 
 Field job aa31c423 round 3 dropped all three fourth-layer cartons (210 x 138 x 113 mm) before any search: the fronts ran out of the image (35 / 67 / 95 mm seen), the top length was wrongly flagged as cut so two cartons matched the 168 mm type, and the release height used the seen front. After that fix two envelopes still overlapped the CAD cross belts 12-18 mm at rest.

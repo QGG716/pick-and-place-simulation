@@ -20,7 +20,16 @@ the first front row below the seam height; mask pixels on or below it are the lo
 detection (same label and score, ``stacked_mask_split`` part LOWER); the original detection keeps its index with the
 upper part (part UPPER). Nothing is cut when either part is smaller than MIN_PART_PIXELS, the upper front would still be
 too high, or no seam passes. The detector's output is recorded unchanged in each item (``stacked_mask_split``). The
-geometry rules after it are unchanged. Every constant is the implementer's value (frame d409d628: front 0.291 m, seam
+geometry rules after it are unchanged.
+
+Option ``top_steps: SPLIT_AT_TOP_FACE_HEIGHT_STEPS`` (field jobs 9a2843e6, 9e6135f5 and cb22a3de of 2026-12-23, user "改并离线
+验证"; absent = unchanged): one mask ran over the last carton of a layer and the cartons of the layer below beside it, 0.12 m
+lower, was refused as a non-cuboid and ended three of four jobs. Before the seam rule, the mask's upward returns are
+grouped into connected top faces; when two of them lie at least TOP_STEP_M apart in height, each height level above the
+lowest keeps its own top returns and the returns below it that lie on its front or side planes (within TOP_SKIRT_M outside
+its footprint, down to the largest carton height); the lowest level keeps the rest. The highest part keeps the index.
+
+Every constant is the implementer's value (frame d409d628: front 0.291 m, seam
 z -0.040 m at 4.4-5.0 x the median, upper front 0.159 m, the neighbours' bottoms at -0.031 / -0.036 m).
 """
 import numpy as np
@@ -36,18 +45,25 @@ SEAM_PEAK_RATIO = 3.
 MIN_PART_PIXELS = 300
 MIN_FRONT_PIXELS = 500
 FRONT_NORMAL_MAX_DEG = 20.
+TOP_STEPS = 'SPLIT_AT_TOP_FACE_HEIGHT_STEPS'
+TOP_STEP_M = .05             # less than half the smallest carton edge (113 mm)
+TOP_LEVEL_BAND_M = .012      # returns of one top face about its median height (tilt and depth noise)
+TOP_NORMAL_MIN_Z = .9
+TOP_MIN_SIDE_M = .08         # both sides of a top face: a strip leaking from a neighbour is no carton
+TOP_SKIRT_M = .02
 
 
 def policy(geometry):
     value = (geometry or {}).get('stacked_mask_split')
     if value is None or (isinstance(value, dict) and value.get('mode') == 'DISABLED'):
         return None
-    if not isinstance(value, dict) or value.get('mode') != MODE or set(value) != {'mode', 'basis'} or not str(value.get('basis', '')).strip():
-        raise ValueError('STACKED_MASK_SPLIT_POLICY_INVALID: {mode: ' + MODE + ', basis}')
+    if not isinstance(value, dict) or value.get('mode') != MODE or set(value) - {'top_steps'} != {'mode', 'basis'} or value.get('top_steps', TOP_STEPS) != TOP_STEPS or not str(value.get('basis', '')).strip():
+        raise ValueError('STACKED_MASK_SPLIT_POLICY_INVALID: {mode: ' + MODE + ', basis, top_steps (optional): ' + TOP_STEPS + '}')
     extent = (geometry or {}).get('max_carton_extent_m')
     if isinstance(extent, bool) or not isinstance(extent, (int, float)) or not extent > 0:
         raise ValueError('STACKED_MASK_SPLIT_NEEDS_MAX_CARTON_EXTENT_M')
-    return dict(mode=MODE, basis=str(value['basis']), max_front_height_m=float(extent) + HEIGHT_TOLERANCE_M)
+    return dict(mode=MODE, basis=str(value['basis']), max_front_height_m=float(extent) + HEIGHT_TOLERANCE_M,
+                **(dict(top_steps=TOP_STEPS) if 'top_steps' in value else {}))
 
 
 def _front(world, valid):
@@ -133,6 +149,88 @@ def find_split(mask, world, valid_points, gradient, setting):
     return lower, dict(ev, status='SPLIT')
 
 
+def _upward(world, valid, step=3):
+    """Pixels whose local surface (central differences over ``step`` pixels) faces up."""
+    up = np.zeros(valid.shape, bool); k = step
+    du = world[k:-k, 2*k:] - world[k:-k, :-2*k]; dv = world[2*k:, k:-k] - world[:-2*k, k:-k]
+    n = np.cross(du, dv); size = np.linalg.norm(n, axis=-1)
+    ok = valid[k:-k, 2*k:] & valid[k:-k, :-2*k] & valid[2*k:, k:-k] & valid[:-2*k, k:-k] & valid[k:-k, k:-k]
+    with np.errstate(invalid='ignore', divide='ignore'):
+        up[k:-k, k:-k] = ok & (np.abs(n[..., 2]) >= TOP_NORMAL_MIN_Z * size)
+    return up
+
+
+def _footprint(xy):
+    """(centre, axes, half sides) of the smallest rectangle around the 1-99 % of the returns."""
+    import cv2
+    lo, hi = np.percentile(xy, [1, 99], axis=0)
+    inner = xy[np.all((xy >= lo) & (xy <= hi), axis=1)]
+    corners = cv2.boxPoints(cv2.minAreaRect(inner.astype('float32'))).astype(float)
+    a, b = corners[1] - corners[0], corners[2] - corners[1]
+    size = np.array([np.linalg.norm(a), np.linalg.norm(b)])
+    if size.min() < 1e-6:
+        return None
+    return corners.mean(0), np.stack([a / size[0], b / size[1]]), size / 2
+
+
+def top_levels(mask, world, valid_points):
+    """[(height, pixels, footprint)] of the mask's separate top faces, highest first; faces of one height are one level."""
+    import cv2
+    valid = mask & valid_points
+    up = _upward(np.where(valid[..., None], world, 0.), valid)
+    faces, z = [], world[..., 2]
+    left = up.copy()
+    while left.sum() >= MIN_PART_PIXELS:
+        # the fullest height band first
+        values = z[left]; edges = np.arange(values.min(), values.max() + 2 * SEAM_BIN_M, SEAM_BIN_M)
+        hist = np.histogram(values, edges)[0]
+        peak = edges[int(np.argmax(hist))] + SEAM_BIN_M / 2
+        band = left & (np.abs(z - peak) <= TOP_LEVEL_BAND_M)
+        left &= np.abs(z - peak) > TOP_LEVEL_BAND_M
+        count, labels = cv2.connectedComponents(band.astype('uint8'))
+        for i in range(1, count):
+            part = labels == i
+            if part.sum() < MIN_PART_PIXELS:
+                continue
+            place = _footprint(world[part][:, :2])
+            if place is not None and 2 * place[2].min() >= TOP_MIN_SIDE_M:
+                faces.append((float(np.median(z[part])), part, place))
+    levels = []
+    for height, part, place in sorted(faces, key=lambda f: -f[0]):
+        if levels and levels[-1][0] - height < TOP_STEP_M:
+            levels[-1][1].append((part, place))
+        else:
+            levels.append((height, [(part, place)]))
+    return levels
+
+
+def split_top_steps(mask, world, valid_points, setting):
+    """([parts, highest first], evidence) or (None, evidence)."""
+    levels = top_levels(mask, world, valid_points)
+    ev = dict(rule=TOP_STEPS, top_heights_m=[round(h, 4) for h, _ in levels], step_required_m=TOP_STEP_M)
+    if len(levels) < 2:
+        return None, dict(ev, status='ONE_TOP_HEIGHT')
+    rest = mask.copy(); parts = []
+    for height, faces in levels[:-1]:
+        part = np.zeros(mask.shape, bool)
+        for own, (centre, axes, half) in faces:
+            local = np.abs((world[..., :2] - centre) @ axes.T)
+            with np.errstate(invalid='ignore'):
+                below = (world[..., 2] <= height + TOP_LEVEL_BAND_M) & (world[..., 2] >= height - setting['max_front_height_m'])
+                part |= own | (rest & valid_points & below & np.all(local <= half + TOP_SKIRT_M, axis=-1))
+        # the lower tops are never part of the upper carton
+        for low, lower in levels[len(parts) + 1:]:
+            for own, (centre, axes, half) in lower:      # with its rim, where the local surface is not flat
+                inside = np.all(np.abs((world[..., :2] - centre) @ axes.T) <= half + TOP_LEVEL_BAND_M, axis=-1)
+                part &= ~(own | (inside & (np.abs(world[..., 2] - low) <= TOP_LEVEL_BAND_M)))
+        part &= rest; rest &= ~part; parts.append(part)
+    parts.append(rest)
+    ev['part_pixels'] = [int(p.sum()) for p in parts]
+    if min(ev['part_pixels']) < MIN_PART_PIXELS:
+        return None, dict(ev, status='PART_TOO_SMALL')
+    return parts, dict(ev, status='SPLIT')
+
+
 def _bbox(mask):
     ys, xs = np.nonzero(mask)
     return [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)]
@@ -150,6 +248,23 @@ def split_lists(frame, world_camera, detections, masks, geometry):
     world = points @ T[:3, :3].T + T[:3, 3]
     gradient = _vertical_gradient(frame.rgb)
     detections, masks, records = list(detections), list(masks), []
+    if 'top_steps' in setting:
+        for i in range(len(masks)):
+            source = np.asarray(masks[i], bool)
+            parts, ev = split_top_steps(source, world, valid, setting)
+            if parts is None:
+                continue
+            original = detections[i]
+            rule = dict(mode=MODE, basis=setting['basis'], source_detection_index=i, original_bbox_xyxy=original.get('bbox_xyxy'), **ev)
+            for k, part in enumerate(parts):
+                j = i if k == 0 else len(masks)
+                item = dict(original, bbox_xyxy=_bbox(part), stacked_mask_split=dict(rule, part='UPPER' if k == 0 else 'LOWER',
+                            **(dict(upper_detection_index=i) if k else dict(lower_detection_index=len(masks)))))
+                if k == 0:
+                    detections[i], masks[i] = item, part
+                else:
+                    detections.append(item); masks.append(part)
+            records.append(dict(detection_index=i, **ev))
     i = 0
     while i < len(masks):   # an appended lower part is looked at too (three cartons in one mask)
         lower, ev = find_split(np.asarray(masks[i], bool), world, valid, gradient, setting)

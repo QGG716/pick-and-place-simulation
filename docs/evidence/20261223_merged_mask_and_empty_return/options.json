@@ -1,0 +1,9 @@
+{
+ "geometry.stacked_mask_split": {
+  "top_steps": "SPLIT_AT_TOP_FACE_HEIGHT_STEPS",
+  "basis": "append: user 2026-12-23 \"改并离线验证\" (jobs 9a2843e6, 9e6135f5, cb22a3de)"
+ },
+ "layered_pick": {
+  "empty_return_via": true
+ }
+}
