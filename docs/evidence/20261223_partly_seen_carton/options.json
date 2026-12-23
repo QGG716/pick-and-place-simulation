@@ -1,0 +1,10 @@
+{
+ "geometry.image_border_policy (added keys)": {
+  "partly_seen_carton": "WHOLE_TOP_FACE_GIVES_THE_TYPE_HEIGHT"
+ },
+ "image_border_policy basis (appended)": "user 2026-12-23 \"箱体看不全是常态，算法要能从已有的测定去匹配已知的箱型\"",
+ "payload_neighbour_contact (added keys)": {
+  "lift_layout_basis": "User decision 2026-12-23 \"与剪叉和横带的重叠，现实中都不存在，全部豁免\""
+ },
+ "native_prefix": "install/moveit-dev30"
+}

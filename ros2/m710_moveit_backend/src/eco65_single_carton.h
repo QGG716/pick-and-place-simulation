@@ -238,6 +238,9 @@ class SingleCartonContact {
     // with the carried carton, appended after the payload support pairs, and carries no support-plane
     // rule (it is not in "supports"). Robot, tool and cups keep every rule; the caller re-checks the
     // detach sent path without this permission as a record only. Capability payload_neighbour_record_only_v1.
+    // lift_layout_basis (user decision 2026-12-23 "与剪叉和横带的重叠，现实中都不存在，全部豁免"): with its own
+    // non-empty basis, site layout parts of the scissor lift and its cross belts (roles LIFT_TOP, LIFT_INTERIOR)
+    // may be named too. Capability payload_neighbour_lift_layout_v1.
     if(spec_.contains("payload_neighbour_record_only")) {
       const auto& pn=spec_.at("payload_neighbour_record_only");
       if(!pn.is_object() || !pn.contains("basis") || !pn.at("basis").is_string() || pn.at("basis").get<std::string>().empty())
@@ -251,12 +254,17 @@ class SingleCartonContact {
       if(spec_.contains("payload_support_record_only"))
         for(const auto& oid:spec_.at("payload_support_record_only").at("object_ids"))named.insert(oid.get<std::string>());
       const std::set<std::string> kinds={"carton","adjacent_contact","unresolved_carton_volume","neighbor_shadow"};
+      const bool lift=pn.contains("lift_layout_basis");
+      if(lift && (!pn.at("lift_layout_basis").is_string() || pn.at("lift_layout_basis").get<std::string>().empty()))
+        throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_LIFT_BASIS_REQUIRED");
       for(const auto& oid:pn.at("object_ids")) {
         if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second)
           throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID");
         bool found=false;
         for(const auto& object:req.at("world"))if(object.at("id")==oid) {
-          if(!kinds.count(object.value("category",std::string())))
+          const std::string role=object.value("role",std::string());
+          const bool lift_part=lift && object.value("category",std::string())=="site_layout_cad" && (role=="LIFT_TOP" || role=="LIFT_INTERIOR");
+          if(!lift_part && !kinds.count(object.value("category",std::string())))
             throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID");
           found=true;
         }

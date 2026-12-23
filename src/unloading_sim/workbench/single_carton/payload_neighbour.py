@@ -30,6 +30,13 @@ carton beside it and that plane allows 0.4 mm). ``mode: PAYLOAD_NEIGHBOUR_CONTAC
   rule any more: their pieces join the allowed neighbours and leave ``supports``; the record re-check puts them back;
 - unchanged: the detach stage only, the carried carton only; robot, tool and cups keep every rule against them; the
   supports under the target, observed returns, fixed layout and boundaries keep every rule.
+
+User decision 2026-12-23 "与剪叉和横带的重叠，现实中都不存在，全部豁免" (field job aa31c423 round 3: the envelopes of the fourth
+layer's cartons reached 12-18 mm into the CAD cross belts). ``lift_layout_basis`` (non-empty text, absent = unchanged):
+the site layout parts of the scissor lift and its cross belts (roles LIFT_TOP, LIFT_INTERIOR) join the allowed objects,
+whatever their distance: the at-rest check records them, the detach of the carried carton may touch them. Robot, tool and
+cups keep every rule against them, so do the later stages; the inclined belt and the fixed frame are not included.
+Native capability payload_neighbour_lift_layout_v1.
 """
 import numpy as np
 
@@ -38,6 +45,7 @@ NO_LIMIT = 'PAYLOAD_NEIGHBOUR_CONTACT_DETACH_NO_LIMIT'
 MODES = (MODE, NO_LIMIT)
 STAGE = 'detach'
 CATEGORIES = ('carton', 'adjacent_contact', 'unresolved_carton_volume', 'neighbor_shadow')
+LIFT_ROLES = ('LIFT_TOP', 'LIFT_INTERIOR')
 DEFAULT_REACH_M = .02
 REACH_LIMITS_M = (0., .05)
 RECORD_KEY = 'payload_neighbour_record_only'
@@ -51,17 +59,18 @@ def policy(site):
     problems = issues(value)
     if problems:
         raise ValueError('PAYLOAD_NEIGHBOUR_CONTACT_INVALID: ' + '; '.join(problems))
+    lift = {'lift_layout_basis': str(value['lift_layout_basis'])} if 'lift_layout_basis' in value else {}
     if value['mode'] == NO_LIMIT:
-        return dict(mode=NO_LIMIT, reach_m=None, basis=str(value['basis']))
-    return dict(mode=MODE, reach_m=float(value.get('reach_m', DEFAULT_REACH_M)), basis=str(value['basis']))
+        return dict(mode=NO_LIMIT, reach_m=None, basis=str(value['basis']), **lift)
+    return dict(mode=MODE, reach_m=float(value.get('reach_m', DEFAULT_REACH_M)), basis=str(value['basis']), **lift)
 
 
 def issues(value):
     """Configuration problems of ``payload_neighbour_contact`` (empty when valid or absent)."""
     if value is None:
         return []
-    if not isinstance(value, dict) or set(value) - {'mode', 'reach_m', 'basis'}:
-        return ['payload_neighbour_contact: {mode, reach_m, basis}']
+    if not isinstance(value, dict) or set(value) - {'mode', 'reach_m', 'basis', 'lift_layout_basis'}:
+        return ['payload_neighbour_contact: {mode, reach_m, basis, lift_layout_basis}']
     if value.get('mode') == 'DISABLED':
         return []
     out = []
@@ -71,6 +80,8 @@ def issues(value):
         out.append(f'payload_neighbour_contact.reach_m does not apply to {NO_LIMIT}')
     if not str(value.get('basis', '')).strip():
         out.append('payload_neighbour_contact.basis required')
+    if 'lift_layout_basis' in value and not (isinstance(value['lift_layout_basis'], str) and value['lift_layout_basis'].strip()):
+        out.append('payload_neighbour_contact.lift_layout_basis: non-empty text')
     reach = value.get('reach_m', DEFAULT_REACH_M)
     if isinstance(reach, bool) or not isinstance(reach, (int, float)) or not REACH_LIMITS_M[0] <= reach <= REACH_LIMITS_M[1]:
         out.append('payload_neighbour_contact.reach_m 0-0.05 m')
@@ -105,10 +116,11 @@ def neighbours(world, box, setting, excluded=()):
     excluded = set(excluded) | {box['id']}
     out = []
     for o in world:
-        if o['id'] in excluded or o.get('category') not in CATEGORIES:
+        lift = 'lift_layout_basis' in setting and o.get('category') == 'site_layout_cad' and o.get('role') in LIFT_ROLES
+        if o['id'] in excluded or not lift and o.get('category') not in CATEGORIES:
             continue
         g = gap_m(box, o)
-        if setting['reach_m'] is None or g is not None and g <= setting['reach_m']:
+        if lift or setting['reach_m'] is None or g is not None and g <= setting['reach_m']:
             out.append((o['id'], o.get('category'), g))
     return out
 

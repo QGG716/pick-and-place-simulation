@@ -2966,6 +2966,8 @@ class SinglePlanner(EmptyPlanner):
             spec['payload_support_record_only']=dict(basis=support_record['basis'],object_ids=list(support_record['object_ids']))
         if neighbour_record is not None:
             spec['payload_neighbour_record_only']=dict(basis=neighbour_record['basis'],object_ids=list(neighbour_record['object_ids']))
+            if 'lift_layout_basis' in neighbour_setting:
+                spec['payload_neighbour_record_only']['lift_layout_basis']=neighbour_setting['lift_layout_basis']
         if box.get('uncertainty'):spec['geometry_uncertainty']=box['uncertainty']
         if neighbor_lips is not None:
             spec['neighbor_lip_contact']=dict(object_ids=neighbor_lips,basis=self.site['neighbor_lip_contact']['basis'])
@@ -3303,6 +3305,8 @@ class SinglePlanner(EmptyPlanner):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_SUPPORT_RECORD_ONLY')
         if self.payload_neighbour_setting() and not capabilities.get('payload_neighbour_record_only_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_NEIGHBOUR_RECORD_ONLY')
+        if 'lift_layout_basis' in (self.payload_neighbour_setting() or {}) and not capabilities.get('payload_neighbour_lift_layout_v1'):
+            raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_PAYLOAD_NEIGHBOUR_LIFT_LAYOUT')
         if self.target_cup_setting() and not capabilities.get('target_cup_approach_contact_v1'):
             raise ValueError('NATIVE_WORKER_UPDATE_REQUIRED_FOR_TARGET_CUP_APPROACH_CONTACT')
         if self.approach_search_reserve_setting() and not capabilities.get('search_object_reserve_v1'):

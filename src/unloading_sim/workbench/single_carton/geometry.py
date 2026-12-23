@@ -418,6 +418,18 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
                 # the carton behind: side-plane pixels deeper than the cut leave the cuboid consistency check
                 with np.errstate(invalid='ignore'):
                     behind_pixels = side['support_mask'] & (((face_center-points)@n) > cut['cut_m'])
+    if (not single and side_cut is not None and side_cut[1] and (border_policy or {}).get('partly_seen_carton')
+            and float((W[:3, :3] @ n)[2]) > .9):
+        # image_border_policy partly_seen_carton (2026-12-23): a side partly hidden below a whole top face.
+        from .measured_envelope import IMAGE_BORDER_FACE_BAND_M, IMAGE_BORDER_PX, face_edges_cut, type_height
+        k = IMAGE_BORDER_PX+3; near = np.zeros(mask.shape, bool)
+        near[:k] = near[-k:] = True; near[:, :k] = near[:, -k:] = True
+        with np.errstate(invalid='ignore'): on = mask & near & valid & (abs((points-face_center)@n) <= IMAGE_BORDER_FACE_BAND_M)
+        rel = points[on]-face_center
+        full, record = type_height(side_cut[1], size2, thickness,
+                                              face_edges_cut(np.c_[rel@x, rel@np.cross(n, x)], np.asarray(size2, float)/2))
+        thickness_evidence = dict(thickness_evidence, side_partly_seen=record)
+        if full is not None: thickness = full
     evidence['thickness_evidence'] = thickness_evidence
     if not single and thickness <= max(.008,4*residual_m):
         if not (single_face and single_face.get('thin_second_plane')=='AS_SINGLE_FACE'):

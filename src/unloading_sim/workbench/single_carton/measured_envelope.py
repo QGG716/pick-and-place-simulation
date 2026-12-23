@@ -115,14 +115,23 @@ def common_edge_policy(geometry=None):
 # image border is not rejected BOX_ENVELOPE_CLIPPED_BY_IMAGE; its clipped edges are missing boundaries completed at the
 # matched carton type (needs missing_boundary_policy DEFAULT_SIZE with carton_types). Absent / DISABLED = unchanged.
 IMAGE_BORDER_MODE='CLIPPED_EDGE_AT_CARTON_TYPE'
+# Its option ``partly_seen_carton`` (field job aa31c423 round 3, 2026-12-23; user: "箱体看不全是常态，算法要能从已有的测定去
+# 匹配已知的箱型", the lower cartons are 210 x 138 x 113 mm): the top faces were whole, only the fronts below them ran out of
+# the image (35 / 67 / 95 mm of 113 seen). The border returns of the front lie at the top's front edge, so the top's length
+# counted as cut, was ignored, and the tie took the 168 mm high type; and the release height used the seen part as the bottom.
+# With the option (1) only returns on the measured face itself, along at least half of an edge, call that edge cut; (2) a
+# top face whose two whole spans match one type height gives the height when the side is seen shorter than that height by
+# more than the type tolerance, whatever hides it (image border or a carton in front). Absent = unchanged.
+PARTLY_SEEN_MODE='WHOLE_TOP_FACE_GIVES_THE_TYPE_HEIGHT'
 
 
 def image_border_policy(geometry=None):
     value=(geometry or {}).get('image_border_policy')
     if value is None or (isinstance(value,dict) and value.get('mode')=='DISABLED'):return None
-    if (not isinstance(value,dict) or value.get('mode')!=IMAGE_BORDER_MODE or set(value)-{'mode','basis'}
+    if (not isinstance(value,dict) or value.get('mode')!=IMAGE_BORDER_MODE or set(value)-{'mode','basis','partly_seen_carton'}
+            or value.get('partly_seen_carton',PARTLY_SEEN_MODE)!=PARTLY_SEEN_MODE
             or not isinstance(value.get('basis'),str) or not value['basis'].strip()):
-        raise ValueError('IMAGE_BORDER_POLICY_INVALID: {mode: '+IMAGE_BORDER_MODE+', basis}')
+        raise ValueError('IMAGE_BORDER_POLICY_INVALID: {mode: '+IMAGE_BORDER_MODE+', basis, partly_seen_carton (optional): '+PARTLY_SEEN_MODE+'}')
     if not (missing_boundary_policy(geometry) or {}).get('carton_types'):
         raise ValueError('IMAGE_BORDER_POLICY_NEEDS_MISSING_BOUNDARY_CARTON_TYPES')
     return dict(value)
@@ -332,6 +341,40 @@ IMAGE_BORDER_PX=2
 IMAGE_BORDER_EDGE_M=.015
 
 
+IMAGE_BORDER_FACE_BAND_M=.006
+
+
+def face_edges_cut(pts,half):
+    """partly_seen_carton: per face axis, whether the image border cuts that edge. ``pts``: the face's own returns next to the border
+    (face frame), ``half``: the measured half spans. A cut edge has them along at least half of its length; at a mere corner
+    the rest of the edge is seen and gives the span."""
+    out=[]
+    for a in (0,1):
+        b=1-a;cut=False
+        for sign in (-1,1):
+            at=pts[sign*pts[:,a]>=half[a]-IMAGE_BORDER_EDGE_M] if len(pts) else pts
+            cut|=bool(len(at)) and float(np.ptp(at[:,b]))>=half[b]
+        out.append(bool(cut))
+    return out
+
+
+def type_height(missing,size2,thickness,cut):
+    """(type height, record) below a whole top face, or (None, record): both face spans must match, every type they match must
+    have the same height, and the seen side must be shorter than it by more than the type tolerance."""
+    record=dict(mode=PARTLY_SEEN_MODE,seen_thickness_m=float(thickness),face_edges_cut=list(cut))
+    if any(cut):return None,dict(record,result='FACE_CUT_BY_THE_IMAGE')
+    extents,_,rec=checked_type_extents(missing,[float(size2[0]),float(size2[1]),float(thickness)],[False,False],float(thickness))
+    if extents is None or len(rec.get('matched_face_axes') or [])<2:return None,dict(record,result='FACE_MATCHES_NO_TYPE')
+    # Every type matching both spans counts, not only the closest: a 168 x 131 mm top fits SMALL_175 lying (113 high) and
+    # LARGE_233_168 standing (233 high), and 107 mm of side was the whole side of the former.
+    tol=missing['thickness_check']['tolerance_m']
+    depths=sorted({round(r['extents'][2],4) for r in rec['candidates'] if len(r['matched_axes'])==2})
+    record.update(carton_type=rec['carton_type']['name'],type_thicknesses_m=depths)
+    if any(abs(thickness-d)<=tol for d in depths) or thickness>max(depths):return None,dict(record,result='SEEN_TO_THE_TYPE_THICKNESS')
+    if len(depths)>1:return None,dict(record,result='MATCHING_TYPES_DIFFER_IN_THICKNESS')
+    return float(extents[2]),dict(record,result='THICKNESS_FROM_CARTON_TYPE')
+
+
 def image_border_axes(box,local,mask,valid,measured_hi):
     """image_border_policy: [axis 0, axis 1] of the measured face cut by the image border - at least half of the own-mask
     returns within IMAGE_BORDER_PX + 3 px of the border lie within IMAGE_BORDER_EDGE_M of that axis's measured edge. Such a span is
@@ -342,7 +385,12 @@ def image_border_axes(box,local,mask,valid,measured_hi):
     pts=local[m&near&valid]
     if not len(pts):return [False,False]
     # the cut edge: most border returns lie at that axis's measured edge (the other axis only at the corners)
-    return [bool(np.mean(abs(pts[:,a])>=float(measured_hi[a])-IMAGE_BORDER_EDGE_M)>=.5) for a in (0,1)]
+    cut=[bool(np.mean(abs(pts[:,a])>=float(measured_hi[a])-IMAGE_BORDER_EDGE_M)>=.5) for a in (0,1)]
+    if any(cut) and (box['quality']['image_border'].get('policy') or {}).get('partly_seen_carton'):
+        half=np.asarray(measured_hi,float)  # only takes back a flag that came from another face's returns
+        own=face_edges_cut(local[m&near&valid&(abs(local[...,2]-half[2])<=IMAGE_BORDER_FACE_BAND_M)],half)
+        cut=[c and o for c,o in zip(cut,own)]
+    return cut
 
 
 def checked_type_extents(policy,span,evidenced,measured_thickness,truncated=(False,False)):

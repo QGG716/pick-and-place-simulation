@@ -1,3 +1,10 @@
+# December 23: partly seen cartons take the type height; carried carton vs scissor lift and cross belts exempt (options default off)
+
+Field job aa31c423 round 3 dropped all three fourth-layer cartons (210 x 138 x 113 mm) before any search: the fronts ran out of the image (35 / 67 / 95 mm seen), the top length was wrongly flagged as cut so two cartons matched the 168 mm type, and the release height used the seen front. After that fix two envelopes still overlapped the CAD cross belts 12-18 mm at rest.
+- `geometry.image_border_policy.partly_seen_carton: WHOLE_TOP_FACE_GIVES_THE_TYPE_HEIGHT`: a top face whose two whole spans match types of one single height gives the carton height when the side is seen shorter by more than the tolerance. Never guess when the matching types differ in height (168 x 131 fits 113 and 233).
+- `payload_neighbour_contact.lift_layout_basis` (user decision): at rest and in the detach only, the carried carton may overlap layout roles LIFT_TOP / LIFT_INTERIOR, record only. Robot, tool, cups, transfer and release keep every rule; inclined belt and fixed frame are not exempt. Needs native `payload_neighbour_lift_layout_v1` (prefix `install/moveit-dev30`).
+Offline at the original position all three cartons plan. Evidence: `docs/evidence/20261223_partly_seen_carton/README.md`. Physical acceptance NOT_RUN.
+
 # December 23: carton height ran over the seam onto the lower carton; upper-arm gate for top grips (options default off)
 
 Field job 5d3df01b round 4 found no plan for either carton. Their fronts are coplanar with the carton below and the masks reach the image bottom, so 168 mm cartons measured 205 / 230 mm high: carton 0 matched no type and was dropped before search; carton 1's correct arm branch pulled free but its transfer hit neighbour blocks, and only then was a branch 92 deg from vertical tried (gate off for top grips since 2026-12-17). The earlier "stack too close" reading was not the root cause.
