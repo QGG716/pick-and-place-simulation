@@ -219,7 +219,7 @@ def settings(config):
         raise ValueError('CONTINUOUS_JOB_REQUIRED: 配置缺少 continuous_job（receiver_clearing 及依据为必填）')
     unknown = set(value) - {'max_cartons', 'receiver_clearing', 'plan_validity_s', 'plan_validity_basis', 'batch',
                             'target_order', 'max_plan_expiries', 'observation_timeout_s', 'grip_failed_target',
-                            'grip_failed_streak'}
+                            'grip_failed_streak', 'unmeasurable_frame_retry'}
     if unknown:
         raise ValueError('CONTINUOUS_JOB_UNKNOWN_KEYS:' + ','.join(sorted(unknown)))
     count = value.get('max_cartons', 1)
@@ -286,6 +286,21 @@ def settings(config):
             raise ValueError(f'TARGET_ORDER_UNRESOLVED_TOP_FACE_INVALID: unresolved_top_face={{mode: {UNRESOLVED_TOP_FACE_MODE}, basis}}')
         top_face = dict(mode=UNRESOLVED_TOP_FACE_MODE, basis=str(top_face['basis']),
                         max_from_vertical_deg=UNRESOLVED_TOP_FACE_MAX_FROM_VERTICAL_DEG)
+    outside = order.get('unresolved_outside_channel')
+    if outside is not None:
+        if (not isinstance(outside, dict) or set(outside) != {'mode', 'basis'} or outside['mode'] != UNRESOLVED_OUTSIDE_CHANNEL_MODE
+                or not str(outside['basis']).strip() or channel is None):
+            raise ValueError(f'TARGET_ORDER_UNRESOLVED_OUTSIDE_CHANNEL_INVALID: {{mode: {UNRESOLVED_OUTSIDE_CHANNEL_MODE}, basis}} '
+                             'with channel_lateral_bounds_m')
+        outside = dict(outside)
+    retry = value.get('unmeasurable_frame_retry')
+    if retry is not None:
+        if (not isinstance(retry, dict) or set(retry) != {'mode', 'attempts', 'wait_s', 'basis'}
+                or retry['mode'] != UNMEASURABLE_FRAME_RETRY_MODE or type(retry['attempts']) is not int or not 1 <= retry['attempts'] <= 5
+                or type(retry['wait_s']) not in (int, float) or not 1. <= retry['wait_s'] <= 30. or not str(retry['basis']).strip()):
+            raise ValueError(f'CONTINUOUS_UNMEASURABLE_FRAME_RETRY_INVALID: {{mode: {UNMEASURABLE_FRAME_RETRY_MODE}, attempts 1-5, '
+                             'wait_s 1-30, basis}')
+        retry = dict(retry, wait_s=float(retry['wait_s']))
     failed_target = value.get('grip_failed_target')
     if failed_target is not None:
         match = failed_target.get('match_tolerance_m', DEFAULT_GRIP_FAILED_MATCH_M) if isinstance(failed_target, dict) else None
@@ -401,10 +416,12 @@ def settings(config):
                                                                                  basis=str(tie['basis'])))),
                                   **({} if two is None else dict(two_carton_layer=dict(order=two['order'], basis=str(two['basis'])))),
                                   **({} if footprint is None else dict(lone_face_footprint=footprint)),
-                                  **({} if top_face is None else dict(unresolved_top_face=top_face))),
+                                  **({} if top_face is None else dict(unresolved_top_face=top_face)),
+                                  **({} if outside is None else dict(unresolved_outside_channel=outside))),
                 max_plan_expiries=expiries, observation_timeout_s=float(timeout), **({} if batch is None else dict(batch=batch)),
                 **({} if failed_target is None else dict(grip_failed_target=failed_target)),
-                **({} if streak is None else dict(grip_failed_streak=streak)))
+                **({} if streak is None else dict(grip_failed_streak=streak)),
+                **({} if retry is None else dict(unmeasurable_frame_retry=retry)))
 
 
 def apply_to_config(config):
@@ -742,6 +759,14 @@ def skip_grip_failed(order, boxes, failed, tolerance_m):
 
 
 # -- the job --------------------------------------------------------------------
+
+# unmeasurable_frame_retry (job 0354be46 round 2, 2026-12-23: a person stood in front of the camera, nothing could be measured
+# and the job ended): the same round waits and takes another frame. Nothing moves meanwhile; people are not detected.
+UNMEASURABLE_FRAME_RETRY_MODE = 'WAIT_AND_CAPTURE_AGAIN'
+# target_order.unresolved_outside_channel (job b1745f8f: a table corner beyond the side panel cut the batch short): an
+# unmeasured face lying wholly outside the stack channel is no carton of the layer. It stays a scene obstacle.
+UNRESOLVED_OUTSIDE_CHANNEL_MODE = 'WHOLLY_OUTSIDE_THE_CHANNEL_IS_NOT_OF_THE_LAYER'
+
 
 class JobEnded(Exception):
     def __init__(self, reason, detail=''):
@@ -1091,8 +1116,27 @@ class ContinuousJob:
         self.clear_s = self.clock()
 
     def _observe(self, round_record):
+        retry = self.settings.get('unmeasurable_frame_retry')
+        after = None
+        for attempt in range(1, (retry['attempts'] if retry else 0) + 2):
+            try:
+                return self._observe_once(round_record, after)
+            except JobEnded as e:
+                if e.reason != 'NO_PLANNABLE_TARGET' or retry is None or attempt > retry['attempts']:
+                    raise
+                self._event(kind='unmeasurable_frame_retry', round=round_record['round'], attempt=attempt, attempts=retry['attempts'],
+                            wait_s=retry['wait_s'], observation_id=round_record.get('observation_id'), basis=retry['basis'])
+                self._set('OBSERVING', f'本帧量不出任何箱子，{retry["wait_s"]:.0f} s 后重新取景（{attempt}/{retry["attempts"]}）；请离开画面')
+                end = self.clock() + retry['wait_s']
+                while self.clock() < end:
+                    self._check_stop()
+                    time.sleep(min(self.POLL_S, max(0., end - self.clock())))
+                self._check_stop(); self._check_session()
+                after = self.clock()   # only a frame exposed after the wait
+
+    def _observe_once(self, round_record, after=None):
         m = self.manager
-        not_before = self.clear_s if self.rounds[:-1] else None
+        not_before = after if after is not None else self.clear_s if self.rounds[:-1] else None
         self._set('OBSERVING', f'第 {round_record["round"]} 轮：停稳取景，检测 / 分割 / 测量')
         from ..single_carton.config import observation_mode
         settings = observation_mode(self.config)
@@ -1101,7 +1145,7 @@ class ContinuousJob:
             # after_cycle (decision Q): the capture already started at COMPLETE;
             # wait for it instead of asking for another one.
             immediate = ((settings.get('after_cycle') or {}).get('mode') == 'RELEASE_CONFIRMED_SAMPLES_IMMEDIATE_CAPTURE'
-                         and not_before is not None)
+                         and not_before is not None and after is None)
             if not immediate:
                 m.request_standing_refresh()
             def ready():
@@ -1363,9 +1407,15 @@ class ContinuousJob:
                                                       self.settings['target_order'].get('unresolved_top_face'))
                                   for r in rejected or ()) if o]
         band = [o for o in unresolved if abs(o['top'] - layer['top_m']) <= order['layer_tolerance_m']]
-        stop = None
+        stop = None; ignored = {}
         if band and layer.get('line'):
             axis = np.asarray(layer['line']['left_axis_base_xy'], float); middle = layer['line']['middle_m']
+            if self.settings['target_order'].get('unresolved_outside_channel') is not None:
+                low, high = self.settings['target_order']['channel_lateral_bounds_m']
+                out = {o['detection_index'] for o in band
+                       if float((o['xy'] @ axis).min()) > high or float((o['xy'] @ axis).max()) < low}
+                if out:
+                    ignored = dict(unresolved_outside_channel=sorted(out)); band = [o for o in band if o['detection_index'] not in out]
             items = [_item_from_box(b) for b in boxes if b['detection_index'] in members] + band
             offset = lambda x: float(np.dot(x['centre'], axis)) - middle
             ranked = middle_left_right_order(items, offset, self.settings['target_order'].get('middle_tie'),
@@ -1375,7 +1425,7 @@ class ContinuousJob:
                 if not x['resolved']:
                     stop = x['detection_index']; break
                 queue.append(x['detection_index'])
-            return queue, dict(stopped_at_unresolved=stop, layer_top_m=layer['top_m'])
+            return queue, dict(stopped_at_unresolved=stop, layer_top_m=layer['top_m'], **ignored)
         return members, dict(stopped_at_unresolved=None, layer_top_m=layer['top_m'])
 
     def _gate_only(self, record):

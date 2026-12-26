@@ -149,7 +149,11 @@ def measure(box, boundary):
     bottom = float(vertices[:,2].min())
     if tg.bound_face_kind(box)=='top' and (box.get('quality') or {}).get('depth_measured') is False:
         bottom = None
-    return dict(top_m=z, bottom_rest_m=bottom, bottom_source='MEASURED_CORNERS' if bottom is not None else 'UNKNOWN_SINGLE_TOP_FACE',
+    bottom_source = 'MEASURED_CORNERS' if bottom is not None else 'UNKNOWN_SINGLE_TOP_FACE'
+    lone = (box.get('quality') or {}).get('lone_top_type_height') or {}
+    if bottom is None and lone.get('status') == 'HEIGHT_FROM_CARTON_TYPE':
+        bottom, bottom_source = float(z-lone['height_m']), 'TOP_LESS_THE_CARTON_TYPE_HEIGHT'   # lone_top_type_height_policy
+    return dict(top_m=z, bottom_rest_m=bottom, bottom_source=bottom_source,
                 highest_corner_m=highest,
                 corner_minus_centre_m=highest-z, source=source, upper_from_m=boundary,
                 layer='UPPER' if z >= boundary else 'LOWER', frame='base_link')

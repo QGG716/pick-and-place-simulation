@@ -340,9 +340,56 @@ def _side_within_type_thickness(side_cut, size2, thickness, side_points, n, face
         side_points_beyond=int((~keep).sum()), rule='SIDE_BEYOND_THE_MATCHED_TYPE_THICKNESS_IS_THE_CARTON_BEHIND')
 
 
+FACE_BORDER_PX = 5         # as measured_envelope.image_border_axes
+FACE_BORDER_EDGE_M = .015
+
+
+def _face_cut_by_image(points, main, x, y, face_center, size2):
+    """Whether the image border cuts an edge of the face itself (its returns next to the border run along at least half of
+    that edge); a mask reaching the border with the carton's front only does not."""
+    near = np.zeros(main['support_mask'].shape, bool); k = FACE_BORDER_PX
+    near[:k] = near[-k:] = True; near[:, :k] = near[:, -k:] = True
+    p = points[main['support_mask'] & near]-face_center; q = np.c_[p@x, p@y]; half = np.asarray(size2, float)/2
+    for a in (0, 1):
+        for sign in (-1, 1):
+            at = q[sign*q[:, a] >= half[a]-FACE_BORDER_EDGE_M]
+            if len(at) and float(np.ptp(at[:, 1-a])) >= half[1-a]: return True
+    return False
+
+
+def _face_to_outline(points, mask, n, x, face, face_center, size2, W):
+    """far_edge_length_policy: the measured face with its far end at the mask outline, and the record."""
+    from .far_edge_length import extend_face
+    moved, size, record = extend_face(points, mask, n, x, face_center, size2)
+    if record['status'] != 'EXTENDED': return face, face_center, size2, record
+    shift = moved-face_center; uv = np.asarray(face['support_points_uv_m'], float)-[shift@x, shift@np.cross(n, x)]
+    return dict(face, center_m=transform(W, [moved])[0].tolist(), size_m=size.tolist(), support_points_uv_m=uv.tolist()), moved, size, record
+
+
+def _whole_front(points, own, side, n, face_center, height, residual_m):
+    """type_height_from_seam_policy: the front fitted over all its returns down to the seam when the accepted side plane covers
+    less than half of that height; its support is within 3 x residual_m (the cuboid check's own tolerance). Else None."""
+    with np.errstate(invalid='ignore'): depth = (face_center-points)@n
+    reach = depth[side['support_mask'] & own]
+    if len(reach) and float(np.quantile(reach, .95)) >= height/2: return None
+    band = own & (depth > .015) & (depth < height)
+    for _ in range(3):
+        if band.sum() < 500: return None
+        p = points[band]; center = p.mean(0); normal = np.linalg.svd(p-center, full_matrices=False)[2][2]
+        if normal@center > 0: normal = -normal
+        with np.errstate(invalid='ignore'):
+            band = own & (depth > .015) & (depth < height) & (np.abs((points-center)@normal) <= 3*residual_m)
+    front = own & (depth > .015) & (depth < height)
+    if abs(normal@n) > np.sin(np.deg2rad(10)) or band.sum() < .8*front.sum(): return None
+    with np.errstate(invalid='ignore'): keep = own & (np.abs((points-center)@normal) <= 3*residual_m)
+    support = points[keep]
+    return dict(side, normal=normal, center=center, support=support, support_mask=keep, count=int(keep.sum()),
+                rms=float(np.sqrt(np.mean(((support-center)@normal)**2))))
+
+
 def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, residual_m, bounded=False, single_face=None,
                       continuation_policy=None, edge_policy=None, border_policy=None, side_cut=None,
-                      clipped_side_consistency=None):
+                      clipped_side_consistency=None, type_length=None):
     points = np.asarray(points, float); mask = np.asarray(mask, bool); W = rigid(world_camera)
     if points.shape != (*mask.shape, 3): raise ValueError('MASK_DEPTH_SHAPE_MISMATCH')
     candidates = []
@@ -367,9 +414,32 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
     else:
         x = side['normal']-n*(side['normal']@n); x /= np.linalg.norm(x)
     face, face_center, size2, coverage = _measured_face(points, main, x, W)
+    far_edge = seam_cut = None; policies, missing = type_length or ({}, None)
+    if policies.get('length') is not None and float((W[:3,:3]@n)[2]) > .9:
+        # far_edge_length_policy (field jobs 0354be46, b1745f8f): the far end of a top face at the mask outline.
+        face, face_center, size2, far_edge = _face_to_outline(points, mask, n, x, face, face_center, size2, W)
+        if policies.get('seam') is not None and missing is not None and side is not None:
+            # type_height_from_seam_policy: the mask below the seam is the carton below, before every later check.
+            from .far_edge_length import cut_at_seam
+            below, seam_cut = cut_at_seam(points, mask, rgb, n, face_center, size2, missing)
+            whole = None if below is None else _whole_front(points, valid & ~below, side, n, face_center, seam_cut['height_m'], residual_m)
+            if whole is not None:
+                # A bowed front was fitted by a small patch only: the face is measured again along the whole front.
+                side = whole; x = side['normal']-n*(side['normal']@n); x /= np.linalg.norm(x)
+                face, face_center, size2, coverage = _measured_face(points, main, x, W)
+                face, face_center, size2, far_edge = _face_to_outline(points, mask, n, x, face, face_center, size2, W)
+                seam_cut = dict(seam_cut, front='FITTED_AGAIN_OVER_THE_WHOLE_FRONT', front_pixels=int(side['support_mask'].sum()))
+            if below is not None:
+                keep = side['support_mask'] & ~below
+                if keep.sum() >= min_points:
+                    mask = mask & ~below; valid = valid & ~below
+                    side = dict(side, support=points[keep], support_mask=keep)
+                else:seam_cut = dict(seam_cut, status='TOO_LITTLE_SIDE_LEFT')
     evidence = dict(observed_face=face, measured_face_size_m=size2.tolist(),
                     plane_rms_m=main['rms'], plane_count=len(planes), hidden_extent_measured=False,
                     second_plane_candidates=candidates)
+    if far_edge is not None: evidence['far_edge_length'] = far_edge
+    if seam_cut is not None: evidence['type_height_from_seam'] = seam_cut
     # No fixed carton dimensions and no guessed extrusion behind a lone face,
     # unless the single-face policy (user decision 2026-11-23) bounds the
     # unobserved thickness by the configured maximum carton extent.
@@ -510,6 +580,11 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
         if coplanar_continuation:box['quality']['coplanar_continuation'] = coplanar_continuation
         if common_edge:box['quality']['face_common_edge'] = common_edge
         if image_border:box['quality']['image_border'] = image_border
+        if far_edge is not None:box['quality']['far_edge_length'] = far_edge
+        if policies.get('lone_top') is not None and missing is not None:
+            from .far_edge_length import lone_top_height
+            box['quality']['lone_top_type_height'] = lone_top_height(missing, size2,
+                bool(clipped) and _face_cut_by_image(points, main, x, y, face_center, size2), float((W[:3,:3]@n)[2]), far_edge)[1]
         return box
     front_dimensions=size.copy()
     side_x=(side_points-pose[:3,3])@x
@@ -543,6 +618,8 @@ def _recover_measured(points, mask, world_camera, *, rgb, seed, min_points, resi
             **(dict(coplanar_continuation=coplanar_continuation) if coplanar_continuation else {}),
             **(dict(face_common_edge=common_edge) if common_edge else {}),
             **(dict(image_border=image_border) if image_border else {}),
+            **(dict(far_edge_length=far_edge) if far_edge else {}),
+            **(dict(type_height_from_seam=seam_cut) if seam_cut else {}),
             **(dict(clipped_side_consistency=side_consistency_record) if side_consistency_record else {}),
             **(dict(nonperpendicular_faces=fitted_record) if fitted_record else {})))
 
@@ -574,7 +651,7 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             conservative_measured=False,max_carton_extent_m=.40,envelope_mask=None,
             seam_policy=None,bbox=None,shadow_policy=None,neighbors=None,colour_policy=None,single_face=None,
             continuation_policy=None,own_mask_first=False,missing_policy=None,edge_policy=None,border_policy=None,
-            side_cut_policy=None,clipped_side_consistency=None):
+            side_cut_policy=None,clipped_side_consistency=None,type_length=None):
     if envelope_mask is not None:
         outer=np.asarray(envelope_mask,bool);inner=np.asarray(mask,bool)
         if (prior is not None or not conservative_measured or outer.shape!=inner.shape or
@@ -587,7 +664,8 @@ def recover(points, mask, world_camera, *, rgb=None, prior=None, seed=6518,
             edge_policy=edge_policy if conservative_measured else None,
             border_policy=border_policy if conservative_measured else None,
             side_cut=(side_cut_policy, missing_policy) if conservative_measured and side_cut_policy is not None and missing_policy else None,
-            clipped_side_consistency=clipped_side_consistency if conservative_measured else None)
+            clipped_side_consistency=clipped_side_consistency if conservative_measured else None,
+            type_length=(type_length, missing_policy) if conservative_measured and type_length else None)
         if conservative_measured:
             from .measured_envelope import conservative_envelope
             return conservative_envelope(box,points,mask if envelope_mask is None else envelope_mask,

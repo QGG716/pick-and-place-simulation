@@ -79,6 +79,9 @@ def release_margin(face, uncertainty_m, clearance_m):
     vertices = corners(np.linalg.inv(T) @ face['pose'], face['size_m'])
     lowest = (vertices[:, j] * np.sign(T[2, j])).min()
     extra = float(-m['size_m'][j]/2 - lowest)
+    q = face.get('quality') or {}; lone = q.get('lone_top_type_height') or {}
+    if q.get('depth_measured') is False and j == 2 and lone.get('status') == 'HEIGHT_FROM_CARTON_TYPE':
+        extra -= float(lone['height_m'] - m['size_m'][2])   # lone_top_type_height_policy: the bottom layered.measure releases at
     return dict(face=face['grip_face'], bottom_extension_m=extra, uncertainty_m=uncertainty_m,
                 clearance_m=clearance_m, remaining_m=lr.GAP-extra-uncertainty_m-clearance_m)
 

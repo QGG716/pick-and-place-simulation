@@ -383,6 +383,7 @@ def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options
                       from .stereo_shadow import policy as shadow_policy
                       from .rgb_color_boundary import policy as colour_policy
                       from .geometry import clipped_side_consistency_policy
+                      from .far_edge_length import recovery_options as type_length_options
                       box=measured_instance(points,masks,i,world_camera,rgb=f.rgb,
                           maximum=max_carton_extent(geometry),seam_policy=seam_policy(geometry),
                           bbox=item.get('bbox_xyxy'),shadow_policy=shadow_policy(geometry),
@@ -391,7 +392,7 @@ def _recover_one_body(f,points,world_camera,item,masks,i,geometry,policy,options
                           own_mask_first=own_mask_claim_policy(geometry) is not None,
                           missing_policy=missing_boundary_policy(geometry),edge_policy=common_edge_policy(geometry),
                           border_policy=image_border_policy(geometry),side_cut_policy=side_cut_policy(geometry),
-                          clipped_side_consistency=clipped_side_consistency_policy(geometry))
+                          clipped_side_consistency=clipped_side_consistency_policy(geometry),type_length=type_length_options(geometry))
                   except ValueError as failure:
                       from .observed_surface import observed_surface
                       from .geometry import GeometryRejected

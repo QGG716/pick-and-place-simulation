@@ -814,6 +814,16 @@ def conservative_envelope(box,points,mask,world_camera,maximum=.40,*,rgb=None,se
         b['quality']['face_common_edge_envelope']=dict(policy=dict(edge_policy),tolerance_m=edge_tol,
             mask_samples_beyond_adjacent_face=int((use&beyond_edge).sum()))
         use&=~beyond_edge
+    seam=(box.get('quality') or {}).get('type_height_from_seam') or {}
+    if seam.get('status')=='CHOSEN' and box.get('observed_plane_models'):
+        # type_height_from_seam_policy: what lies below the seam is the carton below (it stays scene returns).
+        from .far_edge_length import below_cut
+        m0=box['observed_plane_models'][0];world_all=transform(W,p.reshape(-1,3)).reshape(p.shape)
+        everywhere=below_cut(np.where(valid[...,None],world_all,np.nan),np.ones(mask.shape,bool),np.asarray(m0['normal'],float),
+                             np.asarray(m0['center_m'],float),float(seam['cut_m']))&valid
+        below=below_cut(np.where(valid[...,None],world_all,np.nan),mask,np.asarray(m0['normal'],float),
+                        np.asarray(m0['center_m'],float),float(seam['cut_m']))
+        mask=mask&~below;use&=~below;beyond_edge=beyond_edge|everywhere
     side_cut=((box.get('quality') or {}).get('thickness_evidence') or {}).get('side_beyond_type_thickness')
     if side_cut and len(edge_models)>1:
         # side_beyond_type_thickness_policy: the adjacent faces' samples deeper than the cut are the carton behind

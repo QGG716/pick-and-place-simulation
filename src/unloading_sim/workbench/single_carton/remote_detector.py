@@ -13,6 +13,7 @@ import math
 import os
 from pathlib import Path
 import queue
+import re
 import shlex
 import subprocess
 import tarfile
@@ -39,6 +40,16 @@ def remote_config_issues(remote):
     if not isinstance(remote, dict): return ['detector.remote：远程 GPU 检测连接参数（主机、端口、用户、密钥、Python、目录）']
     errors = [f'detector.remote.{k}' for k in REQUIRED if remote.get(k) in (None, '')]
     if not errors:
+        if remote.get('platform', 'linux') not in ('linux', 'windows'):
+            errors.append('detector.remote.platform：linux 或 windows')
+        if remote.get('platform') == 'windows':
+            # Commands pass through the Windows SSH default shell. Only use
+            # absolute, shell-safe paths understood by both cmd and PowerShell.
+            for name in ('python', 'workdir', 'model_root'):
+                path = remote[name]
+                if (not isinstance(path, str) or not re.fullmatch(r'[A-Za-z]:/[A-Za-z0-9_./-]+', path)
+                        or '..' in path.split('/')):
+                    errors.append(f'detector.remote.{name}：请使用 D:/eco65 形式的绝对路径，不含空格或特殊字符')
         if type(remote['port']) != int or not 0 < remote['port'] < 65536: errors.append('detector.remote.port：1–65535')
         key = Path(os.path.expanduser(remote['identity_file']))
         if not key.is_file(): errors.append(f'detector.remote.identity_file：密钥文件不存在 {key}')
@@ -121,15 +132,25 @@ class RemoteGroundingSAM:
         with tarfile.open(fileobj=buffer, mode='w') as tar:
             for name in CODE_FILES: tar.add(HERE/name, arcname=name)
         workdir = shlex.quote(self.remote['workdir'])
-        done = subprocess.run(self.ssh(f'mkdir -p {workdir} && tar -x -m -C {workdir}'), input=buffer.getvalue(),
+        # On Windows the code directory is provisioned with the models.
+        upload = (f'tar.exe -x -m -f - -C {workdir}' if self.remote.get('platform') == 'windows'
+                  else f'mkdir -p {workdir} && tar -x -m -C {workdir}')
+        done = subprocess.run(self.ssh(upload), input=buffer.getvalue(),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
         if done.returncode: raise RemoteDetectorError('REMOTE_CODE_UPLOAD_FAILED: '+done.stderr.decode(errors='replace')[-400:])
+
+    def server_command(self):
+        r = self.remote
+        if r.get('platform') == 'windows':
+            return (f"{r['python']} -X utf8 -u {r['workdir']}/remote_detector_server.py "
+                    f"--model-root {r['model_root']}")
+        return (f"cd {shlex.quote(r['workdir'])} && exec {shlex.quote(r['python'])} "
+                f"-u remote_detector_server.py --model-root {shlex.quote(r['model_root'])}")
 
     def connect(self):
         self.close()
         if self.deploy: self.upload_code()
-        command = self.command or self.ssh(f"cd {shlex.quote(self.remote['workdir'])} && exec {shlex.quote(self.remote['python'])} "
-                                           f"-u remote_detector_server.py --model-root {shlex.quote(self.remote['model_root'])}")
+        command = self.command or self.ssh(self.server_command())
         logs = ROOT/self.remote.get('log_dir', 'outputs/workbench/remote_detector'); logs.mkdir(parents=True, exist_ok=True)
         self.log = open(logs/f'{time.strftime("%Y%m%dT%H%M%S")}-{os.getpid()}.log', 'ab')
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, bufsize=0)

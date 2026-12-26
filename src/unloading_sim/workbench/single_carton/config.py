@@ -834,10 +834,12 @@ def issues(c):
     from .site_scene import own_mask_claim_policy
     from .adjacent_contact import policy as adjacent_policy
     from .edge_mixed_pixels import policy as mixed_policy
+    from .far_edge_length import length_policy as far_edge_length_policy,seam_cut_policy as type_seam_policy,lone_top_policy
     for name,check in (('single_face_depth_policy',single_face_policy),('coplanar_continuation_policy',continuation_policy),
                        ('non_interpenetration_policy',ni_policy),('resting_contact_policy',resting_policy),
                        ('own_mask_claim_policy',own_mask_claim_policy),('adjacent_contact_policy',adjacent_policy),
                        ('edge_mixed_pixel_policy',mixed_policy),('missing_boundary_policy',missing_boundary_policy),('face_common_edge_policy',common_edge_policy),('adjacent_face_edge_policy',adjacent_face_edge_policy),('clipped_side_consistency',clipped_side_consistency_policy),('nonperpendicular_faces_policy',nonperpendicular_faces_policy),('image_border_policy',image_border_policy),('side_beyond_type_thickness_policy',side_cut_policy),
+                       ('far_edge_length_policy',far_edge_length_policy),('type_height_from_seam_policy',type_seam_policy),('lone_top_type_height_policy',lone_top_policy),
                        ('support_front_policy',support_front_policy)):
         try:check(geometry)
         except ValueError as e:errors.append(f'geometry.{name}: '+str(e))
