@@ -20,6 +20,7 @@ import hashlib
 import json
 import struct
 import threading
+from itertools import chain
 
 import numpy as np
 
@@ -29,6 +30,7 @@ REQUEST, REPLY, EVENT, CANCEL = 1, 2, 3, 4
 FLOAT64 = 1
 MIN_BLOCK_VALUES = 64
 _FIXED = struct.Struct('<4sHHQII')
+_FLOAT = {float}
 
 
 def canonical_json(value):
@@ -36,14 +38,16 @@ def canonical_json(value):
 
 
 def _float_vector(value):
-    return isinstance(value, list) and len(value) > 0 and all(type(x) is float for x in value)
+    # The first value decides most lists; the full check of a long one runs in C, not in a Python loop per value.
+    return isinstance(value, list) and len(value) > 0 and type(value[0]) is float and set(map(type, value)) == _FLOAT
 
 
 def _float_matrix(value):
     if not isinstance(value, list) or not value or not isinstance(value[0], list) or not value[0]:
         return False
-    width = len(value[0])
-    return all(isinstance(r, list) and len(r) == width and all(type(x) is float for x in r) for r in value)
+    if type(value[0][0]) is not float or not all(isinstance(r, list) for r in value):
+        return False
+    return set(map(len, value)) == {len(value[0])} and set(map(type, chain.from_iterable(value))) == _FLOAT
 
 
 def split(value):

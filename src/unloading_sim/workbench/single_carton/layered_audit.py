@@ -9,12 +9,18 @@ import numpy as np
 from .job_cache import canonical, storable
 
 
-def fingerprint(request, interval, version):
-    """Before worker scene handles. Include all policy inputs and the exact float64 probe slice."""
+def fingerprint(request, interval, version, scene=None):
+    """Before worker scene handles. Include all policy inputs and the exact float64 probe slice.
+
+    ``scene``: (world, scene_fingerprint) of the task's registered scene. A request that carries that very object and its
+    fingerprint is identified by the fingerprint (the SHA-256 of the world, and all the checking worker gets of it): the
+    same few hundred objects are not serialised again for every chunk. Any other world is included in full."""
     states = np.ascontiguousarray(request['probe_path'],dtype='<f8')
     if request['op']!='validate' or 'scene_handle' in request or not np.isfinite(states).all():
         raise ValueError('INVALID_AUDIT_INPUT')
     fields = {k:v for k,v in request.items() if k!='probe_path'}
+    if scene is not None and scene[0] is not None and fields.get('world') is scene[0] and scene[1] and fields.get('scene_fingerprint')==scene[1]:
+        fields['world'] = {'registered_scene':scene[1]}
     h = hashlib.sha256(canonical([version,interval,states.shape,fields]).encode())
     h.update(states.tobytes())
     return h.hexdigest()
@@ -22,7 +28,8 @@ def fingerprint(request, interval, version):
 
 class IdenticalChecks:
     """No cross-task validity. Only complete, successful checks can serve a second caller."""
-    def __init__(self):
+    def __init__(self, scene=None):
+        self.scene = scene or (lambda: None)   # the registered scene at the time of a request (see fingerprint)
         self.lock = Lock()
         self.entries = {}
         self.transfer_cuts = {}
@@ -48,7 +55,7 @@ class IdenticalChecks:
         if record.endswith('-record') and not record.endswith('-payload-neighbour-record'):
             return n
         key = fingerprint(dict(context, op='validate', probe_path=path[a:b+1]),
-                          (a,b,len(path),method), 'transfer-cuts')
+                          (a,b,len(path),method), 'transfer-cuts', self.scene())
         with self.lock:
             if record.endswith('-payload-neighbour-record'):
                 return self.transfer_cuts.get(key,n)
@@ -105,7 +112,7 @@ def validate(planner, request, interval, folder, name, timeout, cancelled, clien
 
     guard()
     version = (planner.config_digest(), planner.model_hash, planner.native_library_identities)
-    key = fingerprint(request, interval, version)
+    key = fingerprint(request, interval, version, planner.layered_checks.scene())
     reply = planner.layered_checks.run(key,str(folder/(name+'-native.json')),guard,execute)
     guard()
     if reply.get('_identical_audit_reused'):

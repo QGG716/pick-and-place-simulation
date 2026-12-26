@@ -618,6 +618,14 @@ def target_time_share(site):
 
 
 CANDIDATE_LOOP_PARTS=('SEGMENT','DETACH_TRANSFER','REGION_POINT')
+def batched_tcp(planner):
+    """coordinate_model.tcp of many states in one C++ call (tcp_fk_implementation NATIVE_LIBRARY, self-tested at start);
+    None: evaluate them one by one."""
+    from .native_kernels import implementation,tcp_poses
+    if implementation(getattr(planner,'site',None),'tcp_fk_implementation')!='NATIVE_LIBRARY':return None
+    return lambda Q:tcp_poses(planner.coordinate_model,Q)
+
+
 def binding_track_reuse(site):
     """binding_track_reuse (round 4 task 3.3; absent = off): {mode: REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED, basis}."""
     value=(site or {}).get('binding_track_reuse')
@@ -1529,8 +1537,16 @@ class SinglePlanner(EmptyPlanner):
                 time.time_ns()-max(after[3],after[4])>BINDING_RACY_WINDOW_NS)
     def track(self,path,expected=None):
         if not self.enabled('binding_hash_cache'):return super().track(path,expected)
+        reuse=binding_track_reuse(self.site)
+        if reuse and expected is None:
+            # The names in hash_cache are resolved ones: the same name still leading to the same unchanged inode needs no
+            # second resolve (1500 layout inputs per plan).
+            name=str(path);cached=self.hash_cache.get(name)
+            if cached is not None and cached[0]==self.file_identity(name):
+                self.files[name]=cached[1];self.track_reused=getattr(self,'track_reused',0)+1
+                return Path(name)
         path=Path(path).resolve()
-        if binding_track_reuse(self.site):
+        if reuse:
             # binding_track_reuse (round 4 task 3.3; absent = off): the AGENTS 3f rule of current_file_hashes applied
             # here too - a stored hash is reused while dev, ino, size, mtime_ns and ctime_ns are all unchanged (racy
             # files never get an entry); any difference hashes the file again. 1515 layout inputs per plan otherwise.
@@ -1547,6 +1563,16 @@ class SinglePlanner(EmptyPlanner):
         if self.cacheable(before,after):self.hash_cache[str(path)]=(after,value)
         else:self.hash_cache.pop(str(path),None)
         return path
+    def prehash(self,paths):
+        """Fill hash_cache for files a later task will track (resident_upkeep); no file is added to a binding here."""
+        if not (self.enabled('binding_hash_cache') and binding_track_reuse(self.site)):return 0
+        hashed=0
+        for path in paths:
+            path=Path(path).resolve();before=self.file_identity(path);cached=self.hash_cache.get(str(path))
+            if before is None or cached is not None and cached[0]==before:continue
+            value=file_hash(path);after=self.file_identity(path);hashed+=1
+            if self.cacheable(before,after):self.hash_cache[str(path)]=(after,value)
+        return hashed
     def current_file_hashes(self):
         if not self.enabled('binding_hash_cache'):return super().current_file_hashes()
         current={};rows=[];started=time.monotonic()
@@ -2582,15 +2608,19 @@ class SinglePlanner(EmptyPlanner):
         cache=getattr(self,'_neighbor_lip_cache',None)
         key=(id(world),box['id'],tuple(np.asarray(box['pose'],float).ravel()),tuple(box['size_m']))
         if cache is not None and cache[0]==key:return cache[1]
-        from .geometry import corners as box_corners
+        from .geometry import corners_many
         E=np.asarray(box['pose'],float);half=np.asarray(box['size_m'],float)/2;ids=[]
-        for o in world:
+        # The corners of all measured boxes at once (same rigid-transform checks and products, not one call per object).
+        sized=[k for k,o in enumerate(world) if o['id']!=box['id'] and o.get('category')=='observed' and 'observed' not in categories
+               and 'convex_mesh' not in o and 'size' in o]
+        boxes_v=dict(zip(sized,corners_many([world[k]['pose'] for k in sized],[world[k]['size'] for k in sized]))) if sized else {}
+        for k,o in enumerate(world):
             if o['id']==box['id']:continue
             category=o.get('category')
             if category in categories:ids.append(o['id']);continue
             if category!='observed':continue
             if 'convex_mesh' in o:v=transform(np.asarray(o.get('pose',np.eye(4).tolist()),float),o['convex_mesh']['vertices'])
-            elif 'size' in o:v=box_corners(o['pose'],o['size'])
+            elif k in boxes_v:v=boxes_v[k]
             else:continue
             local=(np.asarray(v)-E[:3,3])@E[:3,:3]
             gap=np.maximum(np.maximum(local.min(0)-half,-half-local.max(0)),0.)
@@ -6049,9 +6079,12 @@ class SinglePlanner(EmptyPlanner):
         carton's bottom is then lift_m - back_m above its rest, the passed-over pieces at least LIFT_PASS_MARGIN_M below
         its fully lifted bottom). None when no inner state qualifies."""
         tcp=self.coordinate_model.tcp;z0=float(np.asarray(tcp(q_contact),float)[2,3])
-        need=float(side['lift_m'])-float(back_m)
-        for i,q in enumerate(collision_path):
-            if float(np.asarray(tcp(q),float)[2,3])-z0>=need-1e-9:
+        need=float(side['lift_m'])-float(back_m);many=batched_tcp(self)
+        if many is None:many=lambda Q:np.array([np.asarray(tcp(q),float) for q in Q])
+        for at in range(0,len(collision_path),512):
+            z=many(np.asarray(collision_path[at:at+512],float))[:,2,3];up=np.flatnonzero(z-z0>=need-1e-9)
+            if len(up):
+                i=at+int(up[0])
                 return None if not 0<i<len(collision_path)-1 else dict(state=int(i),rise_m=need)
         return None
     def plan_side_detach(self,r,world,box,candidate,side,scale,sub,progress,cancelled,plan,client=None):
@@ -6120,7 +6153,8 @@ class SinglePlanner(EmptyPlanner):
         fraction=float((self.site.get('lin_time_parametrization') or {}).get('joint_limit_fraction',.95))
         try:
             cartesian=self.lin_cartesian_limits()
-            knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,implementation=kernel_implementation(self.site,'topp_implementation'))
+            knots,timed=lm.retime(path,tcp,vmax,amax,cartesian,fraction,tcp_many=batched_tcp(self),
+                                  implementation=kernel_implementation(self.site,'topp_implementation'))
         except (ValueError,lm.MergeUnavailable) as error:raise reject('SIDE_STEP_NOT_TIMED',str(error)) from error
         a=context['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
         prepared=self.prepare_send(knots,'detach',record,sub,progress,scale,self.reach_bound+payload_reach,self.send_preparers(client))
@@ -7335,7 +7369,7 @@ class SinglePlanner(EmptyPlanner):
                 validate_prepared(observation,scene,selected_targets(boxes,selected))
             self.layered_blocked=set()
             from .layered_audit import IdenticalChecks
-            self.layered_checks=IdenticalChecks() if self.site['layered_pick'].get('reuse_identical_audits') else None
+            self.layered_checks=IdenticalChecks(lambda:(self.scene_world,self.scene_fingerprint)) if self.site['layered_pick'].get('reuse_identical_audits') else None
             if self.site['layered_pick'].get('direct_lazy_poses'):
                 self.direct_observation_id=scene['observation_id']
         self.conditional_layer_detach=False
@@ -7733,9 +7767,17 @@ class SinglePlanner(EmptyPlanner):
                 status['task_start']=pool.begin_task()
                 workers=[pool.main]*count
                 rec.checkers=lambda:workers
+                # resident_upkeep: these records wait, between their requests, while this process plans a carton.
+                hold=getattr(self,'record_yield',None)
+                if hold is not None:
+                    call=rec.native_call
+                    def yielding(*args,**kwargs):
+                        hold();return call(*args,**kwargs)
+                    rec.native_call=yielding
                 status.update(queue_wait_s=waited-started,chunks_per_segment_limit=count)
                 try:
                     for kind,segment in jobs:
+                        if hold is not None:hold()
                         with timing.span('plan_cycle.record_after_plan_ready',kind=kind,stage=segment['stage'],worker='DEDICATED_PROCESS'):
                             try:
                                 out=rec.record_runner(kind)(segment,folder)

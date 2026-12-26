@@ -190,6 +190,8 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
             progress(message)
     def run():
         record_locked=False;record_moved=False
+        from .upkeep import collection_suspended
+        suspended=collection_suspended(owner.site);suspended.__enter__()   # resident_upkeep; ends with the planning
         try:
             guard('BEFORE_DISPATCH')
             runner=task._plan_cycle
@@ -215,6 +217,7 @@ def run_task(owner,observation,boxes,folder,progress,selected,cancelled,scene,de
         except BaseException as e:
             outcome['error']=e;status['planning_error']=f'{type(e).__name__}:{e}'
         finally:
+            suspended.__exit__(None,None,None)
             done.set()
             status['planning_thread_finished_s']=time.monotonic()
             settled.wait()

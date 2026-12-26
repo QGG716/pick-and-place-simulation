@@ -173,6 +173,12 @@ def serve(conn):
         conn.send(('failed', f'{type(e).__name__}: {e}', traceback.format_exc()))
         return
     lock = threading.Lock(); send_lock = threading.Lock()
+    from . import upkeep
+    tidy = upkeep.policy(config) is not None
+    gate = upkeep.PlanningGate()
+    if tidy:
+        planner.record_yield = gate.wait
+        gc.collect(); gc.freeze()   # the start-up objects live as long as the process: later collections skip them
     cancels = {}; job_scope = [None]
     # batch_recheck_sweep PLAN_PROCESS: the self filter of this process (the UI builds the same one from the
     # same robot description and model), built in the background at start.
@@ -196,7 +202,29 @@ def serve(conn):
             if payload is not None:
                 conn.send_bytes(payload)
 
+    def run_warm(lift_state):
+        # resident_upkeep: the layout of this height and its file hashes, before the first plan needs them. A plan that
+        # starts meanwhile waits for the same load; a failure here is met again, and reported, by that plan.
+        started = time.monotonic()
+        try:
+            from .site_layout import load_layout
+            layout = load_layout(planner.site, Path(__file__).resolve().parents[4], lift_state)
+            result = dict(hashed=planner.prehash(layout['inputs']), cache=layout['cache']['status'])
+        except Exception as e:
+            result = dict(error=f'{type(e).__name__}: {e}'[:300])
+        send('warmed', dict(result, seconds=time.monotonic() - started))
+
     def run(request_id, req):
+        from .. import timing
+        entered = timing.now()
+        with gate.planning(), upkeep.collection_suspended(config):
+            plan(request_id, req)
+        if timing.ENABLED:   # development measurement only: this process has no other place for its spans
+            timing.write_later(req['folder']/'timing-plan_process.json', 'plan_process', dict(task_id=req['folder'].name), since=entered)
+        if tidy:
+            gc.collect()
+
+    def plan(request_id, req):
         cancel = threading.Event(); cancels[request_id] = cancel
         try:
             with lock:
@@ -295,6 +323,8 @@ def serve(conn):
         elif message[0] == 'record':
             threading.Thread(target=run_record, args=(message[1], message[2], payload), daemon=True,
                              name='plan-process-record-audits').start()
+        elif message[0] == 'warm':
+            threading.Thread(target=run_warm, args=(message[1],), daemon=True, name='plan-process-warm').start()
         elif message[0] == 'cancel':
             event = cancels.get(message[1])
             if event is not None:
@@ -341,6 +371,8 @@ class PlanProcess:
         self.conn = Connection(parent.detach())
         self.send_lock = threading.Lock(); self.ready = threading.Event(); self.info = None; self.error = None
         self.waiters = {}; self.next_id = 0; self.closed = False; self.started_s = time.monotonic()
+        from .upkeep import policy as upkeep_policy
+        self.keep_warm = upkeep_policy(config) is not None; self.warmed = None
         self.conn.send(dict(config_path=str(config['config_path']), record_root=record_root or config.get('record_root'), nice=setting['nice'],
                             session=owner.authority.session, schema=owner.authority.schema,
                             host_session=contracts.HOST_SESSION, config_digest=owner.config_digest()))
@@ -367,6 +399,8 @@ class PlanProcess:
                 self.info = dict(message[1], ready_after_s=time.monotonic() - self.started_s); self.ready.set()
             elif kind == 'failed':
                 self.error = 'PLAN_PROCESS_START_FAILED: ' + message[1]; self.ready.set()
+            elif kind == 'warmed':
+                self.info = dict(self.info or {}, layout_warm=message[1])
             elif kind == 'progress':
                 waiter = self.waiters.get(message[1])
                 if waiter is not None:
@@ -391,6 +425,21 @@ class PlanProcess:
                 waiter = self.waiters.get(message[1])
                 if waiter is not None:
                     waiter['error'] = message[2:]; waiter['event'].set()
+
+    def warm(self, lift_state):
+        """resident_upkeep: an observation at this height was taken; the planning process loads its layout now, not
+        inside its first plan. Never waits and never fails a caller; returns whether a request was sent."""
+        if not self.keep_warm or lift_state is None or self.closed or not self.ready.is_set() or self.error is not None:
+            return False
+        if self.warmed == lift_state:
+            return False
+        try:
+            with self.send_lock:
+                self.conn.send(('warm', dict(lift_state)))
+        except (OSError, ValueError):
+            return False
+        self.warmed = dict(lift_state)
+        return True
 
     def plan(self, observation, boxes, folder, selected, cancelled, progress, scene, fast_only, deadline=None, layer_inputs=None):
         owner = self.owner

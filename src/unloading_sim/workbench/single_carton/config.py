@@ -812,6 +812,9 @@ def issues(c):
         from .ui_gc import policy as ui_gc_policy
         ui_gc_policy(c)
     except ValueError as e:errors.append('ui_gc: '+str(e))
+    from .upkeep import policy as upkeep_policy
+    try:upkeep_policy(c)
+    except ValueError as e:errors.append('resident_upkeep: '+str(e))
     from .passive_cups import policy as passive_cup_policy
     try:passive_cup_policy(c)
     except ValueError as e:errors.append('passive_cup_neighbour: '+str(e))

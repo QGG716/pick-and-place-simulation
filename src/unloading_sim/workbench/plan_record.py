@@ -72,6 +72,9 @@ def _table(rows, store):
     return {'$table': {'rows': len(rows), 'keys': keys, 'columns': {k: store(c) for k, c in columns.items()}}}
 
 
+_LEAF = frozenset((str, int, float, bool, type(None)))
+
+
 def _skeleton(value, store, memo, pointer):
     kind = type(value)
     if kind is dict or kind is list:
@@ -83,7 +86,7 @@ def _skeleton(value, store, memo, pointer):
         for key in ('$table', '$array', '$same_as'):
             if key in value:
                 raise ValueError('BINARY_PLAN_RECORD_RESERVED_KEY')
-        return {k: _skeleton(v, store, memo, f'{pointer}/{_escape(k)}') for k, v in value.items()}
+        return {k: v if type(v) in _LEAF else _skeleton(v, store, memo, f'{pointer}/{_escape(k)}') for k, v in value.items()}
     if kind is list:
         if len(value) >= TABLE_MIN and type(value[0]) is dict:
             table = _table(value, store)
@@ -95,7 +98,7 @@ def _skeleton(value, store, memo, pointer):
                 if not np.isfinite(column).all():
                     raise ValueError('Out of range float values are not JSON compliant')
                 return {'$array': store(column)}
-        return [_skeleton(x, store, memo, f'{pointer}/{i}') for i, x in enumerate(value)]
+        return [x if type(x) in _LEAF else _skeleton(x, store, memo, f'{pointer}/{i}') for i, x in enumerate(value)]
     if kind is tuple:
         return _skeleton(list(value), store, memo, pointer)
     return value

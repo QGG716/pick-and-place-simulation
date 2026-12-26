@@ -54,4 +54,4 @@ def test_config_tool_changes_only_its_keys():
     spec = importlib.util.spec_from_file_location('planning_speed_config', Path(__file__).resolve().parents[1]/'tools/planning_speed_config.py')
     tool = importlib.util.module_from_spec(spec); spec.loader.exec_module(tool)
     out = tool.switched_on(dict(transfer_line_coarse_check=dict(states=24), adaptive_constraints='PER_BODY', other=1))
-    assert set(out) == {'adaptive_near_pairs', 'compact_check_context', 'binding_track_reuse', 'adaptive_constraints', 'other'} and np_.config_issues(out) == []
+    assert set(out) == {'adaptive_near_pairs', 'compact_check_context', 'binding_track_reuse', 'resident_upkeep', 'adaptive_constraints', 'other'} and np_.config_issues(out) == []

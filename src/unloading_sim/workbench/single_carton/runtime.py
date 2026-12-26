@@ -686,6 +686,7 @@ class TaskManager:
             if self.config.get('site_layout') is not None:
                 # Static STEP layer: built once per process (prebuilt at startup), reused here.
                 from .site_layout import load_layout,replaced_volumes
+                if getattr(self,'plan_process',None) is not None:self.plan_process.warm(getattr(observation,'lift_state',None))
                 with timing.span('observe.site_layout_cached'):
                     layout=load_layout(self.config,Path(__file__).resolve().parents[4],getattr(observation,'lift_state',None))
                 volumes=replaced_volumes(layout,self.config['site_layout'])
@@ -809,6 +810,8 @@ class TaskManager:
             if self.folder:timing.write_later(self.folder/'timing-observe.json','observe',dict(task_id=self.task_id,final_phase=self.phase),since=entered)
     def prepare_plan(self,selected=None):
         self._enter();entered=timing.now();self.plan_validity_origin_s=None
+        from .upkeep import collection_suspended
+        suspended=collection_suspended(self.config);suspended.__enter__()   # resident_upkeep; ends with the planning
         try:
             if observation_mode(self.config or {})['mode']=='CONTINUOUS_STANDING':
                 with timing.span('prepare_plan.bind_standing'):self._bind_standing()
@@ -870,6 +873,7 @@ class TaskManager:
             self.notify('plan',self.plan)
         except Exception as e:self.reject(e,background=True);raise
         finally:
+            suspended.__exit__(None,None,None)
             self.busy=False
             timing.add('prepare_plan.entry_to_return',entered,timing.now()-entered)
             outcome='PLANNING_BUDGET_EXHAUSTED' if 'PLANNING_BUDGET_EXHAUSTED' in self.reason else ('CANCELLED' if self.stop_event.is_set() else self.phase)

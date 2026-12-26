@@ -21,6 +21,17 @@ def corners(pose, size):
     return transform(pose, np.asarray(list(product((-1., 1.), repeat=3))) * np.asarray(size)/2)
 
 
+def corners_many(poses, sizes):
+    """``corners(pose, size)`` for many boxes (N x 8 x 3), with the checks of ``rigid`` on every pose."""
+    T = np.asarray(poses, float); R = T[:, :3, :3] if T.ndim == 3 and T.shape[1:] == (4, 4) else None
+    if (R is None or not np.isfinite(T).all() or not np.allclose(T[:, 3], [0, 0, 0, 1], atol=1e-9, rtol=0)
+            or not np.allclose(R.transpose(0, 2, 1)@R, np.eye(3), atol=1e-7, rtol=0)
+            or not np.allclose(np.linalg.det(R), 1., atol=1e-7, rtol=0)):
+        return np.asarray([corners(p, s) for p, s in zip(poses, sizes)])   # the single check names the error
+    local = np.asarray(list(product((-1., 1.), repeat=3)))[None]*np.asarray(sizes, float)[:, None, :]/2
+    return local@R.transpose(0, 2, 1)+T[:, None, :3, 3]
+
+
 class GeometryRejected(ValueError):
     def __init__(self, reason, evidence):
         super().__init__(reason)

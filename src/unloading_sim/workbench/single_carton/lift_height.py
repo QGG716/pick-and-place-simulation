@@ -103,14 +103,40 @@ def issues(config):
     return out
 
 
+def _identity(path):
+    s = os.stat(path)
+    return s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns
+
+
+_MECHANISMS = {}
+# A file changed this shortly before it was read could change again within the same time stamp: read it every time.
+_RACY_NS = 2_000_000_000
+
+
+def mechanism_files(manifest, roles):
+    """(mechanism, roles) of the two site files, parsed again only when a file's device, inode, size, mtime or ctime
+    differs (the rule of the layout cache and of the binding hashes). Both are read only by every caller."""
+    key = str(manifest), str(roles)
+    before = tuple(map(_identity, key))
+    kept = _MECHANISMS.get(key)
+    if kept is not None and kept[0] == before:
+        return kept[1], kept[2]
+    parsed = load_roles(roles)
+    mechanism = LiftMechanism(load_manifest(manifest), parsed)
+    if tuple(map(_identity, key)) == before and time.time_ns() - max(max(i[3:]) for i in before) > _RACY_NS:
+        _MECHANISMS[key] = before, mechanism, parsed
+    else:
+        _MECHANISMS.pop(key, None)
+    return mechanism, parsed
+
+
 class LiftHeight:
     def __init__(self, config, root):
         self.config = config
         self.root = Path(root)
         site = config['site_layout']
         self.lift = site['lift']
-        roles = load_roles((self.root / site['roles']).resolve())
-        self.mechanism = LiftMechanism(load_manifest((self.root / site['manifest']).resolve()), roles)
+        self.mechanism, roles = mechanism_files((self.root / site['manifest']).resolve(), (self.root / site['roles']).resolve())
         self.T_base_cad = cad_robot_base(roles)
         self.range_m = self.lift.get('range_m') or self.mechanism.range_h_m
         try:

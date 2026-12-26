@@ -1,3 +1,13 @@
+# December 26: every carton of a whole job planned below 4 s, not only the first of a view (resident_upkeep default off)
+
+User: all 11 cartons of field job f5c2731f within 4 s. Single-carton replays hid what a running job costs: replayed in the field's order, 5 of the 11 took 4.0-9.7 s.
+- Measure with `tools/replay_job_planning.py JOB --config CONFIG --output OUT`: both planning processes kept for the whole job, record-only audits running, batch heads and in-batch successors. Do not judge planning speed from single first cartons.
+- `resident_upkeep: {mode: OUTSIDE_PLANNING, basis}`: no automatic garbage collection while planning (30 s limit), record-only audits wait while their process plans, the planning process loads the layout of a new height when the observation is taken. Same checks and records.
+- Without a switch, same results: lift mechanism files parsed again only after a change, batched kinematics in the side-step detach, float arrays recognised in C, the registered scene named by its SHA-256 in the audit fingerprint.
+- Whole-job replays and test runs fill the disk (400 MB and several GB of pytest folders each); at 0 bytes free they fail with rc 120. Delete them after use.
+- `tools/planning_speed_config.py CONFIG OUTPUT` switches it on. `python_switch_interval_s` made no difference.
+Offline, 5 whole-job replays, 55 plans: 2.4-3.6 s (before: up to 9.7 s), all 44 sent paths bit-identical, record-only audits complete and unchanged. Evidence: `docs/evidence/20261226_job_planning/README.md`. Physical acceptance NOT_RUN.
+
 # December 26: native checks read the uploaded scene's own tables; planning below 4 s (options default off)
 
 User: every carton planned within 4 s. Each native request rebuilt the scene (33 000 permitted pairs, a list of 780 000 body pairs, 0.15-0.2 s) before its first state.
