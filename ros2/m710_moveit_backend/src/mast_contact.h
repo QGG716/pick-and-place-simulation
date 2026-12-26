@@ -45,7 +45,7 @@ inline std::vector<std::string> mastContactMovingLinks(const moveit::core::Robot
 // Adds the permission to the scene ACM when the request's clearance policy
 // carries it; returns the number of permitted pairs (0 when absent). The
 // attachment, when present, is the payload id carried by the tool.
-inline size_t applyMastContactRecordOnly(planning_scene::PlanningScene& scene,const nlohmann::json& req) {
+template<class Allow> size_t mastContactPairs(const moveit::core::RobotModelConstPtr& model,const nlohmann::json& req,Allow&& allow) {
   if(!req.contains("clearance_policy") || !req.at("clearance_policy").contains("mast_contact_record_only"))return 0;
   const auto& policy=req.at("clearance_policy");
   const auto& spec=policy.at("mast_contact_record_only");
@@ -54,12 +54,15 @@ inline size_t applyMastContactRecordOnly(planning_scene::PlanningScene& scene,co
   if(!spec.is_object() || spec.size()!=1 || !spec.contains("basis") || !spec.at("basis").is_string() ||
      spec.at("basis").get<std::string>().empty())
     throw std::runtime_error("MAST_CONTACT_BASIS_REQUIRED");
-  const auto mast=mastContactLinks(scene.getRobotModel());
-  auto moving=mastContactMovingLinks(scene.getRobotModel());
+  const auto mast=mastContactLinks(model);
+  auto moving=mastContactMovingLinks(model);
   if(req.contains("attachment") && !req.at("attachment").is_null())moving.push_back(req.at("attachment").at("id").get<std::string>());
-  auto& acm=scene.getAllowedCollisionMatrixNonConst();
-  for(const auto& a:mast)for(const auto& b:moving)acm.setEntry(a,b,true);
+  for(const auto& a:mast)for(const auto& b:moving)allow(a,b);
   return mast.size()*moving.size();
+}
+inline size_t applyMastContactRecordOnly(planning_scene::PlanningScene& scene,const nlohmann::json& req) {
+  auto& acm=scene.getAllowedCollisionMatrixNonConst();
+  return mastContactPairs(scene.getRobotModel(),req,[&](const std::string& a,const std::string& b){acm.setEntry(a,b,true);});
 }
 
 }  // namespace m710

@@ -509,6 +509,10 @@ def plan_cycle_entry(planner, model, obs, scene, boxes, out, report, failures, p
             from unloading_sim.workbench.single_carton.multi_target import prewarm as multi_prewarm
             report['multi_target_pools_prewarmed'] = multi_prewarm(planner)
         report['worker_prewarm_s'] = time.monotonic()-started
+        # A field task finds its layout loaded: its own scene was built with it in the same process (site_layout cache).
+        from unloading_sim.workbench.single_carton import site_layout
+        with timing.span('replay.layout_loaded_as_after_observation'):
+            report['layout_loaded_before_entry'] = site_layout.prebuild(planner.site, ROOT, obs.get('lift_state') or scene.get('observation_lift_state'))
     q = np.asarray(obs['q_start'], float)
     observation = SimpleNamespace(q_start=tuple(q), world_tcp_start=model.tcp(q).tolist(),
         frame=SimpleNamespace(stamp=Stamp.receive(), observation_id=scene['observation_id']),

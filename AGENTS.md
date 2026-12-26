@@ -1,3 +1,12 @@
+# December 26: native checks read the uploaded scene's own tables; planning below 4 s (options default off)
+
+User: every carton planned within 4 s. Each native request rebuilt the scene (33 000 permitted pairs, a list of 780 000 body pairs, 0.15-0.2 s) before its first state.
+- `compact_check_context: {basis}`: static solids built once per uploaded scene, permissions and limits looked up by class of pair, the empty return sent as `scene_delta`. Same pairs, limits, exemptions and samples; a start state that does not pass is judged again by the full path. Validate and Pilz requests only. Needs native `compact_check_context_v1` / `compact_scene_delta_v1` (prefix `install/moveit-dev32`).
+- `tools/planning_speed_config.py CONFIG OUTPUT` switches it on with `adaptive_near_pairs` and `binding_track_reuse`.
+- After native changes run `tools/check_compact_context.py` (FULL against COMPACT on saved requests) and `m710_clearance_test compact`.
+- Python work is the bottleneck now (one interpreter lock): more overlap made plans slower (detach planned beside the contact's send grid: +0.3 s, removed).
+Offline, 13 first cartons x 3: 4.5-8.7 s -> 2.2-4.0 s, sent paths bit-identical; warm in-batch successors 3.4-3.6 s, the first one after a lift height change 4.8-5.3 s. Evidence: `docs/evidence/20261226_compact_context/README.md`. Physical acceptance NOT_RUN.
+
 # December 26: only the close pairs are measured again in the adaptive audit (options default off)
 
 Field job f5c2731f unloaded 11 cartons; its planning wait was all at the first carton of each view (6.9-24.2 s). Where the carton travels along a neighbour, one or two pairs failed the skip proof at almost every sample and the complete check of all 780 000 pairs was repeated (2007 times, 10.5 s, in one chunk).

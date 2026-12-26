@@ -10,12 +10,22 @@
 #include <cstdlib>
 #include <optional>
 #include "clearance_workspace.h"
+#include "compact_workspace.h"
+#include "mast_contact.h"
+#include "absent_tool_parts.h"
+#include "layout_fixed_mounts.h"
 #include "eco65_collision_policy.h"
 #include "eco65_rigid_carton_policy.h"
 #include "eco65_single_carton.h"
 
 namespace m710 {
 using Json = nlohmann::json;
+// check_context COMPACT: what a request's checks read instead of a MoveIt scene of their own.
+struct CompactContext {
+  moveit::core::RobotState state;                  // the start state with the attached carton
+  std::shared_ptr<const StaticWorld> world;        // the uploaded scene, the attached carton's object included
+  std::shared_ptr<const WorldIndex> objects;       // the same scene's request rows by id
+};
 // One immutable world/ACM/policy context per candidate; never captures q_start.
 class Clearance {
   collision_detection::CollisionEnvConstPtr env_;
@@ -32,7 +42,7 @@ class Clearance {
   std::map<std::string,double> profile_;
   static double elapsed(Clock::time_point t) {return std::chrono::duration<double>(Clock::now()-t).count();}
   std::mutex mutex_;
-  std::unique_ptr<ClearanceWorkspace> workspace_;
+  std::unique_ptr<WorkspaceBase> workspace_;const CompactContext* compact_=nullptr;
   std::string mode_;
   bool eco65_=false;
   bool path_endpoint_reuse_=false;
@@ -70,13 +80,32 @@ public:
   Json last_failure = nullptr, rejected_examples = Json::array(), search_gap_witness = nullptr;
   Clearance(const planning_scene::PlanningSceneConstPtr& scene, const Json& policy, const std::string& mode="optimized",
             NativeDeadlinePtr deadline={},const Json& request=nullptr)
-    : env_(scene->getCollisionEnvUnpadded()), acm_(scene->getAllowedCollisionMatrix()), policy_(policy), mode_(mode),deadline_(std::move(deadline)) {
+    : Clearance(scene,nullptr,policy,mode,std::move(deadline),request) {}
+  // The same conditions, limits and rules on a compact context; no MoveIt scene is read.
+  Clearance(const CompactContext& context,const Json& policy,NativeDeadlinePtr deadline,const Json& request)
+    : Clearance(nullptr,&context,policy,"optimized",std::move(deadline),request) {}
+  const SingleCartonContact* singleCarton() const {return single_carton_.get();}
+private:
+  // MoveIt's ACM of the request, or its two sources: the SRDF matrix and the request's own permissions.
+  bool pairAllowed(const std::string& a,const std::string& b) const {
+    if(compact_)return RobotSolids::of(compact_->state.getRobotModel())->always(a,b);
+    collision_detection::AllowedCollision::Type allowed;
+    return acm_.getEntry(a,b,allowed) && allowed==collision_detection::AllowedCollision::ALWAYS;
+  }
+  Clearance(const planning_scene::PlanningSceneConstPtr& scene,const CompactContext* compact,const Json& policy,const std::string& mode,
+            NativeDeadlinePtr deadline,const Json& request)
+    : env_(compact?nullptr:scene->getCollisionEnvUnpadded()), policy_(policy), mode_(mode), compact_(compact), deadline_(std::move(deadline)) {
+    if(!compact)acm_=scene->getAllowedCollisionMatrix();
+    if(compact && (policy.at("schema")!="eco65_native_single_carton_clearance_v1" || mode!="optimized" ||
+        policy.at("source_policy").at("schema")=="eco65_pair_collision_policy_v3" || eco65HasCupPolicy(policy.at("source_policy"))))
+      throw std::runtime_error("COMPACT_CONTEXT_SCOPE_INVALID");
     const bool process=policy.at("schema")=="m710_native_process_clearance_v1";
     eco65_=policy.at("schema")=="eco65_native_process_clearance_v1" ||
       policy.at("schema")=="eco65_native_empty_clearance_v1" ||
       policy.at("schema")=="eco65_native_single_carton_clearance_v1";
     if(policy.at("schema")=="eco65_native_single_carton_clearance_v1")
-      single_carton_=std::make_unique<SingleCartonContact>(request,deadline_);
+      {NativeSpan rules("clearance.single_carton_rules");
+      single_carton_=std::make_unique<SingleCartonContact>(request,deadline_,compact?compact->objects.get():nullptr);}
     // Optional (physical single carton only): a sample bitwise equal to the
     // immediately preceding, already passed sample (the endpoint shared by
     // two adjacent edges) is not checked twice. The checked state set and
@@ -119,22 +148,16 @@ public:
          policy.at("receiver_reserve_m")!=0.)throw std::runtime_error("UNSUPPORTED_ECO65_CLEARANCE_POLICY");
       if(eco65HasMastPolicy(source)) {
         for(const auto& pair:source.at("robot_mast_exemption").at("exempt_pairs")) {
-          collision_detection::AllowedCollision::Type allowed;
-          if(!acm_.getEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),allowed) ||
-              allowed!=collision_detection::AllowedCollision::ALWAYS)
+          if(!pairAllowed(pair.at(0).get<std::string>(),pair.at(1).get<std::string>()))
             throw std::runtime_error("ECO65_MAST_SRDF_ACM_MISMATCH");
         }
       }
       for(const auto& pair:eco65RobotToolPairs(source)) {
-        collision_detection::AllowedCollision::Type allowed;
-        if(!acm_.getEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),allowed) ||
-            allowed!=collision_detection::AllowedCollision::ALWAYS)
+        if(!pairAllowed(pair.at(0).get<std::string>(),pair.at(1).get<std::string>()))
           throw std::runtime_error("ECO65_ROBOT_TOOL_SRDF_ACM_MISMATCH");
       }
       for(const auto& pair:eco65RigidCartonPairs(request)) {
-        collision_detection::AllowedCollision::Type allowed;
-        if(!acm_.getEntry(pair.at(0).get<std::string>(),pair.at(1).get<std::string>(),allowed) ||
-            allowed!=collision_detection::AllowedCollision::ALWAYS)
+        if(!pairAllowed(pair.at(0).get<std::string>(),pair.at(1).get<std::string>()))
           throw std::runtime_error("ECO65_RIGID_CARTON_ACM_MISMATCH");
       }
       if(source.at("schema")=="eco65_pair_collision_policy_v3" || eco65HasCupPolicy(source)) {
@@ -212,17 +235,17 @@ public:
     // Query range is deliberately larger than every acceptance threshold.
     // It is not padding and not an acceptance tolerance.
     query_range_=std::max(gap_,tool_robot_gap_)+reserve_+.001;
-    if(scene->getCollisionDetectorName()!="FCL") throw std::runtime_error("FCL_REQUIRED");
+    if(!compact && scene->getCollisionDetectorName()!="FCL") throw std::runtime_error("FCL_REQUIRED");
     if(mode!="reference" && mode!="optimized") throw std::runtime_error("UNKNOWN_CLEARANCE_MODE");
     if(eco65_ && mode!="optimized") throw std::runtime_error("ECO65_EXPLICIT_CONVEX_WORKSPACE_REQUIRED");
     if(mode=="optimized") {
       const auto* fcl=dynamic_cast<const collision_detection::CollisionEnvFCL*>(env_.get());
-      if(!fcl) throw std::runtime_error("FCL_REQUIRED");
+      if(!fcl && !compact) throw std::runtime_error("FCL_REQUIRED");
       auto preparing=Clock::now();
       // workspace_pair_cache (physical single carton, optional): the key fixes every
       // input of the pair filter besides the body sequence, which the cache checks.
       std::string pair_cache_key;
-      if(!request.is_null() && request.is_object() && request.value("workspace_pair_cache",false)) {
+      if(!request.is_null() && request.is_object() && request.value("workspace_pair_cache",false) && !compact) {
         if(!single_carton_ || !request.contains("scene_fingerprint"))throw std::runtime_error("WORKSPACE_PAIR_CACHE_SCOPE_INVALID");
         const auto& attachment=request.at("attachment");
         pair_cache_key=Json({{"scene_fingerprint",request.at("scene_fingerprint")},{"allowed_pairs",request.at("allowed_pairs")},
@@ -243,12 +266,23 @@ public:
         if(!std::isfinite(search_object_reserve) || search_object_reserve<=0. || search_object_reserve>.002)
           throw std::runtime_error("SEARCH_OBJECT_RESERVE_INVALID");
         for(const auto& id:s.at("object_ids")) {
-          if(!id.is_string() || !search_objects.insert(id.get<std::string>()).second || !scene->getWorld()->hasObject(id.get<std::string>()))
+          if(!id.is_string() || !search_objects.insert(id.get<std::string>()).second || (compact?compact->objects->at(id).empty():!scene->getWorld()->hasObject(id.get<std::string>())))
             throw std::runtime_error("SEARCH_OBJECT_RESERVE_OBJECT_INVALID");
         }
         if(search_objects.empty())throw std::runtime_error("SEARCH_OBJECT_RESERVE_OBJECT_INVALID");
         if(!pair_cache_key.empty())pair_cache_key+=s.dump();
       }
+      if(compact) {
+        if(!two_level_)throw std::runtime_error("COMPACT_CONTEXT_REQUIRES_TWO_LEVEL");
+        PairPermissions permitted=single_carton_->permissions();const auto allow=[&](const std::string& a,const std::string& b){permitted.add(a,b);};
+        const auto& model=compact->state.getRobotModel();
+        mastContactPairs(model,request,allow);absentToolPairs(model,compact->world->names,request,allow);layoutFixedMountPairs(model,compact->world->names,request,allow);
+        workspace_=std::make_unique<CompactWorkspace>(compact->state,compact->world,
+          [this](const auto& a,auto ta,const auto& b,auto tb){return required(a,ta,b,tb);},
+          Json({{"tools",policy.at("tool_links")},{"gap",gap_},{"tool_robot",policy.value("tool_robot_clearance",Json(nullptr))}}).dump(),permitted,
+          request.at("attachment").is_null()?std::string():request.at("attachment").at("id").get<std::string>(),search_payload_reserve,deadline_,
+          adaptive_?m710::nativeFrames().planning_group:std::string(),search_objects,search_object_reserve);
+      } else
       workspace_=std::make_unique<ClearanceWorkspace>(*fcl,scene,[this](const auto& a,auto ta,const auto& b,auto tb){return required(a,ta,b,tb);},eco65_,search_payload_reserve,deadline_,bool(single_carton_),two_level_,
         adaptive_?m710::nativeFrames().planning_group:std::string(),pair_cache_key,search_objects,search_object_reserve);
       profile_["workspace_allocation_s"]=elapsed(preparing);
@@ -273,7 +307,10 @@ public:
       if(!adaptive_)throw std::runtime_error("ADAPTIVE_RULE_TRANSFORMS_SCOPE_INVALID");
       state_rule_link_transforms_=true;
     }
+    if(compact && adaptive_ && !workspace_->perBody())throw std::runtime_error("COMPACT_CONTEXT_REQUIRES_PER_BODY");
+    compact_=nullptr;   // read during construction only
   }
+public:
   double required(const std::string& a, collision_detection::BodyType ta,
                   const std::string& b, collision_detection::BodyType tb) const {
     using namespace collision_detection;
@@ -307,7 +344,7 @@ public:
         ++c.rejected;
         if(last_failure.value("reason",std::string())=="CLEARANCE_INSUFFICIENT") {
           ++c.clearance_rejected;
-          if(phase=="search" && search_gap_witness.is_null()) {
+          if(phase=="search" && search_gap_witness.is_null() && env_) {
             auto witness=Clock::now();auto probe=input;probe.updateCollisionBodyTransforms();
             collision_detection::CollisionRequest request;collision_detection::CollisionResult result;
             env_->checkSelfCollision(request,result,probe,acm_);env_->checkRobotCollision(request,result,probe,acm_);
@@ -397,7 +434,7 @@ public:
     const bool adaptive=adaptive_ && phase=="output";
     if(adaptive && probe.getJointModelGroup(m710::nativeFrames().planning_group)->getVariableNames()!=workspace_->adaptiveJoints())
       throw std::runtime_error("ADAPTIVE_AUDIT_GROUP_MISMATCH");
-    struct Recording {ClearanceWorkspace* w;bool on;~Recording(){if(on)w->recording(false);}} recording{workspace_.get(),adaptive};
+    struct Recording {WorkspaceBase* w;bool on;~Recording(){if(on)w->recording(false);}} recording{workspace_.get(),adaptive};
     if(adaptive)workspace_->recording(true);
     std::vector<ClearanceWorkspace::Constraint> constraints;std::vector<double> anchor;bool anchored=false;
     std::vector<double> previous;
@@ -495,7 +532,7 @@ public:
     {"search_gap_witness",search_gap_witness},{"query_range_m",query_range_},{"policy",policy_},{"distance_method","MoveIt_FCL_unpadded_pair_minima"},
     {"search_payload_query_range_m",query_range_+policy_.value("search_payload_reserve_m",0.)},
     {"search_reserve_scope","ATTACHED_PAYLOAD_PAIRS_DURING_SEARCH_ONLY_OUTPUT_POLICY_UNCHANGED"},
-    {"mode",mode_},{"tool_robot_clearance_m",tool_robot_gap_},{"collision_check_mode",two_level_?"TWO_LEVEL":"EXACT"},{"workspace",workspaceEvidence()},{"profile",profile_},{ "continuous_swept_proof",false}};
+    {"mode",mode_},{"check_context",env_?"FULL":"COMPACT"},{"tool_robot_clearance_m",tool_robot_gap_},{"collision_check_mode",two_level_?"TWO_LEVEL":"EXACT"},{"workspace",workspaceEvidence()},{"profile",profile_},{ "continuous_swept_proof",false}};
     if(adaptive_)result["sent_path_audit"]={{"method","ADAPTIVE"},{"sampled_states",audit_.sampled},{"checked_states",audit_.checked},
       {"skipped_states",audit_.skipped},{"anchors",audit_.anchors},
       {"distance_evidence_scope","EXACT_ANCHORS_DYNAMIC_CONSTRAINTS_ONLY_EXCLUDES_SKIPPED_STATES_AND_FIXED_PAIRS"},

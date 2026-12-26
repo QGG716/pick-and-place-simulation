@@ -89,6 +89,24 @@ def _inside(points, obj):
         return np.zeros(len(points), bool)
 
 
+def _bounds(objects):
+    """(lower, upper) corners of an axis-aligned box around every object: around the sphere of a box, around the
+    vertices of a mesh; without geometry nothing is inside. 1e-9 m wider than exact."""
+    lo = np.full((len(objects), 3), np.inf); hi = np.full((len(objects), 3), -np.inf)
+    for i, o in enumerate(objects):
+        T = o.get('pose')
+        if 'size' in o:
+            r = np.linalg.norm(np.asarray(o['size'], float)) / 2 + 1e-9
+            c = np.zeros(3) if T is None else np.array([T[0][3], T[1][3], T[2][3]], float)
+            lo[i], hi[i] = c - r, c + r
+        elif o.get('convex_mesh'):
+            v = np.asarray(o['convex_mesh']['vertices'], float)
+            if T is not None:
+                T = np.asarray(T, float); v = v @ T[:3, :3].T + T[:3, 3]
+            lo[i], hi[i] = v.min(0) - 1e-9, v.max(0) + 1e-9
+    return lo, hi
+
+
 def facing(candidate, world, box, p):
     """Passive connected cups whose lip ring faces a neighbouring object.
 
@@ -102,6 +120,7 @@ def facing(candidate, world, box, p):
     rings = candidate['target_lip_rings_tcp']
     steps = np.linspace(-p['toward_tool_m'], p['into_face_m'], 6)
     others = [o for o in world if o['id'] != box['id']]
+    lower, upper = _bounds(others)
     cups = []
     for cid in candidate['expected_passively_closed_ids']:
         ring = np.asarray(rings[cid], float)
@@ -110,14 +129,10 @@ def facing(candidate, world, box, p):
         samples = (base[None, :, :] + steps[:, None, None] * axis).reshape(-1, 3)
         hits = []
         lo = samples.min(0); hi = samples.max(0)
-        for o in others:
-            c = np.asarray(o.get('pose', np.eye(4).tolist()), float)[:3, 3]
-            # Cheap reject: an object whose centre is far beyond any extent.
-            reach = np.linalg.norm(np.asarray(o.get('size', [1., 1., 1.]), float)) if 'size' in o else np.inf
-            if np.isfinite(reach) and np.any((c < lo - reach) | (c > hi + reach)):
-                continue
-            if _inside(samples, o).any():
-                hits.append(o['id'])
+        # An object whose bounds miss every sample contains none of them.
+        for i in np.flatnonzero(np.all((lower <= hi) & (upper >= lo), axis=1)):
+            if _inside(samples, others[i]).any():
+                hits.append(others[i]['id'])
         if hits:
             cups.append(dict(cup=cid, objects=hits))
     return dict(policy=p, passive_cups=list(candidate['expected_passively_closed_ids']),

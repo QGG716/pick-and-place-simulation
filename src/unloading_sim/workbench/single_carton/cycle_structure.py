@@ -326,8 +326,13 @@ def landing_pose(release_pose,size,world,exclude=()):
     corners=(P[:3,:3]@(signs*half).T).T+P[:3,3];bottom=float(corners[:,2].min())
     feet=corners[np.argsort(corners[:,2])[:4]][:,:2].tolist()+[P[:2,3].tolist()]
     best=None;support=None
-    for o in world:
-        if o.get('id') in exclude:continue
+    # A vertical line farther from a box's centre than half its diagonal misses it.
+    rows=[o for o in world if 'size' in o and 'pose' in o and o.get('id') not in exclude];near=[]
+    if rows:
+        centers=np.array([[o['pose'][0][3],o['pose'][1][3]] for o in rows],float)
+        reach=np.linalg.norm(np.array([o['size'] for o in rows],float),axis=1)/2+1e-9
+        near=(np.linalg.norm(centers[:,None,:]-np.asarray(feet,float)[None,:,:],axis=2)<=reach[:,None]).any(axis=1)
+    for o in (o for o,hit in zip(rows,near) if hit):
         for x,y in feet:
             top=_vertical_line_top(o,x,y)
             if top is not None and top<=bottom+1e-6 and (best is None or top>best):best,support=top,o.get('id')

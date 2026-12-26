@@ -14,7 +14,7 @@
 
 namespace m710 {
 
-inline size_t applyLayoutFixedMounts(planning_scene::PlanningScene& scene,const nlohmann::json& req) {
+template<class Allow> size_t layoutFixedMountPairs(const moveit::core::RobotModelConstPtr& model,const std::vector<std::string>& objects,const nlohmann::json& req,Allow&& allow) {
   if(!req.contains("clearance_policy") || !req.at("clearance_policy").contains("layout_fixed_mounts"))return 0;
   const auto& policy=req.at("clearance_policy");
   const auto& spec=policy.at("layout_fixed_mounts");
@@ -23,10 +23,9 @@ inline size_t applyLayoutFixedMounts(planning_scene::PlanningScene& scene,const 
   if(!spec.is_object() || spec.size()!=2 || !spec.contains("pairs") || !spec.at("pairs").is_array() || spec.at("pairs").empty() ||
      !spec.contains("basis") || !spec.at("basis").is_string() || spec.at("basis").get<std::string>().empty())
     throw std::runtime_error("LAYOUT_FIXED_MOUNTS_INVALID");
-  const auto model=scene.getRobotModel();
   std::set<std::string> world;
-  for(const auto& id:scene.getWorld()->getObjectIds())world.insert(id);
-  auto& acm=scene.getAllowedCollisionMatrixNonConst();size_t count=0;
+  world.insert(objects.begin(),objects.end());
+  size_t count=0;
   for(const auto& pair:spec.at("pairs")) {
     if(!pair.is_array() || pair.size()!=2 || !pair[0].is_string() || !pair[1].is_string())
       throw std::runtime_error("LAYOUT_FIXED_MOUNT_PAIR_INVALID");
@@ -41,9 +40,13 @@ inline size_t applyLayoutFixedMounts(planning_scene::PlanningScene& scene,const 
     if(link!="base_link" || !l || l->getShapes().empty() || !fixed)
       throw std::runtime_error("LAYOUT_FIXED_MOUNT_LINK_INVALID:"+link);
     if(object.rfind("site_layout_",0)!=0 || !world.count(object))throw std::runtime_error("LAYOUT_FIXED_MOUNT_OBJECT_INVALID:"+object);
-    acm.setEntry(link,object,true);++count;
+    allow(link,object);++count;
   }
   return count;
+}
+inline size_t applyLayoutFixedMounts(planning_scene::PlanningScene& scene,const nlohmann::json& req) {
+  auto& acm=scene.getAllowedCollisionMatrixNonConst();
+  return layoutFixedMountPairs(scene.getRobotModel(),scene.getWorld()->getObjectIds(),req,[&](const std::string& a,const std::string& b){acm.setEntry(a,b,true);});
 }
 
 }  // namespace m710

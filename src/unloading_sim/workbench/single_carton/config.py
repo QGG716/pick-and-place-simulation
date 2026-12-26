@@ -1016,6 +1016,8 @@ def issues(c):
     errors+=release_side_issues(c)
     from .near_pairs import config_issues as near_pair_issues
     errors+=near_pair_issues(c)
+    from .compact_context import config_issues as compact_context_issues
+    errors+=compact_context_issues(c)
     twins=c.get('ik_winding_twins')
     if twins is not None:
         # User decision 2026-11-25 ("先去重分支"): IK solutions equal modulo 2*pi on every joint

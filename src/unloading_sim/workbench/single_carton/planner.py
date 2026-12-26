@@ -14,7 +14,7 @@ import os
 from ..controlled.planner import EmptyPlanner,ROOT,file_hash
 from ..controlled.trajectory import digest,prepare
 from ..coordinates import rigid
-from .geometry import corners,contact_candidates,candidate_contact_check,transform,obb_overlap_depth,seal_contour_policy,opening_ring
+from .geometry import corners,contact_candidates,candidate_contact_check,transform,obb_overlap_depth,possible_overlaps,seal_contour_policy,opening_ring
 from .config import release_policy_evidence,start_joint_check,execution_lock,tool_robot_clearance,pair_clearance,absent_tool_parts,wrist_branch_limits,wrist_branch_violation,observation_start
 from .. import timing
 from . import planning_early_stop
@@ -22,6 +22,7 @@ from . import posture
 from . import cycle_structure
 from . import side_detach
 from . import near_pairs
+from . import compact_context
 from .native_kernels import implementation as kernel_impl
 from .passive_cups import cup_bodies,policy as passive_cup_policy,facing as passive_cups_facing
 
@@ -2292,8 +2293,9 @@ class SinglePlanner(EmptyPlanner):
         # start of the detach, where the carried carton may touch it; recorded, not refused.
         neighbours={i for i,_,_ in self.payload_neighbour_objects(world,box)} if self.payload_neighbour_setting() else set()
         allowed=[]
+        near=possible_overlaps(box['pose'],np.asarray(box['size_m'])/2,world,0.)
         for o in world:
-            if o['id']==box['id'] or o['id'] in supports or 'size' not in o:continue
+            if o['id']==box['id'] or o['id'] in supports or 'size' not in o or id(o) not in near:continue
             depth=obb_overlap_depth(box['pose'],np.asarray(box['size_m'])/2,o['pose'],np.asarray(o['size'])/2)
             if depth>PAYLOAD_REST_DEPTH_M and o['id'] in neighbours:
                 allowed.append(dict(id=o['id'],category=o.get('category'),overlap_depth_m=depth));continue
@@ -3097,8 +3099,8 @@ class SinglePlanner(EmptyPlanner):
             if entry is None:entry=self.scene_handles[key]=dict(lock=threading.Lock(),handle=None)
         with entry['lock']:
             if entry['handle'] is None:
-                upload=dict(op='sc_scene_upload',identity=self.init['identity'],world=self.scene_world,
-                            scene_fingerprint=self.scene_fingerprint)
+                upload=dict(op='sc_scene_upload',identity=self.init['identity'],world=self.scene_upload_world(),
+                            scene_fingerprint=self.scene_fingerprint,**(compact_context.FIELDS if compact_context.enabled(getattr(self,'site',None)) else {}))
                 started=time.monotonic()
                 kwargs=dict(timeout=120,cancelled=cancelled)
                 if self.deadline is not None:
@@ -3113,6 +3115,15 @@ class SinglePlanner(EmptyPlanner):
                     scene_fingerprint=self.scene_fingerprint,scene_handle=reply['scene_handle'],objects=reply.get('objects'),
                     upload_s=time.monotonic()-started),'scene-upload.json')
             return entry['handle']
+    def scene_upload_world(self):
+        """The task scene as one upload value; with binary frames every worker's upload shares its encoding."""
+        world=self.scene_world
+        if not compact_context.enabled(getattr(self,'site',None)):return world
+        kept=getattr(self,'_scene_shared',None)
+        if kept is None or kept[0] is not world:
+            from ..binary_frames import Shared
+            kept=self._scene_shared=(world,Shared(world))
+        return kept[1]
     def start_scene_uploads(self,folder,cancelled=None):
         """early_scene_upload: upload the task scene to every live worker now, in parallel.
 
@@ -3132,9 +3143,18 @@ class SinglePlanner(EmptyPlanner):
     def with_scene_handle(self,request,client,folder,cancelled=None):
         """The request with this task's world replaced by the worker's scene handle."""
         if (self.scene_world is None or request.get('world') is not self.scene_world or
-                request.get('scene_fingerprint')!=self.scene_fingerprint):return request
+                request.get('scene_fingerprint')!=self.scene_fingerprint):return self.with_scene_delta(request,client,folder,cancelled)
         handle=self.scene_handle(client,folder,cancelled)
-        return {**{k:v for k,v in request.items() if k!='world'},'scene_handle':handle}
+        return {**{k:v for k,v in request.items() if k!='world'},'scene_handle':handle,**compact_context.fields(getattr(self,'site',None),request)}
+    def with_scene_delta(self,request,client,folder,cancelled=None):
+        """compact_check_context: a world that is the uploaded scene but for a few objects goes as that change."""
+        uploaded,world=self.scene_world,request.get('world')
+        if uploaded is None or not isinstance(world,list) or request.get('scene_fingerprint')==self.scene_fingerprint:return request
+        fields=compact_context.fields(getattr(self,'site',None),request)
+        delta=compact_context.scene_delta(uploaded,world) if fields else None
+        if delta is None:return request
+        handle=self.scene_handle(client,folder,cancelled)
+        return {**{k:v for k,v in request.items() if k!='world'},'scene_handle':handle,'scene_delta':delta,**fields}
     # -- 5d: job cache (user decision P) -------------------------------------------
     def config_digest(self):
         site=getattr(self,'site',None) or {}
@@ -7370,6 +7390,9 @@ class SinglePlanner(EmptyPlanner):
         self.start_main_worker(folder)
         try:
             self.acquire_workers(folder,boxes)
+            # compact_check_context: the uploads run beside the start check and the target's rest check (same
+            # handles; a target that changes the scene registers and uploads its own, as before).
+            if self.site.get('early_scene_upload') and compact_context.enabled(self.site):self.start_scene_uploads(folder,cancelled)
             lap('acquire_workers')
             from .site_layout import check_layout_start
             check_layout_start(self,q,world,boxes,folder,cancelled)
@@ -7933,6 +7956,7 @@ class SinglePlanner(EmptyPlanner):
         if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':needed.append('adaptive_per_body_constraints')
         if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':needed.append('adaptive_rule_link_transforms')
         if near_pairs.fields(self.site):needed.append('adaptive_near_pairs_v1')
+        if compact_context.enabled(self.site):needed+=compact_context.CAPABILITIES
         if self.site.get('defer_pilz_solution_check'):needed+=['pilz_solution_check_deferral','single_carton_output_check_deferral']
         if self.site.get('prepare_implementation','PYTHON')=='NATIVE_LIBRARY':
             from . import native_prepare

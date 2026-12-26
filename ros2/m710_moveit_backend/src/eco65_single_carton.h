@@ -7,6 +7,8 @@
 #include <vector>
 #include "native_robot.h"
 #include "native_deadline.h"
+#include "pair_permissions.h"
+#include <memory>
 namespace m710 {
 // Physical contact permission is confined to source-bound terminal skirts and
 // a named box. Loaded support permission is source-bound with a penetration
@@ -33,7 +35,7 @@ class SingleCartonContact {
   // Loaded: the seal conditions use target^-1 * flange_cad, which is fixed;
   // their result is computed once with the unchanged code.
   J loaded_seal_;
-  J allowed_;
+  PairPermissions allowed_;
   Eigen::Vector3d workspace_lo_,workspace_hi_;
   static Eigen::Vector3d vec(const J& j) {
     if(j.size()!=3)throw std::runtime_error("SINGLE_CARTON_INVALID_VECTOR");
@@ -67,8 +69,12 @@ class SingleCartonContact {
   }
  public:
   // The collision permissions this request implies (identical to the list a request must carry).
-  const J& allowedPairs() const {return allowed_;}
-  explicit SingleCartonContact(const J& req,NativeDeadlinePtr deadline={}):spec_(req.at("single_carton_contact")),deadline_(std::move(deadline)) {
+  J allowedPairs() const {return allowed_.json();}
+  const PairPermissions& permissions() const {return allowed_;}
+  // `index`: the request's world by id when the caller keeps it (an uploaded scene); otherwise built from req["world"].
+  explicit SingleCartonContact(const J& req,NativeDeadlinePtr deadline={},const WorldIndex* index=nullptr):spec_(req.at("single_carton_contact")),deadline_(std::move(deadline)) {
+    std::unique_ptr<WorldIndex> own;if(!index) {own=std::make_unique<WorldIndex>(req.at("world"));index=own.get();}
+    const WorldIndex& world=*index;
     if(req.at("identity").value("policy_scope",std::string())!="PHYSICAL_SINGLE_CARTON" || req.contains("process_policy"))
       throw std::runtime_error("SINGLE_CARTON_SCOPE_INVALID");
     const auto& g=spec_.at("geometry");const std::string target=spec_.at("target_id");
@@ -120,11 +126,11 @@ class SingleCartonContact {
        (!partial && !measured && !measured_side && (patch_center_.head<2>().norm()>1e-7 || (patch_half_-half_.head<2>()).norm()>1e-9)))
       throw std::runtime_error("SINGLE_CARTON_FACE_NOT_BOUND_TO_BOX");
     bool target_found=false;
-    for(const auto& b:req.at("world"))if(b.at("id")==target) {
+    for(const J* row:world.at(target)) {const J& b=*row;
       target_found=b.at("pose")==spec_.at("target_pose") && b.at("size")==spec_.at("size_m");
     }
     if(!target_found)throw std::runtime_error("SINGLE_CARTON_TARGET_WORLD_MISMATCH");
-    J allowed=J::array({J::array({"base_link","robot_mount_plate"})});J lips=J::array();
+    PairPermissions allowed;allowed.add("base_link","robot_mount_plate");J lips=J::array();
     const auto ids=spec_.at("active_ids");
     const auto connected=g.at("connected_cup_ids");
     // Legacy requests retain their exact sealing-only permission. The new
@@ -145,7 +151,7 @@ class SingleCartonContact {
       throw std::runtime_error("SINGLE_CARTON_UNVERIFIED_PASSIVE_CONTACT");
     for(const auto& id:contact_ids) {
       const auto lip=g.at("terminal_band_by_contour").at(id.get<std::string>());lips.push_back(lip);
-      if(contact_||loaded_)allowed.push_back(J::array({target,lip}));
+      if(contact_||loaded_)allowed.add(target,lip.get<std::string>());
       bool found=false;
       for(const auto& c:g.at("contours"))if(c.at("id")==id) {
         if(c.at("points_m").size()<3)throw std::runtime_error("SINGLE_CARTON_EMPTY_CAD_SEAL");
@@ -180,7 +186,7 @@ class SingleCartonContact {
              (adjacent ? std::abs(support_normal.z())>std::sin(10.*M_PI/180.) : support_normal.z()<std::cos(10.*M_PI/180.)))
             throw std::runtime_error("SINGLE_CARTON_SUPPORT_NORMAL_INVALID");
         } else top=support.at("top_world_m");
-        for(const auto& object:req.at("world"))if(object.at("id")==id) {
+        for(const J* row:world.at(id)) {const J& object=*row;
           if(inclined && (object.value("category",std::string())!=(adjacent?"adjacent_contact":"confirmed_stack_support") ||
               object.value("supports_target_id",std::string())!=target ||
               object.value("support_basis",std::string()).empty() ||
@@ -193,7 +199,7 @@ class SingleCartonContact {
         }
         if(!found)throw std::runtime_error("SINGLE_CARTON_SUPPORT_UNKNOWN");
         support_planes_.emplace_back(support_normal,top);
-        allowed.push_back(J::array({target,id}));
+        allowed.add(target,id);
       }
     } else if(!spec_.at("supports").empty())throw std::runtime_error("SINGLE_CARTON_UNLOADED_SUPPORT_EXCEPTION");
     // payload_support_record_only (user decision 2026-12-07 "与支撑体的碰撞，只记录，不否决",
@@ -217,7 +223,7 @@ class SingleCartonContact {
         if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second)
           throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_INVALID");
         bool found=false;
-        for(const auto& object:req.at("world"))if(object.at("id")==oid) {
+        for(const J* row:world.at(oid)) {const J& object=*row;
           const std::string category=object.value("category",std::string());
           // An adjacent-contact object is a support body here only as an
           // unresolved rest-overlap piece (a measured touching neighbour's
@@ -228,7 +234,7 @@ class SingleCartonContact {
           found=true;
         }
         if(!found)throw std::runtime_error("SINGLE_CARTON_PAYLOAD_SUPPORT_OBJECT_UNKNOWN");
-        allowed.push_back(J::array({target,oid}));
+        allowed.add(target,oid.get<std::string>());
       }
     }
     // payload_neighbour_record_only (user decision 2026-12-10 "脱垛段允许被抓箱与其临箱接触，这可以解决
@@ -261,7 +267,7 @@ class SingleCartonContact {
         if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second)
           throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_INVALID");
         bool found=false;
-        for(const auto& object:req.at("world"))if(object.at("id")==oid) {
+        for(const J* row:world.at(oid)) {const J& object=*row;
           const std::string role=object.value("role",std::string());
           const bool lift_part=lift && object.value("category",std::string())=="site_layout_cad" && (role=="LIFT_TOP" || role=="LIFT_INTERIOR");
           if(!lift_part && !kinds.count(object.value("category",std::string())))
@@ -269,7 +275,7 @@ class SingleCartonContact {
           found=true;
         }
         if(!found)throw std::runtime_error("SINGLE_CARTON_PAYLOAD_NEIGHBOUR_OBJECT_UNKNOWN");
-        allowed.push_back(J::array({target,oid}));
+        allowed.add(target,oid.get<std::string>());
       }
     }
     // neighbor_lip_contact (user decision 2026-11-24, "允许吸盘碰到邻箱"): the
@@ -307,15 +313,16 @@ class SingleCartonContact {
           all_lips.push_back(body);
         }
       }
+      const int lip_list=allowed.list(all_lips);
       for(const auto& oid:nl.at("object_ids")) {
         bool found=false;
-        for(const auto& object:req.at("world"))if(object.at("id")==oid) {
+        for(const J* row:world.at(oid)) {const J& object=*row;
           if(oid==target || !kinds.count(object.value("category",std::string())))
             throw std::runtime_error("SINGLE_CARTON_NEIGHBOR_LIP_OBJECT_INVALID");
           found=true;
         }
         if(!found)throw std::runtime_error("SINGLE_CARTON_NEIGHBOR_LIP_OBJECT_UNKNOWN");
-        for(const auto& lip:all_lips)allowed.push_back(J::array({oid,lip}));
+        allowed.addProduct(oid.get<std::string>(),lip_list);
       }
     }
     // target_cup_approach_contact (user decision 2026-11-25, "吸盘是柔性的，所以只
@@ -333,7 +340,7 @@ class SingleCartonContact {
       for(const auto& id:connected)cups.push_back(g.at("terminal_band_by_contour").at(id.get<std::string>()));
       if(g.contains("cup_body_by_contour"))
         for(const auto& id:connected)cups.push_back(g.at("cup_body_by_contour").at(id.get<std::string>()));
-      for(const auto& cup:cups)allowed.push_back(J::array({target,cup}));
+      for(const auto& cup:cups)allowed.add(target,cup);
     }
     // layout_lip_contact (user decision 2026-12-17, option a "吸盘唇边对固定 layout 零件的间隙要求放宽",
     // job 7d6819a1: the approach to the fifth layer passed 1.496 mm of 1.5 mm from side panel
@@ -350,14 +357,15 @@ class SingleCartonContact {
         throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_OBJECT_INVALID");
       std::vector<std::string> layout_lips;
       for(const auto& id:connected)layout_lips.push_back(g.at("terminal_band_by_contour").at(id.get<std::string>()));
+      const int layout_list=allowed.list(layout_lips);
       std::set<std::string> named,layout_ids,other_ids;
-      for(const auto& object:req.at("world"))
+      for(const auto& object:world.world())
         (object.value("category",std::string())=="site_layout_cad"?layout_ids:other_ids).insert(object.at("id").get<std::string>());
       for(const auto& oid:ll.at("object_ids")) {
         if(!oid.is_string() || oid==target || !named.insert(oid.get<std::string>()).second || other_ids.count(oid.get<std::string>()))
           throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_OBJECT_INVALID");
         if(!layout_ids.count(oid.get<std::string>()))throw std::runtime_error("SINGLE_CARTON_LAYOUT_LIP_OBJECT_UNKNOWN");
-        for(const auto& lip:layout_lips)allowed.push_back(J::array({oid,lip}));
+        allowed.addProduct(oid.get<std::string>(),layout_list);
       }
     }
     // allowed_pairs_native_v1 (user decision 2026-12-17 "按此方案做", on the proposal to derive the pair list
@@ -365,9 +373,9 @@ class SingleCartonContact {
     // NATIVE_FROM_SPEC carries no allowed_pairs; the worker derives them here (allowedPairs()) at its entry
     // and puts them into the request, so every later reader, and this check, sees the derived list.
     // A request carrying a list keeps the unchanged exact comparison.
-    allowed_=allowed;
+    allowed_=std::move(allowed);
     if(req.contains("allowed_pairs")) {
-      if(req.at("allowed_pairs")!=allowed)throw std::runtime_error("SINGLE_CARTON_EXTRA_COLLISION_PERMISSION");
+      if(!allowed_.equals(req.at("allowed_pairs")))throw std::runtime_error("SINGLE_CARTON_EXTRA_COLLISION_PERMISSION");
     } else if(req.value("allowed_pairs_source",std::string())!="NATIVE_FROM_SPEC")
       throw std::runtime_error("SINGLE_CARTON_ALLOWED_PAIRS_MISSING");
     normal_cad_=vec(spec_.at("geometry").at("normal_cad"));

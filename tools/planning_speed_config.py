@@ -1,18 +1,23 @@
 """Write a copy of a field configuration with the 2026-12-26 planning-speed options, and print its path.
 
 usage: python tools/planning_speed_config.py CONFIG OUTPUT
-- adaptive_near_pairs on (needs native ``adaptive_near_pairs_v1``: install/moveit-dev31);
+- adaptive_near_pairs on (needs native ``adaptive_near_pairs_v1``);
+- compact_check_context on (needs native ``compact_check_context_v1``: install/moveit-dev32);
+- binding_track_reuse on (round 4 task 3.3, user decision D12 of 2026-12-06; the later field configurations lost it):
+  a layout file whose device, inode, size, mtime and ctime are unchanged is not hashed again for every plan;
 - transfer_line_coarse_check removed: its samples are a subset of the line check that follows, which with
   near pairs costs less than the subset. Same verdicts. Physical acceptance NOT_RUN."""
 import json
 import sys
 from pathlib import Path
 
-BASIS = 'user 2026-12-26 planning speed; docs/evidence/20261226_near_pairs'
+BASIS = 'user 2026-12-26 planning speed; docs/evidence/20261226_near_pairs, docs/evidence/20261226_compact_context'
 
 
 def switched_on(config):
     config['adaptive_near_pairs'] = dict(within_m=.05, basis=BASIS)
+    config['compact_check_context'] = dict(basis=BASIS)
+    config.setdefault('binding_track_reuse', dict(mode='REUSE_WHILE_DEV_INO_SIZE_MTIME_NS_CTIME_NS_UNCHANGED', basis=BASIS))
     config.pop('transfer_line_coarse_check', None)
     return config
 

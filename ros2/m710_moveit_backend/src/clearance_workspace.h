@@ -14,6 +14,7 @@
 #include <tuple>
 #include "native_deadline.h"
 #include "native_timing.h"
+#include "workspace_base.h"
 
 namespace m710 {
 // FCL 0.7 computeAABB expands every rotated shape to a radius cube. Transform
@@ -28,7 +29,7 @@ inline fcl::AABBd conservativeWorldBounds(const fcl::CollisionObjectd& object) {
 }
 // Reuse MoveIt's unpadded FCL assets. Mutable objects and the world snapshot are
 // owned by one candidate; Clearance serializes access (including OMPL threads).
-class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
+class ClearanceWorkspace : private collision_detection::CollisionEnvFCL, public WorkspaceBase {
   using Clock=std::chrono::steady_clock;
   static double elapsed(Clock::time_point t) {return std::chrono::duration<double>(Clock::now()-t).count();}
   using BodyType=collision_detection::BodyType;
@@ -99,12 +100,14 @@ class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
   }
   // Robot convex solids are immutable for the model's lifetime: build each once
   // per process (keyed by link, shape index and mesh) and share it read-only.
+public:
   static std::shared_ptr<fcl::Convexd> buildConvex(const shapes::Mesh* mesh) {
     auto vertices=std::make_shared<std::vector<fcl::Vector3d>>();auto faces=std::make_shared<std::vector<int>>();
     for(size_t i=0;i<mesh->vertex_count;++i)vertices->emplace_back(mesh->vertices[3*i],mesh->vertices[3*i+1],mesh->vertices[3*i+2]);
     for(size_t i=0;i<mesh->triangle_count;++i){faces->push_back(3);for(int k=0;k<3;++k)faces->push_back(mesh->triangles[3*i+k]);}
     return std::make_shared<fcl::Convexd>(vertices,mesh->triangle_count,faces,true);
   }
+private:
   // workspace_pair_cache (2-second planning, 2026-11-23): the filtered pair list
   // of a workspace, kept per process for a key that fixes every input of the
   // filter (scene fingerprint, allowed pairs, attachment id and touch links,
@@ -249,16 +252,6 @@ public:
   static std::shared_ptr<fcl::Convexd> robotConvex(const moveit::core::LinkModel* link,size_t shape,const shapes::Mesh* mesh) {
     return cachedConvex(link,shape,mesh);
   }
-  struct Stats {
-    size_t queries=0, aabb_tests=0, aabb_skips=0, narrow_calls=0, self_narrow=0, world_narrow=0;
-    size_t prepared_objects=0, eligible_pairs=0, exempt_pairs=0, hierarchy_nodes_visited=0;
-    size_t proxy_constant_cleared=0, proxy_group_cleared=0, proxy_sphere_cleared=0, proxy_unvisited_cleared=0,
-           exact_candidates=0, states_with_exact=0;
-    double prepare_s=0, geometry_prepare_s=0, pair_filter_s=0, update_s=0, broad_s=0, narrow_s=0, self_s=0, world_s=0;
-    const char* pair_cache="OFF";
-  } stats;
-  std::map<std::string,Stats> phases;
-  struct Failure {std::string a,b;double distance=0,limit=0;bool self=false;std::string reason;};
   ClearanceWorkspace(const collision_detection::CollisionEnvFCL& env,
       const planning_scene::PlanningSceneConstPtr& scene,
       const std::function<double(const std::string&,BodyType,const std::string&,BodyType)>& required,
@@ -432,27 +425,8 @@ public:
   // exactly |dq_j|. Going up adds the joint-origin translation (and, for a
   // prismatic joint, its largest travel), so `reach` bounds every
   // configuration. Returns the planning-variable mask that moves the set.
-  unsigned leverOf(const moveit::core::LinkModel* link,double rho,std::vector<double>& lever) const {
-    lever.assign(adaptive_joints_.size(),0.);unsigned mask=0;double reach=rho;
-    for(const auto* l=link;l;l=l->getParentLinkModel()) {
-      const auto* j=l->getParentJointModel();if(!j)break;
-      const auto type=j->getType();
-      if(type!=moveit::core::JointModel::FIXED && type!=moveit::core::JointModel::REVOLUTE && type!=moveit::core::JointModel::PRISMATIC)
-        throw std::runtime_error("ADAPTIVE_AUDIT_UNSUPPORTED_JOINT_TYPE");
-      const auto it=std::find(adaptive_joints_.begin(),adaptive_joints_.end(),j->getName());
-      if(it!=adaptive_joints_.end()) {
-        const size_t v=it-adaptive_joints_.begin();mask|=1u<<v;
-        lever[v]=type==moveit::core::JointModel::PRISMATIC?1.:reach;
-      }
-      reach+=l->getJointOriginTransform().translation().norm();
-      if(type==moveit::core::JointModel::PRISMATIC) {
-        const auto& b=j->getVariableBounds().at(0);
-        if(!b.position_bounded_)throw std::runtime_error("ADAPTIVE_AUDIT_UNBOUNDED_PRISMATIC");
-        reach+=std::max(std::abs(b.min_position_),std::abs(b.max_position_));
-      }
-    }
-    if(!std::isfinite(reach))throw std::runtime_error("ADAPTIVE_AUDIT_UNBOUNDED_LEVER");
-    return mask;
+  unsigned leverOf(const moveit::core::LinkModel* link,double rho,std::vector<double>& lever) const override {
+    return WorkspaceBase::leverOf(adaptive_joints_,link,rho,lever);
   }
   void prepareAdaptive(const std::string& group_name) {
     const auto* group=context_.getRobotModel()->getJointModelGroup(group_name);
@@ -482,29 +456,29 @@ public:
     recorded_.assign(pairs_.size(),std::numeric_limits<double>::quiet_NaN());recorded_touched_.clear();
     adaptive_=true;
   }
-  bool adaptive() const {return adaptive_;}
-  void perBodyConstraints(bool on) {if(on&&!adaptive_)throw std::runtime_error("ADAPTIVE_AUDIT_NOT_PREPARED");per_body_=on;}
-  bool perBody() const {return per_body_;}
-  double marginCap() const {return margin_cap_;}
+  bool adaptive() const override {return adaptive_;}
+  void perBodyConstraints(bool on) override {if(on&&!adaptive_)throw std::runtime_error("ADAPTIVE_AUDIT_NOT_PREPARED");per_body_=on;}
+  bool perBody() const override {return per_body_;}
+  double marginCap() const override {return margin_cap_;}
   // adaptive_near_pair_m (2026-12-26, PER_BODY only): a pair whose lower bound
   // is within near_m of its limit at an anchor is not merged into the shared
   // constraints; it keeps its own margin, lever and anchor. Where the carton
   // travels along a neighbour one or two such pairs fail their proof at almost
   // every sample, and the complete check of all pairs was repeated for them.
   // nearPairsHold() then repeats the exact check of exactly these pairs.
-  void nearPairs(double near_m) {
+  void nearPairs(double near_m) override {
     if(!per_body_||!hierarchical_)throw std::runtime_error("ADAPTIVE_NEAR_PAIRS_SCOPE_INVALID");
     if(!std::isfinite(near_m)||near_m<.002||near_m>margin_cap_)throw std::runtime_error("ADAPTIVE_NEAR_PAIR_M_INVALID");
     near_m_=near_m;near_.clear();
   }
-  bool nearPairsOn() const {return near_m_>0.;}
-  double nearPairs() const {return near_m_;}
-  size_t nearPairCount() const {return near_.size();}
+  bool nearPairsOn() const override {return near_m_>0.;}
+  double nearPairs() const override {return near_m_;}
+  size_t nearPairCount() const override {return near_.size();}
   // To be asked only at a sample the shared constraints prove. True when every
   // near pair passes at `q` (`state` holds q): proven from its own anchor, or
   // checked here with check()'s distance query and acceptance on the same body
   // poses, which makes q its anchor. False: the caller runs the complete check.
-  bool nearPairsHold(moveit::core::RobotState& state,const std::vector<double>& q,double epsilon,size_t& rechecked,double& minimum_lower) {
+  bool nearPairsHold(moveit::core::RobotState& state,const std::vector<double>& q,double epsilon,size_t& rechecked,double& minimum_lower) override {
     bool current=false;
     for(auto& near:near_) {
       double moved=0.;for(size_t v=0;v<q.size();++v)moved+=near.c[v]*std::abs(q[v]-near.anchor[v]);
@@ -539,24 +513,12 @@ public:
     }
     return true;
   }
-  const std::vector<std::string>& adaptiveJoints() const {return adaptive_joints_;}
+  const std::vector<std::string>& adaptiveJoints() const override {return adaptive_joints_;}
   // While on, every exact FCL distance of check() is kept for the next
   // adaptiveConstraints(); FCL starts from limit+cap+1 mm instead of
   // limit+1 mm, so the returned value is min(true distance, that start).
   // A distance below the limit is the same either way: decisions unchanged.
-  void recording(bool on) {recording_=on&&adaptive_;}
-  struct Constraint {double margin;std::vector<double> c;};
-  // True only when every constraint keeps margin - sum_v c_v*|q_v-anchor_v| >= epsilon.
-  static bool provenClear(const std::vector<Constraint>& constraints,const std::vector<double>& q,
-                          const std::vector<double>& anchor,double epsilon) {
-    if(q.size()!=anchor.size())return false;
-    for(const auto& c:constraints) {
-      if(c.c.size()!=q.size())return false;
-      double moved=0.;for(size_t v=0;v<q.size();++v)moved+=c.c[v]*std::abs(q[v]-anchor[v]);
-      if(!(c.margin-moved>=epsilon))return false;
-    }
-    return true;
-  }
+  void recording(bool on) override {recording_=on&&adaptive_;}
   // Test access: the per-joint displacement bound of one moving body, and its current FCL object.
   size_t movingBodies() const {return moving_;}
   double displacementBound(size_t body,const std::vector<double>& dq) const {
@@ -571,7 +533,7 @@ public:
   // a moving pair, the moving side against static). The lower bound of a
   // pair is the largest of its body-sphere distance, its conservative AABB
   // distance and the exact distance computed by this state's check.
-  void adaptiveConstraints(std::vector<Constraint>& out,double& minimum_lower,const std::vector<double>& anchor={}) {
+  void adaptiveConstraints(std::vector<Constraint>& out,double& minimum_lower,const std::vector<double>& anchor={}) override {
     if(!adaptive_)throw std::runtime_error("ADAPTIVE_AUDIT_NOT_PREPARED");
     if(per_body_)return adaptiveConstraintsPerBody(out,minimum_lower,anchor);
     out.clear();minimum_lower=max_limit_+margin_cap_;
@@ -640,17 +602,6 @@ public:
   // merged by margin band (kPerBodyBands): one constraint per band with the
   // band's smallest margin and the element-wise largest lever, which bounds
   // every member it replaces.
-  static constexpr double kPerBodyBands[4]={.001,.003,.01,.025};
-  static void mergeByBand(const std::vector<Constraint>& members,std::vector<Constraint>& out) {
-    Constraint band[5];bool used[5]={false,false,false,false,false};
-    for(const auto& c:members) {
-      int k=0;while(k<4 && c.margin>=kPerBodyBands[k])++k;
-      if(!used[k]){band[k]=c;used[k]=true;continue;}
-      band[k].margin=std::min(band[k].margin,c.margin);
-      for(size_t v=0;v<c.c.size();++v)band[k].c[v]=std::max(band[k].c[v],c.c[v]);
-    }
-    for(int k=0;k<5;++k)if(used[k])out.push_back(std::move(band[k]));
-  }
   void adaptiveConstraintsPerBody(std::vector<Constraint>& out,double& minimum_lower,const std::vector<double>& anchor) {
     near_.clear();if(near_m_>0.&&anchor.size()!=adaptive_joints_.size())throw std::runtime_error("ADAPTIVE_NEAR_PAIRS_NEED_THE_ANCHOR");
     out.clear();minimum_lower=max_limit_+margin_cap_;
@@ -717,7 +668,7 @@ public:
       mergeByBand(members,out);
     }
   }
-  bool check(const moveit::core::RobotState& state,Failure& failure,const std::string& phase) {
+  bool check(const moveit::core::RobotState& state,Failure& failure,const std::string& phase) override {
     auto expired=[&](){if(!nativeExpired(deadline_))return false;
       failure.reason="NATIVE_ABSOLUTE_DEADLINE_EXPIRED";failure.distance=std::numeric_limits<double>::quiet_NaN();return true;};
     if(expired())return false;
@@ -850,6 +801,6 @@ public:
     }
     finish_broad();return true;
   }
-  bool tightBounds() const {return tight_bounds_;}
+  bool tightBounds() const override {return tight_bounds_;}
 };
 }

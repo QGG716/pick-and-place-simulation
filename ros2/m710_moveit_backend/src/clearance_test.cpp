@@ -703,7 +703,7 @@ std::vector<std::vector<double>> sampledStates(const std::vector<std::vector<dou
   return out;
 }
 struct Walk {bool valid=true;long first=-1;std::string a,b;double distance=0;size_t checked=0,near=0;};
-Walk walkPath(const planning_scene::PlanningScenePtr& s,m710::ClearanceWorkspace& w,const std::vector<std::vector<double>>& samples,bool adaptive) {
+Walk walkPath(const planning_scene::PlanningScenePtr& s,m710::WorkspaceBase& w,const std::vector<std::vector<double>>& samples,bool adaptive) {
   Walk out;std::vector<m710::ClearanceWorkspace::Constraint> cs;std::vector<double> anchor;bool anchored=false;
   w.recording(adaptive);auto state=s->getCurrentState();
   for(size_t k=0;k<samples.size();++k) {
@@ -883,9 +883,71 @@ J adaptiveCases() {
   out["status"]="PASS";return out;
 }
 
+// check_context COMPACT (2026-12-26): CompactWorkspace against ClearanceWorkspace (EXACT) in random scenes with
+// permitted pairs, an attached body, limits by pair and search reserves: same pair counts, decisions, first
+// failing pair, distance and limit; the same adaptive walks, with and without near pairs.
+J compactCases() {
+  J out;out["mode"]="compact";out["scope"]="synthetic implementation checks only";
+  using collision_detection::BodyType;namespace BodyTypes=collision_detection::BodyTypes;
+  auto required=[](const std::string& a,BodyType ta,const std::string& b,BodyType tb){
+    if(ta==BodyTypes::WORLD_OBJECT||tb==BodyTypes::WORLD_OBJECT)return .003;   // one limit for the world, as the physical policy
+    return ta==BodyTypes::ROBOT_ATTACHED||tb==BodyTypes::ROBOT_ATTACHED?.004:(a=="tool"||b=="tool"?.005:.002);};
+  std::mt19937 rng(20261226);std::uniform_real_distribution<double> u(-1.,1.);
+  size_t states=0,valid=0,invalid=0,walks=0,walk_failures=0,near=0,exempt=0;
+  for(int layout=0;layout<24;++layout) {
+    auto s=layout%2?armScene():twoJointScene();const std::string hand=layout%2?"tool":"tip2";
+    for(int k=0;k<20;++k) {
+      const double r=.35+.6*std::abs(u(rng)),t=3.1*u(rng);
+      auto o=obstacle("o"+std::to_string(k),r*std::cos(t),r*std::sin(t),layout%2?.5*u(rng)+.3:.2*u(rng),.02+.05*std::abs(u(rng)),.02+.05*std::abs(u(rng)),.02+.1*std::abs(u(rng)));
+      Eigen::Quaterniond q(u(rng),u(rng),u(rng),u(rng));q.normalize();
+      auto& p=o.primitive_poses[0];p.orientation.x=q.x();p.orientation.y=q.y();p.orientation.z=q.z();p.orientation.w=q.w();s->processCollisionObjectMsg(o);
+    }
+    const auto world=std::make_shared<const m710::StaticWorld>(*s);
+    std::string removed;
+    if(layout%3) {
+      moveit_msgs::msg::AttachedCollisionObject a;a.link_name=hand;a.object=obstacle("o0",.08,0,0,.1,.06,.05);a.object.header.frame_id=hand;a.touch_links={hand};
+      removed="o0";s->getWorldNonConst()->removeObject(removed);require(s->processAttachedCollisionObjectMsg(a),"COMPACT_ATTACH");
+    }
+    m710::PairPermissions permitted;auto& acm=s->getAllowedCollisionMatrixNonConst();
+    auto permit=[&](const std::string& a,const std::string& b){permitted.add(a,b);acm.setEntry(a,b,true);};
+    for(int k=1;k<5;++k)permit("o"+std::to_string(k),hand);
+    permit("o5",layout%2?"link3":"tip");if(!removed.empty()) {permit("o6",removed);permit(removed,layout%2?"link3":"tip");}
+    const double payload_reserve=layout%4==1?.01:0.,object_reserve=layout%4==2?.008:0.;std::set<std::string> reserved;if(object_reserve>0)reserved={"o7","o8"};
+    const auto* fcl=dynamic_cast<const collision_detection::CollisionEnvFCL*>(s->getCollisionEnvUnpadded().get());require(fcl,"FCL_ENV");
+    m710::ClearanceWorkspace full(*fcl,s,required,true,payload_reserve,{},true,false,"manipulator","",reserved,object_reserve);
+    m710::CompactWorkspace compact(s->getCurrentState(),world,required,"compact-test",permitted,removed,payload_reserve,{},"manipulator",reserved,object_reserve);
+    require(full.stats.eligible_pairs==compact.stats.eligible_pairs && full.stats.exempt_pairs==compact.stats.exempt_pairs,"COMPACT_PAIR_COUNT_DIFFERS");exempt+=compact.stats.exempt_pairs;
+    auto state=s->getCurrentState();const auto* group=s->getRobotModel()->getJointModelGroup("manipulator");
+    auto random_q=[&]() {std::vector<double> q;for(const auto* j:group->getActiveJointModels()) {
+      const auto& b=j->getVariableBounds()[0];q.push_back(b.min_position_+(.5+.5*u(rng))*(b.max_position_-b.min_position_));}return q;};
+    for(int k=0;k<400;++k) {
+      state.setJointGroupPositions("manipulator",random_q());state.update();
+      m710::WorkspaceBase::Failure fe,fc;const std::string phase=k%2?"output":"search";
+      const bool e=full.check(state,fe,phase),c=compact.check(state,fc,phase);require(e==c,"COMPACT_DECISION_DIFFERS");
+      if(!e)require(fe.a==fc.a&&fe.b==fc.b&&fe.distance==fc.distance&&fe.limit==fc.limit,"COMPACT_FAILURE_DIFFERS");
+      ++states;(e?valid:invalid)++;
+    }
+    m710::CompactWorkspace single(s->getCurrentState(),world,required,"compact-test",permitted,removed,payload_reserve,{},"manipulator",reserved,object_reserve);
+    single.perBodyConstraints(true);compact.perBodyConstraints(true);compact.nearPairs(.05);
+    for(int k=0;k<12;++k) {
+      auto a=random_q(),b=random_q();for(size_t i=0;i<b.size();++i)b[i]=a[i]+.3*(b[i]-a[i]);
+      const auto samples=sampledStates({a,b},.02);
+      const auto exact=walkPath(s,full,samples,false);const auto plain=walkPath(s,single,samples,true);
+      const auto banded=walkPath(s,compact,samples,true);
+      for(const auto& w:{plain,banded})
+        require(w.valid==exact.valid&&w.first==exact.first&&w.a==exact.a&&w.b==exact.b&&w.distance==exact.distance,"COMPACT_WALK_DIFFERS");
+      ++walks;walk_failures+=!exact.valid;near+=banded.near;
+    }
+  }
+  require(valid>500 && invalid>500 && walk_failures>20 && walk_failures<walks && exempt>0,"COMPACT_CASES_MUST_COVER_BOTH_OUTCOMES");
+  out["decision_equivalence"]={{"states",states},{"valid",valid},{"invalid",invalid},{"walks",walks},{"walks_refused",walk_failures},{"near_pair_samples",near},{"status","PASS"}};
+  out["status"]="PASS";return out;
+}
+
 int main(int argc,char** argv) {
   const std::string mode=argc>1?argv[1]:"optimized";rclcpp::init(argc,argv);
   if(mode=="two_level") {auto result=twoLevelCases();std::cout<<result.dump(2)<<std::endl;rclcpp::shutdown();return 0;}
+  if(mode=="compact") {auto result=compactCases();std::cout<<result.dump(2)<<std::endl;rclcpp::shutdown();return 0;}
   if(mode=="adaptive") {auto result=adaptiveCases();std::cout<<result.dump(2)<<std::endl;rclcpp::shutdown();return 0;}
   J out;out["mode"]=mode;out["scope"]="synthetic implementation checks only";out["threshold_cases"]=J::array();
   controlledRepeatedPathCases(out);

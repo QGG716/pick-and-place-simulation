@@ -1,0 +1,196 @@
+{
+ "full_against_compact": {
+  "dcfaf2c8": {
+   "cases": 95,
+   "of": 95,
+   "requests_without_a_scene": 0,
+   "scenes": 1,
+   "changed_worlds": 13,
+   "identical": 95,
+   "refused": 20,
+   "wall_s": {
+    "validate/path": {
+     "FULL": [
+      0.3105,
+      0.7159
+     ],
+     "COMPACT": [
+      0.1005,
+      0.3405
+     ]
+    },
+    "validate": {
+     "FULL": [
+      0.1353,
+      0.187
+     ],
+     "COMPACT": [
+      0.0205,
+      0.1427
+     ]
+    },
+    "plan": {
+     "FULL": [
+      0.167,
+      0.3088
+     ],
+     "COMPACT": [
+      0.0843,
+      0.1011
+     ]
+    }
+   }
+  },
+  "c210619f": {
+   "cases": 108,
+   "of": 108,
+   "requests_without_a_scene": 0,
+   "scenes": 2,
+   "changed_worlds": 23,
+   "identical": 108,
+   "refused": 23,
+   "wall_s": {
+    "validate/path": {
+     "FULL": [
+      0.2357,
+      0.4153
+     ],
+     "COMPACT": [
+      0.0981,
+      0.2593
+     ]
+    },
+    "validate": {
+     "FULL": [
+      0.1014,
+      0.1505
+     ],
+     "COMPACT": [
+      0.0178,
+      0.1068
+     ]
+    },
+    "plan": {
+     "FULL": [
+      0.1421,
+      0.2058
+     ],
+     "COMPACT": [
+      0.0717,
+      0.095
+     ]
+    }
+   }
+  },
+  "576e24d8": {
+   "cases": 154,
+   "of": 154,
+   "requests_without_a_scene": 0,
+   "scenes": 1,
+   "changed_worlds": 19,
+   "identical": 154,
+   "refused": 22,
+   "wall_s": {
+    "validate/path": {
+     "FULL": [
+      0.1631,
+      0.233
+     ],
+     "COMPACT": [
+      0.0755,
+      0.1743
+     ]
+    },
+    "validate": {
+     "FULL": [
+      0.0807,
+      0.1045
+     ],
+     "COMPACT": [
+      0.0148,
+      0.0784
+     ]
+    },
+    "plan": {
+     "FULL": [
+      0.1022,
+      0.125
+     ],
+     "COMPACT": [
+      0.061,
+      0.0706
+     ]
+    }
+   }
+  },
+  "bcd727a2": {
+   "cases": 152,
+   "of": 152,
+   "requests_without_a_scene": 0,
+   "scenes": 2,
+   "changed_worlds": 13,
+   "identical": 152,
+   "refused": 31,
+   "wall_s": {
+    "validate/path": {
+     "FULL": [
+      0.2324,
+      0.4039
+     ],
+     "COMPACT": [
+      0.0988,
+      0.25
+     ]
+    },
+    "validate": {
+     "FULL": [
+      0.0986,
+      0.1561
+     ],
+     "COMPACT": [
+      0.0193,
+      0.109
+     ]
+    },
+    "plan": {
+     "FULL": [
+      0.1252,
+      0.2841
+     ],
+     "COMPACT": [
+      0.0723,
+      0.2277
+     ]
+    }
+   }
+  }
+ },
+ "with_every_sample_checked": {
+  "cases": 12,
+  "of": 211,
+  "identical": 12,
+  "refused": 3,
+  "wall_s": {
+   "validate/path": {
+    "FULL": [
+     0.4096,
+     0.6148
+    ],
+    "COMPACT": [
+     0.1275,
+     0.4202
+    ]
+   },
+   "validate": {
+    "FULL": [
+     0.2679,
+     0.2723
+    ],
+    "COMPACT": [
+     0.039,
+     0.0436
+    ]
+   }
+  }
+ }
+}

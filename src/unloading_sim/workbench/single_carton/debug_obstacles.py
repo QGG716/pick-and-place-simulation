@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .geometry import obb_overlap_depth
+from .geometry import obb_overlap_depth, possible_overlaps
 
 MODE = 'REMOVE_RGBD_OBSTACLES_NEAR_TARGET_DEBUG'
 CATEGORIES = frozenset({'observed', 'neighbor_shadow', 'adjacent_contact', 'unresolved_carton_volume'})
@@ -95,8 +95,12 @@ def apply(site, world, targets, supports_of):
         keep_ids |= {s['id'] for s in supports_of(world, box)}
     removed = {}
     for box in targets:
+        # Boxes certainly beyond both rules are left out at once; every other object is judged as before.
+        near = possible_overlaps(box['pose'], np.asarray(box['size_m'], float) / 2, world, -p['near_m'])
+        if p['front_corridor_m'] > 0:
+            near |= possible_overlaps(*front_corridor(box, p['near_m'], p['front_corridor_m']), world, 0.)
         for o in world:
-            if o.get('category') not in CATEGORIES or o['id'] in keep_ids or o['id'] == box['id']:
+            if o.get('category') not in CATEGORIES or o['id'] in keep_ids or o['id'] == box['id'] or ('size' in o and id(o) not in near):
                 continue
             bound = distance_lower_bound(box, o)
             if bound is None:

@@ -1516,6 +1516,24 @@ def candidate_contact_check(tcp,candidate,seal=None,lip_points=None):
     return check
 
 
+def possible_overlaps(Ta,half_a,objects,above):
+    """ids (``id()``) of the boxes in ``objects`` whose obb_overlap_depth with (Ta, half_a) may exceed ``above``.
+
+    The same 15 projections for all boxes at once; a box is left out only when its value is below ``above`` by
+    more than rounding (1e-9 m), so the exact value of the others decides as before."""
+    rows=[o for o in objects if 'size' in o and 'pose' in o]
+    if not rows:return set()
+    Ta=np.asarray(Ta,float);Ra=Ta[:3,:3];half_a=np.asarray(half_a,float)
+    T=np.array([o['pose'] for o in rows],float);R=T[:,:3,:3];half=np.array([o['size'] for o in rows],float)/2
+    t=T[:,:3,3]-Ta[:3,3]
+    axes=np.concatenate([np.broadcast_to(Ra.T,(len(rows),3,3)),R.transpose(0,2,1),
+                         np.cross(Ra.T[None,:,None,:],R.transpose(0,2,1)[:,None,:,:]).reshape(len(rows),9,3)],axis=1)
+    length=np.linalg.norm(axes,axis=2);usable=length>=1e-9
+    axes=axes/np.where(usable,length,1.)[:,:,None]
+    depth=np.abs(axes@Ra)@half_a+np.einsum('nij,nj->ni',np.abs(axes@R),half)-np.abs(np.einsum('nij,nj->ni',axes,t))
+    # An axis next to the 1e-9 limit may count in one computation and not in the other: it never excludes a box.
+    depth=np.where(length>=2e-9,depth,np.inf).min(axis=1)
+    return {id(o) for o,d in zip(rows,depth) if not d<above-1e-9}
 def obb_overlap_depth(Ta,half_a,Tb,half_b):
     """Separating-axis test for two oriented boxes.
 

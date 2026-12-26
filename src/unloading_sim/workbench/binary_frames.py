@@ -19,6 +19,7 @@ this one function).
 import hashlib
 import json
 import struct
+import threading
 
 import numpy as np
 
@@ -81,7 +82,41 @@ def _block_bytes(block):
     return struct.pack('<BB', FLOAT64, len(shape))+struct.pack(f'<{len(shape)}I', *shape)+np.ascontiguousarray(block, dtype='<f8').tobytes()
 
 
+class Shared(list):
+    """A list sent unchanged to several workers: its canonical header text and blocks are made once (thread safe).
+
+    Only a request whose other values hold no block may use them (``encode`` checks); the frame bytes are those of
+    the plain list. The content must not change after the first use."""
+
+    def __init__(self, values):
+        super().__init__(values); self._lock = threading.Lock(); self._encoded = None
+
+    def encoded(self):
+        with self._lock:
+            if self._encoded is None:
+                header, blocks = split(list(self))
+                self._encoded = canonical_json(header), b''.join(_block_bytes(b) for b in blocks), len(blocks)
+            return self._encoded
+
+
+def _encode_shared(kind, request_id, value):
+    """The frame of a request with one Shared value, or None when the plain encoding has to number the blocks."""
+    keys = [k for k, v in value.items() if isinstance(v, Shared)] if isinstance(value, dict) else []
+    if len(keys) != 1:
+        return None
+    header, blocks = split({k: v for k, v in value.items() if k != keys[0]})
+    if blocks:
+        return None
+    text, data, count = value[keys[0]].encoded()
+    parts = [canonical_json(k)+':'+(text if k == keys[0] else canonical_json(header[k])) for k in sorted(value)]
+    head = ('{'+','.join(parts)+'}').encode()
+    return b''.join([_FIXED.pack(MAGIC, VERSION, kind, int(request_id), len(head), count), head, data])
+
+
 def encode(kind, request_id, value):
+    shared = _encode_shared(kind, request_id, value)
+    if shared is not None:
+        return shared
     header, blocks = split(value)
     text = canonical_json(header).encode()
     return b''.join([_FIXED.pack(MAGIC, VERSION, kind, int(request_id), len(text), len(blocks)), text]+[_block_bytes(b) for b in blocks])

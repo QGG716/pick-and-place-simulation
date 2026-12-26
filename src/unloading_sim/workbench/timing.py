@@ -262,13 +262,20 @@ def native_request(client, payload, *, record=None, **kwargs):
 
     Exactly the caller's keyword arguments are forwarded. ``record`` only
     labels the measurement. The request is serialized once more, only to
-    measure JSON serialization and size; that time is booked as overhead.
+    measure JSON serialization and size; that time is booked as overhead. A client
+    with binary frames reports the size it sent instead (a second serialization of
+    a probe path held the GIL for tens of milliseconds and distorted the measurement).
     """
     if not ENABLED:
         return client.request(payload, **kwargs)
     attrs = dict(record=record)
     started = time.monotonic()
+    wire = getattr(client, '_wire', None)
+    wire = wire if getattr(wire, 'binary', False) else None
+    sent = 0 if wire is None else wire.sent_bytes
     try:
+        if wire is not None:
+            raise TypeError
         # Same serializer call as the client; ASCII output, so length == bytes.
         size = len(json.dumps(payload, allow_nan=False))
     except Exception:
@@ -289,6 +296,8 @@ def native_request(client, payload, *, record=None, **kwargs):
         raise
     elapsed = time.monotonic()-start
     native = result.pop('native_timing', None) if isinstance(result, dict) else None
+    if wire is not None:
+        meta['request_bytes'] = wire.sent_bytes-sent
     recorder.add('native.request', start, elapsed, status=result.get('status') if isinstance(result, dict) else None,
                  native_output_status=result.get('native_output_status') if isinstance(result, dict) else None,
                  native=native, transport_and_worker_s=result.get('transport_and_worker_s') if isinstance(result, dict) else None,
