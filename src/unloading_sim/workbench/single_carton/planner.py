@@ -21,6 +21,7 @@ from . import planning_early_stop
 from . import posture
 from . import cycle_structure
 from . import side_detach
+from . import near_pairs
 from .native_kernels import implementation as kernel_impl
 from .passive_cups import cup_bodies,policy as passive_cup_policy,facing as passive_cups_facing
 
@@ -2332,6 +2333,7 @@ class SinglePlanner(EmptyPlanner):
             check['sent_path_audit']=audit
             if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
             if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+            check.update(near_pairs.fields(self.site))
         return check,audit
     def coarse_line_failure(self,context,q,qa,count,folder,name,cancelled=None,client=None):
         """transfer_line_coarse_check: the first of ``count`` samples of the joint line q -> qa that fails the worker's
@@ -4150,7 +4152,11 @@ class SinglePlanner(EmptyPlanner):
             except BlendUnavailable as error:tries.append(dict(fraction=f,conclusion=str(error)));continue
             check=dict(context,q_start=list(map(float,knots[0])),op='validate',probe_path=[list(map(float,x)) for x in samples])
             audit=self.audit_method(context)
-            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):check['sent_path_audit']=audit
+            if audit in ('ADAPTIVE','ADAPTIVE_CONTACT'):
+                check['sent_path_audit']=audit
+                # This request had kept the PER_GROUP proof; near pairs need PER_BODY, like the other adaptive audits.
+                near=near_pairs.fields(self.site)
+                if near:check.update(near,adaptive_constraints='PER_BODY')
             with timing.span('plan.via_blend_screen',samples=len(samples)):
                 result=self.native_call(check,folder,f'{record}-blend-{int(round(f*100))}',120,cancelled,client)
             clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
@@ -4260,6 +4266,7 @@ class SinglePlanner(EmptyPlanner):
                 if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
                 # adaptive_rule_transforms (2026-11-23): skipped samples update link transforms only (same rule inputs).
                 if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+                check.update(near_pairs.fields(self.site))
             chunk_view=None if view is None else (lambda request,a=a,b=b:view(dict(request,_chunk=(a,b))))
             extra={} if chunk_view is None else dict(record_view=chunk_view)
             if compare_transfer and part['stage']=='transfer':
@@ -6376,6 +6383,7 @@ class SinglePlanner(EmptyPlanner):
             check['sent_path_audit']=audit
             if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
             if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+            check.update(near_pairs.fields(self.site))
         if self.enabled('scene_handles'):check=self.with_scene_handle(check,client,sub,cancelled)
         a=extraction['context']['attachment'];payload_reach=float(np.linalg.norm(corners(a['pose'],a['size']),axis=1).max())
         scale=self.site['time_scale']
@@ -6495,6 +6503,7 @@ class SinglePlanner(EmptyPlanner):
                 check['sent_path_audit']=audit
                 if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':check['adaptive_constraints']='PER_BODY'
                 if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':check['adaptive_rule_transforms']='LINK_TRANSFORMS_ONLY'
+                check.update(near_pairs.fields(self.site))
             with timing.span('plan.detach_transfer_turn_screen',states=len(states)):
                 result=self.native_call(check,sub,f'{record}-{"early-turn" if early else "turn"}-{int(round(back*1000)):02d}mm',120,cancelled,client)
             clear=bool(result.get('native_valid') and result.get('legacy_intersection_valid') and result.get('path_failure') is None)
@@ -7923,6 +7932,7 @@ class SinglePlanner(EmptyPlanner):
         if self.site.get('workspace_pair_cache'):needed.append('workspace_pair_cache')
         if self.site.get('adaptive_constraints','PER_GROUP')=='PER_BODY':needed.append('adaptive_per_body_constraints')
         if self.site.get('adaptive_rule_transforms','FULL_UPDATE')=='LINK_TRANSFORMS_ONLY':needed.append('adaptive_rule_link_transforms')
+        if near_pairs.fields(self.site):needed.append('adaptive_near_pairs_v1')
         if self.site.get('defer_pilz_solution_check'):needed+=['pilz_solution_check_deferral','single_carton_output_check_deferral']
         if self.site.get('prepare_implementation','PYTHON')=='NATIVE_LIBRARY':
             from . import native_prepare

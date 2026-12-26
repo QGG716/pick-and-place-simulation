@@ -1,3 +1,11 @@
+# December 26: only the close pairs are measured again in the adaptive audit (options default off)
+
+Field job f5c2731f unloaded 11 cartons; its planning wait was all at the first carton of each view (6.9-24.2 s). Where the carton travels along a neighbour, one or two pairs failed the skip proof at almost every sample and the complete check of all 780 000 pairs was repeated (2007 times, 10.5 s, in one chunk).
+- `adaptive_near_pairs: {within_m, basis}`: pairs within `within_m` of their limit keep their own exact anchor and are measured again one by one; any finding runs the complete check, which decides. Same samples, limits, exemptions. Needs native `adaptive_near_pairs_v1` (prefix `install/moveit-dev31`) and `adaptive_constraints: PER_BODY`.
+- `tools/planning_speed_config.py CONFIG OUTPUT` switches it on (50 mm) and removes `transfer_line_coarse_check`, now slower than the line check it precedes (same verdicts).
+- Cutting long audits into more chunks does not help: the hard samples sit in one short stretch.
+Offline, three first cartons: 31.2 -> 12.2 s, 15.3 -> 10.9 s, 13.3 -> 9.5 s, sent paths bit-identical. Evidence: `docs/evidence/20261226_near_pairs/README.md`. Physical acceptance NOT_RUN.
+
 # December 23: own-surface growth stops at the matched carton type; wait for a slightly late next plan (options default off)
 
 Field job 8cca53b0 stopped on the fourth-layer left carton: its envelope bottom was 61 mm below the measured bottom, so the release gap was gone before any search. The own-surface growth follows depth-connected returns and ran over the seam onto the coplanar front of the carton below (154 of 158 field frames; later support planes usually hid it).

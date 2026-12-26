@@ -138,6 +138,10 @@ class ClearanceWorkspace : private collision_detection::CollisionEnvFCL {
   std::vector<double> recorded_;std::vector<int> recorded_touched_;
   // adaptive_constraints PER_BODY (2026-11-23): each moving body's own lever bound.
   std::vector<std::vector<double>> body_lever_;bool per_body_=false;
+  // adaptive_near_pair_m (2026-12-26): see nearPairs().
+  struct NearPair {int index;double margin;std::vector<double> c,anchor;};
+  double near_m_=0.;std::vector<NearPair> near_;
+  std::vector<size_t> body_stamp_;size_t stamp_=0;
   void prepareTwoLevel(const planning_scene::PlanningSceneConstPtr& scene) {
     if(!hierarchical_)throw std::runtime_error("TWO_LEVEL_REQUIRES_EXPLICIT_CONVEX_WORKSPACE");
     const size_t n=bodies_.size();
@@ -482,6 +486,59 @@ public:
   void perBodyConstraints(bool on) {if(on&&!adaptive_)throw std::runtime_error("ADAPTIVE_AUDIT_NOT_PREPARED");per_body_=on;}
   bool perBody() const {return per_body_;}
   double marginCap() const {return margin_cap_;}
+  // adaptive_near_pair_m (2026-12-26, PER_BODY only): a pair whose lower bound
+  // is within near_m of its limit at an anchor is not merged into the shared
+  // constraints; it keeps its own margin, lever and anchor. Where the carton
+  // travels along a neighbour one or two such pairs fail their proof at almost
+  // every sample, and the complete check of all pairs was repeated for them.
+  // nearPairsHold() then repeats the exact check of exactly these pairs.
+  void nearPairs(double near_m) {
+    if(!per_body_||!hierarchical_)throw std::runtime_error("ADAPTIVE_NEAR_PAIRS_SCOPE_INVALID");
+    if(!std::isfinite(near_m)||near_m<.002||near_m>margin_cap_)throw std::runtime_error("ADAPTIVE_NEAR_PAIR_M_INVALID");
+    near_m_=near_m;near_.clear();
+  }
+  bool nearPairsOn() const {return near_m_>0.;}
+  double nearPairs() const {return near_m_;}
+  size_t nearPairCount() const {return near_.size();}
+  // To be asked only at a sample the shared constraints prove. True when every
+  // near pair passes at `q` (`state` holds q): proven from its own anchor, or
+  // checked here with check()'s distance query and acceptance on the same body
+  // poses, which makes q its anchor. False: the caller runs the complete check.
+  bool nearPairsHold(moveit::core::RobotState& state,const std::vector<double>& q,double epsilon,size_t& rechecked,double& minimum_lower) {
+    bool current=false;
+    for(auto& near:near_) {
+      double moved=0.;for(size_t v=0;v<q.size();++v)moved+=near.c[v]*std::abs(q[v]-near.anchor[v]);
+      if(near.margin-moved>=epsilon)continue;
+      if(!current) {state.updateLinkTransforms();body_stamp_.resize(bodies_.size(),0);++stamp_;current=true;}
+      const auto& p=pairs_[near.index];
+      for(size_t i:{p.a,p.b}) {
+        if(i>=moving_||body_stamp_[i]==stamp_)continue;
+        auto& b=bodies_[i];
+        // RobotState::updateCollisionBodyTransforms / AttachedBody::computeTransform, for this body only.
+        Eigen::Isometry3d pose;
+        if(!b.link)pose=state.getAttachedBody(b.name)->getGlobalCollisionBodyTransforms().at(b.shape);
+        else if(b.link->areCollisionOriginTransformsIdentity()[b.shape])pose=state.getGlobalLinkTransform(b.link);
+        else pose=state.getGlobalLinkTransform(b.link)*b.link->getCollisionOriginTransforms()[b.shape];
+        if(!pose.matrix().allFinite())return false;
+        b.object->setTransform(collision_detection::transform2fcl(pose));b.object->computeAABB();
+        b.bounds=tight_bounds_?conservativeWorldBounds(*b.object):b.object->getAABB();
+        if(!b.bounds.min_.allFinite()||!b.bounds.max_.allFinite())return false;
+        sphere_world_[i]=b.object->getTransform()*sphere_local_[i];body_stamp_[i]=stamp_;
+      }
+      ++rechecked;
+      double lb=std::max((sphere_world_[p.a]-sphere_world_[p.b]).norm()-sphere_radius_[p.a]-sphere_radius_[p.b],bodies_[p.a].bounds.distance(bodies_[p.b].bounds));
+      if(!std::isfinite(lb))return false;
+      if(lb-p.limit<near_m_) {   // near_m_ >= 2 mm: includes every pair inside check()'s own 1 mm band
+        fcl::DistanceResultd result;result.min_distance=p.limit+margin_cap_+.001;
+        const double d=fcl::distance(bodies_[p.a].object.get(),bodies_[p.b].object.get(),fcl::DistanceRequestd(false),result);
+        if(!std::isfinite(d)||!std::isfinite(result.min_distance)||d<=0||d+1e-9<p.limit)return false;
+        lb=std::max(lb,d);
+      }
+      minimum_lower=std::min(minimum_lower,lb);
+      near.margin=std::min(margin_cap_,lb-p.limit);near.anchor=q;
+    }
+    return true;
+  }
   const std::vector<std::string>& adaptiveJoints() const {return adaptive_joints_;}
   // While on, every exact FCL distance of check() is kept for the next
   // adaptiveConstraints(); FCL starts from limit+cap+1 mm instead of
@@ -514,9 +571,9 @@ public:
   // a moving pair, the moving side against static). The lower bound of a
   // pair is the largest of its body-sphere distance, its conservative AABB
   // distance and the exact distance computed by this state's check.
-  void adaptiveConstraints(std::vector<Constraint>& out,double& minimum_lower) {
+  void adaptiveConstraints(std::vector<Constraint>& out,double& minimum_lower,const std::vector<double>& anchor={}) {
     if(!adaptive_)throw std::runtime_error("ADAPTIVE_AUDIT_NOT_PREPARED");
-    if(per_body_)return adaptiveConstraintsPerBody(out,minimum_lower);
+    if(per_body_)return adaptiveConstraintsPerBody(out,minimum_lower,anchor);
     out.clear();minimum_lower=max_limit_+margin_cap_;
     const size_t n=bodies_.size(),nv=adaptive_joints_.size();
     for(size_t i=0;i<moving_;++i)if(group_[i])sphere_world_[i]=bodies_[i].object->getTransform()*sphere_local_[i];
@@ -594,7 +651,8 @@ public:
     }
     for(int k=0;k<5;++k)if(used[k])out.push_back(std::move(band[k]));
   }
-  void adaptiveConstraintsPerBody(std::vector<Constraint>& out,double& minimum_lower) {
+  void adaptiveConstraintsPerBody(std::vector<Constraint>& out,double& minimum_lower,const std::vector<double>& anchor) {
+    near_.clear();if(near_m_>0.&&anchor.size()!=adaptive_joints_.size())throw std::runtime_error("ADAPTIVE_NEAR_PAIRS_NEED_THE_ANCHOR");
     out.clear();minimum_lower=max_limit_+margin_cap_;
     const size_t n=bodies_.size(),nv=adaptive_joints_.size();
     for(size_t i=0;i<moving_;++i)if(group_[i])sphere_world_[i]=bodies_[i].object->getTransform()*sphere_local_[i];
@@ -630,6 +688,7 @@ public:
           const bool ia=(ma>>v)&1u,ib=(mb>>v)&1u;
           if(ia!=ib)cp[v]=ia?body_lever_.at(p.a)[v]:body_lever_.at(p.b)[v];
         }
+        if(margin<near_m_){near_.push_back({idx,margin,cp,anchor});continue;}
         members.push_back({margin,cp});
       }
       mergeByBand(members,out);
@@ -649,7 +708,9 @@ public:
           const double sp=sphere(m,s);if(sp-max_limit_>=margin)continue;   // as in PER_GROUP: same pairs, same order
           const int idx=pair_index_[std::min(m,s)*n+std::max(m,s)];if(idx<0)continue;
           if(sp-pairs_[idx].limit>=margin)continue;
-          margin=std::min(margin,lower(idx));
+          const double one=lower(idx);
+          if(one<near_m_){near_.push_back({idx,one,body_lever_.at(m),anchor});continue;}
+          margin=std::min(margin,one);
         }
         if(margin<margin_cap_)members.push_back({margin,body_lever_.at(m)});
       }

@@ -1,0 +1,1437 @@
+{
+ "eq1": {
+  "cases": 44,
+  "of": 44,
+  "identical": 44,
+  "refused": 0,
+  "wall_s": {
+   "OFF": 31.54,
+   "NEAR_0.005": 20.18,
+   "NEAR_0.01": 18.15,
+   "NEAR_0.025": 17.34,
+   "NEAR_0.05": 16.3
+  },
+  "slowest_s": {
+   "OFF": 1.9,
+   "NEAR_0.005": 0.7,
+   "NEAR_0.01": 0.63,
+   "NEAR_0.025": 0.52,
+   "NEAR_0.05": 0.5
+  },
+  "checked": {
+   "OFF": 1846,
+   "NEAR_0.005": 804,
+   "NEAR_0.01": 560,
+   "NEAR_0.025": 367,
+   "NEAR_0.05": 271
+  },
+  "refused_cases": []
+ },
+ "eq2": {
+  "cases": 17,
+  "of": 54,
+  "identical": 17,
+  "refused": 0,
+  "wall_s": {
+   "OFF": 10.39,
+   "NEAR_0.025": 8.05,
+   "NEAR_0.05": 8.12,
+   "SAMPLED": 291.78
+  },
+  "slowest_s": {
+   "OFF": 0.86,
+   "NEAR_0.025": 0.63,
+   "NEAR_0.05": 0.63,
+   "SAMPLED": 25.65
+  },
+  "checked": {
+   "OFF": 204,
+   "NEAR_0.025": 99,
+   "NEAR_0.05": 80,
+   "SAMPLED": 0
+  },
+  "refused_cases": []
+ },
+ "eq3": {
+  "cases": 112,
+  "of": 125,
+  "identical": 112,
+  "refused": 33,
+  "wall_s": {
+   "OFF": 178.76,
+   "NEAR_0.05": 69.79
+  },
+  "slowest_s": {
+   "OFF": 6.6,
+   "NEAR_0.05": 1.53
+  },
+  "checked": {
+   "OFF": 16302,
+   "NEAR_0.05": 2575
+  },
+  "refused_cases": [
+   {
+    "name": "approach-line-native.json",
+    "variant": "bent0",
+    "stage": "approach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.7169767976108431,
+      "pair": [
+       "part_000",
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0"
+      ],
+      "surface_distance_m": 0.0014933296591901255
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.7169767976108431,
+      "pair": [
+       "part_000",
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0"
+      ],
+      "surface_distance_m": 0.0014933296591901255
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p0-native.json",
+    "variant": "bent0",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 107,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 107,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p0-native.json",
+    "variant": "bent1",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 109,
+      "fraction": 0.5,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 109,
+      "fraction": 0.5,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p0-native.json",
+    "variant": "bent2",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 116,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 116,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p0-native.json",
+    "variant": "bent3",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 118,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 118,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p1-native.json",
+    "variant": "bent1",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 133,
+      "fraction": 0.5,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 133,
+      "fraction": 0.5,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p1-native.json",
+    "variant": "bent0",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 217,
+      "fraction": 0.75,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 217,
+      "fraction": 0.75,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p1-native.json",
+    "variant": "bent2",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 178,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 178,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p1-native.json",
+    "variant": "bent3",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 101,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 101,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p2-native.json",
+    "variant": "bent0",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 85,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 85,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p2-native.json",
+    "variant": "bent1",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 118,
+      "fraction": 0.5,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 118,
+      "fraction": 0.5,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p2-native.json",
+    "variant": "bent3",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 88,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 88,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "contact-sent-p2-native.json",
+    "variant": "bent2",
+    "stage": "contact",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 102,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "SINGLE_CARTON_CONTACT_NORMAL_MISALIGNED",
+      "edge": 102,
+      "fraction": 1.0,
+      "pair": null,
+      "surface_distance_m": null
+     }
+    }
+   },
+   {
+    "name": "detach-end-precheck-sent-native.json",
+    "variant": "bent0",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.855688202247191,
+      "pair": [
+       "base_link",
+       "link_2"
+      ],
+      "surface_distance_m": 0.0014924795148760588
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.855688202247191,
+      "pair": [
+       "base_link",
+       "link_2"
+      ],
+      "surface_distance_m": 0.0014924795148760588
+     }
+    }
+   },
+   {
+    "name": "detach-end-precheck-sent-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.5946930280957337,
+      "pair": [
+       "link_1",
+       "link_3"
+      ],
+      "surface_distance_m": 0.001478039501535037
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.5946930280957337,
+      "pair": [
+       "link_1",
+       "link_3"
+      ],
+      "surface_distance_m": 0.001478039501535037
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p0-native.json",
+    "variant": "bent0",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1055,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_14_25_s2"
+      ],
+      "surface_distance_m": 0.0014924954494573762
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1055,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_14_25_s2"
+      ],
+      "surface_distance_m": 0.0014924954494573762
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p0-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1513,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014913533811561361
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1513,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014913533811561361
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p0-native.json",
+    "variant": "bent2",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 2598,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_14_25_s2"
+      ],
+      "surface_distance_m": 0.001496556275897787
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 2598,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_14_25_s2"
+      ],
+      "surface_distance_m": 0.001496556275897787
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p1-native.json",
+    "variant": "bent1",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1615,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.0014929331736248514
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1615,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.0014929331736248514
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p0-native.json",
+    "variant": "bent1",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 2404,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014940351620319437
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 2404,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014940351620319437
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p1-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1783,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014981715184869471
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1783,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014981715184869471
+     }
+    }
+   },
+   {
+    "name": "detach-sent-p2-native.json",
+    "variant": "bent1",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 5228,
+      "fraction": 1.0,
+      "pair": [
+       "link_1",
+       "link_3"
+      ],
+      "surface_distance_m": 0.0014950275785148234
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 5228,
+      "fraction": 1.0,
+      "pair": [
+       "link_1",
+       "link_3"
+      ],
+      "surface_distance_m": 0.0014950275785148234
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p0-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1076,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_8_19_28_s4"
+      ],
+      "surface_distance_m": 0.0014979482715571893
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1076,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_8_19_28_s4"
+      ],
+      "surface_distance_m": 0.0014979482715571893
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p1-native.json",
+    "variant": "bent2",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 2555,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014972749705954931
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 2555,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014972749705954931
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p1-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1210,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_14_25_s2"
+      ],
+      "surface_distance_m": 0.0014895582046447278
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1210,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_14_25_s2"
+      ],
+      "surface_distance_m": 0.0014895582046447278
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p2-native.json",
+    "variant": "bent0",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1374,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014959322080530136
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1374,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014959322080530136
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p2-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1696,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014998448579555757
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1696,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014998448579555757
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-transfer-p0-native.json",
+    "variant": "bent1",
+    "stage": "transfer",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 6513,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_15_25_s30"
+      ],
+      "surface_distance_m": 0.0014996092236276447
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 6513,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_15_25_s30"
+      ],
+      "surface_distance_m": 0.0014996092236276447
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-transfer-p3-native.json",
+    "variant": "bent1",
+    "stage": "transfer",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 5794,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_072"
+      ],
+      "surface_distance_m": 0.0014897658312150357
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 5794,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_072"
+      ],
+      "surface_distance_m": 0.0014897658312150357
+     }
+    }
+   },
+   {
+    "name": "release-region-return-line-outward-0-native.json",
+    "variant": "bent2",
+    "stage": "return_empty",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.9893524175248735,
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_341"
+      ],
+      "surface_distance_m": 0.0014963739440428138
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.9893524175248735,
+      "pair": [
+       "link_2",
+       "site_layout_layout_part_341"
+      ],
+      "surface_distance_m": 0.0014963739440428138
+     }
+    }
+   },
+   {
+    "name": "return_empty-sent-p0-native.json",
+    "variant": "bent0",
+    "stage": "return_empty",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 3371,
+      "fraction": 0.25,
+      "pair": [
+       "part_006_rigid",
+       "site_layout_layout_part_072"
+      ],
+      "surface_distance_m": 0.0014958351733087257
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 3371,
+      "fraction": 0.25,
+      "pair": [
+       "part_006_rigid",
+       "site_layout_layout_part_072"
+      ],
+      "surface_distance_m": 0.0014958351733087257
+     }
+    }
+   },
+   {
+    "name": "release-region-transfer-line-outward-0-native.json",
+    "variant": "bent1",
+    "stage": "transfer",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.18970955447496385,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_16_25_s17"
+      ],
+      "surface_distance_m": 0.0014889124422487292
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.18970955447496385,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_16_25_s17"
+      ],
+      "surface_distance_m": 0.0014889124422487292
+     }
+    }
+   },
+   {
+    "name": "release-region-transfer-line-outward-0-native.json",
+    "variant": "bent0",
+    "stage": "transfer",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.9376219908913468,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_404"
+      ],
+      "surface_distance_m": 0.0014957758186829987
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 0,
+      "fraction": 0.9376219908913468,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_404"
+      ],
+      "surface_distance_m": 0.0014957758186829987
+     }
+    }
+   }
+  ]
+ },
+ "eq4": {
+  "cases": 15,
+  "of": 168,
+  "identical": 15,
+  "refused": 7,
+  "wall_s": {
+   "OFF": 49.41,
+   "NEAR_0.05": 12.36,
+   "SAMPLED": 397.08
+  },
+  "slowest_s": {
+   "OFF": 16.93,
+   "NEAR_0.05": 1.46,
+   "SAMPLED": 52.87
+  },
+  "checked": {
+   "OFF": 2486,
+   "NEAR_0.05": 137,
+   "SAMPLED": 0
+  },
+  "refused_cases": [
+   {
+    "name": "detach-transfer-sent-detach-p0-native.json",
+    "variant": "bent0",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 425,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_8_19_28_s4"
+      ],
+      "surface_distance_m": 0.001487896918259087
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 425,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_8_19_28_s4"
+      ],
+      "surface_distance_m": 0.001487896918259087
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 425,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_8_19_28_s4"
+      ],
+      "surface_distance_m": 0.001487896918259087
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p1-native.json",
+    "variant": "bent1",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 429,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.0014954922789852602
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 429,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.0014954922789852602
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 429,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.0014954922789852602
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p0-native.json",
+    "variant": "bent1",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 823,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_15_25_s20"
+      ],
+      "surface_distance_m": 0.0014851677176585566
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 823,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_15_25_s20"
+      ],
+      "surface_distance_m": 0.0014851677176585566
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 823,
+      "fraction": 0.5,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_15_25_s20"
+      ],
+      "surface_distance_m": 0.0014851677176585566
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p1-native.json",
+    "variant": "bent2",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 336,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.001477237243512429
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 336,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.001477237243512429
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 336,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_19_28_s3"
+      ],
+      "surface_distance_m": 0.001477237243512429
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p1-native.json",
+    "variant": "bent3",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 517,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014900990004138891
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 517,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014900990004138891
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 517,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014900990004138891
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p2-native.json",
+    "variant": "bent0",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 308,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014377524609935164
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 308,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014377524609935164
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 308,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "rgbd_observed_12_17_25_s8"
+      ],
+      "surface_distance_m": 0.0014377524609935164
+     }
+    }
+   },
+   {
+    "name": "detach-transfer-sent-detach-p1-native.json",
+    "variant": "bent4",
+    "stage": "detach",
+    "verdicts": {
+     "OFF": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1425,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_341"
+      ],
+      "surface_distance_m": 0.001497465962343483
+     },
+     "NEAR_0.05": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1425,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_341"
+      ],
+      "surface_distance_m": 0.001497465962343483
+     },
+     "SAMPLED": {
+      "native": true,
+      "legacy": true,
+      "failure": null,
+      "reason": "CLEARANCE_INSUFFICIENT",
+      "edge": 1425,
+      "fraction": 1.0,
+      "pair": [
+       "fb1208d9-346d-44df-944b-68e158e39040-carton-0",
+       "site_layout_layout_part_341"
+      ],
+      "surface_distance_m": 0.001497465962343483
+     }
+    }
+   }
+  ]
+ }
+}

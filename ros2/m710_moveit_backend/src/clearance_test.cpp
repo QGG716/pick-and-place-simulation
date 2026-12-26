@@ -702,16 +702,18 @@ std::vector<std::vector<double>> sampledStates(const std::vector<std::vector<dou
   }
   return out;
 }
-struct Walk {bool valid=true;long first=-1;std::string a,b;double distance=0;size_t checked=0;};
+struct Walk {bool valid=true;long first=-1;std::string a,b;double distance=0;size_t checked=0,near=0;};
 Walk walkPath(const planning_scene::PlanningScenePtr& s,m710::ClearanceWorkspace& w,const std::vector<std::vector<double>>& samples,bool adaptive) {
   Walk out;std::vector<m710::ClearanceWorkspace::Constraint> cs;std::vector<double> anchor;bool anchored=false;
   w.recording(adaptive);auto state=s->getCurrentState();
   for(size_t k=0;k<samples.size();++k) {
     state.setJointGroupPositions("manipulator",samples[k]);
-    if(adaptive && anchored && state.satisfiesBounds() && m710::ClearanceWorkspace::provenClear(cs,samples[k],anchor,1e-6))continue;
+    if(adaptive && anchored && state.satisfiesBounds() && m710::ClearanceWorkspace::provenClear(cs,samples[k],anchor,1e-6)) {
+      double low=1.;size_t n=0;if(!w.nearPairsOn() || w.nearPairsHold(state,samples[k],1e-6,n,low)) {out.near+=n;continue;}
+    }
     state.update();++out.checked;m710::ClearanceWorkspace::Failure f;
     if(!state.satisfiesBounds() || !w.check(state,f,"output")) {out.valid=false;out.first=long(k);out.a=f.a;out.b=f.b;out.distance=f.distance;break;}
-    if(adaptive) {double lower;w.adaptiveConstraints(cs,lower);anchor=samples[k];anchored=true;}
+    if(adaptive) {double lower;w.adaptiveConstraints(cs,lower,samples[k]);anchor=samples[k];anchored=true;}
   }
   w.recording(false);return out;
 }
@@ -763,13 +765,15 @@ J adaptiveCases() {
   // 2. Proof soundness: a sample proven clear from an anchor passes the exact check.
   // 3. Paths: ADAPTIVE and SAMPLED take the same decision at the same first failing sample.
   {
-    size_t proven=0,proven_body=0,proof_checks=0,paths=0,valid_paths=0,invalid_paths=0,sampled=0,adaptive_checked=0,body_checked=0;
+    size_t proven=0,proven_body=0,proof_checks=0,paths=0,valid_paths=0,invalid_paths=0,sampled=0,adaptive_checked=0,body_checked=0,near_checked=0,near_rechecks=0;
     for(int two_level=0;two_level<2;++two_level) {
       auto s=armScene();
       m710::ClearanceWorkspace w(*fclOf(s),s,required,true,0.,{},true,bool(two_level),"manipulator"),
                                wb(*fclOf(s),s,required,true,0.,{},true,bool(two_level),"manipulator"),
+                               wn(*fclOf(s),s,required,true,0.,{},true,bool(two_level),"manipulator"),
                                ref(*fclOf(s),s,required,true,0.,{},true,false);
       wb.perBodyConstraints(true);   // adaptive_constraints PER_BODY (2026-11-23)
+      wn.perBodyConstraints(true);   // adaptive_near_pair_m (2026-12-26)
       auto state=s->getCurrentState();
       for(int k=0;k<1500;++k) {
         std::vector<double> q0={-1.2+2.4*unit(rng),-1.2+1.6*unit(rng),-1.8+2.6*unit(rng)};
@@ -799,16 +803,21 @@ J adaptiveCases() {
         require(a.valid==b.valid && a.first==b.first && a.a==b.a && a.b==b.b && a.distance==b.distance,"ADAPTIVE_PATH_DECISION_DIFFERS");
         require(a.valid==c.valid && a.first==c.first && a.a==c.a && a.b==c.b && a.distance==c.distance,"PER_BODY_PATH_DECISION_DIFFERS");
         require(b.checked<=a.checked && c.checked<=a.checked,"ADAPTIVE_CHECKS_MORE");
+        wn.nearPairs(k%3==0?.002:k%3==1?.01:.05);
+        const auto d=walkPath(s,wn,samples,true);
+        require(a.valid==d.valid && a.first==d.first && a.a==d.a && a.b==d.b && a.distance==d.distance,"NEAR_PAIRS_PATH_DECISION_DIFFERS");
+        near_checked+=d.checked;near_rechecks+=d.near;
         ++paths;(a.valid?valid_paths:invalid_paths)++;sampled+=a.checked;adaptive_checked+=b.checked;body_checked+=c.checked;
       }
     }
     require(proven>200 && valid_paths>20 && invalid_paths>20,"ADAPTIVE_CASES_MUST_COVER_BOTH_OUTCOMES");
     require(adaptive_checked<sampled,"ADAPTIVE_NEVER_SKIPPED");
     require(proven_body>=proven,"PER_BODY_PROVES_FEWER");
+    require(near_checked<body_checked && near_rechecks>0,"NEAR_PAIRS_NEVER_USED");
     out["proof_soundness"]={{"anchors",proof_checks},{"proven_samples_rechecked_exactly",proven},
       {"per_body_proven_samples_rechecked_exactly",proven_body},{"status","PASS"}};
     out["path_equivalence"]={{"paths",paths},{"valid",valid_paths},{"invalid",invalid_paths},
-      {"sampled_checks",sampled},{"adaptive_checks",adaptive_checked},{"per_body_adaptive_checks",body_checked},{"status","PASS"}};
+      {"sampled_checks",sampled},{"adaptive_checks",adaptive_checked},{"per_body_adaptive_checks",body_checked},{"near_pairs_adaptive_checks",near_checked},{"near_pair_checks",near_rechecks},{"status","PASS"}};
   }
   // 4. A grazing (gap below the 5 mm limit) and a penetrating post: both
   //    methods reject at the same sample; a clear post passes with fewer checks.
@@ -817,14 +826,16 @@ J adaptiveCases() {
     for(double gap:{.008,.003,.0005,-.001}) {
       auto s=armScene(gap);
       m710::ClearanceWorkspace w(*fclOf(s),s,required,true,0.,{},true,false,"manipulator"),ref(*fclOf(s),s,required,true,0.,{},true,false),
-                               wb(*fclOf(s),s,required,true,0.,{},true,false,"manipulator");
-      wb.perBodyConstraints(true);
+                               wb(*fclOf(s),s,required,true,0.,{},true,false,"manipulator"),wn(*fclOf(s),s,required,true,0.,{},true,true,"manipulator");
+      wb.perBodyConstraints(true);wn.perBodyConstraints(true);wn.nearPairs(.01);
       const auto samples=sampledStates({{-.6,0.,0.},{.6,0.,0.}},.02);
       const auto a=walkPath(s,ref,samples,false),b=walkPath(s,w,samples,true),c=walkPath(s,wb,samples,true);
       require(a.valid==b.valid && a.first==b.first && a.a==b.a && a.b==b.b && a.distance==b.distance,"ADAPTIVE_GRAZING_DECISION_DIFFERS");
       require(a.valid==c.valid && a.first==c.first && a.a==c.a && a.b==c.b && a.distance==c.distance,"PER_BODY_GRAZING_DECISION_DIFFERS");
+      const auto d=walkPath(s,wn,samples,true);
+      require(a.valid==d.valid && a.first==d.first && a.a==d.a && a.b==d.b && a.distance==d.distance,"NEAR_PAIRS_GRAZING_DECISION_DIFFERS");
       require(a.valid==(gap>.005),gap>.005?"CLEAR_POST_MUST_PASS":"GRAZING_OR_PENETRATING_POST_MUST_REJECT");
-      cases.push_back({{"gap_m",gap},{"valid",a.valid},{"first_failing_sample",a.first},{"sampled_checks",a.checked},{"adaptive_checks",b.checked},{"per_body_adaptive_checks",c.checked},
+      cases.push_back({{"gap_m",gap},{"valid",a.valid},{"first_failing_sample",a.first},{"sampled_checks",a.checked},{"adaptive_checks",b.checked},{"per_body_adaptive_checks",c.checked},{"near_pairs_adaptive_checks",d.checked},{"near_pair_checks",d.near},
         {"pair",{a.a,a.b}},{"distance_m",a.valid?J(nullptr):J(a.distance)}});
     }
     out["grazing_and_penetration"]={{"cases",cases},{"status","PASS"}};

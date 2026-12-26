@@ -54,7 +54,7 @@ class Clearance {
   // complete exact check, which calls update().
   bool state_rule_link_transforms_=false;
   static constexpr double kAdaptiveProofEpsilon=1e-6;
-  struct AdaptiveAudit {size_t sampled=0,checked=0,skipped=0,anchors=0,state_rule_checks=0,state_rule_fallbacks=0;double minimum_lower=INFINITY,minimum_workspace=INFINITY,constraint_s=0,proof_s=0,state_rule_s=0,pair_constraint_s=0,workspace_margin_s=0;} audit_;
+  struct AdaptiveAudit {size_t sampled=0,checked=0,skipped=0,anchors=0,state_rule_checks=0,state_rule_fallbacks=0;size_t near_states=0,near_rechecks=0,near_fallbacks=0;double near_s=0;double minimum_lower=INFINITY,minimum_workspace=INFINITY,constraint_s=0,proof_s=0,state_rule_s=0,pair_constraint_s=0,workspace_margin_s=0;} audit_;
   // Workspace-margin lever of a link (state independent: link chain and a fixed radius), computed once per check.
   std::map<const moveit::core::LinkModel*,std::tuple<double,unsigned,std::vector<double>>> margin_levers_;
   NativeDeadlinePtr deadline_;
@@ -261,6 +261,12 @@ public:
       if(!adaptive_)throw std::runtime_error("ADAPTIVE_CONSTRAINTS_SCOPE_INVALID");
       workspace_->perBodyConstraints(true);
     }
+    // adaptive_near_pair_m (2026-12-26): near pairs keep their own anchors and are re-checked one by one.
+    if(!request.is_null()&&request.is_object()&&request.contains("adaptive_near_pair_m")) {
+      if(!adaptive_||!workspace_->perBody())throw std::runtime_error("ADAPTIVE_NEAR_PAIRS_SCOPE_INVALID");
+      if(!request.at("adaptive_near_pair_m").is_number())throw std::runtime_error("ADAPTIVE_NEAR_PAIR_M_INVALID");
+      workspace_->nearPairs(request.at("adaptive_near_pair_m").get<double>());
+    }
     const std::string transforms=(!request.is_null()&&request.is_object())?request.value("adaptive_rule_transforms",std::string("FULL_UPDATE")):std::string("FULL_UPDATE");
     if(transforms!="FULL_UPDATE"&&transforms!="LINK_TRANSFORMS_ONLY")throw std::runtime_error("ADAPTIVE_RULE_TRANSFORMS_INVALID");
     if(transforms=="LINK_TRANSFORMS_ONLY") {
@@ -418,13 +424,21 @@ public:
               rules=single_carton_->check(probe).is_null();
               ++audit_.state_rule_checks;audit_.state_rule_s+=elapsed(t);if(!rules)++audit_.state_rule_fallbacks;
             }
+            if(rules && workspace_->nearPairsOn()) {
+              // Every pair the shared constraints do not cover: proven from its own anchor or checked exactly here.
+              const auto t=Clock::now();size_t rechecked=0;
+              try {rules=workspace_->nearPairsHold(probe,q,kAdaptiveProofEpsilon,rechecked,audit_.minimum_lower);}
+              catch(const std::exception&) {rules=false;}    // the complete check below reports it
+              audit_.near_rechecks+=rechecked;audit_.near_s+=elapsed(t);
+              if(!rules)++audit_.near_fallbacks;else if(rechecked)++audit_.near_states;
+            }
             if(rules) {++audit_.skipped;previous=q;continue;}
           }
         }
         probe.setJointGroupPositions(m710::nativeFrames().planning_group,q);probe.update();
         if(!check(probe)) {Json failure=last_failure;failure["edge"]=edge;failure["fraction"]=fraction;failure["q_rad"]=q;return failure;}
         previous=q;
-        if(adaptive) {++audit_.checked;anchor=q;anchorConstraints(probe,constraints);anchored=true;}
+        if(adaptive) {++audit_.checked;anchor=q;anchorConstraints(probe,constraints,q);anchored=true;}
       }
     }
     return nullptr;
@@ -433,9 +447,9 @@ public:
     const auto t=Clock::now();const bool ok=ClearanceWorkspace::provenClear(constraints,q,anchor,kAdaptiveProofEpsilon);
     audit_.proof_s+=elapsed(t);return ok;
   }
-  void anchorConstraints(const moveit::core::RobotState& state,std::vector<ClearanceWorkspace::Constraint>& constraints) {
+  void anchorConstraints(const moveit::core::RobotState& state,std::vector<ClearanceWorkspace::Constraint>& constraints,const std::vector<double>& anchor) {
     const auto t=Clock::now();double lower=INFINITY;
-    workspace_->adaptiveConstraints(constraints,lower);
+    workspace_->adaptiveConstraints(constraints,lower,anchor);
     const auto pairs_done=Clock::now();audit_.pair_constraint_s+=std::chrono::duration<double>(pairs_done-t).count();
     audit_.minimum_lower=std::min(audit_.minimum_lower,lower);++audit_.anchors;
     std::vector<std::tuple<const moveit::core::LinkModel*,double,double>> margins;
@@ -495,6 +509,12 @@ public:
       {"state_dependent_single_carton_rules",adaptive_state_rules_},{"state_rule_checks",audit_.state_rule_checks},
       {"state_rule_transforms",state_rule_link_transforms_?"LINK_TRANSFORMS_ONLY":"FULL_UPDATE"},
       {"state_rule_fallbacks",audit_.state_rule_fallbacks},{"state_rule_s",audit_.state_rule_s},{"samples","IDENTICAL_TO_SAMPLED"}};
+    if(adaptive_&&workspace_->nearPairsOn()) {
+      auto& a=result["sent_path_audit"];
+      a["near_pairs"]={{"within_m",workspace_->nearPairs()},{"states_with_a_pair_checked_again",audit_.near_states},{"pair_checks",audit_.near_rechecks},
+        {"complete_checks_after_a_near_pair",audit_.near_fallbacks},{"seconds",audit_.near_s},{"last_anchor_near_pairs",workspace_->nearPairCount()},
+        {"rule","SKIPPED_STATES_HAVE_EVERY_NEAR_PAIR_PROVEN_FROM_ITS_OWN_EXACT_ANCHOR_OR_CHECKED_EXACTLY_AT_THE_SAMPLE"}};
+    }
     result["evidence_materialization_s"]=elapsed(t);return result;}
 };
 }
